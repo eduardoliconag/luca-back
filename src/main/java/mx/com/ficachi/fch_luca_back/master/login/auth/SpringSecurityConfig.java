@@ -1,7 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.login.auth;
 
-import mx.com.ficachi.master.login.auth.filters.JwtAuthenticationFilter;
-import mx.com.ficachi.master.login.auth.filters.JwtValidationFilter;
+
+import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtAuthenticationFilter;
+import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

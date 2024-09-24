@@ -1,0 +1,98 @@
+body {
+    background-color: white;
+    color: black;
+    font-family: Arial, sans-serif;
+    line-height: 1.25;
+}
+
+
+.header {
+    display: flex;
+    align-items: center;
+    background-color: #5681a7;
+    margin-bottom: 20px;
+}
+
+.header img {
+    width: 30px;
+    height: 30px;
+    margin-left: 8px;
+}
+
+.header h3 {
+    font-size: 16px;
+    color: white;
+    margin-left: 8px;
+}
+
+.bolderBlueText {
+    font-size: 14px;
+    font-weight: bold;
+    color: #217ef8;
+}
+.FicachiText {
+    font-size: 14px;
+    font-weight: bold;
+    color: #5681a7;
+}
+
+.blueBlock {
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    justify-content:center;
+    align-items: center;
+    flex-direction:row;
+    width: 220px;
+    height: 30px;
+    background-color: #5681a7;
+    margin: 0px auto;
+    text-align: center;
+    color: white;
+}
+
+.code {
+    font-size: 16px;
+    text-align: center;
+}
+
+.boldGrayText {
+    font-weight: bold;
+    color: gray;
+    line-height: 1.25;
+    font-size: 14px;
+
+}
+.grayText {
+    font-weight: normal;
+    color: gray;
+    line-height: 1.25;
+    font-size: 14px;
+
+}
+
+.greenText {
+    font-style: italic;
+    color: #1a9402;
+    font-size: 12px;
+    margin-top: 20px;
+}
+
+.blueCursiveText {
+    font-style: italic;
+    color: #01427a;
+    font-size: 12px;
+}
+
+.blueNormalText {
+    font-style: normal;
+    color: #01427a;
+    font-size: 12px;
+}
+
+h5 {
+    line-height: 0.3; 
+}
+.regularText{
+    font-size: 14px;
+}

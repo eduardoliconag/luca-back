@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        body {
+            background-color: white;
+            color: black;
+            font-family: Arial, sans-serif;
+            line-height: 1.25;
+        }
+
+        .header-table {
+            width: 100%;
+            background-color: #5681a7;
+            border-collapse: collapse;
+        } 
+
+        .header-table td img {
+            width: 30px;
+            height: 30px;
+            background-color: transparent;
+            vertical-align: middle;
+        }
+
+        .header-table td h3 {
+            font-size: 16px;
+            color: white;
+        }
+
+        .header-table .col-small {
+            width: 20px; /* Ancho de la primera columna */
+        }
+
+        .header-table .col-large {
+            width: calc(100% - 100px); /* Ancho de la segunda columna */
+        }
+
+        .bolderBlueText {
+            font-size: 14px;
+            font-weight: bold;
+            color: #217ef8;
+        }
+        
+        .FicachiText {
+            font-size: 14px;
+            font-weight: bold;
+            color: #5681a7;
+        }
+
+        .blueBlock {
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 220px;
+            height: 30px;
+            background-color: #5681a7;
+            margin: 20px auto;
+            text-align: center;
+            color: white;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .code {
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .boldGrayText {
+            font-weight: bold;
+            color: gray;
+            line-height: 1.25;
+            font-size: 14px;
+        }
+
+        .grayText {
+            font-weight: normal;
+            color: gray;
+            line-height: 1.25;
+            font-size: 14px;
+        }
+
+        .greenText {
+            font-style: italic;
+            color: #1a9402;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        .blueCursiveText {
+            font-style: italic;
+            color: #01427a;
+            font-size: 12px;
+        }
+
+        .blueNormalText {
+            font-style: normal;
+            color: #01427a;
+            font-size: 12px;
+        }
+
+        h5 {
+            line-height: 0.3; 
+        }
+
+        .regularText {
+            font-size: 14px;
+        }
+    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div>
+        <div>
+            <table class="header-table">
+                <td class="col-small"><img style="width: 40px; height: 40px;" src="cid:logo_id" alt="FCH Luca Logo"></td>
+                <td class="col-large"><h3>FCH Luca</h3></td>
+            </table>
+        </div>
+        
+        <p class= "bold">Estimado Usuario:</p>
+        
+        <p class="regularText">Recibimos la solicitud para recuperar su contraseña del Sistema <span class="FicachiText">FCH Luca</span>. Para proceder con la recuperación, por favor ingrese el siguiente código en el formulario:</p>
+        <div class="blueBlock">
+            <p>CÓDIGO DE VERIFICACIÓN:</p>
+        </div>
+        <p class="code"><b th:text="${codigo}">codigo</b></p>
+        <p class="regularText">Si no solicitó esta recuperación, por favor ignore este mensaje.<br>Saludos cordiales.<br>
+        <br>
+        </p>
+        <img src="cid:fch_id" alt="image" >
+        <p class="grayText"> 
+            <span class="bolderBlueText">Soporte Técnico de FCH Soluciones</span> <br>
+            <span class="boldGrayText">Ficachi y Asociados S.C</span> <br>
+            Pizarro No. 41 Fracc. Reforma <br>
+            Veracruz, Ver. CP 91919</p>
+        <p class="blueNormalText">
+            <span class="greenText"> Antes de imprimir este correo electrónico piense bien si es necesario hacerlo.</span><br>
+            <span class="blueCursiveText">Este mensaje se dirige exclusivamente al destinatario referenciado. 
+            Si usted no lo es y lo ha recibido por error, proceda a borrarlo, y que en todo caso se abstenga de utilizar, 
+            reproducir, alterar, archivar o comunicar a terceros el presente mensaje y ficheros anexos.</span><br>
+            
+            <b>AVISO DE PRIVACIDAD. </b>- Ficachi y Asociados, S.C., con domicilio en Pizarro No. 41 Fraccionamiento Reforma en la ciudad de Veracruz, 
+            Ver., C.P. 91919 es el responsable del tratamiento de sus datos personales, datos personales sensibles, datos financieros o patrimoniales, que en su caso 
+            le sean proporcionados. Para mayor información en relación con el aviso de privacidad aquí mencionado, sus derechos de acceso, rectificación, cancelación, 
+            oposición y limitación del uso o divulgación de los datos, la revocación de su consentimiento, así como para conocer las posibles transferencias de información 
+            que se podrán llevar a cabo y cambios a dicho aviso, puede acceder a nuestro aviso de privacidad integral a través de la página de internet: <u>Ficachi y Asociados S.C.</u></p>
+
+    </div>
+</body>
+</html>
