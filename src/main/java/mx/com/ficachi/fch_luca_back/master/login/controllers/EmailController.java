@@ -58,9 +58,9 @@ public class EmailController {
     public ResponseEntity<Object> resetPassword(@RequestParam String codigo, @RequestParam String correo, @RequestParam String password){
     	Integer status = emailService.resetPassword(codigo, correo, password);
 
-        if(status.equals(1)) {
+        if(status.equals(1)) {//La contraseña se guardó con éxito
             return ResponseEntity.ok().build();
-        }else if(status.equals(2)) {
+        }else if(status.equals(2)) {//contraseña igual a la anterior
         	Map<String, Object> bodyMap = new HashMap<>();
         	bodyMap.put("error", "La contraseña es igual a la anterior");
         	return ResponseEntity.badRequest().body(bodyMap);
