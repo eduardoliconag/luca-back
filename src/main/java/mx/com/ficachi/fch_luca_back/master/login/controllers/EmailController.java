@@ -54,20 +54,20 @@ public class EmailController {
      * @param password
      * @return
      */
-    @PutMapping("/reset-password") // Cambiar la contraseña
-    public ResponseEntity<Object> resetPassword(@RequestParam String codigo, @RequestParam String correo, @RequestParam String password){
-    	Integer status = emailService.resetPassword(codigo, correo, password);
-
-        if(status.equals(1)) {//La contraseña se guardó con éxito
-            return ResponseEntity.ok().build();
-        }else if(status.equals(2)) {//contraseña igual a la anterior
-        	Map<String, Object> bodyMap = new HashMap<>();
-        	bodyMap.put("error", "La contraseña es igual a la anterior");
-        	return ResponseEntity.badRequest().body(bodyMap);
-        }else {
-        	Map<String, Object> bodyMap = new HashMap<>();
-        	bodyMap.put("error", "La contraseña no se pudo guardar");
-        	return ResponseEntity.badRequest().body(bodyMap);
-        }
-    }
+//    @PutMapping("/reset-password") // Cambiar la contraseña
+//    public ResponseEntity<Object> resetPassword(@RequestParam String codigo, @RequestParam String correo, @RequestParam String password){
+//    	Integer status = emailService.resetPassword(codigo, correo, password);
+//
+//        if(status.equals(1)) {//La contraseña se guardó con éxito
+//            return ResponseEntity.ok().build();
+//        }else if(status.equals(2)) {//contraseña igual a la anterior
+//        	Map<String, Object> bodyMap = new HashMap<>();
+//        	bodyMap.put("error", "La contraseña es igual a la anterior");
+//        	return ResponseEntity.badRequest().body(bodyMap);
+//        }else {
+//        	Map<String, Object> bodyMap = new HashMap<>();
+//        	bodyMap.put("error", "La contraseña no se pudo guardar");
+//        	return ResponseEntity.badRequest().body(bodyMap);
+//        }
+//    }
 }

@@ -87,7 +87,7 @@ public class EmailServiceImpl implements EmailService {
      * un número y un caracter especial
      */
     //Método después
-    public Integer resetPassword(String codigo, String correo, String password) { // Método de reseteo de contraseña
+    public Integer resetPassword(String correo, String password) { // Método de reseteo de contraseña
         Optional<Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
         Pattern pattern = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$");
         Matcher matcher=pattern.matcher(password);
@@ -95,7 +95,7 @@ public class EmailServiceImpl implements EmailService {
             Usuario usuario = usuarioOptional.get();
             if (BCrypt.checkpw(password, usuario.getPassword())) {
                 return 2; //2: Contraseña igual a la anterior
-            } else if (codigo.equals(usuario.getCodigoAcceso()) && matcher.find()) { // Si el código es igual al código de acceso guardado en la bd
+            } else if (matcher.find()) { // Si se cumple con el patron
                 usuario.setCodigoAcceso(null);
                 usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
                 usuarioRepository.save(usuario);
