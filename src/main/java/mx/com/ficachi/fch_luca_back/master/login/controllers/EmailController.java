@@ -50,7 +50,7 @@ public class EmailController {
      * compara una contraseña con la base de datos
      * @param correo recibe el correo del usuario donde buscar la contraseña en la base de datos
      * @param password pasa la contraseña recien ingresada
-     * @return si es igual a ' 1 ' el correo no coincide con el usuario,
+     * @return si es igual a ' 1 ' el correo encuentra un usuario,
      * si es igual a ' 2 '  la contraseña es igual a la anterior,
      * si es igual a ' 3 ' la contraseña no coincide con el patron y
      * si es igual a ' 0 ' la contraseña es valida
