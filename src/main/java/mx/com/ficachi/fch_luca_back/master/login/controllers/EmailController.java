@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
 
-@CrossOrigin(origins = "http://localhost:4200")
 @RestController
 @RequestMapping ( "/fch-luca")
 public class EmailController {
@@ -27,7 +26,7 @@ public class EmailController {
      *      * es asi, entrega un '0'
      */
     @GetMapping( "/validation-code")
-    public ResponseEntity compareCode(@RequestParam String correo, @RequestParam String codigoAcceso){
+    public ResponseEntity<Integer> compareCode(@RequestParam String correo, @RequestParam String codigoAcceso){
         if(emailService.codigoAccesoValido(correo,codigoAcceso)) {
             return ResponseEntity.ok().body(1);
         }else{

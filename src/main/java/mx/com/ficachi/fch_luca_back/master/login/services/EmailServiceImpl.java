@@ -77,6 +77,7 @@ public class EmailServiceImpl implements EmailService {
         Optional <Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
         if(usuarioOptional.isPresent() && usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
             usuarioOptional.get().setCodigoAcceso(null);
+            usuarioRepository.save(usuarioOptional.get());
             return true;
         }else{
             return false;
