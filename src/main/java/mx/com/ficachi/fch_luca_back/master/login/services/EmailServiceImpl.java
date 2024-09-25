@@ -76,6 +76,7 @@ public class EmailServiceImpl implements EmailService {
     public boolean codigoAccesoValido( String correo, String codigoAcceso){
         Optional <Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
         if(usuarioOptional.isPresent() && usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
+            usuarioOptional.get().setCodigoAcceso(null);
             return true;
         }else{
             return false;
