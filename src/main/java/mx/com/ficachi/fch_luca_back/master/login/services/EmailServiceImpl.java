@@ -72,7 +72,7 @@ public class EmailServiceImpl implements EmailService {
         }
         return null;
     }
-
+    @Override
     public boolean codigoAccesoValido( String correo, String codigoAcceso){
         Optional <Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
         if(usuarioOptional.isPresent() && usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
@@ -88,22 +88,27 @@ public class EmailServiceImpl implements EmailService {
      * un número y un caracter especial
      */
     //Método después
+    @Override
     public Integer resetPassword(String correo, String password) { // Método de reseteo de contraseña
         Optional<Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
         Pattern pattern = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$");
         Matcher matcher=pattern.matcher(password);
         if(usuarioOptional.isPresent()) {
             Usuario usuario = usuarioOptional.get();
-            if (BCrypt.checkpw(password, usuario.getPassword())) {
-                return 2; //2: Contraseña igual a la anterior
-            } else if (matcher.find()) { // Si se cumple con el patron
-                usuario.setCodigoAcceso(null);
-                usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
-                usuarioRepository.save(usuario);
-                return 1; //1: la contraseña se guardó con exito
+            if (!BCrypt.checkpw(password, usuario.getPassword())) {
+                //2: Contraseña igual a la anterior
+                if (matcher.find()) {
+                    usuario.setCodigoAcceso(null);
+                    usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+                    usuarioRepository.save(usuario);
+                    return 0; //usuario se guardo con éxito
+                }
+                return 3; //contraseña no coincide con el patron
             }
+            return 2; //contraseña es igual a la anterior
         }
-        return 0; //0: No se pudo cambiar la contraseña
+        return 1; //usuario no se ecuentra
+
     }
 
 }

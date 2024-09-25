@@ -47,26 +47,29 @@ public class EmailController {
     }
 
     /**
-     * sdf
-     * @param codigo djh
-     * @param correo
-     * @param password
-     * @return
+     * compara una contraseña con la base de datos
+     * @param correo recibe el correo del usuario donde buscar la contraseña en la base de datos
+     * @param password pasa la contraseña recien ingresada
+     * @return si es igual a ' 1 ' el correo no coincide con el usuario,
+     * si es igual a ' 2 '  la contraseña es igual a la anterior,
+     * si es igual a ' 3 ' la contraseña no coincide con el patron y
+     * si es igual a ' 0 ' la contraseña es valida
      */
-//    @PutMapping("/reset-password") // Cambiar la contraseña
-//    public ResponseEntity<Object> resetPassword(@RequestParam String codigo, @RequestParam String correo, @RequestParam String password){
-//    	Integer status = emailService.resetPassword(codigo, correo, password);
-//
-//        if(status.equals(1)) {//La contraseña se guardó con éxito
-//            return ResponseEntity.ok().build();
-//        }else if(status.equals(2)) {//contraseña igual a la anterior
-//        	Map<String, Object> bodyMap = new HashMap<>();
-//        	bodyMap.put("error", "La contraseña es igual a la anterior");
-//        	return ResponseEntity.badRequest().body(bodyMap);
-//        }else {
-//        	Map<String, Object> bodyMap = new HashMap<>();
-//        	bodyMap.put("error", "La contraseña no se pudo guardar");
-//        	return ResponseEntity.badRequest().body(bodyMap);
-//        }
-//    }
+   @PutMapping("/reset-password") // Cambiar la contraseña
+   public ResponseEntity<Integer> resetPassword(@RequestParam String correo, @RequestParam String password){
+    Integer status = emailService.resetPassword(correo, password);
+    Map<String, Object> bodyMap = new HashMap<>();
+    switch ( status ){
+        case 1:
+            return ResponseEntity.badRequest().body(status);
+        case 2:
+            return ResponseEntity.badRequest().body(status);
+        case 3:
+            return ResponseEntity.badRequest().body(status);
+        case 0:
+            return ResponseEntity.ok().body(status);
+        default:
+            return ResponseEntity.badRequest().build();
+    }
+   }
 }
