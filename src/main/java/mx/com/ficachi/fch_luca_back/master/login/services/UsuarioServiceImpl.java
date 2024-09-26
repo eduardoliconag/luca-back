@@ -15,7 +15,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-@CrossOrigin(origins = "http://localhost:4200")
 public class UsuarioServiceImpl implements UsuarioService {
 
     @Autowired

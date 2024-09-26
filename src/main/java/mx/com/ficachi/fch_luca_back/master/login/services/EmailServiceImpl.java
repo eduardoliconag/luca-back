@@ -25,10 +25,10 @@ public class EmailServiceImpl implements EmailService {
     
 	@Autowired
     private JavaMailSender javaMailSender; // Creador de correos
+
     @Autowired
     private TemplateEngine templateEngine; // Para utilizar el template
-    @Autowired
-    private UsuarioService usuarioService; 
+
     @Autowired
     private UsuarioRepository usuarioRepository;
     

@@ -26,11 +26,11 @@ public class EmailController {
      *      * es asi, entrega un '0'
      */
     @GetMapping( "/validation-code")
-    public ResponseEntity<Integer> compareCode(@RequestParam String correo, @RequestParam String codigoAcceso){
+    public ResponseEntity<?> compareCode(@RequestParam String correo, @RequestParam String codigoAcceso){
         if(emailService.codigoAccesoValido(correo,codigoAcceso)) {
             return ResponseEntity.ok().body(1);
         }else{
-            return ResponseEntity.badRequest().body(0);
+            return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
         }
     }
     @PutMapping("/forgot-password") // Envío de correo con archivos adjuntos
