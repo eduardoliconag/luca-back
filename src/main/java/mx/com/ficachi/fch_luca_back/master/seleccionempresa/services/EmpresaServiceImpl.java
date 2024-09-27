@@ -6,19 +6,25 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRespository;
 import org.json.simple.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cglib.core.Local;
 import org.springframework.stereotype.Service;
 
 import javax.swing.text.html.Option;
+import java.text.DateFormat;
+import java.time.LocalDate;
 import java.util.*;
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
 
-    @Autowired
-    private EmpresaRespository empresaRespository;
+    private final EmpresaRespository empresaRespository;
+    private final UsuarioRepository usuarioRepository;
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    public EmpresaServiceImpl(EmpresaRespository empresaRespository, UsuarioRepository usuarioRepository){
+        this.empresaRespository=empresaRespository;
+        this.usuarioRepository=usuarioRepository;
+    }
+
     @Override
     public List<Empresa> findAll() {
         return empresaRespository.findAll();
@@ -39,7 +45,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     empresaRespository.deleteById(id);
     }
     @Override
-    public List<Map<String,Object>> existeCorreo(String correo){
+    public List<Map<String,Object>> obtenerEmpresas(String correo){
         Optional<Usuario> usuario=usuarioRepository.findByCorreo(correo);
         if(usuario.isPresent()){
             return empresaRespository.obtenerEmpresa(correo);
@@ -47,5 +53,27 @@ public class EmpresaServiceImpl implements EmpresaService{
             return Collections.emptyList();
         }
     }
-
+    @Override
+    public List<Integer> obtenerOperacion(String url){
+        Optional<Empresa> empresa=empresaRespository.findByUrl(url);
+        if( empresa.isPresent() ) {
+            List<Integer> fechas = new ArrayList<>();
+            int operacion = empresa.get().getFechaOperacion().getYear();
+            for (int i = operacion; i <= LocalDate.now().getYear() + 4; i++) {
+                fechas.add(i);
+            }
+            return fechas;
+        }
+        else{
+            return Collections.emptyList();
+        }
+    }
+    @Override
+    public List<String> obtenerPeriodo ( String urlEmpresa ){
+        Optional<Empresa> empresa= empresaRespository.findByUrl( urlEmpresa );
+        String mesInicio=empresa.get().getFechaOperacion().getMonth().toString();
+        List<String> meses=new ArrayList<>();
+        meses.add(mesInicio);
+        return meses;
+    }
 }

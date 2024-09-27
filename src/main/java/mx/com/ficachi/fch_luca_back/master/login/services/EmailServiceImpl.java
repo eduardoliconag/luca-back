@@ -98,7 +98,6 @@ public class EmailServiceImpl implements EmailService {
             if (!BCrypt.checkpw(password, usuario.getPassword())) {
                 //2: Contraseña igual a la anterior
                 if (matcher.find()) {
-                    usuario.setCodigoAcceso(null);
                     usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
                     usuarioRepository.save(usuario);
                     return 0; //usuario se guardo con éxito

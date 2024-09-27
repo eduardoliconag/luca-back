@@ -32,6 +32,9 @@ public interface EmpresaRespository extends JpaRepository <Empresa, Long> {
     @Transactional ( readOnly = true )
     Optional<Empresa> findByIdCliente(Long id);
 
+    @Transactional ( readOnly = true )
+    Optional<Empresa> findByUrl (String nombre);
+
 
 
 }

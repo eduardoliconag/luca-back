@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities;
 import jakarta.persistence.*;
 
 
+import java.time.LocalDate;
 import java.util.Date;
 
 @Entity
@@ -24,7 +25,7 @@ public class Empresa {
     private String url;
 
     @Column(name = "fecha_operacion")
-    private String fechaOperacion;
+    private LocalDate fechaOperacion;
 
     @Column(name = "fecha_uso")
     private String fechaUso;
@@ -70,11 +71,11 @@ public class Empresa {
         this.url = url;
     }
 
-    public String getFechaOperacion() {
+    public LocalDate getFechaOperacion() {
         return fechaOperacion;
     }
 
-    public void setFechaOperacion(String fechaOperacion) {
+    public void setFechaOperacion(LocalDate fechaOperacion) {
         this.fechaOperacion = fechaOperacion;
     }
 

@@ -1,12 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRespository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
-import org.json.simple.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,8 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.swing.text.html.parser.Entity;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -33,12 +27,35 @@ public class EmpresaController {
      */
     @GetMapping ("/obtener-empresas")
     ResponseEntity<?> obtenerEmpresas(@RequestParam String correo ){
-        List<Map<String,Object>> status = empresaService.existeCorreo(correo);
+        List<Map<String,Object>> status = empresaService.obtenerEmpresas(correo);
         if(!status.isEmpty() ) {
             return ResponseEntity.ok().body(status);
         }else{
             return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
         }
+    }
+
+    /**
+     * Este metodo sirve para obtener los años subsecuentes de la fecha de inicio
+     * @param url Busca la fecha de operacion en base a la url de la empresa
+     * @return Retorna desde el año de Inicio hasta 4 años después de la fecha actual;
+     */
+    @GetMapping ("/obtener-operacion")
+    ResponseEntity<?> obtenerOperacion (@RequestParam String url){
+        List<Integer> fechas=new ArrayList<>();
+        fechas=empresaService.obtenerOperacion(url);
+        if( fechas != null ){
+            return ResponseEntity.ok().body(fechas);
+        }else{
+            return ResponseEntity.badRequest().build();
+        }
+
+    }
+
+    @GetMapping ("/obtener-meses")
+    ResponseEntity<?> obtenerMeses (@RequestParam String url ){
+        return ResponseEntity.ok().body(empresaService.obtenerPeriodo(url));
+
     }
 
 
