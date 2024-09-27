@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,9 +53,21 @@ public class EmpresaController {
 
     }
 
+    /**
+     * Devuelve una lista de meses
+     * @param url Sirve para obtener el año de operación
+     * @param year Sirve para compararlo con el que se encuentra en la base de datos
+     * @return Si el año es igual al de la base de datos entrega la lista de meses a partir del mes de fecha de
+     * operación del mismo, sino retorna la lista de meses completos.
+     */
     @GetMapping ("/obtener-meses")
-    ResponseEntity<?> obtenerMeses (@RequestParam String url ){
-        return ResponseEntity.ok().body(empresaService.obtenerPeriodo(url));
+    ResponseEntity<?> obtenerMeses (@RequestParam String url, @RequestParam int year){
+        List< String > meses = empresaService.obtenerPeriodo(url, year);
+        if(!meses.isEmpty()) {
+            return ResponseEntity.ok().body(meses);
+        }else{
+            return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
+        }
 
     }
 

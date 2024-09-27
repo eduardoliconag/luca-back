@@ -9,7 +9,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @SpringBootApplication
 @ComponentScan
-public class FchLucaBackApplication {
+public class  FchLucaBackApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(FchLucaBackApplication.class, args);

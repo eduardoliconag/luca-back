@@ -20,5 +20,5 @@ public interface EmpresaService {
 
     List<Integer> obtenerOperacion(String urlEmpresa);
 
-    List<String> obtenerPeriodo ( String urlEmpresa );
+    List<String> obtenerPeriodo ( String urlEmpresa, int year );
 }

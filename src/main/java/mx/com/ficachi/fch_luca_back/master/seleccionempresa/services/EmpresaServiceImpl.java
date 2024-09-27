@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRespository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 import org.json.simple.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cglib.core.Local;
@@ -68,12 +69,17 @@ public class EmpresaServiceImpl implements EmpresaService{
             return Collections.emptyList();
         }
     }
+
     @Override
-    public List<String> obtenerPeriodo ( String urlEmpresa ){
-        Optional<Empresa> empresa= empresaRespository.findByUrl( urlEmpresa );
-        String mesInicio=empresa.get().getFechaOperacion().getMonth().toString();
-        List<String> meses=new ArrayList<>();
-        meses.add(mesInicio);
-        return meses;
+    public List<String> obtenerPeriodo ( String urlEmpresa , int year){
+        Optional<Empresa> empresa = empresaRespository.findByUrl( urlEmpresa );
+
+        if( empresa.isPresent() ) {
+            int mesInicio = empresa.get().getFechaOperacion().getMonthValue();
+            if( year != empresa.get().getFechaOperacion().getYear()) mesInicio=1;
+            List<String> meses = Fechas.obtenerMesString( mesInicio );
+            return meses;
+        }
+        return Collections.emptyList();
     }
 }
