@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import mx.com.ficachi.fch_luca_back.master.login.entities.EmailDetails;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +15,9 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,31 +42,33 @@ public class EmailServiceImpl implements EmailService {
    
     
     @SuppressWarnings("null")
+    //Envia un correo con el código de Verficación
     @Override
-    public String sendMailWithTemplate(String destinatario) throws MessagingException { // Método de para envío de correo
+    public String sendMailWithTemplate(String destinatario) throws MessagingException {
         Context context = new Context();
         Optional <Usuario> usuario=usuarioRepository.findByCorreo(destinatario);
         if(usuario.isPresent()) {
             try {
                 MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
-                MimeMessageHelper helper = new MimeMessageHelper(mailMessage, true, "UTF-8");
+                MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
                 // Generacion de codigo de recuperacion
-                int codigo = 1000000 + rnd.nextInt(9000000);
-                context.setVariable("codigo", "" + codigo);
-                helper.setFrom(sender); // Remitente
-                helper.setTo(destinatario); // Destinatario
-                mailMessage.setSubject("Cambio de contraseña – FCH Luca"); // Asunto
-                String htmlContent = templateEngine.process("correo.html", context); // Uso de template
-                helper.setText(htmlContent, true);
-                ClassPathResource logo = new ClassPathResource("images/logo_fch.png");
-                helper.addInline("logo_id", logo);
-                ClassPathResource image = new ClassPathResource("images/gif_fch.gif");
-                helper.addInline("fch_id", image);
+                int codigo = 1000000 + rnd.nextInt( 9000000 );
+                context.setVariable( "codigo", "" + codigo );
+                helper.setFrom( sender ); // Remitente
+                helper.setTo( destinatario ); // Destinatario
+                mailMessage.setSubject( "Cambio de contraseña – FCH Luca" ); // Asunto
+                String htmlContent = templateEngine.process( "correo.html", context ); // Uso de template
+                helper.setText( htmlContent, true );
+                List<ClassPathResource> recursos = new ArrayList<>(Arrays.asList(
+                        new ClassPathResource( "images/logo_fch.png" ), new ClassPathResource( "images/gif_fch.gif" )));
+                helper.addInline( "logo_id", recursos.get( 0 ) );
+                helper.addInline( "fch_id", recursos.get( 1 ) );
                 Usuario usuarioUpdate = usuario.get();
-                usuarioUpdate.setCodigoAcceso(Integer.toString(codigo)); // Asignación de codigo de recuperación
-                usuarioRepository.save(usuarioUpdate);
-                javaMailSender.send(mailMessage); // Envío de email
-                return Integer.toString(codigo);
+                String codigoCadena = Integer.toString( codigo );
+                usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
+                usuarioRepository.save( usuarioUpdate );
+                javaMailSender.send( mailMessage ); // Envío de email
+                return codigoCadena;
 
             } catch (Exception e) {
                 return null;
@@ -72,6 +76,8 @@ public class EmailServiceImpl implements EmailService {
         }
         return null;
     }
+
+    //Verifica que el código que se ingresa es igual al que está en la base de datos
     @Override
     public boolean codigoAccesoValido( String correo, String codigoAcceso){
         Optional <Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
@@ -83,16 +89,14 @@ public class EmailServiceImpl implements EmailService {
             return false;
         }
     }
-    /*
-     * El código Regex valida mínimo 8 caracteres, una letra mayúscula, una letra minúscula,
-     * un número y un caracter especial
-     */
-    //Método después
+
+    //Recibe una contraseña y entraga un valor dependiendo de si la contraseña se parece a la que esta en la base de
+    //o si es que no coincide con el patro o si el usuario no existe
     @Override
     public Integer resetPassword(String correo, String password) { // Método de reseteo de contraseña
         Optional<Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
-        Pattern pattern = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$");
-        Matcher matcher=pattern.matcher(password);
+        Matcher matcher = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$")
+                .matcher(password);
         if(usuarioOptional.isPresent()) {
             Usuario usuario = usuarioOptional.get();
             if (!BCrypt.checkpw(password, usuario.getPassword())) {
@@ -107,7 +111,6 @@ public class EmailServiceImpl implements EmailService {
             return 2; //contraseña es igual a la anterior
         }
         return 1; //usuario no se ecuentra
-
     }
 
 }

@@ -29,11 +29,8 @@ public class EmpresaController {
     @GetMapping ("/obtener-empresas")
     ResponseEntity<?> obtenerEmpresas(@RequestParam String correo ){
         List<Map<String,Object>> status = empresaService.obtenerEmpresas(correo);
-        if(!status.isEmpty() ) {
-            return ResponseEntity.ok().body(status);
-        }else{
-            return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
-        }
+        return(!status.isEmpty() ) ? ResponseEntity.ok().body(status)
+            : ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
     }
 
     /**
@@ -42,15 +39,10 @@ public class EmpresaController {
      * @return Retorna desde el año de Inicio hasta 4 años después de la fecha actual;
      */
     @GetMapping ("/obtener-operacion")
-    ResponseEntity<?> obtenerOperacion (@RequestParam String url){
-        List<Integer> fechas=new ArrayList<>();
-        fechas=empresaService.obtenerOperacion(url);
-        if( fechas != null ){
-            return ResponseEntity.ok().body(fechas);
-        }else{
-            return ResponseEntity.badRequest().build();
-        }
-
+    ResponseEntity<?> obtenerOperacion ( @RequestParam String url ){
+        List<Integer> fechas = empresaService.obtenerOperacion( url );
+        return( fechas != null )? ResponseEntity.ok().body( fechas ) :
+                ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
     }
 
     /**
@@ -60,15 +52,11 @@ public class EmpresaController {
      * @return Si el año es igual al de la base de datos entrega la lista de meses a partir del mes de fecha de
      * operación del mismo, sino retorna la lista de meses completos.
      */
-    @GetMapping ("/obtener-meses")
-    ResponseEntity<?> obtenerMeses (@RequestParam String url, @RequestParam int year){
-        List< String > meses = empresaService.obtenerPeriodo(url, year);
-        if(!meses.isEmpty()) {
-            return ResponseEntity.ok().body(meses);
-        }else{
-            return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
-        }
-
+    @GetMapping ( "/obtener-meses" )
+    ResponseEntity<?> obtenerMeses ( @RequestParam String url, @RequestParam int year ){
+        List< String > meses = empresaService.obtenerPeriodo( url, year );
+        return ( !empresaService.obtenerPeriodo( url, year ).isEmpty())? ResponseEntity.ok().body( meses ):
+        ResponseEntity.badRequest().body( HttpStatus.BAD_REQUEST );
     }
 
 

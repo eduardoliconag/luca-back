@@ -45,6 +45,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     public void remove(Long id) {
     empresaRespository.deleteById(id);
     }
+
     @Override
     public List<Map<String,Object>> obtenerEmpresas(String correo){
         Optional<Usuario> usuario=usuarioRepository.findByCorreo(correo);
@@ -54,14 +55,17 @@ public class EmpresaServiceImpl implements EmpresaService{
             return Collections.emptyList();
         }
     }
+
+    //Obtiene una lsita de años, desde el año de operación hasta cuatro años después de la fecha actal
     @Override
     public List<Integer> obtenerOperacion(String url){
-        Optional<Empresa> empresa=empresaRespository.findByUrl(url);
+        Optional<Empresa> empresa = empresaRespository.findByUrl( url );
+        List<Integer> fechas;
         if( empresa.isPresent() ) {
-            List<Integer> fechas = new ArrayList<>();
+            fechas = new ArrayList<>();
             int operacion = empresa.get().getFechaOperacion().getYear();
-            for (int i = operacion; i <= LocalDate.now().getYear() + 4; i++) {
-                fechas.add(i);
+            for ( int i = operacion; i <= LocalDate.now().getYear() + 4; i++ ) {
+                fechas.add( i );
             }
             return fechas;
         }
@@ -70,6 +74,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
     }
 
+    //Obtiene una lista de meses, si es igual al año de inicio solo retorna los meses subsecuentes al de inicio
     @Override
     public List<String> obtenerPeriodo ( String urlEmpresa , int year){
         Optional<Empresa> empresa = empresaRespository.findByUrl( urlEmpresa );
@@ -77,8 +82,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         if( empresa.isPresent() ) {
             int mesInicio = empresa.get().getFechaOperacion().getMonthValue();
             if( year != empresa.get().getFechaOperacion().getYear()) mesInicio=1;
-            List<String> meses = Fechas.obtenerMesString( mesInicio );
-            return meses;
+            return Fechas.obtenerMesString( mesInicio );
         }
         return Collections.emptyList();
     }

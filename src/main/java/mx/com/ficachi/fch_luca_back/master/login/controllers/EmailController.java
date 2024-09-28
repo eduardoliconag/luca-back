@@ -33,6 +33,13 @@ public class EmailController {
             return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
         }
     }
+
+    /**
+     * Envia un codigo de validación al correo que se ingresa
+     * @param destinatario El correo al usuario que se le enviara el codigo de validacion
+     * @return Entrega el codigo de validacion que le hizo llegar al usuario por correo
+     * @throws MessagingException
+     */
     @PutMapping("/forgot-password") // Envío de correo con archivos adjuntos
     public ResponseEntity<Object> sendMailWithTemplate(@RequestParam String destinatario) throws MessagingException {
 

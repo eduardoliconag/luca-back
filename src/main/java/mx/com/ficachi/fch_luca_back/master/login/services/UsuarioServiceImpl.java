@@ -44,12 +44,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         Matcher matcher = pattern.matcher(user.getPassword());
         if(matcher.find()) { // Si la contraseña es validada
             String password = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt(14)); // Encriptación de contraseña
-
             user.setPassword(password.substring(7)); // Asignación de contraseña
             return repository.save(user);
         }
-        user = null;
-        return user;
+        return null;
     }
     
     @SuppressWarnings("null")
