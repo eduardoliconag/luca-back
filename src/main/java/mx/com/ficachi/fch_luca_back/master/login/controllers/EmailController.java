@@ -28,12 +28,12 @@ public class EmailController {
     @GetMapping( "/validation-code")
     public ResponseEntity<?> compareCode(@RequestParam String correo, @RequestParam String codigoAcceso){
         Integer status = emailService.codigoAccesoValido(correo,codigoAcceso);
-        Map <Integer, String> body = new HashMap<>();
+        Map <String, Object> body = new HashMap<>();
         if(  status == 0 ) {
-            body.put(status,"Paso correctamente");
+            body.put("status",status);
             return ResponseEntity.ok().body(body);
         }else{
-            body.put(status,"No paso correctamente");
+            body.put("status",status);
             return ResponseEntity.badRequest().body(body);
         }
     }
