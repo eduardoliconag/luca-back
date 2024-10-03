@@ -14,11 +14,13 @@ import javax.swing.text.html.Option;
 import java.text.DateFormat;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
-
+    @Autowired
     private final EmpresaRespository empresaRespository;
+    @Autowired
     private final UsuarioRepository usuarioRepository;
 
     public EmpresaServiceImpl(EmpresaRespository empresaRespository, UsuarioRepository usuarioRepository){
@@ -60,14 +62,13 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public List<Integer> obtenerOperacion(String url){
         Optional<Empresa> empresa = empresaRespository.findByUrl( url );
-        List<Integer> fechas;
+        List<Integer> fechas=new ArrayList<>();
         if( empresa.isPresent() ) {
-            fechas = new ArrayList<>();
             int operacion = empresa.get().getFechaOperacion().getYear();
             for ( int i = operacion; i <= LocalDate.now().getYear() + 4; i++ ) {
                 fechas.add( i );
             }
-            return fechas;
+           return fechas;
         }
         else{
             return Collections.emptyList();
@@ -86,4 +87,5 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
         return Collections.emptyList();
     }
+
 }

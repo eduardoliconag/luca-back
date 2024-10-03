@@ -22,15 +22,19 @@ public class EmailController {
      * Este método confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
      * @param correo Es el correo del usuario a validar
      * @param codigoAcceso Es el codigo que se ingresa para ser comparado con la base de datos
-     * @return entrega '1' cuando el codigo de acceso coincide con el que está en la base de datos, y cuando no
-     *      * es asi, entrega un '0'
+     * @return '1' el usuario no existe '2'el codigo de acceso no es igual al de la base de datos '0' paso con exito
+     * el codigo y se valido que es correcto
      */
     @GetMapping( "/validation-code")
     public ResponseEntity<?> compareCode(@RequestParam String correo, @RequestParam String codigoAcceso){
-        if(emailService.codigoAccesoValido(correo,codigoAcceso)) {
-            return ResponseEntity.ok().body(1);
+        Integer status = emailService.codigoAccesoValido(correo,codigoAcceso);
+        Map <Integer, String> body = new HashMap<>();
+        if(  status == 0 ) {
+            body.put(status,"Paso correctamente");
+            return ResponseEntity.ok().body(body);
         }else{
-            return ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
+            body.put(status,"No paso correctamente");
+            return ResponseEntity.badRequest().body(body);
         }
     }
 

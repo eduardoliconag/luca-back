@@ -79,15 +79,15 @@ public class EmailServiceImpl implements EmailService {
 
     //Verifica que el código que se ingresa es igual al que está en la base de datos
     @Override
-    public boolean codigoAccesoValido( String correo, String codigoAcceso){
+    public Integer codigoAccesoValido( String correo, String codigoAcceso){
         Optional <Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
-        if(usuarioOptional.isPresent() && usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
-            usuarioOptional.get().setCodigoAcceso(null);
-            usuarioRepository.save(usuarioOptional.get());
-            return true;
-        }else{
-            return false;
-        }
+        if( usuarioOptional.isPresent() ) {
+            if(usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
+                usuarioOptional.get().setCodigoAcceso(null);
+                usuarioRepository.save(usuarioOptional.get());
+                return 0; //El código paso con éxito
+            }return 2;//El código de acceso no es igual al que esta en la base de datos
+        }return 1; //El usuario no existe
     }
 
     //Recibe una contraseña y entraga un valor dependiendo de si la contraseña se parece a la que esta en la base de

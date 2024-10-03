@@ -8,7 +8,7 @@ import org.thymeleaf.context.Context;
 @Service
 public interface EmailService {
 
-    boolean codigoAccesoValido (String correo, String codigoAcceso);
+    Integer codigoAccesoValido (String correo, String codigoAcceso);
 
     String sendMailWithTemplate(String destinatario) throws MessagingException;
 

@@ -11,7 +11,7 @@ public class Fechas {
         return new ArrayList<>(Arrays.asList("Enero","Febrero","Marzo",
                 "Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"))
                 .stream()
-                .skip(valorMes-1)
+                .skip(valorMes - 1 )
                 .toList();
     }
 }

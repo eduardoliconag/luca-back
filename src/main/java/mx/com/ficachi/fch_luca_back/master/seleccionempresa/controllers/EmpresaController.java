@@ -1,15 +1,19 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
+import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.config.DataSourceConfig;
+import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.UsuarioActual;
+import org.apache.coyote.Response;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import javax.sql.DataSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +24,16 @@ public class EmpresaController {
 
     @Autowired
     EmpresaService empresaService;
+
+    @Autowired
+    private TenantService tenantService;
+
+    @Autowired
+    private UsuarioRepository consultaUsuario;
+
+    @Autowired
+    private UsuarioActual usuarioActual;
+
 
     /**
      * Regresa una lista de empresas
@@ -55,9 +69,20 @@ public class EmpresaController {
     @GetMapping ( "/obtener-meses" )
     ResponseEntity<?> obtenerMeses ( @RequestParam String url, @RequestParam int year ){
         List< String > meses = empresaService.obtenerPeriodo( url, year );
-        return ( !empresaService.obtenerPeriodo( url, year ).isEmpty())? ResponseEntity.ok().body( meses ):
-        ResponseEntity.badRequest().body( HttpStatus.BAD_REQUEST );
+        return ( !meses.isEmpty())? ResponseEntity.ok().body( meses ):
+                ResponseEntity.badRequest().body( HttpStatus.BAD_REQUEST );
     }
 
+//    @PostMapping ( "/seleccionar-empresa" )
+//    ResponseEntity<?> seleecionarEmpresa ( @RequestBody String url){
+//
+//        try {
+//            consultaUsuario.fin
+//            tenantService.changeTenant(url);
+//            return ResponseEntity.ok().body("url a la que se va a conectar"+url);
+//        }catch (Exception e){
+//            return ResponseEntity.badRequest().build();
+//        }
+//    }
 
 }
