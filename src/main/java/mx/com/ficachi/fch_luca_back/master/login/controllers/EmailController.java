@@ -83,4 +83,16 @@ public class EmailController {
             return ResponseEntity.badRequest().build();
     }
    }
+
+    /**
+     * Permite obtener el nombre en base a un correo
+     * @param correo el correo del usuario del cual se pretende obtener el nombre
+     * @return regresa un String con el nombre del usuario si no returna un mensaje "El usuario no existe"
+     */
+   @GetMapping ( "/obtenerNombre" )
+    public ResponseEntity <?> obtenerNombre ( @RequestParam String correo ){
+       String nombre=emailService.obtenerNombreUsuario( correo );
+       return ( nombre != null )? ResponseEntity.ok().body(nombre):
+               ResponseEntity.badRequest().body(HttpStatus.valueOf("El usuario no existe"));
+   }
 }

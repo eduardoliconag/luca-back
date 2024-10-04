@@ -13,5 +13,7 @@ public interface EmailService {
     String sendMailWithTemplate(String destinatario) throws MessagingException;
 
     Integer resetPassword(String correo, String password);
+
+    String obtenerNombreUsuario ( String correo );
     
 }
