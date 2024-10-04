@@ -93,6 +93,6 @@ public class EmailController {
     public ResponseEntity <?> obtenerNombre ( @RequestParam String correo ){
        String nombre=emailService.obtenerNombreUsuario( correo );
        return ( nombre != null )? ResponseEntity.ok().body(nombre):
-               ResponseEntity.badRequest().body(HttpStatus.valueOf("El usuario no existe"));
+               ResponseEntity.badRequest().body("El usuario no existe");
    }
 }

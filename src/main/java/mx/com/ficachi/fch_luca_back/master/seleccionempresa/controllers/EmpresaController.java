@@ -38,13 +38,13 @@ public class EmpresaController {
     /**
      * Regresa una lista de empresas
      * @param correo el correo del usuario del cuál planea buscarse las empresas
-     * @return retorna una lista de empresa si se encuentra el usuario sino,un manda un BAD_REQUEST
+     * @return retorna una lista con el nombre y la url relacionadas al correo  si es encuentra el usuario sino,un manda un BAD_REQUEST
      */
     @GetMapping ("/obtener-empresas")
     ResponseEntity<?> obtenerEmpresas(@RequestParam String correo ){
         List<Map<String,Object>> status = empresaService.obtenerEmpresas(correo);
         return(!status.isEmpty() ) ? ResponseEntity.ok().body(status)
-            : ResponseEntity.badRequest().body(HttpStatus.BAD_REQUEST);
+            : ResponseEntity.badRequest().body("No se encuentra el usuario");
     }
 
     /**

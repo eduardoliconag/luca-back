@@ -21,11 +21,15 @@ public interface EmpresaRespository extends JpaRepository <Empresa, Long> {
     Empresa findByIdEmpresa (Integer idEmpresa );
     @Transactional ( readOnly = true )
     @Query(value = """
-            SELECT 
-            url
-            FROM usuario_general
-            INNER JOIN empresas ON usuario_general.id_cliente = empresas.id_cliente
-            WHERE correo LIKE :correo;
+            SELECT
+                razon_social as nombre_empresa, url
+            FROM
+                fch_luca_general.moral
+                    INNER JOIN
+                empresas ON empresas.id_persona = moral.id_persona
+                    INNER JOIN
+                usuario_general ON usuario_general.id_cliente = empresas.id_cliente
+                WHERE correo LIKE :correo;
             """,nativeQuery = true )
     List<Map<String, Object>> obtenerEmpresa(@Param( "correo" ) String correo);
 
