@@ -24,7 +24,9 @@ public class TenantRoutingDataSource extends AbstractRoutingDataSource {
 		super.setTargetDataSources(this.targetDataSources);
 		super.initialize();
 	}
-
+	public Object obtenerDataSource(Object key){
+		return this.targetDataSources.get(key);
+	}
     /**
      * Determina la clave de la DataSource actual, basada en el contexto del tenant
      * @return la clave del tenant acutal con la que se buscarán los datos.

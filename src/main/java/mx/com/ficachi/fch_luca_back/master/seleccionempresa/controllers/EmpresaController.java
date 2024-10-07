@@ -3,10 +3,13 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.config.DataSourceConfig;
+import mx.com.ficachi.fch_luca_back.master.multitenant.config.TenantRoutingDataSource;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.UsuarioActual;
 import org.apache.coyote.Response;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
@@ -73,16 +76,21 @@ public class EmpresaController {
                 ResponseEntity.badRequest().body( HttpStatus.BAD_REQUEST );
     }
 
-//    @PostMapping ( "/seleccionar-empresa" )
-//    ResponseEntity<?> seleecionarEmpresa ( @RequestBody String url){
-//
-//        try {
-//            consultaUsuario.fin
-//            tenantService.changeTenant(url);
-//            return ResponseEntity.ok().body("url a la que se va a conectar"+url);
-//        }catch (Exception e){
-//            return ResponseEntity.badRequest().build();
-//        }
-//    }
+    /**
+     * Permite seleccionar la base de datos con respecto a la url de la empresa
+     * @param url la url de la empresa con la que se pretende trabajar
+     * @return regresa la respuesta respecto a la url con la que se planea trabajar
+     */
+    @PostMapping ( "/seleccionar-empresa" )
+    ResponseEntity<?> seleecionarEmpresa ( @RequestBody String url){
+
+        try {
+            JSONObject urltemp=new JSONObject(url);
+            tenantService.changeTenant(urltemp.getString("url"));
+            return ResponseEntity.ok().body("url a la que se va a conectar"+url);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body("No se pudo conectar");
+        }
+    }
 
 }

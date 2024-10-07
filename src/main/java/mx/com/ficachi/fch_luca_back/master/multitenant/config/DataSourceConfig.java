@@ -34,8 +34,6 @@ public class DataSourceConfig {
                 .build();
     }
 
-
-
     public DataSource createAndAddDataSource(String url){
         DataSource dataSource = DataSourceBuilder.create()
                 .url("jdbc:mysql://localhost:3306/"+url+"?allowPublicKeyRetrieval=true&useSSL=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC")
