@@ -1,0 +1,63 @@
+package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+
+@Entity
+@Table( name = "moral" )
+public class PersonaMoral {
+
+    @Id
+    @GeneratedValue (strategy = GenerationType.IDENTITY)
+    @Column ( name = "id_moral" )
+    private Long idMoral;
+
+    @NotNull
+    @Column ( name = "id_persona" )
+    private Long  idPersona;
+
+    @NotNull
+    @Column ( name = "id_regimen_societario" )
+    private int idRegimenSocietario;
+
+    @Column ( name = "razon_social" )
+    private String razonSocial;
+
+    public PersonaMoral( Long idPersona, int idRegimenSocietario, String razonSocial ) {
+        this.idPersona = idPersona;
+        this.idRegimenSocietario = idRegimenSocietario;
+        this.razonSocial = razonSocial;
+    }
+
+    public  Long getIdMoral() {
+        return idMoral;
+    }
+
+    public void setIdMoral( Long idMoral) {
+        this.idMoral = idMoral;
+    }
+
+    public @NotNull Long getIdPersona() {
+        return idPersona;
+    }
+
+    public void setIdPersona(@NotNull Long idPersona) {
+        this.idPersona = idPersona;
+    }
+
+    public @NotNull int getIdRegimenSocietario() {
+        return idRegimenSocietario;
+    }
+
+    public void setIdRegimenSocietario(@NotNull int idRegimenSocietario) {
+        this.idRegimenSocietario = idRegimenSocietario;
+    }
+
+    public String getRazonSocial() {
+        return razonSocial;
+    }
+
+    public void setRazonSocial(String razonSocial) {
+        this.razonSocial = razonSocial;
+    }
+}

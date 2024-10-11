@@ -1,0 +1,88 @@
+package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+
+@Entity
+@Table( name = "fisica")
+public class PersonaFisica {
+
+    @Id
+    @GeneratedValue( strategy = GenerationType.IDENTITY)
+    @Column( name = "id_fisica")
+    private Long idFisica;
+
+    @NotNull
+    @Column ( name = "id_persona" )
+    private Long idPersona;
+
+    @NotNull
+    @Column ( name = "nombre" )
+    private String nombre;
+
+    @Column ( name = "nombres" )
+    private String nombres;
+
+    @NotNull
+    @Column ( name = "primer_apellido" )
+    private String primerApellido;
+
+    @Column ( name = "segundo_apellido" )
+    private String segundoApellido;
+
+    public PersonaFisica(Long idPersona, String nombre, String nombres, String primerApellido, String segundoApellido) {
+        this.idPersona = idPersona;
+        this.nombre = nombre;
+        this.nombres = nombres;
+        this.primerApellido = primerApellido;
+        this.segundoApellido = segundoApellido;
+    }
+
+    public Long getIdFisica() {
+        return idFisica;
+    }
+
+    public void setIdFisica( Long idFisica) {
+        this.idFisica = idFisica;
+    }
+
+    public @NotNull Long getIdPersona() {
+        return idPersona;
+    }
+
+    public void setIdPersona(@NotNull Long idPersona) {
+        this.idPersona = idPersona;
+    }
+
+    public @NotNull String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(@NotNull String nombre) {
+        this.nombre = nombre;
+    }
+
+    public String getNombres() {
+        return nombres;
+    }
+
+    public void setNombres(String nombres) {
+        this.nombres = nombres;
+    }
+
+    public @NotNull String getPrimerApellido() {
+        return primerApellido;
+    }
+
+    public void setPrimerApellido(@NotNull String primerApellido) {
+        this.primerApellido = primerApellido;
+    }
+
+    public String getSegundoApellido() {
+        return segundoApellido;
+    }
+
+    public void setSegundoApellido(String segundoApellido) {
+        this.segundoApellido = segundoApellido;
+    }
+}

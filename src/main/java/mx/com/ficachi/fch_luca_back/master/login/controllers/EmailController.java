@@ -92,7 +92,9 @@ public class EmailController {
    @GetMapping ( "/obtenerNombre" )
     public ResponseEntity <?> obtenerNombre ( @RequestParam String correo ){
        String nombre=emailService.obtenerNombreUsuario( correo );
-       return ( nombre != null )? ResponseEntity.ok().body(nombre):
+       Map<String ,String > body =new HashMap<>();
+       body.put("nombre",nombre);
+       return ( nombre != null )? ResponseEntity.ok().body(body):
                ResponseEntity.badRequest().body("El usuario no existe");
    }
 }

@@ -115,7 +115,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public String obtenerNombreUsuario( String correo ){
-        Optional<Usuario> usuario=usuarioRepository.findByCorreo(correo);
+        Optional<Usuario> usuario = usuarioRepository.findByCorreo( correo );
         return (usuario.isPresent() )?usuario.get().getNombre() : null;
     }
 
