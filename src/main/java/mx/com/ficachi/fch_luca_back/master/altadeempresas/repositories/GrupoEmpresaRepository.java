@@ -14,19 +14,20 @@ public interface GrupoEmpresaRepository extends JpaRepository<Grupo, Long> {
     Grupo findByIdGrupo(Long id);
     int countByNombreGrupo(String nombreGrupo);
     @Query(value = """
-            SELECT
-                nombre_grupo
+            SELECT DISTINCT
+                grupos.id_grupo, nombre_grupo, correo
             FROM
                 grupos_empresas
                     INNER JOIN
-                grupos ON grupos_empresas.id_grupo = grupos.id_grupo
-            WHERE
-                grupos_empresas.id_empresa = (SELECT
-                        id_empresa
-                    FROM
-                        empresas
-                    WHERE
-                        empresas.id_cliente = :idCliente)
+                (SELECT\s
+                    empresas.id_cliente, usuario_general.correo
+                FROM
+                    empresas
+                INNER JOIN usuario_general ON empresas.id_cliente = usuario_general.id_cliente
+                WHERE
+                    correo = :correo ) AS tabla
+                    INNER JOIN
+                grupos ON grupos_empresas.id_grupo = grupos.id_grupo;
             """, nativeQuery = true)
-    List<Map<String, Object>> obtenerGrupo(@Param("idCliente") Long idCliente);
+    List<Map<String, Object>> obtenerGrupo(@Param("correo") String correo);
 }

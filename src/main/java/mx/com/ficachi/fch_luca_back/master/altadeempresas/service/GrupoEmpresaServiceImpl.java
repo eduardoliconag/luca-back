@@ -37,8 +37,8 @@ public class GrupoEmpresaServiceImpl implements  GrupoEmpresaService  {
     }
 
     @Override
-    public List<Map<String, Object>> obtenerUnGrupoDeUnaEmpresa(Long idCliente){
-        return (idCliente != null) ?grupoEmpresaRepository.obtenerGrupo( idCliente ):Collections.emptyList();
+    public List<Map<String, Object>> obtenerUnGrupoDeUnaEmpresa(String correo){
+        return (correo != null) ?grupoEmpresaRepository.obtenerGrupo( correo ):Collections.emptyList();
     }
 
 }

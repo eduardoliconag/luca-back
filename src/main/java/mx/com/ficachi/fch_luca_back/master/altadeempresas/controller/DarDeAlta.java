@@ -55,6 +55,12 @@ public class DarDeAlta {
         }
     }
 
+    /**
+     * Permite dar de alta a una persona moral
+     * @param request contiene los datos de: nombre-comercial, rfc , nombre-societario, estatus
+     *                nombre, nombes, primer-apellido, segundo-apellido
+     * @return envia un mensaje del estado de la alta, si se guarda correctamente mandará un "Se guardo con éxito"
+     */
     @PostMapping("/darDeAltaFisica")
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
         Integer res = null;
@@ -81,6 +87,12 @@ public class DarDeAlta {
         }
     }
 
+    /**
+     * Permite dar de alta a un grupo
+     * @param nombreGrupo como se planea llamar al grupo
+     * @param estatus el estatus en el que se encontrara el grupo
+     * @return envia un mensaje del estado de la alta, si se guarda correctamente mandará un "Se guardo con éxito"
+     */
     @PostMapping("/darDeAltaGrupo")
     public ResponseEntity<?> darDeAltaGrupo(@RequestParam String nombreGrupo, @RequestParam int estatus) {
         int res = 0;
@@ -93,11 +105,15 @@ public class DarDeAlta {
             return ResponseEntity.badRequest().body("No se guardo correctamente "+res+"\n"+e);
         }
     }
-
+    /**
+     * Busca un grupo
+     * @param correo El correo del usuario del cuál se pretende obtener a los grupos a los que pertenece
+     * @return envia una lista de los grupos que pertenecen a la usuario
+     */
     @GetMapping("/obtenerGrupo")
-    public ResponseEntity <?> obtnerGrupo ( @RequestParam Long idCliente ){
+    public ResponseEntity <?> obtnerGrupo ( @RequestParam String correo ){
         List<Map<String, Object>> grupo = new ArrayList<Map<String, Object>>();
-        grupo = grupoEmpresaService.obtenerUnGrupoDeUnaEmpresa( idCliente );
+        grupo = grupoEmpresaService.obtenerUnGrupoDeUnaEmpresa( correo );
         return ( !grupo.isEmpty() )?ResponseEntity.ok().body( grupo ) : ResponseEntity.badRequest().body( "Error al consultar los grupos" );
     }
 }

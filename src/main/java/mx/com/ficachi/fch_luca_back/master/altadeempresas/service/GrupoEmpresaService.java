@@ -9,5 +9,5 @@ import java.util.Map;
 public interface GrupoEmpresaService {
     public int darDeAltaGrupo( String nombre, int estatus );
     public void buscarGrupo( Long idEmpresa );
-    public List<Map<String, Object>> obtenerUnGrupoDeUnaEmpresa(Long idCliente );
+    public List<Map<String, Object>> obtenerUnGrupoDeUnaEmpresa(String correo );
 }
