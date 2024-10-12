@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.login.entities.EmailDetails;
+import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 
@@ -14,6 +15,6 @@ public interface EmailService {
 
     Integer resetPassword(String correo, String password);
 
-    String obtenerNombreUsuario ( String correo );
+    String obtenerNombreUsuario (String correo, String tokeno );
     
 }

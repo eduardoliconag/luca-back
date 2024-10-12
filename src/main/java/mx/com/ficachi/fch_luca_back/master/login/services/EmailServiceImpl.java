@@ -105,18 +105,27 @@ public class EmailServiceImpl implements EmailService {
                     usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
                     usuarioRepository.save(usuario);
                     return 0; //usuario se guardo con éxito
-                }
-                return 3; //contraseña no coincide con el patron
-            }
-            return 2; //contraseña es igual a la anterior
-        }
-        return 1; //usuario no se ecuentra
+                }return 3; //contraseña no coincide con el patron
+            }return 2; //contraseña es igual a la anterior
+        }return 1; //usuario no se ecuentra
     }
 
+    /**
+     * Metodo para obtener el nombre de usuario
+     * @param correo correo del usuario del cuál se pretende obtener el nombre de usuario
+     * @param token token del usuario del cuál se pretende obtener el nombre de usuario
+     * @return regresa el nombre o regresa nulo
+     */
     @Override
-    public String obtenerNombreUsuario( String correo ){
-        Optional<Usuario> usuario = usuarioRepository.findByCorreo( correo );
-        return (usuario.isPresent() )?usuario.get().getNombre() : null;
+    public String obtenerNombreUsuario(String correo, String token){
+        Optional<Usuario> usuariotemp = usuarioRepository.findByCorreo( correo );
+        Usuario usuario;
+        if( usuariotemp.isPresent()){
+             usuario = usuariotemp.get();
+             if( usuario.getPassword().equals( token ) && correo.equals( usuario.getCorreo() ) ) {
+                 return usuario.getNombre();
+             }return null;
+        }return null;
     }
 
 }

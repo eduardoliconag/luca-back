@@ -1,5 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,15 +89,28 @@ public class EmailController {
 
     /**
      * Permite obtener el nombre en base a un correo
-     * @param correo el correo del usuario del cual se pretende obtener el nombre
-     * @return regresa un String con el nombre del usuario si no returna un mensaje "El usuario no existe"
+     * @param request recibe el correo  y el token del usuario del cual se pretende obtener el nombre
+     * @return regresa un String con el nombre del usuario si no returna un mensaje
+     * "Alguno de los datos son incorrectos"
      */
    @GetMapping ( "/obtenerNombre" )
-    public ResponseEntity <?> obtenerNombre ( @RequestParam String correo ){
-       String nombre=emailService.obtenerNombreUsuario( correo );
-       Map<String ,String > body =new HashMap<>();
-       body.put("nombre",nombre);
-       return ( nombre != null )? ResponseEntity.ok().body(body):
-               ResponseEntity.badRequest().body("El usuario no existe");
+    public ResponseEntity <?> obtenerNombre ( @RequestBody String request ) throws JsonProcessingException {
+       ObjectMapper objectMapper = new ObjectMapper();
+       JsonNode objectMapperNode = objectMapper.readTree(request);
+       Map<String, String> body = new HashMap<>();
+       try {
+           String correo = objectMapperNode.get("correo").asText();
+           String token = objectMapperNode.get("token").asText();
+           String nombre = emailService.obtenerNombreUsuario(correo, token);
+           if (nombre != null) {
+               body.put("nombre", nombre);
+               return ResponseEntity.ok().body(body);
+           }
+           body.put("error", "Alguno de los datos son incorrectos");
+           return ResponseEntity.badRequest().body(body);
+       }catch (Exception e) {
+           body.put("error", e.getMessage());
+           return ResponseEntity.badRequest().body(body);
+       }
    }
 }
