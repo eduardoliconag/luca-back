@@ -1,6 +1,13 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
+import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import jakarta.persistence.*;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 
 import java.time.LocalDate;
@@ -23,12 +30,18 @@ public class Empresa {
     @Column(name = "url")
     private String url;
 
+    @JsonDeserialize(using = LocalDateDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "fecha_operacion")
     private LocalDate fechaOperacion;
 
+    @JsonDeserialize(using = LocalDateDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "fecha_uso")
-    private String fechaUso;
+    private LocalDate fechaUso;
 
+    @JsonDeserialize(using = LocalDateDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "ejercicio_activo")
     private  int ejercicioActivo;
 
@@ -36,7 +49,7 @@ public class Empresa {
     private int periodoActivo;
 
     @Column(name = "estatus")
-    private String conexion;
+    private int estatus;
 
     public Long getIdEmpresa() {
         return idEmpresa;
@@ -78,11 +91,11 @@ public class Empresa {
         this.fechaOperacion = fechaOperacion;
     }
 
-    public String getFechaUso() {
+    public LocalDate getFechaUso() {
         return fechaUso;
     }
 
-    public void setFechaUso(String fechaUso) {
+    public void setFechaUso(LocalDate fechaUso) {
         this.fechaUso = fechaUso;
     }
 
@@ -102,11 +115,11 @@ public class Empresa {
         this.periodoActivo = periodoActivo;
     }
 
-    public String getConexion() {
-        return conexion;
+    public int getConexion() {
+        return estatus;
     }
 
-    public void setConexion(String conexion) {
-        this.conexion = conexion;
+    public void setConexion(int conexion) {
+        this.estatus = conexion;
     }
 }

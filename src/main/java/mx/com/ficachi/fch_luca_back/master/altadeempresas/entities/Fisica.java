@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table( name = "fisica")
-public class PersonaFisica {
+public class Fisica {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY)
@@ -30,7 +30,9 @@ public class PersonaFisica {
     @Column ( name = "segundo_apellido" )
     private String segundoApellido;
 
-    public PersonaFisica(Long idPersona, String nombre, String nombres, String primerApellido, String segundoApellido) {
+    Fisica(){}
+
+    public Fisica(Long idPersona, String nombre, String nombres, String primerApellido, String segundoApellido) {
         this.idPersona = idPersona;
         this.nombre = nombre;
         this.nombres = nombres;

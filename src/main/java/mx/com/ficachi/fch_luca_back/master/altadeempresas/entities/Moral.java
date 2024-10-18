@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table( name = "moral" )
-public class PersonaMoral {
+public class Moral {
 
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
@@ -23,7 +23,10 @@ public class PersonaMoral {
     @Column ( name = "razon_social" )
     private String razonSocial;
 
-    public PersonaMoral( Long idPersona, int idRegimenSocietario, String razonSocial ) {
+    public Moral() {
+    }
+
+    public Moral(Long idPersona, int idRegimenSocietario, String razonSocial ) {
         this.idPersona = idPersona;
         this.idRegimenSocietario = idRegimenSocietario;
         this.razonSocial = razonSocial;

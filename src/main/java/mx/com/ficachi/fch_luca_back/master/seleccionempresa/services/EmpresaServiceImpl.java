@@ -1,5 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
@@ -8,10 +11,15 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 import org.json.simple.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cglib.core.Local;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import javax.swing.text.html.Option;
 import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -87,5 +95,34 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
         return Collections.emptyList();
     }
+
+    @Override
+    public int comprobarFechas( Empresa empresa) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            LocalDate fechaOperacion = empresa.getFechaOperacion();
+            LocalDate fechaUso = empresa.getFechaUso();
+            if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
+                return 0; //fecha correcta
+            } else if (fechaOperacion.isAfter(fechaUso)) {
+                return 1;// La fecha de inicio operacion no debe ser posterior a la fecha
+                //de inicio de uso de la aplicación
+            } else {
+                return 0;//fecha correcta
+            }
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+    @Override
+    public void guardarEmpresa ( Empresa empresa){
+        empresaRespository.save( empresa );
+    }
+
+    @Override
+    public Long obtenerIdClientePorCorreo(String correo) {
+        return empresaRespository.obtenerIdClientePorCorreo(correo);
+    }
+
 
 }

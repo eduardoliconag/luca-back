@@ -87,7 +87,7 @@ public class EmpresaController {
         try {
             JSONObject urltemp=new JSONObject(url);
             tenantService.changeTenant(urltemp.getString("url"));
-            return ResponseEntity.ok().body("url a la que se va a conectar"+url);
+            return ResponseEntity.ok().body("url a la que se va a conectar "+url);
         }catch (Exception e){
             return ResponseEntity.badRequest().body("No se pudo conectar");
         }

@@ -33,11 +33,23 @@ public interface EmpresaRespository extends JpaRepository <Empresa, Long> {
             """,nativeQuery = true )
     List<Map<String, Object>> obtenerEmpresa(@Param( "correo" ) String correo);
 
+    @Transactional
+    @Query (value = """
+            SELECT id_empresa FROM empresas WHERE empresas.url= :url
+            """, nativeQuery = true)
+    public Long obtenerEmpresaPorUrl (@Param ("url")String url);
+
+    @Query (value = """
+            SELECT id_cliente FROM usuario_general WHERE correo LIKE :correo;
+           """, nativeQuery = true)
+    Long obtenerIdClientePorCorreo(@Param( "correo" ) String correo);
+
     @Transactional ( readOnly = true )
     Optional<Empresa> findByIdCliente(Long id);
 
     @Transactional ( readOnly = true )
     Optional<Empresa> findByUrl (String nombre);
+
 
 
 

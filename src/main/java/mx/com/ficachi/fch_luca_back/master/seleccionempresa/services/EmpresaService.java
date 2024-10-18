@@ -9,16 +9,13 @@ import java.util.*;
 public interface EmpresaService {
 
     List<Empresa> findAll();
-
     Optional<Empresa> findById(Long id);
-
     Empresa save(Empresa user);
-
     void remove(Long id);
-
     List<Map<String,Object>> obtenerEmpresas(String correo);
-
     List<Integer> obtenerOperacion(String urlEmpresa);
-
     List<String> obtenerPeriodo ( String urlEmpresa, int year );
+    public int comprobarFechas( Empresa empresa);
+    public void guardarEmpresa ( Empresa empresa);
+    public Long obtenerIdClientePorCorreo (String correo);
 }

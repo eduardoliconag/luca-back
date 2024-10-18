@@ -18,7 +18,7 @@ public class Grupo {
 
     @NotNull
     @Column( name = "estatus" )
-    private  int estatus;
+    private  int estatus = 1;
 
     public Grupo(){}
 
