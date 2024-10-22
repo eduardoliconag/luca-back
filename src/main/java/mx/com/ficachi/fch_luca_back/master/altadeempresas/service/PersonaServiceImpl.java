@@ -26,7 +26,9 @@ public class PersonaServiceImpl implements PersonaService{
     public int comprobarPersona( Persona persona ) {
         try {
             if (ComDatosGen.comprobarRfc(persona.getRfc())) {
+                if(personaRepository.rfcExistente(persona.getRfc()) > 0){ // comprueba si existe en la tabla persona y empresa
                     return 0;//paso con éxito
+                }return 2;//el rfc ya existe
             }return 1; //el rfc no cumple con el patron
         }catch ( Exception e ){
             return 5; //error al enviar rfc
@@ -51,11 +53,16 @@ public class PersonaServiceImpl implements PersonaService{
     /**
      * Permite comprobar un RFC
      * @param rfc recibe el RFC al comprobar
-     * @return devuelve un 0 cuando el RFC cumple con el patron
+     * @return devuelve un 0 cuando el RFC es correcto, recibe 1 cuando la cadena es nula y recibe 2 no cumple
+     * con el patro
      */
     @Override
     public int comprobarRfc (String rfc ) {
-        return (ComDatosGen.comprobarRfc(rfc))? 0:1;
+        if(rfc != null) {
+            if (ComDatosGen.comprobarRfc(rfc)) {
+                return 0;//la cadena paso correctamente
+            }return 2;//la cadena coincide con el patron
+        }return 1; //la cadena es nula
     }
 
 }

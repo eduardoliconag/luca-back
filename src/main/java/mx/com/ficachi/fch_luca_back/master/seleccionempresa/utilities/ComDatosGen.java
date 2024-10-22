@@ -1,16 +1,25 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class ComDatosGen {
+    private static final String[] ARTICLES = {"del","de","la","las","lo","los","el","al",
+            "y","en","para","como","con","por","tu"};
+
     public static boolean comprobarRfc ( String rfc ){
         Pattern pattern=Pattern.compile("^[A-Z&Ñ]{3,4}[0-9]{2}(0[1-9]|1[012])(0[1-9]|[12][0-9]|3[01])[A-Z0-9]{2}[0-9A]$");
         Matcher matcher=pattern.matcher(rfc);
         return (matcher.find());
     }
-    public static boolean comprobarCadenase ( String cadena ){
-        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ\\s]{1,30}$");
+    /*
+       Solo debe de aceptar; acentos, diéresis, ñ, y espacios entre palabras. Los artículos  deben estar
+         en minúsculas.
+     */
+    public static boolean comprobarCadenas(String cadena ){
+        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\\s]{1,30}$");
         Matcher matcher=pattern.matcher(cadena);
         return (matcher.find());
     }
@@ -19,5 +28,36 @@ public class ComDatosGen {
         Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ\\-_ü& \\s]{1,30}$");
         Matcher matcher=pattern.matcher(cadena);
         return (matcher.find());
+    }
+
+    public static String capitalizeWords(String input) {
+        // Divide la cadena en palabras usando espacios como delimitador
+        return Arrays.stream(input.split("\\s+"))
+                .map(ComDatosGen::capitalizeWord)
+                .collect(Collectors.joining(" "));
+    }
+
+    private static String capitalizeWord(String word) {
+        // Si la palabra es un artículo, la mantenemos en minúsculas
+        if (Arrays.asList(ARTICLES).contains(word.toLowerCase())) {
+            return word.toLowerCase();
+        }
+        // Si no es un artículo, capitalizamos solo la primera letra
+        return word.substring(0, 1).toUpperCase() + word.substring(1).toLowerCase();
+    }
+
+    public static boolean comprobarCadena(String cadena){
+        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ]{1,30}$");
+        Matcher matcher=pattern.matcher(cadena);
+        return (matcher.find());
+    }
+
+    public static int comprobarRazonSocial (String razonSocial){
+        if(!razonSocial.isEmpty()) {
+            Pattern pattern = Pattern.compile("^.{1,30}$");
+            Matcher matcher = pattern.matcher(razonSocial);
+            if(matcher.find()) {return 0;//la cadena paso correctamente
+            }return 2;//la cadena recibida no coincide con el patron
+        }return 1;//la cadena recibida es nula
     }
 }

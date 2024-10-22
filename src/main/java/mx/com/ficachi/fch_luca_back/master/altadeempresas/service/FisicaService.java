@@ -7,6 +7,6 @@ import org.springframework.stereotype.Service;
 @Service
 public interface FisicaService {
     public int comprobarFisica(Fisica fisica) ;
-    public void guardarFisica(Fisica fisica);
+    public void guardarFisica(Fisica fisica, Persona persona);
     public Integer comprobarNombre ( String nombre );
 }

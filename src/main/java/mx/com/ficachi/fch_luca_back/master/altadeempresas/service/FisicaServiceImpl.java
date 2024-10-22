@@ -19,20 +19,27 @@ public class FisicaServiceImpl implements FisicaService {
     public int comprobarFisica(Fisica fisica) {
         try{
             if( fisica.getNombre() != null ){
-                if( ComDatosGen.comprobarCadenase( fisica.getNombres() ) || fisica.getNombres().isEmpty()) {
-                    if ( fisica.getPrimerApellido() != null ) {
-                        if(ComDatosGen.comprobarCadenase( fisica.getSegundoApellido() )) {
-                                return 0; //Se guardo exitosament
-                        }return 4;//El segundo apellido no es una cadena valida
-                    }return 3;//primer apellido esta vacio
-                }return 2; //Nombres no es una cadena valida
+                if(ComDatosGen.comprobarCadena(fisica.getNombre())) {
+                    if (ComDatosGen.comprobarCadenas(fisica.getNombres()) || fisica.getNombres().isEmpty()) {
+                        if (fisica.getPrimerApellido() != null) {
+                            if (ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())) {
+                                return 0; //Se guardo exitosamente
+                            }return 5;//El segundo apellido no es una cadena valida
+                        }return 4;//primer apellido está vacio
+                    }return 3; //Nombres no es una cadena valida
+                }return 2;// El nombre no coincide con el patron
             }return 1;
         }catch ( Exception e ){
             return -1;
         }
     }
     @Override
-    public void guardarFisica(Fisica fisica){
+    public void guardarFisica(Fisica fisica, Persona persona){
+        fisica.setIdPersona(persona.getIdPersona());
+        fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());
+        fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()).trim());
+        fisica.setPrimerApellido(ComDatosGen.capitalizeWords(fisica.getPrimerApellido()).trim());
+        fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()).trim());
         fisicaRepository.save(fisica);
     }
     /**
@@ -42,7 +49,7 @@ public class FisicaServiceImpl implements FisicaService {
      */
     @Override
     public Integer comprobarNombre ( String nombre ) {
-        return (ComDatosGen.comprobarCadenase(nombre))?0:1;
+        return (ComDatosGen.comprobarCadena(nombre))?0:1;
     }
 
 }

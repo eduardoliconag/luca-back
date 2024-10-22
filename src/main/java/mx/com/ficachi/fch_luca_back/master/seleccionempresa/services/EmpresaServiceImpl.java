@@ -1,28 +1,18 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRespository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
-import org.json.simple.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cglib.core.Local;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 
-import javax.swing.text.html.Option;
-import java.text.DateFormat;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
@@ -96,6 +86,11 @@ public class EmpresaServiceImpl implements EmpresaService{
         return Collections.emptyList();
     }
 
+    /**
+     * compara dos fechas, validando si son correctas
+     * @param empresa la empresa de la cuál se van a extraer las fechas
+     * @return regresa un int con el estado de la validacion
+     */
     @Override
     public int comprobarFechas( Empresa empresa) {
         try {
@@ -114,8 +109,18 @@ public class EmpresaServiceImpl implements EmpresaService{
             return -1;
         }
     }
+
+    /**
+     * Guarda una empresa
+     * @param empresa la empresa la cuál se piensa guardar
+     * @param correo el correo de un usuario al que corresponde para asignar el idCliente
+     * @param persona la persona de la cuál piensa guardarse el idPersona
+     */
     @Override
-    public void guardarEmpresa ( Empresa empresa){
+    public void guardarEmpresa ( Empresa empresa, String correo, Persona persona){
+        empresa.setIdPersona(persona.getIdPersona());
+        empresa.setIdCliente( empresaRespository.obtenerIdClientePorCorreo( correo ) );
+        empresa.setUrl("fch-luca_"+persona.getRfc());
         empresaRespository.save( empresa );
     }
 

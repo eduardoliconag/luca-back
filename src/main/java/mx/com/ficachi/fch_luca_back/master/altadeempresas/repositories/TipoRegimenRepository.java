@@ -20,21 +20,23 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
             FROM
                 tipos_regimenes
             WHERE
-                tipo = 2 OR tipo = 3
-            ORDER BY nombre_tipo LIKE '%:busqueda';
+                tipo = 1 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1 
+                OR tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
+            ORDER BY nombre_tipo 
             """, nativeQuery = true)
-    public List<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda);
+    List<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda);
 
     @Query(value = """
-            SELECT
-                *
-            FROM
-                tipos_regimenes
-            WHERE
-                tipo = 2 OR tipo = 3
-            ORDER BY nombre_tipo LIKE '%:busqueda';
-            """, nativeQuery = true)
-    public List<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda);
+        SELECT
+            *
+        FROM
+            tipos_regimenes
+        WHERE
+            tipo = 2 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
+            OR tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
+        ORDER BY nombre_tipo
+        """, nativeQuery = true)
+    List<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda);
 
 
 }

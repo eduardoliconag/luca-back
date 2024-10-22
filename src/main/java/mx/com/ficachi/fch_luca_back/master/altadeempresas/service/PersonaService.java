@@ -12,4 +12,5 @@ public interface PersonaService {
     public int comprobarRfc (String rfc );
     public void guardarPersona(Persona persona);
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen);
+
 }
