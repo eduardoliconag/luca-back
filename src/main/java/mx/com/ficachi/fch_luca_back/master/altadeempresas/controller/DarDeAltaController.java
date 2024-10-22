@@ -197,7 +197,8 @@ public class DarDeAltaController {
     /**
      * verifica que el nombre este bien ingresado
      * @param rfc el rfc de la persona a comparar y verificar que este correcto
-     * @return retorna un int con el estado de la comparación, siendo 0 que paso correctamente
+     * @return retorna un int con el estado de la comparación, siendo 0 que paso correctamente, 1 que la cadena es nula,
+     * 2 que no coincide con el patron
      */
     @GetMapping("/comprobar-rfc")
     public ResponseEntity<?> comprobarRfc(@RequestParam String rfc){
@@ -209,7 +210,7 @@ public class DarDeAltaController {
     /**
      * regresa una lista de regimenes fiscales de una persona moral
      * @param nombreRegimenFiscal busca mediante este nombre de los que se encuentran en la base de datos
-     * @return retorna los que hagan match con la entrada
+     * @return retorna los que hagan match con la entrada de no encontrarlo retorna una cadena vacia
      */
     @GetMapping ("/buscar-regimen-fiscal-fisica")
     public List <Map <String,Object>> buscarRegimenFiscal (@RequestParam String nombreRegimenFiscal){
@@ -219,7 +220,7 @@ public class DarDeAltaController {
     /**
      * regresa una lista de regimenes fiscales de una persona moral
      * @param nombreRegimenFiscal busca mediante este nombre de los que se encuentran en la base de datos
-     * @return retorna los que hagan match con la entrada
+     * @return retorna los que hagan match con la entrada de no encontrarlo retorna una cadena vacia
      */
     @GetMapping ("/buscar-regimen-fiscal-moral")
     public List <Map <String,Object>> buscarRegimenFiscalMoral (@RequestParam String nombreRegimenFiscal){
@@ -229,7 +230,8 @@ public class DarDeAltaController {
     /**
      * comprueba que el nombre de una persona es correcto
      * @param nombre el nombre a comprobar
-     * @return retorna una respuesta de tipo entero, siendo 0 que fue un éxito
+     * @return retorna una respuesta de tipo entero, siendo 0 que fue un éxito, 1 si esta vacio, 2 si no coincide con
+     * el patron
      */
     @GetMapping ("/comprobar-nombre")
     public ResponseEntity<?> comprobarNombre(@RequestParam String nombre){
@@ -241,11 +243,12 @@ public class DarDeAltaController {
     /**
      * comprueba las cadenas que se encuentran en los datos generales
      * @param cadena  la cadena que va a validar
-     * @return regresa un numero con el valor del estado de la comparación, siendo 0 que paso con éxito
+     * @return regresa un numero con el valor del estado de la comparación, siendo 0 que paso con éxito,1 que el valor
+     * es nulo, 2 que no coincide con el patron
      */
     @GetMapping ("/comprobar-cadenas-datosgenerales")
     public int comprobarNombres (String cadena){
-         if (cadena != null){
+         if (!cadena.isEmpty()){
              if (ComDatosGen.comprobarCadenas(cadena)){
                  return 0;
              }return 2;//el valor no coincide con el patron
@@ -254,23 +257,22 @@ public class DarDeAltaController {
 
     /**
      * comprueba que la fecha de operación y de uso esten correctamente declaradas
-     * @param fecha1 la fecha de operación
-     * @param fecha2 la fecha de uso
-     * @return retorna un valor, con el estado de la comprobación, siendo 0 que esta correcta.
+     * @param fechaOperacion la fecha de operación
+     * @param fechaUso la fecha de uso
+     * @return retorna un numero, con el estado de la comprobación,siendo 1 que la fecha de operacion es nulo, 2 que
+     * la fecha de uso es nulo, y 3 que la fecha de inicio operación es posterior fecha de inicio de uso de la
+     * aplicación y 0 que paso correctamente
      */
     @GetMapping ("/comprobar-fechas")
-    public ResponseEntity<?> comprobarFechas(LocalDate fecha1, LocalDate fecha2){
+    public ResponseEntity<?> comprobarFechas(LocalDate fechaOperacion, LocalDate fechaUso){
         Empresa empresa = new Empresa();
-        empresa.setFechaOperacion(fecha1);
-        empresa.setFechaUso(fecha2);
+        empresa.setFechaOperacion(fechaOperacion);
+        empresa.setFechaUso(fechaUso);
         int res=empresaService.comprobarFechas(empresa);
-        Map<String, Object> respuesta= new HashMap<String, Object>();
         if(res== 0) {
-            respuesta.put("coorecto", res);
-            return ResponseEntity.ok().body(respuesta);
+            return ResponseEntity.ok().body(res);
         }else{
-            respuesta.put("error", res);
-            return ResponseEntity.badRequest().body(respuesta);
+            return ResponseEntity.badRequest().body(res);
         }
     }
 

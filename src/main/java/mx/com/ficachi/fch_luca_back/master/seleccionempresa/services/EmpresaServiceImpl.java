@@ -86,29 +86,24 @@ public class EmpresaServiceImpl implements EmpresaService{
         return Collections.emptyList();
     }
 
-    /**
-     * compara dos fechas, validando si son correctas
-     * @param empresa la empresa de la cuál se van a extraer las fechas
-     * @return regresa un int con el estado de la validacion
-     */
     @Override
-    public int comprobarFechas( Empresa empresa) {
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            LocalDate fechaOperacion = empresa.getFechaOperacion();
-            LocalDate fechaUso = empresa.getFechaUso();
-            if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
-                return 0; //fecha correcta
-            } else if (fechaOperacion.isAfter(fechaUso)) {
-                return 1;// La fecha de inicio operacion no debe ser posterior a la fecha
-                //de inicio de uso de la aplicación
-            } else {
-                return 0;//fecha correcta
-            }
-        } catch (Exception e) {
-            return -1;
-        }
+public int comprobarFechas( Empresa empresa) {
+    if (empresa.getFechaOperacion() == null) {
+        if(empresa.getFechaUso() == null){return 2;
+        }return 1;
     }
+
+    LocalDate fechaOperacion = empresa.getFechaOperacion();
+    LocalDate fechaUso = empresa.getFechaUso();
+    
+    if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
+        return 0; // Fecha correcta
+    } else if (fechaOperacion.isAfter(fechaUso)) {
+        return 3; // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
+    } else {
+        return 0; // Fecha correcta
+    }
+}
 
     /**
      * Guarda una empresa

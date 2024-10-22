@@ -58,7 +58,7 @@ public class PersonaServiceImpl implements PersonaService{
      */
     @Override
     public int comprobarRfc (String rfc ) {
-        if(rfc != null) {
+        if(!rfc.isEmpty()) {
             if (ComDatosGen.comprobarRfc(rfc)) {
                 return 0;//la cadena paso correctamente
             }return 2;//la cadena coincide con el patron

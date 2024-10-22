@@ -16,7 +16,7 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
 
     @Query(value = """
             SELECT
-                *
+                id_tipo_regimen,nombre_tipo
             FROM
                 tipos_regimenes
             WHERE

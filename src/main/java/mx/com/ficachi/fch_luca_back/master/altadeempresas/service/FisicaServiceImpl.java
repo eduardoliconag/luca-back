@@ -49,7 +49,11 @@ public class FisicaServiceImpl implements FisicaService {
      */
     @Override
     public Integer comprobarNombre ( String nombre ) {
-        return (ComDatosGen.comprobarCadena(nombre))?0:1;
+        if(!nombre.isEmpty()) {
+            if (ComDatosGen.comprobarCadena(nombre)) {
+                return 0;
+            }return 2;//si el dato ingresado no coincide con el patron
+        }return 1; //si el dato ingresado esta vacio
     }
 
 }
