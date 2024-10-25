@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.apache.coyote.Response;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -223,23 +224,20 @@ public class DarDeAltaController {
     }
 
     /**
-     * regresa una lista de regimenes fiscales de una persona moral
+     * regresa una lista de regimenes fiscales de una persona "moral" o "fisica" según se especifique
      * @param nombreRegimenFiscal busca mediante este nombre de los que se encuentran en la base de datos
-     * @return retorna los que hagan match con la entrada de no encontrarlo retorna una cadena vacia
+     * @param tipo el tipo puede ser "moral" o puede ser "fisica" según que tipo de persona se trate de buscar
+     * @return retorna los que hagan match con la entrada de no encontrarlo retorna una cadena vacía
      */
-    @GetMapping ("/buscar-regimen-fiscal-fisica")
-    public List <Map <String,Object>> buscarRegimenFiscal (@RequestParam String nombreRegimenFiscal){
-        return tipoRegimenService.obtenerPorFisica(nombreRegimenFiscal);
-    }
-
-    /**
-     * regresa una lista de regimenes fiscales de una persona moral
-     * @param nombreRegimenFiscal busca mediante este nombre de los que se encuentran en la base de datos
-     * @return retorna los que hagan match con la entrada de no encontrarlo retorna una cadena vacia
-     */
-    @GetMapping ("/buscar-regimen-fiscal-moral")
-    public List <Map <String,Object>> buscarRegimenFiscalMoral (@RequestParam String nombreRegimenFiscal){
-        return tipoRegimenService.obtenerPorMoral(nombreRegimenFiscal);
+    @GetMapping ("/buscar-regimen-fiscal")
+    public ResponseEntity<?> buscarRegimenFiscal (@RequestParam String nombreRegimenFiscal,
+                                                           @RequestParam String tipo){
+        if(tipo.equals("moral")){
+            return ResponseEntity.ok().body(tipoRegimenService.obtenerPorMoral(nombreRegimenFiscal));
+        }else if(tipo.equals("fisica")){
+            return ResponseEntity.ok().body(tipoRegimenService.obtenerPorFisica(nombreRegimenFiscal));
+        }
+        return ResponseEntity.badRequest().body("El tipo de persona no esta bien escrito o no existe");
     }
 
     /**
