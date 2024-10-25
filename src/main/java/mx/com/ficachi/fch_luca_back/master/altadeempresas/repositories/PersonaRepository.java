@@ -22,8 +22,8 @@ public interface PersonaRepository extends JpaRepository <Persona, Long > {
                                      @Param("idPersona") Long idPersona );
 
     @Query ( value = """
-            SELECT\s
-                COUNT(id_persona) + ifnull( (SELECT\s
+            SELECT
+                COUNT(id_persona) + IFNULL( (SELECT
                         COUNT(id_empresa)
                     FROM
                         empresas
@@ -34,7 +34,6 @@ public interface PersonaRepository extends JpaRepository <Persona, Long > {
                 personas
             WHERE
                 rfc LIKE :rfc
-            GROUP BY rfc
             """, nativeQuery = true)
     int rfcExistente(@Param ("rfc") String rfc );
 }

@@ -2,11 +2,13 @@ package mx.com.ficachi.fch_luca_back.master.login.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -17,5 +19,67 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
 	@Transactional (readOnly = true)
 	List<Usuario> findByCorreoContaining(String name);
+
+	@Transactional (readOnly = true)
+	@Query( value = """
+			SELECT
+		    CONCAT(CONCAT(nombre,' '),
+			IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+			CONCAT(primer_apellido,' '),
+			IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+			) AS nombre_completo,
+				correo,
+				tipo_usuario
+			FROM
+				usuario_general
+			WHERE
+				(    CONCAT(CONCAT(nombre,' '),
+			 IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+			 CONCAT(primer_apellido,' '),
+			 IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+			 )) LIKE CONCAT('%',:nombres, '%')
+			ORDER BY nombre_completo
+			""",nativeQuery = true )
+	List<Map<String,Object>> obtenerUsuariosPorNombre(@Param ("nombres") String nombre);
+
+	@Transactional (readOnly = true)
+	@Query(value = """
+			SELECT
+					CONCAT(CONCAT(nombre,' '),
+					IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+					CONCAT(primer_apellido,' '),
+					IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+					) AS nombre_completo,
+				correo,
+			    tipo_usuario
+			FROM
+			    usuario_general
+			    WHERE correo LIKE CONCAT('%',:correo,'%')
+			    ORDER BY nombre_completo
+			""", nativeQuery = true)
+	List<Map<String,Object>> obtenerUsuariosPorCorreo(@Param ("correo") String correo);
+
+	@Transactional (readOnly = true)
+	@Query( value = """
+			SELECT
+    		CONCAT(CONCAT(nombre,' '),
+            IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+            CONCAT(primer_apellido,' '),
+            IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+            ) AS nombre_completo,
+			    correo,
+			    tipo_usuario
+			FROM
+			    usuario_general
+			WHERE
+			    correo LIKE CONCAT('%', :buscarpor, '%')
+			        OR (    CONCAT(CONCAT(nombre,' '),
+			                        IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+			                        CONCAT(primer_apellido,' '),
+			                        IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+			                        ) ) LIKE CONCAT('%',:buscarpor, '%')
+			ORDER BY nombre_completo
+			""", nativeQuery = true)
+	List<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor);
 
 }

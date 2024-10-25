@@ -1,0 +1,82 @@
+package mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories;
+
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@Repository
+public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
+
+    Optional<Empresa> findByIdEmpresa (Long idEmpresa );
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT
+                razon_social as nombre_empresa, url
+            FROM
+                fch_luca_general.moral
+                    INNER JOIN
+                empresas ON empresas.id_persona = moral.id_persona
+                    INNER JOIN
+                usuario_general ON usuario_general.id_cliente = empresas.id_cliente
+                WHERE correo LIKE :correo;
+            """,nativeQuery = true )
+    List<Map<String, Object>> obtenerEmpresa(@Param( "correo" ) String correo);
+
+    @Transactional
+    @Query (value = """
+            SELECT id_empresa FROM empresas WHERE empresas.url= :url
+            """, nativeQuery = true)
+    public Long obtenerEmpresaPorUrl (@Param ("url")String url);
+
+    @Query (value = """
+            SELECT id_cliente FROM usuario_general WHERE correo LIKE :correo;
+           """, nativeQuery = true)
+    Long obtenerIdClientePorCorreo(@Param( "correo" ) String correo);
+
+    @Transactional ( readOnly = true )
+    Optional<Empresa> findByIdCliente(Long id);
+
+    @Transactional ( readOnly = true )
+    Optional<Empresa> findByUrl (String nombre);
+
+    @Query(value = """
+            SELECT estatus FROM empresas INNER JOIN (SELECT\s
+                        personas.id_persona,rfc,CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) AS nombre_completo
+            FROM
+               fisica
+                    INNER JOIN
+                personas ON fisica.id_persona = personas.id_persona
+            WHERE
+            	CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) LIKE
+                CONCAT_WS(' ', :nombre,:nombres,:primerApellido,:segundoApellido)) AS datosFisica ON empresas.id_persona = datosFisica.id_persona
+                WHERE empresas.url = CONCAT('fch_luca_',:rfc)
+                AND
+                estatus = 0;
+            """, nativeQuery = true)
+    Optional<Integer> estatusEmpresaFisica(@Param ("nombre") String nombre, @Param ("nombres")String nombres,
+                       @Param ("primerApellido")String primerApellido, @Param ("segundoApellido")String segundoApellido,
+                       @Param ("rfc")String rfc);
+
+
+    @Query(value = """
+SELECT estatus, url FROM empresas INNER JOIN (SELECT
+			personas.id_persona,rfc,razon_social AS nombre_completo
+FROM
+	moral
+		INNER JOIN
+	personas ON moral.id_persona = personas.id_persona
+WHERE
+	razon_social LIKE
+	:razonSocial) AS datosMoral ON empresas.id_persona = datosMoral.id_persona
+	WHERE empresas.url = CONCAT('fch_luca_',:rfc) AND empresas.estatus= 0;
+            """, nativeQuery = true)
+    Optional<Integer> estatusEmpresaMoral(@Param ("razonSocial") String razonSocial,
+                             @Param ("rfc")String rfc);
+}

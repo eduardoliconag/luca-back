@@ -18,7 +18,7 @@ public class Moral {
 
     @NotNull
     @Column ( name = "id_regimen_societario" )
-    private int idRegimenSocietario;
+    private Long idRegimenSocietario;
 
     @Column ( name = "razon_social" )
     private String razonSocial;
@@ -26,7 +26,7 @@ public class Moral {
     public Moral() {
     }
 
-    public Moral(Long idPersona, int idRegimenSocietario, String razonSocial ) {
+    public Moral(Long idPersona, Long idRegimenSocietario, String razonSocial ) {
         this.idPersona = idPersona;
         this.idRegimenSocietario = idRegimenSocietario;
         this.razonSocial = razonSocial;
@@ -48,11 +48,11 @@ public class Moral {
         this.idPersona = idPersona;
     }
 
-    public @NotNull int getIdRegimenSocietario() {
+    public @NotNull Long getIdRegimenSocietario() {
         return idRegimenSocietario;
     }
 
-    public void setIdRegimenSocietario(@NotNull int idRegimenSocietario) {
+    public void setIdRegimenSocietario(@NotNull Long idRegimenSocietario) {
         this.idRegimenSocietario = idRegimenSocietario;
     }
 

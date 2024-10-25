@@ -1,0 +1,24 @@
+package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
+
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+@Repository
+public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa, Long> {
+
+    @Modifying
+    @Transactional
+    @Query ( value = """
+            INSERT INTO usuarios_empresas (id_usuario_general,id_empresa) VALUES (:idUsuarioGeneral,:idEmpresa)
+            """, nativeQuery = true)
+    void insertarUsuarioEmpresa (@Param ("idUsuarioGeneral") Long idUsuario,@Param ("idEmpresa") Long idEmpresa);
+
+    Optional<UsuarioEmpresa> findByIdUsuarioGeneral (Long idUsuarioEmpresa);
+}

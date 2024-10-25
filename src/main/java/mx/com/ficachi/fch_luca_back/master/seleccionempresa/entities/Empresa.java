@@ -49,7 +49,7 @@ public class Empresa {
     private int periodoActivo;
 
     @Column(name = "estatus")
-    private int estatus;
+    private int estatus = 1;
 
     public Long getIdEmpresa() {
         return idEmpresa;

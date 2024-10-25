@@ -1,15 +1,12 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
+import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.apache.coyote.Response;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -38,8 +35,14 @@ public class DarDeAltaController {
     private final RegimenFiscalService regimenFiscalService;
     @Autowired
     private final TipoRegimenService tipoRegimenService;
+    @Autowired
+    private final UsuarioService usuarioService;
+    @Autowired
+    private final UsuarioEmpresaService usuarioEmpresaService;
+    @Autowired
+    private final CreacionBDServiceImpl creacionBDServiceImpl;
 
-    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice) {
+    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -47,6 +50,9 @@ public class DarDeAltaController {
         this.empresaService = empresaService;
         this.regimenFiscalService = regimenFiscalService;
         this.tipoRegimenService = tipoRegimenSerivice;
+        this.usuarioService = usuarioService;
+        this.usuarioEmpresaService = usuarioEmpresaService;
+        this.creacionBDServiceImpl = creacionBDServiceImpl;
     }
 
 
@@ -61,13 +67,13 @@ public class DarDeAltaController {
      *                "regimenFiscal":{"idTipoRegimen"},(Integer)
      *                "usuario":{"correo"}(Usuario)
      *
-     * @return envia un mensaje del estado de la alta, si se guarda correctamente mandará un "Se guardo con éxito"
+     * @return devuelve un lista de respuestas respecto a acada entidad involucrada, un mensaje
+     * del estado del guardado (error, correcto), y manda el numero 1 si el usuario ya existe 2 si ya existe y esta
+     * inactivo (esto para ofrecerle al usuario la opción de activar dicha empresa)
      */
     @PostMapping("/dar-de-alta-moral")
     public ResponseEntity<?> darDeAltaMoral(@RequestBody String request) {
-        Integer res = null;//Estos "res" sirven para poder guardar si los valores tienen el formato correcto
-        Integer res2 = null;
-        Integer res3 = null;
+        Map<String,Object> body = new HashMap<String,Object>();
         try {
             JSONObject jsonObject = new JSONObject(request); //Prepara un objeto Json que transforma un String
             ObjectMapper objectMapper = new ObjectMapper();//es el encargado de leer el JSON y tranformarlo en objetos
@@ -77,25 +83,40 @@ public class DarDeAltaController {
             Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
                     objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            String correo = objectMapper.readTree(request).get("usuario").get("correo").asText();
+            Long idCliente = objectMapper.readTree(request).get("cliente").get("idCliente").asLong(); // este valor cambiara después cuando esté el campo de buscar cliente.
             RegimenFiscal regimenFiscal = objectMapper.readValue(
                     jsonObject.getJSONObject("regimenFiscal").toString(),RegimenFiscal.class);
-            res = personaService.comprobarPersona(persona);
-            persona.setTipo("moral");
-            res2 = moralService.comprobarMoral(moral);
-            res3 = empresaService.comprobarFechas(empresa);
-            if( res == 0 && res2 == 0 && res3 == 0 ) {
-                personaService.guardarPersona(persona);//Guarda en la tabla personas
+            body.put("Existente",0);
+            body.put("persona",personaService.comprobarPersona(persona));
+            body.put("moral",moralService.comprobarMoral (moral));
+            body.put("grupo",grupoService.comprobarGrupo(grupo));
+            body.put("fechas",empresaService.comprobarFechas(empresa));
+            body.put("tipo_regimen",tipoRegimenService.existeTipoRegimen(regimenFiscal));
+            if( (Integer)body.get("persona") == 0 && (Integer)body.get("moral") == 0 && (Integer)body.get("grupo") == 0
+                    && (Integer)body.get("fechas") == 0 && (Integer)body.get("tipo_regimen") == 0) {
+                personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
                 moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
-                empresaService.guardarEmpresa(empresa,correo,persona);//guarda en la tabla empresas
+                empresaService.guardarEmpresa(empresa,idCliente,persona);//guarda en la tabla empresas
                 grupoService.asignarGrupoEmpresa(grupo,empresa);//guarda en la tabla grupos_empresas
                 regimenFiscalService.guardarRegimenFiscal(regimenFiscal,persona);//guarda en la tabla de regimenes_fiscales
-                return ResponseEntity.ok().body("Se guardo con éxito");
-            }return ResponseEntity.badRequest().body("Error tipo de datos no se guardo correctamente\nres: " + res + "\n" +
-                    "res2: " + res2 + "\nres3: "+res3+"\n");
+                usuarioEmpresaService.guardarArrayUsuarios(request,
+                        empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
+                creacionBDServiceImpl.createDatabase(empresa.getUrl());
+                body.put("Estado","Guardado con éxito");
+                return ResponseEntity.ok().body(body);
+            }
+            body.put("Estado", "Error al guardar los datos");
+            if (empresaService.obtenerEstatus(persona, moral) == 0 &&
+                    (Integer) body.get("persona") == 3 &&
+                    (Integer) body.get("moral") == 4) {
+                body.put("Existente", 2);
+            }else if((Integer) body.get("persona") == 3 && (Integer) body.get("moral") == 4){
+                body.put("Existente", 1);
+            }
+            return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error inesperado No se guardo correctamente persona: " + res + "\n" +
-                    "res2: " + res2 + "\nres3: "+res3+"\n" + e);
+            body.put("Estado","Error inesperado al guardar los datos"+e.getMessage());
+            return ResponseEntity.badRequest().body(body);
         }
     }
 
@@ -110,13 +131,12 @@ public class DarDeAltaController {
      *                "regimenFiscal":{"idTipoRegimen"},(Integer)
      *                "usuario":{"correo"}(Usuario)
      *
-     * @return envia un mensaje del estado de la alta, si se guarda correctamente mandará un "Se guardo con éxito"
+     * @return devuelve un lista de respuestas respecto a acada entidad involucrada, un mensaje
+     * del estado del guardado (error, correcto), y manda el numero 1 si el usuario ya existe
      */
     @PostMapping("/dar-de-alta-fisica")
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
-        Integer res = null;
-        Integer res2 = null;
-        Integer res3 = null;
+        Map<String,Object> body = new HashMap<String,Object>();
         try {
             JSONObject jsonObject = new JSONObject(request);
             ObjectMapper objectMapper = new ObjectMapper();
@@ -125,49 +145,44 @@ public class DarDeAltaController {
             Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
                     objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            String correo = objectMapper.readTree(request).get("usuario").get("correo").asText();
+            Long idCliente = objectMapper.readTree(request).get("cliente").get("idCliente").asLong(); //cambiara cuando ya se puedan buscar los cliente
             RegimenFiscal regimenFiscal = objectMapper.readValue(
                     jsonObject.getJSONObject("regimenFiscal").toString(),RegimenFiscal.class);
-            res = personaService.comprobarPersona(persona);
-            persona.setTipo("fisica");
-            res2 = fisicaService.comprobarFisica (fisica);
-            res3 = empresaService.comprobarFechas(empresa);
-            if( res == 0 && res2 == 0 && res3 == 0 ) {
-                personaService.guardarPersona(persona);
-                fisicaService.guardarFisica(fisica,persona);
-                empresaService.guardarEmpresa(empresa,correo,persona);
-                grupoService.asignarGrupoEmpresa(grupo,empresa);
-                regimenFiscalService.guardarRegimenFiscal(regimenFiscal,persona);
-                return ResponseEntity.ok().body("Se guardo con éxito");
-            }return ResponseEntity.badRequest().body("Error tipo de datos no se guardo correctamente\nres: " + res + "\n" +
-                    "res2: " + res2 + "\nres3: "+res3+"\n");
+            body.put("Existente",0);
+            body.put("persona",personaService.comprobarPersona(persona));
+            body.put("fisica",fisicaService.comprobarFisica (fisica));
+            body.put("grupo",grupoService.comprobarGrupo(grupo));
+            body.put("fechas",empresaService.comprobarFechas(empresa));
+            body.put("tipo_regimen",tipoRegimenService.existeTipoRegimen(regimenFiscal));
+            if( (Integer)body.get("persona") == 0 && (Integer)body.get("fisica") == 0 && (Integer)body.get("grupo") == 0
+                    && (Integer)body.get("fechas") == 0 && (Integer)body.get("tipo_regimen") == 0) {
+                personaService.guardarPersona(persona, "fisica");
+                fisicaService.guardarFisica(fisica, persona);
+                empresaService.guardarEmpresa(empresa, idCliente, persona);
+                grupoService.asignarGrupoEmpresa(grupo, empresa);
+                regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);
+                usuarioEmpresaService.guardarArrayUsuarios(request,
+                        empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
+                creacionBDServiceImpl.createDatabase(empresa.getUrl());
+                body.put("Estado", "Guardado con éxito");
+                return ResponseEntity.ok().body(body);
+            }
+                body.put("Estado", "Error al guardar los datos");
+                if (empresaService.obtenerEstatus(persona, fisica) == 0 &&
+                        (Integer) body.get("persona") == 3 &&
+                        (Integer) body.get("fisica") == 6) {
+                    body.put("Existente", 2);
+                }else if((Integer) body.get("persona") == 3 && (Integer) body.get("fisica") == 6){
+                    body.put("Existente", 1);
+                }
+                return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error inesperado No se guardo correctamente persona: " + res + "\n" +
-                    "res2: " + res2 + "\nres3: "+res3+"\n" + e);
+            body.put("Estado","Error inesperado al guardar los datos"+e.getMessage());
+            return ResponseEntity.badRequest().body(body);
         }
 
     }
 
-    /**
-     * Comprueba que el grupo coincida con los patrones establecidos
-     * @param nombreGrupo pide el nombre del grupo el cuál comprueba que este bien
-     * @return regresa un mensaje ya sea de error o de que el nombre es correcto, con el contenido de la respuesta
-     * 0 si pasa de manera correcta
-     * 3 si ya existe ese nombre
-     * 2 si el patron no coincide con el patron
-     * 1 si el nombre esta vacio o tiene solo espacios en blanco
-     */
-    @GetMapping ("/comprobar-grupo")
-    public ResponseEntity<?> comprobargrupo(@RequestParam String nombreGrupo) {
-        int res = grupoService.comprobarGrupo(nombreGrupo);
-        Map<String, Integer> body = new HashMap<String, Integer>();
-            if (res == 0) {
-                body.put("coorecto", res);
-                return ResponseEntity.ok().body(body);
-            }
-            body.put("error",res);
-            return ResponseEntity.badRequest().body(body);
-    }
 
     /**
      * Permite obtener los grupos que le corresponden a un correo
@@ -248,11 +263,7 @@ public class DarDeAltaController {
      */
     @GetMapping ("/comprobar-cadenas-datosgenerales")
     public int comprobarNombres (String cadena){
-         if (!cadena.isEmpty()){
-             if (ComDatosGen.comprobarCadenas(cadena)){
-                 return 0;
-             }return 2;//el valor no coincide con el patron
-         }return 1; //el valor es nulo
+        return ComDatosGen.comprobarCadenas(cadena);
     }
 
     /**
@@ -276,5 +287,40 @@ public class DarDeAltaController {
         }
     }
 
+    /**
+     * Permite obtener una lista de usuarios
+     * @param busqueda lo que se ingrese se buscara por correo o por nombre
+     * @return regresa una lista de usuarios su nombre completo y su correo
+     */
+    @GetMapping("/obtener-usuarios")
+    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda){
+        try{
+            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body("No se pudo obtener ningun registro");
+        }
+    }
 
+    /**
+     * Comprueba que el grupo coincida con los patrones establecidos y lo guarda
+     * @param nombreGrupo pide el nombre del grupo el cuál comprueba que este bien
+     * @return regresa un mensaje ya sea de error o de que el nombre es correcto, con el contenido de la respuesta
+     * 0 si pasa de manera correcta
+     * 3 si ya existe ese nombre
+     * 2 si el grupo no coincide con el patron
+     * 1 si el nombre esta vacio o tiene solo espacios en blanco
+     */
+    @PostMapping ("/guardar-grupo")
+    ResponseEntity <?> guardarGrupo(@RequestParam String nombreGrupo){
+        Grupo grupo = new Grupo();
+        Map<String, Object> body = new HashMap<String, Object>();
+        int res = grupoService.comprobarCreacionGrupo(nombreGrupo);
+        if( res == 0) {
+            grupo.setNombreGrupo(nombreGrupo);
+            grupoService.guardarGrupo(grupo);
+            return ResponseEntity.ok().body("Se guardo correctamente");
+        }
+        body.put("error",res);
+        return ResponseEntity.ok().body(body);
+    }
 }

@@ -1,12 +1,13 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRespository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,49 +18,49 @@ import java.util.*;
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
     @Autowired
-    private final EmpresaRespository empresaRespository;
+    private final EmpresaRepository empresaRepository;
     @Autowired
     private final UsuarioRepository usuarioRepository;
 
-    public EmpresaServiceImpl(EmpresaRespository empresaRespository, UsuarioRepository usuarioRepository){
-        this.empresaRespository=empresaRespository;
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository){
+        this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
     }
 
     @Override
     public List<Empresa> findAll() {
-        return empresaRespository.findAll();
+        return empresaRepository.findAll();
     }
 
     @Override
     public Optional<Empresa> findById(Long id) {
-        return empresaRespository.findById(id);
+        return empresaRepository.findById(id);
     }
 
     @Override
     public Empresa save(Empresa user) {
-        return empresaRespository.save(user);
+        return empresaRepository.save(user);
     }
 
     @Override
     public void remove(Long id) {
-    empresaRespository.deleteById(id);
+    empresaRepository.deleteById(id);
     }
 
     @Override
     public List<Map<String,Object>> obtenerEmpresas(String correo){
         Optional<Usuario> usuario=usuarioRepository.findByCorreo(correo);
         if(usuario.isPresent()){
-            return empresaRespository.obtenerEmpresa(correo);
+            return empresaRepository.obtenerEmpresa(correo);
         }else{
             return Collections.emptyList();
         }
     }
 
-    //Obtiene una lsita de años, desde el año de operación hasta cuatro años después de la fecha actal
+    //Obtiene una lista de años, desde el año de operación hasta cuatro años después de la fecha actual
     @Override
     public List<Integer> obtenerOperacion(String url){
-        Optional<Empresa> empresa = empresaRespository.findByUrl( url );
+        Optional<Empresa> empresa = empresaRepository.findByUrl( url );
         List<Integer> fechas=new ArrayList<>();
         if( empresa.isPresent() ) {
             int operacion = empresa.get().getFechaOperacion().getYear();
@@ -76,7 +77,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     //Obtiene una lista de meses, si es igual al año de inicio solo retorna los meses subsecuentes al de inicio
     @Override
     public List<String> obtenerPeriodo ( String urlEmpresa , int year){
-        Optional<Empresa> empresa = empresaRespository.findByUrl( urlEmpresa );
+        Optional<Empresa> empresa = empresaRepository.findByUrl( urlEmpresa );
 
         if( empresa.isPresent() ) {
             int mesInicio = empresa.get().getFechaOperacion().getMonthValue();
@@ -112,16 +113,47 @@ public int comprobarFechas( Empresa empresa) {
      * @param persona la persona de la cuál piensa guardarse el idPersona
      */
     @Override
-    public void guardarEmpresa ( Empresa empresa, String correo, Persona persona){
+    public void guardarEmpresa ( Empresa empresa, Long idCliente, Persona persona){
         empresa.setIdPersona(persona.getIdPersona());
-        empresa.setIdCliente( empresaRespository.obtenerIdClientePorCorreo( correo ) );
-        empresa.setUrl("fch-luca_"+persona.getRfc());
-        empresaRespository.save( empresa );
+        empresa.setIdCliente( idCliente);
+        empresa.setUrl("fch_luca_"+persona.getRfc());
+        empresa.setEjercicioActivo(LocalDate.now().getYear());
+        empresa.setPeriodoActivo(LocalDate.now().getMonthValue());
+        empresaRepository.save( empresa );
     }
 
     @Override
     public Long obtenerIdClientePorCorreo(String correo) {
-        return empresaRespository.obtenerIdClientePorCorreo(correo);
+        return empresaRepository.obtenerIdClientePorCorreo(correo);
+    }
+
+    @Override
+    public Empresa buscarPorUrl(String url) {
+        Optional<Empresa> empresa = empresaRepository.findByUrl(url);
+        return (empresa.isPresent())? empresa.get():null;
+    }
+
+    @Override
+    public int obtenerEstatus(Persona persona, Fisica fisica) {
+        if(!fisica.getNombre().isEmpty() && !fisica.getNombres().isEmpty() && !fisica.getPrimerApellido().isEmpty() &&
+        !fisica.getSegundoApellido().isEmpty() && !persona.getRfc().isEmpty()) {
+            Optional<Integer> resultado = empresaRepository.estatusEmpresaFisica(fisica.getNombre(), fisica.getNombres(), fisica.getPrimerApellido(),
+                    fisica.getSegundoApellido(), persona.getRfc());
+            if(resultado.isPresent()){
+                return resultado.get();
+            }
+        }return -1;
+
+    }
+
+    @Override
+    public int obtenerEstatus(Persona persona, Moral moral) {
+        if(!moral.getRazonSocial().isEmpty() && !persona.getRfc().isEmpty()) {
+            Optional<Integer> resultado =empresaRepository.estatusEmpresaMoral(moral.getRazonSocial(), persona.getRfc());
+            if(resultado.isPresent()){
+                return resultado.get();
+            }
+        }return -1;
     }
 
 

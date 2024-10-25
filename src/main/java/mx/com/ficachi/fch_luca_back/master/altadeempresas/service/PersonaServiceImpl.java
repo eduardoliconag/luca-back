@@ -25,17 +25,20 @@ public class PersonaServiceImpl implements PersonaService{
     @Override
     public int comprobarPersona( Persona persona ) {
         try {
-            if (ComDatosGen.comprobarRfc(persona.getRfc())) {
-                if(personaRepository.rfcExistente(persona.getRfc()) > 0){ // comprueba si existe en la tabla persona y empresa
-                    return 0;//paso con éxito
-                }return 2;//el rfc ya existe
-            }return 1; //el rfc no cumple con el patron
+            if(persona.getRfc() != null && !(persona.getRfc().isEmpty())) {
+                if (ComDatosGen.comprobarRfc(persona.getRfc())) {
+                    if (personaRepository.rfcExistente(persona.getRfc()) < 1) { // comprueba si existe en la tabla persona y empresa
+                        return 0;//paso con éxito
+                    }return 3;//el rfc ya existe
+                }return 2; //el rfc no cumple con el patron
+            }return 1;//el RFC es nulo o esta vacio
         }catch ( Exception e ){
             return 5; //error al enviar rfc
         }
     }
     @Override
-    public void guardarPersona(Persona persona){
+    public void guardarPersona(Persona persona, String tipo){
+        persona.setTipo(tipo);
         personaRepository.save(persona);
     }
 

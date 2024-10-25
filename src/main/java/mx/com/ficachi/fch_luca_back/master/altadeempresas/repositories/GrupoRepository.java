@@ -10,10 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface GrupoRepository extends JpaRepository<Grupo, Long> {
-    Grupo findByIdGrupo(Long id);
+    Optional<Grupo> findByIdGrupo(Long id);
     int countByNombreGrupo(String nombreGrupo);
     Grupo findByNombreGrupo(String nombreGrupo);
 

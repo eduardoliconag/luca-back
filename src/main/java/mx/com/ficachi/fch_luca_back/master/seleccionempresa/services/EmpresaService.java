@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,9 @@ public interface EmpresaService {
     List<Integer> obtenerOperacion(String urlEmpresa);
     List<String> obtenerPeriodo ( String urlEmpresa, int year );
     public int comprobarFechas( Empresa empresa);
-    public void guardarEmpresa ( Empresa empresa, String correo, Persona persona);
+    public void guardarEmpresa ( Empresa empresa, Long idCliente, Persona persona);
     public Long obtenerIdClientePorCorreo (String correo);
+    Empresa buscarPorUrl (String url);
+    int obtenerEstatus(Persona persona, Fisica fisica);
+    int obtenerEstatus(Persona persona, Moral moral);
 }

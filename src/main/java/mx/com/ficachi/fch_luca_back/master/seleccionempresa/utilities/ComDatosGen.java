@@ -18,10 +18,14 @@ public class ComDatosGen {
        Solo debe de aceptar; acentos, diéresis, ñ, y espacios entre palabras. Los artículos  deben estar
          en minúsculas.
      */
-    public static boolean comprobarCadenas(String cadena ){
+    public static int comprobarCadenas(String cadena ){
         Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\\s]{1,30}$");
         Matcher matcher=pattern.matcher(cadena);
-        return (matcher.find());
+        if (!cadena.isEmpty()){
+            if (matcher.find()){
+                return 0;//paso con éxito
+            }return 2;//el valor no coincide con el patron
+        }return 1; //el valor es nulo
     }
 
     public static boolean comprobarNombreGrupo ( String cadena ){

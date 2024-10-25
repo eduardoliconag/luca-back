@@ -18,12 +18,17 @@ public class FisicaServiceImpl implements FisicaService {
     @Override
     public int comprobarFisica(Fisica fisica) {
         try{
-            if( fisica.getNombre() != null ){
+            if( fisica.getNombre() != null && !fisica.getNombre().isEmpty() ){
                 if(ComDatosGen.comprobarCadena(fisica.getNombre())) {
-                    if (ComDatosGen.comprobarCadenas(fisica.getNombres()) || fisica.getNombres().isEmpty()) {
-                        if (fisica.getPrimerApellido() != null) {
-                            if (ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())) {
-                                return 0; //Se guardo exitosamente
+                    if (fisica.getNombres()==null || fisica.getNombres().isEmpty()
+                            || ComDatosGen.comprobarCadenas(fisica.getNombres()) == 0) {
+                        if (fisica.getPrimerApellido() != null && !fisica.getPrimerApellido().isEmpty()) {
+                            if (fisica.getSegundoApellido() == null || fisica.getSegundoApellido().isEmpty()
+                                    || ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())== 0) {
+                                if((fisicaRepository.nombreExistente(fisica.getNombre(),fisica.getNombres(),
+                                        fisica.getPrimerApellido(),fisica.getSegundoApellido())) < 1) {
+                                    return 0; //Se guardo exitosamente
+                                }return 6; //el nombre ya existe
                             }return 5;//El segundo apellido no es una cadena valida
                         }return 4;//primer apellido está vacio
                     }return 3; //Nombres no es una cadena valida
@@ -37,9 +42,13 @@ public class FisicaServiceImpl implements FisicaService {
     public void guardarFisica(Fisica fisica, Persona persona){
         fisica.setIdPersona(persona.getIdPersona());
         fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());
-        fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()).trim());
+        if(fisica.getNombres() != null && !fisica.getNombres().isEmpty()) {
+            fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()).trim());
+        }
         fisica.setPrimerApellido(ComDatosGen.capitalizeWords(fisica.getPrimerApellido()).trim());
-        fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()).trim());
+        if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().isEmpty()) {
+            fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()).trim());
+        }
         fisicaRepository.save(fisica);
     }
     /**

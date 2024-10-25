@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import org.springframework.stereotype.Service;
 
@@ -11,4 +12,6 @@ public interface TipoRegimenService {
     public List<Map<String, Object>> obtenerPorFisica(String busqueda);
     public List<Map<String, Object>> obtenerPorMoral(String busqueda);
     public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen);
+    int existeTipoRegimen(RegimenFiscal regimenFiscal);
+
 }

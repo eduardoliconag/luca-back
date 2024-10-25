@@ -1,0 +1,29 @@
+package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
+
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.UsuarioEmpresaService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+@Controller
+@RequestMapping ("/fch-luca/baja-empresas")
+public class DarDeBajaController {
+
+    @Autowired
+    UsuarioEmpresaService usuarioEmpresaService;
+
+    @GetMapping ("/eliminar-usuario")
+    public ResponseEntity<?> eliminarUsuario (String correo){
+        try {
+            if (correo != null) {
+                usuarioEmpresaService.borrarEmpresaUsuario(correo);
+                return ResponseEntity.ok("Se ha eliminado el usuario correctamente");
+            }
+            return ResponseEntity.badRequest().body("El correo es nulo");
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body("No se ha podido eliminar el usuario");
+        }
+    }
+}

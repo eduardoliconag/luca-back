@@ -10,7 +10,7 @@ public interface PersonaService {
     public int comprobarPersona( Persona persona );
     public Long obtenerIdPersona ( String nombreComercial );
     public int comprobarRfc (String rfc );
-    public void guardarPersona(Persona persona);
+    public void guardarPersona(Persona persona, String tipo);
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen);
 
 }

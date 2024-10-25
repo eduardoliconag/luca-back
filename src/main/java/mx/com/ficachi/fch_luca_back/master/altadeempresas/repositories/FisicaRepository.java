@@ -2,6 +2,8 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,5 +12,18 @@ public interface FisicaRepository extends JpaRepository <Fisica, Long> {
 
     @Transactional ( readOnly = true )
     public Fisica findByIdFisica(Long idPersonaFisica );
+
+    @Transactional ( readOnly = true )
+    @Query( value = """
+            SELECT COUNT(CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido))
+            FROM
+                fisica
+            WHERE
+                CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) LIKE
+			    CONCAT_WS(' ', :nombre, :nombres, :primerApellido, :segundoApellido);
+			""", nativeQuery = true)
+    int nombreExistente(@Param("nombre")String nombre, @Param("nombres")String nombres,
+                            @Param("primerApellido")String primerApellido,
+                            @Param("segundoApellido")String segundoApellido);
 
 }

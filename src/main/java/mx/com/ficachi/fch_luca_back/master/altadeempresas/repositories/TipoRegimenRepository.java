@@ -39,4 +39,10 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
     List<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda);
 
 
+    @Query(value = """
+        SELECT COUNT(id_tipo_regimen) AS regimenes_encontrados FROM tipos_regimenes WHERE id_tipo_regimen = :idTipoRegimen
+        """, nativeQuery = true)
+    int existeTipoRegimen(@Param("idTipoRegimen") Long idTipoRegimen);
+
+
 }

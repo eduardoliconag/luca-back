@@ -3,12 +3,9 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Grupo;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.GrupoRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRespository;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.AutoConfigureOrder;
-import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -23,7 +20,7 @@ public class GrupoServiceImpl implements GrupoService {
     @Autowired
     GrupoRepository grupoRepository;
     @Autowired
-    EmpresaRespository empresaRespository;
+    EmpresaRepository empresaRepository;
 
     /**
      * Metodo para buscar grupo
@@ -34,7 +31,7 @@ public class GrupoServiceImpl implements GrupoService {
         grupoRepository.findByIdGrupo( idEmpresa );
     }
     @Override
-    public int comprobarGrupo(String nombreGrupo) {
+    public int comprobarCreacionGrupo(String nombreGrupo) {
         if (!nombreGrupo.isBlank()) {
             if (ComDatosGen.comprobarNombreGrupo(nombreGrupo)) {
                 if (!(grupoRepository.countByNombreGrupo(nombreGrupo) > 0)) {return 0; //paso con éxito
@@ -50,7 +47,7 @@ public class GrupoServiceImpl implements GrupoService {
 
     @Override
     public List<Map<String, Object>> obtenerGruposDeUnaEmpresa(String correo){
-        List<Map<String, Object>> grupos = empresaRespository.obtenerEmpresa(correo);
+        List<Map<String, Object>> grupos = empresaRepository.obtenerEmpresa(correo);
         return (correo != null) ? grupos:Collections.emptyList();
     }
 
@@ -67,12 +64,25 @@ public class GrupoServiceImpl implements GrupoService {
 
     @Override
     public void asignarGrupoEmpresa(Grupo grupo, Empresa empresa) {
-        grupoRepository.asignarGrupoEmpresa(grupo.getIdGrupo(), empresa.getIdEmpresa());
+        if(grupo!=null && !grupo.getNombreGrupo().isEmpty()) {
+            grupoRepository.asignarGrupoEmpresa(grupo.getIdGrupo(), empresa.getIdEmpresa());
+        }
     }
 
     @Override
     public Grupo buscarGrupoPorNombreGrupo(String nombreGrupo) {
         return grupoRepository.findByNombreGrupo(nombreGrupo);
+    }
+
+    @Override
+    public int comprobarGrupo(Grupo grupo) {
+        if(grupo != null && !grupo.getNombreGrupo().isEmpty()) {
+            Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
+            if (grupoOp.isPresent()) {
+                return 0;
+            }
+            return 1;//el grupo no existe
+        }return 0; //el grupo es null
     }
 
 }

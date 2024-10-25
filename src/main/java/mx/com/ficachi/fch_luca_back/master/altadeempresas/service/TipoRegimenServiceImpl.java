@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,4 +28,15 @@ public class TipoRegimenServiceImpl implements TipoRegimenService{
     public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen) {
         return tipoRegimenRepository.findByIdTipoRegimen(idTipoRegimen);
     }
+
+    @Override
+    public int existeTipoRegimen(RegimenFiscal regimenFiscal) {
+        if(regimenFiscal != null) {
+            Long idTipoRegimen = regimenFiscal.getIdTipoRegimen();
+                if (tipoRegimenRepository.existeTipoRegimen(idTipoRegimen) > 0) {
+                    return 0;
+                }return 2; // el tipo de regimen no existe
+        }return 1;//Tipo regimen es nulo
+    }
+
 }

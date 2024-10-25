@@ -1,0 +1,90 @@
+package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
+    @Autowired
+    UsuarioEmpresaRepository usuarioEmpresaRepository;
+    @Autowired
+    UsuarioRepository usuarioRepository;
+    @Autowired
+    EmpresaRepository empresaRepository;
+
+    @Override
+    public void insertarUsuarioEmpresa(String correo, String urlEmpresa) {
+        Optional<Usuario>usuarioTemp;
+        Optional<Empresa>empresaTemp;
+        empresaTemp = empresaRepository.findByIdEmpresa(empresaRepository.obtenerEmpresaPorUrl(urlEmpresa));
+        usuarioTemp = usuarioRepository.findByCorreo(correo);
+        if(usuarioTemp.isPresent() && empresaTemp.isPresent()) {
+            Empresa empresa = empresaTemp.get();
+            Usuario usuario = usuarioTemp.get();
+            usuarioEmpresaRepository.insertarUsuarioEmpresa(usuario.getIdUsuario(), empresa.getIdEmpresa());
+        }
+    }
+
+    @Override
+    public void borrarEmpresaUsuario(String correo) {
+        Optional<UsuarioEmpresa> usuarioEmpTemp;
+        Optional<Usuario> usuarioTemp = usuarioRepository.findByCorreo(correo);
+        if(usuarioTemp.isPresent()) {
+            usuarioEmpTemp= usuarioEmpresaRepository.findByIdUsuarioGeneral(usuarioTemp.get().getIdUsuario());
+            if(usuarioEmpTemp.isPresent()) {
+                usuarioEmpresaRepository.delete(usuarioEmpTemp.get());
+            }
+        }
+    }
+
+    @Override
+    public int guardarArrayUsuarios(String json, Long idEmpresa) throws JsonProcessingException {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+
+            // Convertir el string JSON a un JsonNode
+            JsonNode rootNode = objectMapper.readTree(json);
+
+            // Obtener el nodo que representa el arreglo "idUsuarioGeneral"
+            JsonNode idUsuarioGeneralNode = rootNode.path("idUsuarioGeneral");
+
+            // Deserializar el arreglo anidado en una lista de listas de strings
+            List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<List<String>>() {});
+
+            // Convertir la lista de listas en una lista de objetos UsuarioEmpresa
+            idsList.forEach(idUsuario -> {
+                        UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();
+
+                        // Convertir el primer elemento a Long antes de asignar
+                        Long idUsuarioGeneral = Long.parseLong(idUsuario); // Asignar el primer elemento como Long
+                        usuarioEmpresa.setIdUsuarioGeneral(idUsuarioGeneral);
+                        usuarioEmpresa.setIdEmpresa(idEmpresa);
+
+                        // Guardar en la base de datos
+                        usuarioEmpresaRepository.save(usuarioEmpresa);
+                    });
+
+            return 0; // Retorno exitoso
+        } catch (Exception e) {
+            e.printStackTrace(); // Imprimir la excepción para diagnóstico
+            return 1; // Indicar un error
+        }
+    }
+    }

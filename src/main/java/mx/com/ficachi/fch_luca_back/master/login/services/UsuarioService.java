@@ -2,9 +2,11 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -17,4 +19,9 @@ public interface UsuarioService {
     Usuario save(Usuario user);
 
     void remove(Long id);
+
+    List<Map<String,Object>> buscarUsuariosPorNombre(String nombre);
+    List<Map<String,Object>> buscarUsuariosPorCorreo(String correo);
+    List<Map<String,Object>> buscarPorNombreOPorCorreo(String busqueda);
+
 }
