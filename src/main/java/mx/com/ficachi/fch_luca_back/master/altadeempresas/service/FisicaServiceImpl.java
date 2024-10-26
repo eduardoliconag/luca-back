@@ -16,7 +16,7 @@ public class FisicaServiceImpl implements FisicaService {
     PersonaService personaService;
 
     @Override
-    public int comprobarFisica(Fisica fisica) {
+    public Object comprobarFisica(Fisica fisica) {
         try{
             if( fisica.getNombre() != null && !fisica.getNombre().isEmpty() ){
                 if(ComDatosGen.comprobarCadena(fisica.getNombre())) {
@@ -27,15 +27,15 @@ public class FisicaServiceImpl implements FisicaService {
                                     || ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())== 0) {
                                 if((fisicaRepository.nombreExistente(fisica.getNombre(),fisica.getNombres(),
                                         fisica.getPrimerApellido(),fisica.getSegundoApellido())) < 1) {
-                                    return 0; //Se guardo exitosamente
+                                    return "Correcto"; //Se guardo exitosamente
                                 }return 6; //el nombre ya existe
                             }return 5;//El segundo apellido no es una cadena valida
-                        }return 4;//primer apellido está vacio
+                        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto.";
                     }return 3; //Nombres no es una cadena valida
                 }return 2;// El nombre no coincide con el patron
-            }return 1;
+            }return "Campo requerido no capturado, y/o no se cumple con el formato correcto.";
         }catch ( Exception e ){
-            return -1;
+            return e.getMessage();
         }
     }
     @Override

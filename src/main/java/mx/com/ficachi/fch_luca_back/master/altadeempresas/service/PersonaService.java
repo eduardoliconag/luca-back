@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 @Service
 public interface PersonaService {
 
-    public int comprobarPersona( Persona persona );
+    public Object comprobarPersona( Persona persona );
     public Long obtenerIdPersona ( String nombreComercial );
     public int comprobarRfc (String rfc );
     public void guardarPersona(Persona persona, String tipo);

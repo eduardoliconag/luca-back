@@ -19,16 +19,16 @@ public class MoralServiceImpl implements MoralService {
     RegimenSocietarioService regimenSocietarioService;
 
     @Override
-    public int comprobarMoral(Moral moral) {
+    public Object comprobarMoral(Moral moral) {
         if (moral.getRazonSocial()!=null && !moral.getRazonSocial().isEmpty()) {
             if (ComDatosGen.comprobarRazonSocial(moral.getRazonSocial()) == 0) {
                 if (regimenSocietarioService.existeRegimenSocietario(moral.getIdRegimenSocietario())) {
                     if (moralRepository.existeRazonSocial(moral.getRazonSocial()) < 1) {
-                        return 0; //Se guardo exitosament
-                    }return 4; //La razón social ya existe
-                }return 3; // el regimen no existe
-            }return 2; //La razon Social no cumple con el patron
-        }return 1; // La razón social se encuentra vacia o es nula
+                        return "Correcto"; //Se guardo exitosament
+                    }return "Dato existente"; //La razón social ya existe
+                }return "3"; // el regimen no existe
+            }return "2"; //La razon Social no cumple con el patron
+        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto"; // La razón social se encuentra vacia o es nula
     }
     @Override
     public void guardarMoral(Moral moral, Persona persona){

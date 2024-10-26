@@ -30,13 +30,13 @@ public class TipoRegimenServiceImpl implements TipoRegimenService{
     }
 
     @Override
-    public int existeTipoRegimen(RegimenFiscal regimenFiscal) {
+    public Object existeTipoRegimen(RegimenFiscal regimenFiscal) {
         if(regimenFiscal != null) {
             Long idTipoRegimen = regimenFiscal.getIdTipoRegimen();
                 if (tipoRegimenRepository.existeTipoRegimen(idTipoRegimen) > 0) {
-                    return 0;
+                    return "Correcto";
                 }return 2; // el tipo de regimen no existe
-        }return 1;//Tipo regimen es nulo
+        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto";//Tipo regimen es nulo
     }
 
 }

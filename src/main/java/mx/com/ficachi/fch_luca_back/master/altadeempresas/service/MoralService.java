@@ -7,6 +7,6 @@ import org.springframework.stereotype.Service;
 @Service
 public interface MoralService {
     void guardarMoral(Moral moral, Persona persona);
-    public int comprobarMoral(Moral moral);
+    public Object comprobarMoral(Moral moral);
     public int comprobarRazonSocial (String razonSocial);
 }

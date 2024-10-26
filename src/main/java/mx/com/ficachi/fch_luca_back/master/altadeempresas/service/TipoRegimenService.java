@@ -12,6 +12,6 @@ public interface TipoRegimenService {
     public List<Map<String, Object>> obtenerPorFisica(String busqueda);
     public List<Map<String, Object>> obtenerPorMoral(String busqueda);
     public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen);
-    int existeTipoRegimen(RegimenFiscal regimenFiscal);
+    Object existeTipoRegimen(RegimenFiscal regimenFiscal);
 
 }

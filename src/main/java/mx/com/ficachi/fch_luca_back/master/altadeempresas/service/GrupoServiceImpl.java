@@ -75,14 +75,14 @@ public class GrupoServiceImpl implements GrupoService {
     }
 
     @Override
-    public int comprobarGrupo(Grupo grupo) {
+    public Object comprobarGrupo(Grupo grupo) {
         if(grupo != null && !grupo.getNombreGrupo().isEmpty()) {
             Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
             if (grupoOp.isPresent()) {
-                return 0;
+                return "Correcto";
             }
             return 1;//el grupo no existe
-        }return 0; //el grupo es null
+        }return "Correcto"; //el grupo es null
     }
 
 }

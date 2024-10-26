@@ -88,21 +88,21 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     @Override
-public int comprobarFechas( Empresa empresa) {
+public Object comprobarFechas( Empresa empresa) {
     if (empresa.getFechaOperacion() == null) {
-        if(empresa.getFechaUso() == null){return 2;
-        }return 1;
+        if(empresa.getFechaUso() == null){return "Campo requerido no capturado, y/o no se cumple con el formato correcto";
+        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto";
     }
 
     LocalDate fechaOperacion = empresa.getFechaOperacion();
     LocalDate fechaUso = empresa.getFechaUso();
     
     if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
-        return 0; // Fecha correcta
+        return "Correcto"; // Fecha correcta
     } else if (fechaOperacion.isAfter(fechaUso)) {
-        return 3; // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
+        return "Fecha no valida"; // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
     } else {
-        return 0; // Fecha correcta
+        return "Correcto"; // Fecha correcta
     }
 }
 

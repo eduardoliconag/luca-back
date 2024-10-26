@@ -18,7 +18,7 @@ public interface EmpresaService {
     List<Map<String,Object>> obtenerEmpresas(String correo);
     List<Integer> obtenerOperacion(String urlEmpresa);
     List<String> obtenerPeriodo ( String urlEmpresa, int year );
-    public int comprobarFechas( Empresa empresa);
+    public Object comprobarFechas( Empresa empresa);
     public void guardarEmpresa ( Empresa empresa, Long idCliente, Persona persona);
     public Long obtenerIdClientePorCorreo (String correo);
     Empresa buscarPorUrl (String url);

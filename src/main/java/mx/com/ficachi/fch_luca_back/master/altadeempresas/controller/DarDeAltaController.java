@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 @RestController
 @RequestMapping ( "/fch-luca/alta-empresas" )
@@ -93,8 +94,11 @@ public class DarDeAltaController {
             body.put("grupo",grupoService.comprobarGrupo(grupo));
             body.put("fechas",empresaService.comprobarFechas(empresa));
             body.put("tipo_regimen",tipoRegimenService.existeTipoRegimen(regimenFiscal));
-            if( (Integer)body.get("persona") == 0 && (Integer)body.get("moral") == 0 && (Integer)body.get("grupo") == 0
-                    && (Integer)body.get("fechas") == 0 && (Integer)body.get("tipo_regimen") == 0) {
+            if(Stream.of("persona", "moral", "grupo", "fechas", "tipo_regimen")
+                    .allMatch(key -> {
+                        Object value = body.get(key);
+                        return value instanceof String && "Correcto".equals(value);
+                    })) {
                 personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
                 moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
                 empresaService.guardarEmpresa(empresa,idCliente,persona);//guarda en la tabla empresas
@@ -107,12 +111,14 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(body);
             }
             body.put("Estado", "Error al guardar los datos");
-            if (empresaService.obtenerEstatus(persona, moral) == 0 &&
-                    (Integer) body.get("persona") == 3 &&
-                    (Integer) body.get("moral") == 4) {
-                body.put("Existente", 2);
-            }else if((Integer) body.get("persona") == 3 && (Integer) body.get("moral") == 4){
-                body.put("Existente", 1);
+            if ( empresaService.obtenerEstatus( persona, moral ) == 0 ){
+                    if( body.get( "persona" ).equals("Dato existente") &&
+                            body.get( "moral" ).equals( "Dato existente" )) {
+                        body.put("Existente", 2);
+                }else if(body.get("persona").equals("Dato existente") &&
+                            body.get("moral").equals("Dato existente")) {
+                        body.put("Existente", 1);
+                }
             }
             return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
@@ -155,8 +161,11 @@ public class DarDeAltaController {
             body.put("grupo",grupoService.comprobarGrupo(grupo));
             body.put("fechas",empresaService.comprobarFechas(empresa));
             body.put("tipo_regimen",tipoRegimenService.existeTipoRegimen(regimenFiscal));
-            if( (Integer)body.get("persona") == 0 && (Integer)body.get("fisica") == 0 && (Integer)body.get("grupo") == 0
-                    && (Integer)body.get("fechas") == 0 && (Integer)body.get("tipo_regimen") == 0) {
+            if(Stream.of("persona", "fisica", "grupo", "fechas", "tipo_regimen")
+                    .allMatch(key -> {
+                        Object value = body.get(key);
+                        return value instanceof String && "Correcto".equals(value);
+                    })) {
                 personaService.guardarPersona(persona, "fisica");
                 fisicaService.guardarFisica(fisica, persona);
                 empresaService.guardarEmpresa(empresa, idCliente, persona);
@@ -169,12 +178,16 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(body);
             }
                 body.put("Estado", "Error al guardar los datos");
-                if (empresaService.obtenerEstatus(persona, fisica) == 0 &&
-                        (Integer) body.get("persona") == 3 &&
-                        (Integer) body.get("fisica") == 6) {
+                if (empresaService.obtenerEstatus(persona, fisica) == 0 ){
+                    Object personaObj = body.get("persona");
+                    Object fisicaObj = body.get("fisica");
+                        if(personaObj.equals("Dato existente") &&
+                        fisicaObj instanceof Integer && (Integer)fisicaObj == 6) {
                     body.put("Existente", 2);
-                }else if((Integer) body.get("persona") == 3 && (Integer) body.get("fisica") == 6){
-                    body.put("Existente", 1);
+                    }else if(body.get("persona").equals("Dato existente") &&
+                                fisicaObj instanceof Integer && (Integer) fisicaObj == 6){
+                        body.put("Existente", 1);
+                    }
                 }
                 return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
@@ -277,8 +290,8 @@ public class DarDeAltaController {
         Empresa empresa = new Empresa();
         empresa.setFechaOperacion(fechaOperacion);
         empresa.setFechaUso(fechaUso);
-        int res=empresaService.comprobarFechas(empresa);
-        if(res== 0) {
+        Object res=empresaService.comprobarFechas(empresa);
+        if(res instanceof Number && (Integer)res == 0) {
             return ResponseEntity.ok().body(res);
         }else{
             return ResponseEntity.badRequest().body(res);

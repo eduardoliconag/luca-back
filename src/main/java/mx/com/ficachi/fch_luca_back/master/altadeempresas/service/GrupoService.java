@@ -16,6 +16,6 @@ public interface GrupoService {
     void guardarGrupo ( Grupo grupo );
     void asignarGrupoEmpresa(Grupo grupo, Empresa empresa );
     Grupo buscarGrupoPorNombreGrupo(String nombreGrupo);
-    int comprobarGrupo(Grupo grupo);
+    Object comprobarGrupo(Grupo grupo);
 
 }
