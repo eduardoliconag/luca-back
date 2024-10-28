@@ -82,4 +82,12 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""", nativeQuery = true)
 	List<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor);
 
+	@Query(value = """
+			SELECT COLUMN_TYPE
+			FROM INFORMATION_SCHEMA.COLUMNS
+			WHERE TABLE_NAME = 'usuario_general' AND COLUMN_NAME = 'tipo_usuario';
+			
+			""", nativeQuery = true)
+	String obtenerTiposDeUsuario();
+
 }

@@ -2,7 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,5 +23,8 @@ public interface UsuarioService {
     List<Map<String,Object>> buscarUsuariosPorNombre(String nombre);
     List<Map<String,Object>> buscarUsuariosPorCorreo(String correo);
     List<Map<String,Object>> buscarPorNombreOPorCorreo(String busqueda);
+    boolean validacionCorreo (String correo);
+    List<String> getTiposDeUsuario();
+    JSONObject guardarPermisos(String obtenerPermisos);
 
 }

@@ -334,4 +334,12 @@ public class DarDeAltaController {
         body.put("error",res);
         return ResponseEntity.ok().body(body);
     }
+
+    @PostMapping ("/dar-alta-permisos")
+    public ResponseEntity <?> guardarPermisos (@RequestBody String permisos){
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("configuracion",usuarioService.guardarPermisos(permisos));
+        return ResponseEntity.ok().body(body);
+    }
+
 }

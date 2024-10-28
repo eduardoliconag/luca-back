@@ -1,18 +1,18 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.Permisos.Acciones;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -74,6 +74,35 @@ public class UsuarioServiceImpl implements UsuarioService {
             return Collections.emptyList();
         }
         return usuarioRepository.buscarPorNombreOCorreo(busqueda);
+    }
+
+    public boolean validacionCorreo(String correo) {
+        Pattern pattern = Pattern.compile("^(?! )[a-zA-Z][\\w._-]*[\\w]@(?!-)[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*(\\.[a-zA-Z]{2,})+$");
+        Matcher matcher = pattern.matcher(correo);
+        return matcher.find();
+    }
+
+    /**
+     * Obtiene los tipos de usuarios que hay
+     * @return retorna una lista de tipos de usuarios
+     */
+    public List<String> getTiposDeUsuario() {
+        return new ArrayList<>(Arrays.asList("Cliente", "Colaborador", "Fabrica"));
+
+    }
+
+
+    @Override
+    public JSONObject guardarPermisos(String obtenerPermisos) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JSONObject jsonObject = new JSONObject(obtenerPermisos);
+            // Convertir el JSON a un objeto Configuracion
+            Acciones acciones = objectMapper.readValue(jsonObject.getJSONObject("acciones").toString(), Acciones.class);
+
+        } catch (Exception e) {
+            return null; // Mostrar mensaje de error
+        }
     }
 
 
