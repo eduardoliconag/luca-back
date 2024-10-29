@@ -9,6 +9,8 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,10 +74,11 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     public List<Map<String, Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente) {
+        Pageable pageable = PageRequest.of(0,10);
         if(busqueda.isEmpty()){
             return Collections.emptyList();
         }
-        return usuarioRepository.buscarPorNombreOCorreo(busqueda,idCliente);
+        return usuarioRepository.buscarPorNombreOCorreo(busqueda,idCliente,pageable).getContent();
     }
 
     public boolean validacionCorreo(String correo) {

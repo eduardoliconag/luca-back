@@ -93,7 +93,7 @@ public class DarDeAltaController {
             Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
                     objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            Long idCliente = objectMapper.readTree(request).get("cliente").get("idCliente").asLong(); // este valor cambiara después cuando esté el campo de buscar cliente.
+            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             RegimenFiscal regimenFiscal = objectMapper.readValue(
                     jsonObject.getJSONObject("regimenFiscal").toString(),RegimenFiscal.class);
             body.put("Existente",0);
@@ -109,7 +109,7 @@ public class DarDeAltaController {
                     })) {
                 personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
                 moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
-                empresaService.guardarEmpresa(empresa,idCliente,persona);//guarda en la tabla empresas
+                empresaService.guardarEmpresa(empresa,cliente,persona);//guarda en la tabla empresas
                 grupoService.asignarGrupoEmpresa(grupo,empresa);//guarda en la tabla grupos_empresas
                 regimenFiscalService.guardarRegimenFiscal(regimenFiscal,persona);//guarda en la tabla de regimenes_fiscales
                 usuarioEmpresaService.guardarArrayUsuarios(request,
@@ -161,7 +161,7 @@ public class DarDeAltaController {
             Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
                     objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            Long idCliente = objectMapper.readTree(request).get("cliente").get("idCliente").asLong(); //cambiara cuando ya se puedan buscar los cliente
+            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             RegimenFiscal regimenFiscal = objectMapper.readValue(
                     jsonObject.getJSONObject("regimenFiscal").toString(),RegimenFiscal.class);
             body.put("Existente",0);
@@ -177,7 +177,7 @@ public class DarDeAltaController {
                     })) {
                 personaService.guardarPersona(persona, "fisica");
                 fisicaService.guardarFisica(fisica, persona);
-                empresaService.guardarEmpresa(empresa, idCliente, persona);
+                empresaService.guardarEmpresa(empresa, cliente, persona);
                 grupoService.asignarGrupoEmpresa(grupo, empresa);
                 regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);
                 usuarioEmpresaService.guardarArrayUsuarios(request,

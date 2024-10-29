@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
@@ -113,9 +114,9 @@ public Object comprobarFechas( Empresa empresa) {
      * @param persona la persona de la cuál piensa guardarse el idPersona
      */
     @Override
-    public void guardarEmpresa ( Empresa empresa, Long idCliente, Persona persona){
+    public void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona){
         empresa.setIdPersona(persona.getIdPersona());
-        empresa.setIdCliente( idCliente);
+        empresa.setIdCliente( cliente.getIdCliente());
         empresa.setUrl("fch_luca_"+persona.getRfc());
         empresa.setEjercicioActivo(LocalDate.now().getYear());
         empresa.setPeriodoActivo(LocalDate.now().getMonthValue());

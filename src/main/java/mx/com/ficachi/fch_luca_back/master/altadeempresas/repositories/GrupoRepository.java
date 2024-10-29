@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Grupo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -34,7 +36,7 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
                 usuario_general.correo LIKE :correo
                 AND grupos.estatus = 1;
             """, nativeQuery = true)
-    List<Map<String, Object>> obtenerGrupo(@Param("correo") String correo);
+    Page<Map<String, Object>> obtenerGrupo(@Param("correo") String correo, Pageable pageable);
 
     @Modifying
     @Transactional

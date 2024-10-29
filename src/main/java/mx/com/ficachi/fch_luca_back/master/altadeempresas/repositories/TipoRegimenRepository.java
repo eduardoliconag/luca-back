@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,7 +26,7 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
                 OR tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
             ORDER BY nombre_tipo 
             """, nativeQuery = true)
-    List<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda);
+    Page<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda, Pageable pageable);
 
     @Query(value = """
         SELECT
@@ -32,11 +34,19 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
         FROM
             tipos_regimenes
         WHERE
-            tipo = 2 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
-            OR tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
+            (tipo = 2 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
+            OR (tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
         ORDER BY nombre_tipo
-        """, nativeQuery = true)
-    List<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda);
+        """,
+            countQuery = """
+            SELECT COUNT(*)
+            FROM tipos_regimenes
+            WHERE
+                (tipo = 2 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
+                OR (tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
+        """,
+            nativeQuery = true)
+    Page<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda, Pageable pageable);
 
 
     @Query(value = """

@@ -4,6 +4,8 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,11 +19,13 @@ public class TipoRegimenServiceImpl implements TipoRegimenService{
 
     @Override
     public List<Map<String, Object>> obtenerPorFisica(String busqueda) {
-            return tipoRegimenRepository.buscarFisica(busqueda);
+        Pageable pageable = PageRequest.of(0,10);
+            return tipoRegimenRepository.buscarFisica(busqueda, pageable).getContent();
     }
     @Override
     public List<Map<String, Object>> obtenerPorMoral(String busqueda) {
-        return tipoRegimenRepository.buscarMoral(busqueda);
+        Pageable pageable = PageRequest.of(0,10);
+        return tipoRegimenRepository.buscarMoral(busqueda, pageable).getContent();
     }
 
     @Override

@@ -6,6 +6,8 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -58,7 +60,8 @@ public class GrupoServiceImpl implements GrupoService {
      */
     @Override
     public List<Map<String,Object>> obtenerGrupo ( String correo ){
-        return (correo!= null)? grupoRepository.obtenerGrupo(correo):
+        Pageable pageable = PageRequest.of(0,10);
+        return (correo!= null)? grupoRepository.obtenerGrupo(correo, pageable).getContent():
                 Collections.emptyList();
     }
 

@@ -2,6 +2,8 @@ package mx.com.ficachi.fch_luca_back.master.login.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.json.JSONObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -89,8 +91,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			                        ) ) LIKE CONCAT('%',:buscarpor, '%')
 			ORDER BY nombre_completo
 			""", nativeQuery = true)
-	List<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor,
-													  @Param ("idCliente")Long idCliente);
+	Page<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor,
+													  @Param ("idCliente")Long idCliente,
+													  Pageable pageable);
 
 	@Query(value = """
 			SELECT COLUMN_TYPE
