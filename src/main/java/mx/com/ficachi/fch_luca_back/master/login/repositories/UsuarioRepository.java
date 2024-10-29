@@ -1,7 +1,9 @@
 package mx.com.ficachi.fch_luca_back.master.login.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import org.json.JSONObject;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
 	@Transactional(readOnly = true)
 	Optional<Usuario> findByCorreo(String correo);
+
+	boolean existsByCorreo(String correo);
 
 	@Transactional (readOnly = true)
 	List<Usuario> findByCorreoContaining(String name);
@@ -86,8 +90,13 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			SELECT COLUMN_TYPE
 			FROM INFORMATION_SCHEMA.COLUMNS
 			WHERE TABLE_NAME = 'usuario_general' AND COLUMN_NAME = 'tipo_usuario';
-			
-			""", nativeQuery = true)
+					""", nativeQuery = true)
 	String obtenerTiposDeUsuario();
 
+	@Modifying
+	@Transactional
+	@Query (value = """
+			UPDATE usuario_general SET permisos = :permisos WHERE id_usuario_general = :idUsuario;
+			""", nativeQuery = true)
+	void asignarPermisos (@Param ("permisos")String permisos, @Param ("idUsuario") Long idUsuario);
 }

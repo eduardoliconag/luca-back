@@ -1,17 +1,19 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.Permisos.Acciones;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.swing.*;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -91,19 +93,32 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     }
 
-
-    @Override
-    public JSONObject guardarPermisos(String obtenerPermisos) {
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            JSONObject jsonObject = new JSONObject(obtenerPermisos);
-            // Convertir el JSON a un objeto Configuracion
-            Acciones acciones = objectMapper.readValue(jsonObject.getJSONObject("acciones").toString(), Acciones.class);
-
-        } catch (Exception e) {
-            return null; // Mostrar mensaje de error
-        }
+    public Object guardarUsuario(Usuario usuario) {
+        if (usuario != null) {
+            if (!usuarioRepository.existsByCorreo(usuario.getCorreo())) {
+                if (usuario.getCorreo() != null && validacionCorreo(usuario.getCorreo())) {
+                    if (usuario.getNombre() != null && ComDatosGen.comprobarCadenas(usuario.getNombre()) == 0) {
+                        if (usuario.getNombres() != null && ComDatosGen.comprobarCadenas(usuario.getNombres()) == 0) {
+                            if (usuario.getPrimerApellido() != null &&
+                                    ComDatosGen.comprobarCadena(usuario.getPrimerApellido())) {
+                                if (usuario.getSegundoApellido() != null
+                                        && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) == 0) {
+                                    usuario.setIdCliente(1L); //id que representa al cliente de fabrica
+                                    String password = Generar.generarPassword();
+                                    usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+                                    usuarioRepository.save(usuario);
+                                    return 0; //se guardo correctamente
+                                }return 4;
+                            }return "Campo requerido no capturado";
+                        }return 3;
+                    }return "Campo requerido no capturado";
+                }return 2;
+            }return "Dato existete"; //el correo ya existe
+        }return 1;
     }
+
+
+
 
 
 }

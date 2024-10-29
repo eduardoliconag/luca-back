@@ -44,7 +44,13 @@ public class Usuario {
     private String ultimaConexion;
 
     @Column(name = "estatus")
-    private int estatus;
+    private int estatus = 1;
+
+    @Column(name = "tipo_usuario")
+    private String tipoUsuario;
+
+    @Column(name = "permisos")
+    private String permisos;
 
     public Long getIdUsuario() {
         return idUsuario;
@@ -110,5 +116,19 @@ public class Usuario {
 
     public void setEstatus(int estatus) { this.estatus = estatus; }
 
+    public String getTipoUsuario() {
+        return tipoUsuario;
+    }
 
+    public void setTipoUsuario(String tipoUsuario) {
+        this.tipoUsuario = tipoUsuario;
+    }
+
+    public String getPermisos() {
+        return permisos;
+    }
+
+    public void setPermisos(String permisos) {
+        this.permisos = permisos;
+    }
 }

@@ -25,6 +25,6 @@ public interface UsuarioService {
     List<Map<String,Object>> buscarPorNombreOPorCorreo(String busqueda);
     boolean validacionCorreo (String correo);
     List<String> getTiposDeUsuario();
-    JSONObject guardarPermisos(String obtenerPermisos);
+    public Object guardarUsuario(Usuario usuario);
 
 }

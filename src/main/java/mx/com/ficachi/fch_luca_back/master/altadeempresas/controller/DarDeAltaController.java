@@ -2,12 +2,13 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
+import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.apache.coyote.Response;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,8 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 @RestController
@@ -43,6 +46,8 @@ public class DarDeAltaController {
     private final UsuarioEmpresaService usuarioEmpresaService;
     @Autowired
     private final CreacionBDServiceImpl creacionBDServiceImpl;
+
+    Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
     public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl) {
         this.moralService = moralService;
@@ -122,7 +127,8 @@ public class DarDeAltaController {
             }
             return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
-            body.put("Estado","Error inesperado al guardar los datos"+e.getMessage());
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            body.put("Estado","Error inesperado al guardar los datos");
             return ResponseEntity.badRequest().body(body);
         }
     }
@@ -191,7 +197,8 @@ public class DarDeAltaController {
                 }
                 return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
-            body.put("Estado","Error inesperado al guardar los datos"+e.getMessage());
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            body.put("Estado","Error inesperado al guardar los datos");
             return ResponseEntity.badRequest().body(body);
         }
 
@@ -335,11 +342,61 @@ public class DarDeAltaController {
         return ResponseEntity.ok().body(body);
     }
 
-    @PostMapping ("/dar-alta-permisos")
-    public ResponseEntity <?> guardarPermisos (@RequestBody String permisos){
-        Map<String, Object> body = new HashMap<String, Object>();
-        body.put("configuracion",usuarioService.guardarPermisos(permisos));
+    /**
+     * Recibe una plantilla de los permisos
+     * @param tipo es el tipod de usuario; cliente, colaborador y fabrica.
+     * @return retorne una plantilla de los permisos dependiendo de la plantilla
+     */
+    @GetMapping("/obtener-permisos")
+    public ResponseEntity <?> guardarPermisos (@RequestParam String tipo){
+        PermisosJson permisosJson = new PermisosJson();
+        Map <String,Object> body = new HashMap<String, Object>();
+        if(tipo.equalsIgnoreCase("Cliente")) {
+            JSONObject jsonObject = new JSONObject(permisosJson.getPredeterminado());
+            body.put("permisos", jsonObject.toMap());
+        }else if (tipo.equalsIgnoreCase("Colaborador")){
+            JSONObject jsonObject = new JSONObject(permisosJson.getPredeterminado());
+            body.put("permisos", jsonObject.toMap());
+        }else if(tipo.equalsIgnoreCase("Fabrica")){
+            JSONObject jsonObject = new JSONObject(permisosJson.getFabrica());
+            body.put("configuracion", jsonObject.toMap());
+        }
         return ResponseEntity.ok().body(body);
+    }
+
+    /**
+     * Da de alta un usuario
+     * @param datos datos relacionados al usuario como: nombre, nombres, pirmerApellido, segundoApellido, tipoUsuario,
+     *              permisos.
+     * @return retorna el estado de guardado del usuario mostrando un mensaje en String cuando se relaciona a un caso
+     * de uso y un numero cuando se trate de un caso diferente
+     */
+    @PostMapping("guardar-usuario")
+    public ResponseEntity<?> guardarUsuario(@RequestBody String datos){
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JSONObject jsonObject = new JSONObject(datos);
+
+            JSONObject jsonObjectTemp = jsonObject.getJSONObject("usuario").getJSONObject("permisos");
+            jsonObject.getJSONObject("usuario").remove("permisos");
+
+            Usuario usuario = new Usuario();
+            usuario=objectMapper.readValue(jsonObject.get("usuario").toString(), Usuario.class);
+            JSONObject permisosObject = new JSONObject();
+            permisosObject.put("permisos", jsonObjectTemp);
+            usuario.setPermisos(permisosObject.toString());
+
+            usuario.setPermisos(permisosObject.toString());
+            Map <String, Object> body = new HashMap<String, Object>();
+            Object respuesta = usuarioService.guardarUsuario(usuario);
+            body.put("Estado",respuesta);
+            if(respuesta instanceof Integer && (Integer) respuesta == 0){
+                return ResponseEntity.ok().body(body);
+            }
+            return ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
 }
