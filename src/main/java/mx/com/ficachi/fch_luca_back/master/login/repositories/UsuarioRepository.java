@@ -66,6 +66,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Transactional (readOnly = true)
 	@Query( value = """
 			SELECT
+			id_usuario_general,
     		CONCAT(CONCAT(nombre,' '),
             IF(nombres IS NULL,'',CONCAT(nombres,' ')),
             CONCAT(primer_apellido,' '),
@@ -76,15 +77,20 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			FROM
 			    usuario_general
 			WHERE
+				id_cliente = :idCliente AND
+				estatus = 1 AND
 			    correo LIKE CONCAT('%', :buscarpor, '%')
-			        OR (    CONCAT(CONCAT(nombre,' '),
+			        OR id_cliente = :idCliente AND
+			        estatus = 1 AND
+			        (    CONCAT(CONCAT(nombre,' '),
 			                        IF(nombres IS NULL,'',CONCAT(nombres,' ')),
 			                        CONCAT(primer_apellido,' '),
 			                        IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
 			                        ) ) LIKE CONCAT('%',:buscarpor, '%')
 			ORDER BY nombre_completo
 			""", nativeQuery = true)
-	List<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor);
+	List<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor,
+													  @Param ("idCliente")Long idCliente);
 
 	@Query(value = """
 			SELECT COLUMN_TYPE

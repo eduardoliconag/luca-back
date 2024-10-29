@@ -71,11 +71,11 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     @Override
-    public List<Map<String, Object>> buscarPorNombreOPorCorreo(String busqueda) {
+    public List<Map<String, Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente) {
         if(busqueda.isEmpty()){
             return Collections.emptyList();
         }
-        return usuarioRepository.buscarPorNombreOCorreo(busqueda);
+        return usuarioRepository.buscarPorNombreOCorreo(busqueda,idCliente);
     }
 
     public boolean validacionCorreo(String correo) {

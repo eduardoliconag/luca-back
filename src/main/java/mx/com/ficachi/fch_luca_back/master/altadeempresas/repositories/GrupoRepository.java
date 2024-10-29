@@ -31,7 +31,8 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
                     INNER JOIN
                 grupos ON grupos_empresas.id_grupo = grupos.id_grupo
             WHERE
-                usuario_general.correo LIKE :correo;
+                usuario_general.correo LIKE :correo
+                AND grupos.estatus = 1;
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerGrupo(@Param("correo") String correo);
 

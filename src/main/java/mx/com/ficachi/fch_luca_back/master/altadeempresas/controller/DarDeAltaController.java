@@ -46,10 +46,12 @@ public class DarDeAltaController {
     private final UsuarioEmpresaService usuarioEmpresaService;
     @Autowired
     private final CreacionBDServiceImpl creacionBDServiceImpl;
+    @Autowired
+    private final ClienteService clienteService;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
-    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl) {
+    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -60,6 +62,7 @@ public class DarDeAltaController {
         this.usuarioService = usuarioService;
         this.usuarioEmpresaService = usuarioEmpresaService;
         this.creacionBDServiceImpl = creacionBDServiceImpl;
+        this.clienteService = clienteService;
     }
 
 
@@ -309,12 +312,12 @@ public class DarDeAltaController {
     /**
      * Permite obtener una lista de usuarios
      * @param busqueda lo que se ingrese se buscara por correo o por nombre
-     * @return regresa una lista de usuarios su nombre completo y su correo
+     * @return regresa una lista de usuarios con: id_usuario_general, nombre_completo, correo y tipo_usuario
      */
     @GetMapping("/obtener-usuarios")
-    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda){
+    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda, @RequestParam Long idCliente){
         try{
-            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda));
+            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda, idCliente));
         }catch (Exception e){
             return ResponseEntity.badRequest().body("No se pudo obtener ningun registro");
         }
@@ -398,6 +401,34 @@ public class DarDeAltaController {
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    /**
+     * Obtiene una lista de clientes
+     * @param nombre el nombre por el cual se desea buscar
+     * @return devuelve una lista paginada de usuarios
+     */
+    @GetMapping ("/obtener-clientes")
+    public ResponseEntity<?> obtenerClientes (String nombre){
+        return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,0,10).getContent());
+    }
+
+    /**
+     * Da de alta un cliente
+     * @param nombreCliente el nombre con el que se desea guardar al cliente
+     * @return retorna una respuesta del estado de guardado del cliente; Dato existente, Campo no capturado,1 si no se
+     * cumple con el patron
+     */
+    @PostMapping ("alta-cliente")
+    public ResponseEntity<?> darDeAltaCliente (@RequestParam String nombreCliente){
+        Object respuesta = clienteService.darDeAltaCliente(nombreCliente);
+        Map <String, Object> body =new HashMap<String, Object>();
+        if(respuesta instanceof Integer && (Integer)respuesta == 0 ) {
+            body.put("estado",respuesta);
+            return ResponseEntity.ok().body(body);
+        }
+        body.put("estado",respuesta);
+        return ResponseEntity.badRequest().body(body);
     }
 
 }
