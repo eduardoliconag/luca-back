@@ -120,10 +120,10 @@ public class DarDeAltaController {
                     if( body.get( "persona" ).equals("Dato existente") &&
                             body.get( "moral" ).equals( "Dato existente" )) {
                         body.put("Existente", 2);
-                }else if(body.get("persona").equals("Dato existente") &&
-                            body.get("moral").equals("Dato existente")) {
-                        body.put("Existente", 1);
                 }
+            }else if(body.get("persona").equals("Dato existente") &&
+                    body.get("moral").equals("Dato existente")) {
+                body.put("Existente", 1);
             }
             return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
@@ -184,16 +184,17 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(body);
             }
                 body.put("Estado", "Error al guardar los datos");
+                Object personaObj = body.get("persona");
+                Object fisicaObj = body.get("fisica");
                 if (empresaService.obtenerEstatus(persona, fisica) == 0 ){
-                    Object personaObj = body.get("persona");
-                    Object fisicaObj = body.get("fisica");
                         if(personaObj.equals("Dato existente") &&
                         fisicaObj instanceof Integer && (Integer)fisicaObj == 6) {
-                    body.put("Existente", 2);
-                    }else if(body.get("persona").equals("Dato existente") &&
+                            body.put("Existente", 2);
+                        }
+
+                }else if(body.get("persona").equals("Dato existente") &&
                                 fisicaObj instanceof Integer && (Integer) fisicaObj == 6){
-                        body.put("Existente", 1);
-                    }
+                            body.put("Existente", 1);
                 }
                 return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
