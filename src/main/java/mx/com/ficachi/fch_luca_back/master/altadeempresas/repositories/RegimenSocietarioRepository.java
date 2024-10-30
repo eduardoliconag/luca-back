@@ -1,13 +1,26 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenSocietario;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Map;
+
 @Repository
 public interface RegimenSocietarioRepository extends JpaRepository<RegimenSocietario, Long> {
 
     boolean existsByIdRegimenSocietario (Long idRegimenSocietario);
+
+    @Query ( value = """
+            SELECT
+                id_regimen_societario, nombre_regimen_societario, clave
+            FROM
+                regimenes_societario
+                WHERE clave LIKE CONCAT('%',:clave,'%');
+            """, nativeQuery = true )
+    Page<Map<String, Object>> obtenerRegimenSocietario (@Param ("clave") String clave, Pageable pageable);
 }

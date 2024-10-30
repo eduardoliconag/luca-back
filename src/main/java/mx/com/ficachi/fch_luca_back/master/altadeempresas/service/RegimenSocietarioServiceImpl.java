@@ -1,8 +1,14 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
+import org.hibernate.query.Page;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class RegimenSocietarioServiceImpl implements RegimenSocietarioService{
@@ -13,5 +19,11 @@ public class RegimenSocietarioServiceImpl implements RegimenSocietarioService{
     @Override
     public boolean existeRegimenSocietario(Long idRegimenSocietario) {
         return regimenSocietarioRepository.existsByIdRegimenSocietario(idRegimenSocietario);
+    }
+
+    @Override
+    public List<Map<String, Object>> buscarRegimenPorClave(String claveRegimen) {
+        Pageable page = PageRequest.of(0,10);
+        return regimenSocietarioRepository.obtenerRegimenSocietario(claveRegimen, page).getContent();
     }
 }

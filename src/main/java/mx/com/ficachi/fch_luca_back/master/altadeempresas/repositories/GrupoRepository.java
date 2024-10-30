@@ -22,21 +22,22 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
 
     @Transactional (readOnly = true)
     @Query(value = """
-            SELECT
-                grupos.nombre_grupo
-            FROM
-                usuario_general
-                    INNER JOIN
-                empresas ON empresas.id_cliente = usuario_general.id_cliente
-                    INNER JOIN
-                grupos_empresas ON empresas.id_empresa = grupos_empresas.id_empresa
-                    INNER JOIN
-                grupos ON grupos_empresas.id_grupo = grupos.id_grupo
-            WHERE
-                usuario_general.correo LIKE :correo
-                AND grupos.estatus = 1;
+        SELECT DISTINCT
+                 grupos.nombre_grupo
+             FROM
+                 usuario_general
+                     INNER JOIN
+                 empresas ON empresas.id_cliente = usuario_general.id_cliente
+                     INNER JOIN
+                 grupos_empresas ON empresas.id_empresa = grupos_empresas.id_empresa
+                     INNER JOIN
+                 grupos ON grupos_empresas.id_grupo = grupos.id_grupo
+             WHERE
+                 usuario_general.correo LIKE :correo
+                 AND nombre_grupo LIKE CONCAT('%',:busqueda,'%')
+                 AND grupos.estatus = 1;
             """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerGrupo(@Param("correo") String correo, Pageable pageable);
+    Page<Map<String, Object>> obtenerGrupo(@Param("correo") String correo,String busqueda, Pageable pageable);
 
     @Modifying
     @Transactional

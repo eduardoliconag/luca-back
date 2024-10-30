@@ -48,10 +48,12 @@ public class DarDeAltaController {
     private final CreacionBDServiceImpl creacionBDServiceImpl;
     @Autowired
     private final ClienteService clienteService;
+    @Autowired
+    private final RegimenSocietarioService regimenSocietarioService;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
-    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService) {
+    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService, RegimenSocietarioService regimenSocietarioService) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -63,6 +65,7 @@ public class DarDeAltaController {
         this.usuarioEmpresaService = usuarioEmpresaService;
         this.creacionBDServiceImpl = creacionBDServiceImpl;
         this.clienteService = clienteService;
+        this.regimenSocietarioService = regimenSocietarioService;
     }
 
 
@@ -215,8 +218,8 @@ public class DarDeAltaController {
      * @return retorna una lista de grupos
      */
     @GetMapping ("/obtener-grupos")
-    public ResponseEntity <?> obtenerGrupos(@RequestParam String correo){
-        List<Map<String, Object>> listagrupos = grupoService.obtenerGrupo(correo);
+    public ResponseEntity <?> obtenerGrupos(@RequestParam String correo, @RequestParam String busqueda){
+        List<Map<String, Object>> listagrupos = grupoService.obtenerGrupo(correo, busqueda);
         return(listagrupos.isEmpty())?ResponseEntity.badRequest().body("No hay grupos")
                 :ResponseEntity.ok().body(listagrupos);
     }
@@ -429,6 +432,22 @@ public class DarDeAltaController {
         }
         body.put("estado",respuesta);
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Obtener un regimen societario
+     * @param claveRegimen clave por el cuál se busca el regimen
+     * @return retorna una lista de regimenes que hagan match con la busqueda de la clave del regimen
+     */
+    @GetMapping ("obtener-regimen-societario")
+    public ResponseEntity<?> obtenerRegimenSocietario(@RequestParam String claveRegimen){
+        try {
+            return ResponseEntity.ok().body(regimenSocietarioService.buscarRegimenPorClave(claveRegimen));
+        }catch (Exception e){
+            Map <String, Object> body = new HashMap<String, Object>();
+            body.put("error","error al guardar");
+            return ResponseEntity.badRequest().body(body);
+        }
     }
 
 }
