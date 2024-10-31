@@ -3,7 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 import jakarta.persistence.*;
 
 @Entity
-@Table (name ="centro_de_costos")
+@Table (name ="centros_de_costos")
 public class CentroDeCosto {
 
     @Id

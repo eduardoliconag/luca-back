@@ -26,7 +26,7 @@ public class PersonaServiceImpl implements PersonaService{
     public Object comprobarPersona( Persona persona ) {
         try {
             if(persona.getRfc() != null && !(persona.getRfc().isEmpty())) {
-                if (ComDatosGen.comprobarRfc(persona.getRfc())) {
+                if (ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
                     if (personaRepository.rfcExistente(persona.getRfc()) < 1) { // comprueba si existe en la tabla persona y empresa
                         return "Correcto";//paso con éxito
                     }return "Dato existente";//el rfc ya existe
@@ -39,6 +39,7 @@ public class PersonaServiceImpl implements PersonaService{
     @Override
     public void guardarPersona(Persona persona, String tipo){
         persona.setTipo(tipo);
+        persona.setRfc(persona.getRfc().toUpperCase());
         personaRepository.save(persona);
     }
 
