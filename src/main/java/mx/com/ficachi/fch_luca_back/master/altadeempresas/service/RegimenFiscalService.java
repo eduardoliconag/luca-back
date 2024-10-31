@@ -4,7 +4,13 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public interface RegimenFiscalService {
-    public void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona);
+    void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona);
+    void guardarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal);
+    List<RegimenFiscal> obtenerListaRegimenFiscal(String busqueda);
+    void guardarJsonRegimenFiscal(List<RegimenFiscal> regimenFiscal , Persona persona);
+    List<RegimenFiscal> guardarIdPersonaLista(List<RegimenFiscal> objetos, Long idPersona);
 }

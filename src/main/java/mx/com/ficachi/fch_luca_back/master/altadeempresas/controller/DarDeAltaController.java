@@ -117,7 +117,7 @@ public class DarDeAltaController {
                 regimenFiscalService.guardarRegimenFiscal(regimenFiscal,persona);//guarda en la tabla de regimenes_fiscales
                 usuarioEmpresaService.guardarArrayUsuarios(request,
                         empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
-                creacionBDServiceImpl.createDatabase(empresa.getUrl());
+                creacionBDServiceImpl.createDatabase(empresa.getUrl(), request);
                 body.put("Estado","Guardado con éxito");
                 return ResponseEntity.ok().body(body);
             }
@@ -165,15 +165,13 @@ public class DarDeAltaController {
                     objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            RegimenFiscal regimenFiscal = objectMapper.readValue(
-                    jsonObject.getJSONObject("regimenFiscal").toString(),RegimenFiscal.class);
+            List<RegimenFiscal> listaRegimenFiscal = regimenFiscalService.obtenerListaRegimenFiscal(request);
             body.put("Existente",0);
             body.put("persona",personaService.comprobarPersona(persona));
             body.put("fisica",fisicaService.comprobarFisica (fisica));
             body.put("grupo",grupoService.comprobarGrupo(grupo));
             body.put("fechas",empresaService.comprobarFechas(empresa));
-            body.put("tipo_regimen",tipoRegimenService.existeTipoRegimen(regimenFiscal));
-            if(Stream.of("persona", "fisica", "grupo", "fechas", "tipo_regimen")
+            if(Stream.of("persona", "fisica", "grupo", "fechas")
                     .allMatch(key -> {
                         Object value = body.get(key);
                         return value instanceof String && "Correcto".equals(value);
@@ -182,10 +180,10 @@ public class DarDeAltaController {
                 fisicaService.guardarFisica(fisica, persona);
                 empresaService.guardarEmpresa(empresa, cliente, persona);
                 grupoService.asignarGrupoEmpresa(grupo, empresa);
-                regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);
+                regimenFiscalService.guardarJsonRegimenFiscal(listaRegimenFiscal, persona);
                 usuarioEmpresaService.guardarArrayUsuarios(request,
                         empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
-                creacionBDServiceImpl.createDatabase(empresa.getUrl());
+                creacionBDServiceImpl.createDatabase(empresa.getUrl(), request);
                 body.put("Estado", "Guardado con éxito");
                 return ResponseEntity.ok().body(body);
             }

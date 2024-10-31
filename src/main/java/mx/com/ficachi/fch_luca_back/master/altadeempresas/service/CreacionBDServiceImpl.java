@@ -1,9 +1,12 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class CreacionBDServiceImpl implements CreacionBDService {
@@ -11,9 +14,11 @@ public class CreacionBDServiceImpl implements CreacionBDService {
     private JdbcTemplate jdbcTemplate;
     @Autowired
     TenantService tenantService;
+    @Autowired
+    CentroDeCostoService centroDeCostoService;
 
     // Método para crear una base de datos con SQL personalizado
-    public void createDatabase(String dbName) {
+    public void createDatabase(String dbName, String jsonCentroDeCostos) {
         // SQL para crear una base de datos
         String createDatabaseSQL = "CREATE DATABASE IF NOT EXISTS " + dbName;
         jdbcTemplate.execute(createDatabaseSQL);
@@ -105,6 +110,7 @@ public class CreacionBDServiceImpl implements CreacionBDService {
                 
         """;
         ejecutarSentenciasSql(sentencia1);
+        centroDeCostoService.guardarJsonCentroDeCostos(jsonCentroDeCostos);
         tenantService.changeTenant("fch_luca_general");
 
 
