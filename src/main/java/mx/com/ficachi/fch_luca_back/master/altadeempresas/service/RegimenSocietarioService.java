@@ -9,5 +9,5 @@ import java.util.Map;
 @Service
 public interface RegimenSocietarioService {
     boolean existeRegimenSocietario(Long idRegimenSocietario);
-    List<Map<String,Object>> buscarRegimenPorClave(String claveRegimen);
+    List<Map<String,Object>> buscarRegimenPorClave(String claveRegimen, int pagina);
 }

@@ -2,9 +2,10 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoPersona;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 @Entity
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Table ( name = "personas" )
 public class Persona {
 

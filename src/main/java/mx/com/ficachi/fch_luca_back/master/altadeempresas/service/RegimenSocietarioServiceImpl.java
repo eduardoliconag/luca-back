@@ -22,8 +22,8 @@ public class RegimenSocietarioServiceImpl implements RegimenSocietarioService{
     }
 
     @Override
-    public List<Map<String, Object>> buscarRegimenPorClave(String claveRegimen) {
-        Pageable page = PageRequest.of(0,10);
+    public List<Map<String, Object>> buscarRegimenPorClave(String claveRegimen, int pagina) {
+        Pageable page = PageRequest.of(pagina,10);
         return regimenSocietarioRepository.obtenerRegimenSocietario(claveRegimen, page).getContent();
     }
 }

@@ -22,7 +22,7 @@ public interface UsuarioService {
 
     List<Map<String,Object>> buscarUsuariosPorNombre(String nombre);
     List<Map<String,Object>> buscarUsuariosPorCorreo(String correo);
-    List<Map<String,Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente);
+    List<Map<String,Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente, int numeroPagina);
     boolean validacionCorreo (String correo);
     List<String> getTiposDeUsuario();
     public Object guardarUsuario(Usuario usuario);

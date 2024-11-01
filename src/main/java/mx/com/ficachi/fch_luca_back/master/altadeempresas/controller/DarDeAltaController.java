@@ -104,8 +104,7 @@ public class DarDeAltaController {
             body.put("moral",moralService.comprobarMoral (moral));
             body.put("grupo",grupoService.comprobarGrupo(grupo));
             body.put("fechas",empresaService.comprobarFechas(empresa));
-            body.put("tipo_regimen",tipoRegimenService.existeTipoRegimen(regimenFiscal));
-            if(Stream.of("persona", "moral", "grupo", "fechas", "tipo_regimen")
+            if(Stream.of("persona", "moral", "grupo", "fechas")
                     .allMatch(key -> {
                         Object value = body.get(key);
                         return value instanceof String && "Correcto".equals(value);
@@ -214,8 +213,9 @@ public class DarDeAltaController {
      * @return retorna una lista de grupos
      */
     @GetMapping ("/obtener-grupos")
-    public ResponseEntity <?> obtenerGrupos(@RequestParam String correo, @RequestParam String busqueda){
-        List<Map<String, Object>> listagrupos = grupoService.obtenerGrupo(correo, busqueda);
+    public ResponseEntity <?> obtenerGrupos(@RequestParam String correo, @RequestParam String busqueda,
+                                            @RequestParam int pagina){
+        List<Map<String, Object>> listagrupos = grupoService.obtenerGrupo(correo, busqueda, pagina);
         return(listagrupos.isEmpty())?ResponseEntity.badRequest().body("No hay grupos")
                 :ResponseEntity.ok().body(listagrupos);
     }
@@ -254,11 +254,12 @@ public class DarDeAltaController {
      */
     @GetMapping ("/buscar-regimen-fiscal")
     public ResponseEntity<?> buscarRegimenFiscal (@RequestParam String nombreRegimenFiscal,
-                                                           @RequestParam String tipo){
+                                                           @RequestParam String tipo,
+                                                  @RequestParam int pagina){
         if(tipo.equals("moral")){
-            return ResponseEntity.ok().body(tipoRegimenService.obtenerPorMoral(nombreRegimenFiscal));
+            return ResponseEntity.ok().body(tipoRegimenService.obtenerPorMoral(nombreRegimenFiscal, pagina));
         }else if(tipo.equals("fisica")){
-            return ResponseEntity.ok().body(tipoRegimenService.obtenerPorFisica(nombreRegimenFiscal));
+            return ResponseEntity.ok().body(tipoRegimenService.obtenerPorFisica(nombreRegimenFiscal,pagina));
         }
         return ResponseEntity.badRequest().body("El tipo de persona no esta bien escrito o no existe");
     }
@@ -314,9 +315,10 @@ public class DarDeAltaController {
      * @return regresa una lista de usuarios con: id_usuario_general, nombre_completo, correo y tipo_usuario
      */
     @GetMapping("/obtener-usuarios")
-    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda, @RequestParam Long idCliente){
+    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda, @RequestParam Long idCliente,
+                                             @RequestParam int pagina){
         try{
-            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda, idCliente));
+            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda, idCliente, pagina));
         }catch (Exception e){
             return ResponseEntity.badRequest().body("No se pudo obtener ningun registro");
         }
@@ -374,7 +376,7 @@ public class DarDeAltaController {
      * @return retorna el estado de guardado del usuario mostrando un mensaje en String cuando se relaciona a un caso
      * de uso y un numero cuando se trate de un caso diferente
      */
-    @PostMapping("guardar-usuario")
+    @PostMapping("/guardar-usuario")
     public ResponseEntity<?> guardarUsuario(@RequestBody String datos){
         try {
             ObjectMapper objectMapper = new ObjectMapper();
@@ -408,7 +410,7 @@ public class DarDeAltaController {
      * @return devuelve una lista paginada de usuarios
      */
     @GetMapping ("/obtener-clientes")
-    public ResponseEntity<?> obtenerClientes (String nombre){
+    public ResponseEntity<?> obtenerClientes (@RequestParam String nombre){
         return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,0,10).getContent());
     }
 
@@ -418,7 +420,7 @@ public class DarDeAltaController {
      * @return retorna una respuesta del estado de guardado del cliente; Dato existente, Campo no capturado,1 si no se
      * cumple con el patron
      */
-    @PostMapping ("alta-cliente")
+    @PostMapping ("/alta-cliente")
     public ResponseEntity<?> darDeAltaCliente (@RequestParam String nombreCliente){
         Object respuesta = clienteService.darDeAltaCliente(nombreCliente);
         Map <String, Object> body =new HashMap<String, Object>();
@@ -435,10 +437,10 @@ public class DarDeAltaController {
      * @param claveRegimen clave por el cuál se busca el regimen
      * @return retorna una lista de regimenes que hagan match con la busqueda de la clave del regimen
      */
-    @GetMapping ("obtener-regimen-societario")
-    public ResponseEntity<?> obtenerRegimenSocietario(@RequestParam String claveRegimen){
+    @GetMapping ("/obtener-regimen-societario")
+    public ResponseEntity<?> obtenerRegimenSocietario(@RequestParam String claveRegimen, int pagina){
         try {
-            return ResponseEntity.ok().body(regimenSocietarioService.buscarRegimenPorClave(claveRegimen));
+            return ResponseEntity.ok().body(regimenSocietarioService.buscarRegimenPorClave(claveRegimen, pagina));
         }catch (Exception e){
             Map <String, Object> body = new HashMap<String, Object>();
             body.put("error","error al guardar");
@@ -446,4 +448,12 @@ public class DarDeAltaController {
         }
     }
 
+    /**
+     * Activa una empresa
+     * @return
+     */
+    @PutMapping ("/obtener-empresa")
+    public ResponseEntity<?> activarAltaFisica(@RequestBody String reques){
+        return ResponseEntity.badRequest().build();
+    }
 }

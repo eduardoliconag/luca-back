@@ -59,8 +59,8 @@ public class GrupoServiceImpl implements GrupoService {
      * @return envia una lista de los grupos que pertenecen a la usuario
      */
     @Override
-    public List<Map<String,Object>> obtenerGrupo ( String correo, String busqueda ){
-        Pageable pageable = PageRequest.of(0,10);
+    public List<Map<String,Object>> obtenerGrupo ( String correo, String busqueda, int pagina){
+        Pageable pageable = PageRequest.of(pagina,10);
         return (correo!= null)? grupoRepository.obtenerGrupo(correo,busqueda, pageable).getContent():
                 Collections.emptyList();
     }

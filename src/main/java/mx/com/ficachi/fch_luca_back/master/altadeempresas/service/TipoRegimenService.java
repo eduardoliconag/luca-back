@@ -9,8 +9,8 @@ import java.util.Map;
 
 @Service
 public interface TipoRegimenService {
-    public List<Map<String, Object>> obtenerPorFisica(String busqueda);
-    public List<Map<String, Object>> obtenerPorMoral(String busqueda);
+    public List<Map<String, Object>> obtenerPorFisica(String busqueda, int numeroDePagina);
+    public List<Map<String, Object>> obtenerPorMoral(String busqueda, int numeroDePagina);
     public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen);
     Object existeTipoRegimen(RegimenFiscal regimenFiscal);
 

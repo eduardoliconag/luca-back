@@ -1,10 +1,12 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table( name = "fisica")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class Fisica {
 
     @Id
