@@ -12,7 +12,7 @@ public class Sucursal {
     private Long idSucursal;
 
     @Column (name = "nombre_sucursal")
-    private String nombre_sucursal;
+    private String nombreSucursal;
 
     public Long getIdSucursal() {
         return idSucursal;
@@ -22,11 +22,11 @@ public class Sucursal {
         this.idSucursal = idSucursal;
     }
 
-    public String getNombre_sucursal() {
-        return nombre_sucursal;
+    public String getNombreSucursal() {
+        return nombreSucursal;
     }
 
-    public void setNombre_sucursal(String nombre_sucursal) {
-        this.nombre_sucursal = nombre_sucursal;
+    public void setNombreSucursal(String nombreSucursal) {
+        this.nombreSucursal = nombreSucursal;
     }
 }

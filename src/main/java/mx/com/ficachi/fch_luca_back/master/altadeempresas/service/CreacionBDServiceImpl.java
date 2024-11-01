@@ -21,12 +21,14 @@ public class CreacionBDServiceImpl implements CreacionBDService {
     TenantService tenantService;
     @Autowired
     CentroDeCostoService centroDeCostoService;
+    @Autowired
+    SucursalService sucursalService;
 
     Logger logger = Logger.getLogger(CreacionBDServiceImpl.class.getName());
 
     // Método para crear una base de datos con SQL personalizado
 
-    public void createDatabase(String dbName, String jsonCentroDeCostos) {
+    public void createDatabase(String dbName, String json) {
         try {
             // SQL para crear una base de datos
             String createDatabaseSQL = "CREATE DATABASE IF NOT EXISTS " + dbName;
@@ -120,7 +122,8 @@ public class CreacionBDServiceImpl implements CreacionBDService {
                     """;
             ejecutarSentenciasSql(sentencia1);
             tenantService.changeTenant(dbName.toLowerCase());
-            centroDeCostoService.guardarJsonCentroDeCostos(jsonCentroDeCostos);
+            centroDeCostoService.guardarJsonCentroDeCostos(json);
+            sucursalService.guardarJsonSucursal(json);
             tenantService.changeTenant("fch_luca_general");
         }catch (Exception e){
             tenantService.changeTenant("fch_luca_general");
