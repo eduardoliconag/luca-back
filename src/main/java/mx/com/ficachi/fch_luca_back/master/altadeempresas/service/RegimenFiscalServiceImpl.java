@@ -34,25 +34,22 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         regimenFiscalRepository.saveAll(listaRegimenFiscal);
     }
     @Override
-    public List<RegimenFiscal> obtenerListaRegimenFiscal(String busqueda){
+    public void guardarListaRegimenFiscal(String busqueda, Persona persona){
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             JSONObject jsonObject = new JSONObject(busqueda);
             List<Long> idTipoRegimen = objectMapper.readValue(
-                    jsonObject.getJSONArray("idtipoRegimen").toString(),
+                    jsonObject.getJSONArray("idTipoRegimen").toString(),
                     new TypeReference<List<Long>>() {}
             );
 
-            // Construye la lista de objetos RegimenFiscal a partir de los IDs
-            List<RegimenFiscal> listaRegimenFiscal = new ArrayList<>();
-            for (Long id : idTipoRegimen) {
+            idTipoRegimen.forEach(id -> {
                 RegimenFiscal regimenFiscal = new RegimenFiscal();
-                regimenFiscal.setIdTipoRegimen(id); // Configura el id
-                listaRegimenFiscal.add(regimenFiscal);
-            }
-            return listaRegimenFiscal;
+                regimenFiscal.setIdTipoRegimen(id);
+                regimenFiscal.setIdPersona(persona.getIdPersona());
+                regimenFiscalRepository.save(regimenFiscal);
+            });
         }catch ( Exception e){
-            return Collections.emptyList();
         }
     }
 

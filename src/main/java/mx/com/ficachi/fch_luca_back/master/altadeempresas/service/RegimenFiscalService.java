@@ -10,7 +10,7 @@ import java.util.List;
 public interface RegimenFiscalService {
     void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona);
     void guardarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal);
-    List<RegimenFiscal> obtenerListaRegimenFiscal(String busqueda);
+    void guardarListaRegimenFiscal(String busqueda, Persona persona);
     void guardarJsonRegimenFiscal(List<RegimenFiscal> regimenFiscal , Persona persona);
     List<RegimenFiscal> guardarIdPersonaLista(List<RegimenFiscal> objetos, Long idPersona);
 }

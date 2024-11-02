@@ -28,7 +28,7 @@ public class FisicaServiceImpl implements FisicaService {
                                 if((fisicaRepository.nombreExistente(fisica.getNombre(),fisica.getNombres(),
                                         fisica.getPrimerApellido(),fisica.getSegundoApellido())) < 1) {
                                     return "Correcto"; //Se guardo exitosamente
-                                }return 6; //el nombre ya existe
+                                }return 6; //el nombre completo ya existe
                             }return 5;//El segundo apellido no es una cadena valida
                         }return "Campo requerido no capturado, y/o no se cumple con el formato correcto.";
                     }return 3; //Nombres no es una cadena valida

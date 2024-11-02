@@ -164,7 +164,6 @@ public class DarDeAltaController {
                     objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            List<RegimenFiscal> listaRegimenFiscal = regimenFiscalService.obtenerListaRegimenFiscal(request);
             body.put("Existente",0);
             body.put("persona",personaService.comprobarPersona(persona));
             body.put("fisica",fisicaService.comprobarFisica (fisica));
@@ -179,7 +178,7 @@ public class DarDeAltaController {
                 fisicaService.guardarFisica(fisica, persona);
                 empresaService.guardarEmpresa(empresa, cliente, persona);
                 grupoService.asignarGrupoEmpresa(grupo, empresa);
-                regimenFiscalService.guardarJsonRegimenFiscal(listaRegimenFiscal, persona);
+                regimenFiscalService.guardarListaRegimenFiscal(request, persona);
                 usuarioEmpresaService.guardarArrayUsuarios(request,
                         empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
                 creacionBDServiceImpl.createDatabase(empresa.getUrl(), request);
@@ -453,7 +452,7 @@ public class DarDeAltaController {
      * @return
      */
     @PutMapping ("/obtener-empresa")
-    public ResponseEntity<?> activarAltaFisica(@RequestBody String reques){
+    public ResponseEntity<?> activarAltaFisica(@RequestBody String request){
         return ResponseEntity.badRequest().build();
     }
 }
