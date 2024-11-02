@@ -409,8 +409,8 @@ public class DarDeAltaController {
      * @return devuelve una lista paginada de usuarios
      */
     @GetMapping ("/obtener-clientes")
-    public ResponseEntity<?> obtenerClientes (@RequestParam String nombre){
-        return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,0,10).getContent());
+    public ResponseEntity<?> obtenerClientes (@RequestParam String nombre, @RequestParam int pagina){
+        return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,pagina,10).getContent());
     }
 
     /**
