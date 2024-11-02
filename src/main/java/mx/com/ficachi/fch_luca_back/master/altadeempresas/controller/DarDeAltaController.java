@@ -451,8 +451,12 @@ public class DarDeAltaController {
      * Activa una empresa
      * @return
      */
-    @PutMapping ("/obtener-empresa")
-    public ResponseEntity<?> activarAltaFisica(@RequestBody String request){
-        return ResponseEntity.badRequest().build();
+    @GetMapping ("/obtener-empresa")
+    public ResponseEntity<?> activarAltaFisica(@RequestParam Long idEmpresa){
+        try{
+            return ResponseEntity.ok().body(empresaService.obtenerAltaEmpresa(idEmpresa));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body("Error inesperado");
+        }
     }
 }

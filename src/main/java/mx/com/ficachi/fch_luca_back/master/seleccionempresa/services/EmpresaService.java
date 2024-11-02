@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -25,4 +26,5 @@ public interface EmpresaService {
     Empresa buscarPorUrl (String url);
     int obtenerEstatus(Persona persona, Fisica fisica);
     int obtenerEstatus(Persona persona, Moral moral);
+    Map<String,Object> obtenerAltaEmpresa (Long idEmpresa);
 }

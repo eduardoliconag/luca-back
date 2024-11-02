@@ -11,6 +11,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
@@ -155,6 +156,16 @@ public Object comprobarFechas( Empresa empresa) {
                 return resultado.get();
             }
         }return -1;
+    }
+
+    @Override
+    public Map<String,Object> obtenerAltaEmpresa(Long idEmpresa) {
+
+        Optional<Empresa> empresa = empresaRepository.findByIdEmpresa(idEmpresa);
+        if(empresa.isPresent()){
+            return empresaRepository.obtenerAltaEmpresa(idEmpresa);
+        }
+        return null;
     }
 
 

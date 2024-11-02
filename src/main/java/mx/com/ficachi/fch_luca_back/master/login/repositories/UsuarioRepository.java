@@ -68,28 +68,33 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Transactional (readOnly = true)
 	@Query( value = """
 			SELECT
-			id_usuario_general,
-    		CONCAT(CONCAT(nombre,' '),
-            IF(nombres IS NULL,'',CONCAT(nombres,' ')),
-            CONCAT(primer_apellido,' '),
-            IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
-            ) AS nombre_completo,
+			    id_usuario_general,
+			    CONCAT(
+			        CONCAT(nombre, ' '),
+			        IF(nombres IS NULL, '', CONCAT(nombres, ' ')),
+			        CONCAT(primer_apellido, ' '),
+			        IF(segundo_apellido IS NULL, '', CONCAT(segundo_apellido))
+			    ) AS nombre_completo,
 			    correo,
 			    tipo_usuario
 			FROM
 			    usuario_general
 			WHERE
-				id_cliente = :idCliente AND
-				estatus = 1 AND
-			    correo LIKE CONCAT('%', :buscarpor, '%')
-			        OR id_cliente = :idCliente AND
-			        estatus = 1 AND
-			        (    CONCAT(CONCAT(nombre,' '),
-			                        IF(nombres IS NULL,'',CONCAT(nombres,' ')),
-			                        CONCAT(primer_apellido,' '),
-			                        IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
-			                        ) ) LIKE CONCAT('%',:buscarpor, '%')
-			ORDER BY nombre_completo
+			    id_cliente = :idCliente
+			    AND estatus = 1
+			    AND (
+			        LOWER(correo) LIKE LOWER(CONCAT('%', :buscarpor, '%'))
+			        OR LOWER(
+			            CONCAT(
+			                CONCAT(nombre, ' '),
+			                IF(nombres IS NULL, '', CONCAT(nombres, ' ')),
+			                CONCAT(primer_apellido, ' '),
+			                IF(segundo_apellido IS NULL, '', CONCAT(segundo_apellido))
+			            )
+			        ) LIKE LOWER(CONCAT('%', :buscarpor, '%'))
+			    )
+			ORDER BY
+			    nombre_completo;
 			""", nativeQuery = true)
 	Page<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor,
 													  @Param ("idCliente")Long idCliente,

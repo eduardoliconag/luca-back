@@ -22,28 +22,21 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
             FROM
                 tipos_regimenes
             WHERE
-                tipo = 1 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1 
-                OR tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1
+                tipo = 1 AND LOWER(nombre_tipo) LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
+                OR tipo = 3 AND LOWER(nombre_tipo) LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
             ORDER BY nombre_tipo 
             """, nativeQuery = true)
     Page<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda, Pageable pageable);
 
     @Query(value = """
-        SELECT
-            *
-        FROM
-            tipos_regimenes
-        WHERE
-            (tipo = 2 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
-            OR (tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
-        ORDER BY nombre_tipo
-        """,
-            countQuery = """
-            SELECT COUNT(*)
-            FROM tipos_regimenes
+                SELECT
+                id_tipo_regimen,nombre_tipo
+            FROM
+                tipos_regimenes
             WHERE
-                (tipo = 2 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
-                OR (tipo = 3 AND nombre_tipo LIKE CONCAT('%', :busqueda, '%') AND estatus = 1)
+                tipo = 2 AND LOWER(nombre_tipo) LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
+                OR tipo = 3 AND LOWER(nombre_tipo) LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
+            ORDER BY nombre_tipo 
         """,
             nativeQuery = true)
     Page<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda, Pageable pageable);
