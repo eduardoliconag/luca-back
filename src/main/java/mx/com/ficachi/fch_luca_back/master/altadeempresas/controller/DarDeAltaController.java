@@ -456,6 +456,7 @@ public class DarDeAltaController {
         try{
             return ResponseEntity.ok().body(empresaService.obtenerAltaEmpresa(idEmpresa));
         }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body("Error inesperado");
         }
     }

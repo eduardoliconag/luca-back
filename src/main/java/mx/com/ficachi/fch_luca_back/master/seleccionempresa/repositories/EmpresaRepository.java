@@ -83,17 +83,67 @@ WHERE
 
     @Transactional (readOnly = true)
     @Query (value = """
-            SELECT
-            	empresas.id_empresa,
+        
+        SELECT
+            empresas.id_empresa,
+            fisica.nombre,
+            fisica.nombres,
+            fisica.primer_apellido,
+            fisica.segundo_apellido,
+            grupos_empresas.id_grupo_empresa,
+            empresas.fecha_operacion,
+            empresas.fecha_uso,
+            clientes.id_cliente,
+            personas.tipo,
+            personas.rfc,
+            personas.nombre_comercial,
+            GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS regimenes_fiscales,
+            GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS usuarios_generales
+        FROM
+            empresas
+                LEFT JOIN
+            personas ON empresas.id_persona = personas.id_persona
+                LEFT JOIN
+            fisica ON personas.id_persona = fisica.id_persona
+                LEFT JOIN
+            grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                LEFT JOIN
+            regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+                LEFT JOIN
+            usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+                LEFT JOIN
+            clientes ON clientes.id_cliente = empresas.id_cliente
+           
+            WHERE empresas.id_empresa = :idEmpresa
+            GROUP BY
+                empresas.id_empresa,
                 fisica.nombre,
                 fisica.nombres,
                 fisica.primer_apellido,
                 fisica.segundo_apellido,
-            	grupos_empresas.id_grupo_empresa,
+                grupos_empresas.id_grupo_empresa,
                 empresas.fecha_operacion,
                 empresas.fecha_uso,
                 clientes.id_cliente,
                 personas.tipo,
+                personas.rfc,
+                personas.nombre_comercial;
+            
+            """, nativeQuery = true)
+    Map<String,Object> obtenerAltaEmpresaFisica(@Param ("idEmpresa") Long idEmpresa);
+
+    @Transactional (readOnly = true)
+    @Query(value ="""
+         SELECT
+                empresas.id_empresa,
+                moral.razon_social,
+                grupos_empresas.id_grupo_empresa,
+                empresas.fecha_operacion,
+                empresas.fecha_uso,
+                clientes.id_cliente,
+                personas.tipo,
+                personas.rfc,
+                personas.nombre_comercial,
                 GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS regimenes_fiscales,
                 GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS usuarios_generales
             FROM
@@ -101,28 +151,28 @@ WHERE
                     LEFT JOIN
                 personas ON empresas.id_persona = personas.id_persona
                     LEFT JOIN
-                fisica ON personas.id_persona = fisica.id_persona
+                moral ON personas.id_persona = moral.id_persona
                     LEFT JOIN
                 grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
                     LEFT JOIN
                 regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
                     LEFT JOIN
                 usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
-            		LEFT JOIN
-            	clientes ON clientes.id_cliente = empresas.id_cliente
+                    LEFT JOIN
+                clientes ON clientes.id_cliente = empresas.id_cliente
+                    
+              
+                WHERE empresas.id_empresa = :idEmpresa
                
-                WHERE empresas.id_empresa = 88
                 GROUP BY
                     empresas.id_empresa,
-            		fisica.nombre,
-            		fisica.nombres,
-            		fisica.primer_apellido,
-            		fisica.segundo_apellido,
-            		grupos_empresas.id_grupo_empresa,
-            		empresas.fecha_operacion,
-            		empresas.fecha_uso,
-            		clientes.id_cliente,
+                    moral.razon_social,
+                    grupos_empresas.id_grupo_empresa,
+                    empresas.fecha_operacion,
+                    empresas.fecha_uso,
+                    clientes.id_cliente,
                     personas.tipo;
             """, nativeQuery = true)
-    Map<String,Object> obtenerAltaEmpresa(@Param ("idEmpresa") Long idEmpresa);
+    Map<String,Object> obtenerAltaEmpresaMoral(@Param ("idEmpresa") Long idEmpresa);
+
 }

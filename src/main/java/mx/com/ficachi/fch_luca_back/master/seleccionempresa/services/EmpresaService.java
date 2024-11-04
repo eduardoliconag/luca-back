@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
@@ -26,5 +27,6 @@ public interface EmpresaService {
     Empresa buscarPorUrl (String url);
     int obtenerEstatus(Persona persona, Fisica fisica);
     int obtenerEstatus(Persona persona, Moral moral);
-    Map<String,Object> obtenerAltaEmpresa (Long idEmpresa);
+    Map<String,Object> obtenerAltaEmpresa (Long idEmpresa) throws JsonProcessingException;
+
 }

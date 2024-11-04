@@ -4,6 +4,8 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 public interface PersonaService {
 
@@ -12,5 +14,6 @@ public interface PersonaService {
     public int comprobarRfc (String rfc );
     public void guardarPersona(Persona persona, String tipo);
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen);
+    Optional<Persona> buscarPorId(Long idPersona);
 
 }

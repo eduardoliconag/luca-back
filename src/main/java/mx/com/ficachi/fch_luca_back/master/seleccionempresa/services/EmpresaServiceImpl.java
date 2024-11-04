@@ -1,21 +1,27 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.CentroDeCostoService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.PersonaService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.SucursalService;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
@@ -23,10 +29,19 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final EmpresaRepository empresaRepository;
     @Autowired
     private final UsuarioRepository usuarioRepository;
+    @Autowired
+    private final PersonaService personaService;
+    @Autowired
+    private final CentroDeCostoService centroDeCostoService;
+    @Autowired
+    private final SucursalService sucursalService;
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository){
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
+        this.personaService = personaService;
+        this.centroDeCostoService = centroDeCostoService;
+        this.sucursalService = sucursalService;
     }
 
     @Override
@@ -158,15 +173,55 @@ public Object comprobarFechas( Empresa empresa) {
         }return -1;
     }
 
+    /**
+     * Sirve para obtener los datos de una empresa
+     * @param idEmpresa el id de la empresa de la cuál se obtiene la información
+     * @return retorna todos los campos del formulario alta-empresas;
+     * fecha_uso, tipo, id_cliente, usuarios_generales, nombre_comercial, fecha_operación, id_empresa,
+     * razon_social / (nombre, nombres, primer_apellido_segundo_apellido),
+     * regimenes_fiscales, id_grupo_empresa,rfc, nombre_centro_costo,sucursales.
+     */
     @Override
-    public Map<String,Object> obtenerAltaEmpresa(Long idEmpresa) {
+    public Map<String, Object> obtenerAltaEmpresa(Long idEmpresa) throws JsonProcessingException {
 
-        Optional<Empresa> empresa = empresaRepository.findByIdEmpresa(idEmpresa);
-        if(empresa.isPresent()){
-            return empresaRepository.obtenerAltaEmpresa(idEmpresa);
+        Optional<Empresa> empresaOptional = empresaRepository.findByIdEmpresa(idEmpresa);
+
+        if (empresaOptional.isPresent()) {
+            Empresa empresa = empresaOptional.get();
+            ObjectMapper objectMapper = new ObjectMapper();
+            Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
+            List<String> listaDeCentros = centroDeCostoService.obtenerCentroDeCostos(empresa)
+                    .stream()
+                    .map(centro -> (String) centro.get("nombre_centro_costo"))
+                    .toList();
+            List<String> listaSucursales =sucursalService.obtenerSucursales(empresa)
+                    .stream()
+                    .map(centro ->  centro.getNombreSucursal())
+                    .toList();
+            Map<String,Object> altaEmpresa = new HashMap<>();
+            altaEmpresa.put("nombre_centro_costo",listaDeCentros);
+            altaEmpresa.put("sucursales",listaSucursales);
+            // Verifica que personaOptional esté presente antes de continuar
+            if (personaOptional.isPresent()) {
+                String tipo = personaOptional.get().getTipo();
+
+                if (tipo.equalsIgnoreCase("física")) {
+                    altaEmpresa.putAll( Listas.deStringAMap(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa),
+                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
+                    return altaEmpresa;
+                } else if (tipo.equalsIgnoreCase("moral")) {
+                    altaEmpresa.putAll(Listas.deStringAMap(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa)
+                            ,new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
+
+                    return altaEmpresa;
+                }
+            }
         }
+
+        // Devuelve null si la empresa o persona no existen o no cumplen las condiciones
         return null;
     }
+
 
 
 }

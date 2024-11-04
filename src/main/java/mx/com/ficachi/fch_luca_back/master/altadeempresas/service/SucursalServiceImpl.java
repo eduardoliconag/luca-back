@@ -2,16 +2,18 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Sucursal;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.CentroDeCostoRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.SucursalRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -19,6 +21,8 @@ public class SucursalServiceImpl implements  SucursalService{
 
     @Autowired
     SucursalRepository sucursalRepository;
+    @Autowired
+    TenantService tenantService;
 
     @Override
     public void guardarListaSucursal(List<Sucursal> listaSucursal) {
@@ -52,5 +56,15 @@ public class SucursalServiceImpl implements  SucursalService{
     @Override
     public void guardarJsonSucursal(String request) {
         guardarListaSucursal(obtenerListaSucursal(request));
+    }
+
+    @Override
+    public List<Sucursal> obtenerSucursales(Empresa empresa) {
+            String url = empresa.getUrl();
+            tenantService.changeTenant(url);
+            List<Sucursal> listaSucursales = sucursalRepository.findAll();
+            tenantService.changeTenant("fch_luca_general");
+            return listaSucursales;
+
     }
 }

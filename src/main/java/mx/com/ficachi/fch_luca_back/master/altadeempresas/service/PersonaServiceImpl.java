@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class PersonaServiceImpl implements PersonaService{
@@ -47,6 +48,11 @@ public class PersonaServiceImpl implements PersonaService{
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen) {
         personaRepository.asignariTipoRegimen(tipoRegimen.getIdTipoRegimen(), persona.getIdPersona());
 
+    }
+
+    @Override
+    public Optional<Persona> buscarPorId(Long idPersona) {
+        return Optional.ofNullable(personaRepository.findByIdPersona(idPersona));
     }
 
     @Override
