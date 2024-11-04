@@ -12,7 +12,7 @@ public interface MoralRepository extends JpaRepository <Moral, Long > {
     public Integer findByIdMoral( Long idPersonaMoral);
 
     @Query (value = """
-            SELECT COUNT(*) AS cuenta FROM moral WHERE razon_social LIKE :razonSocial
+            SELECT COUNT(*) AS cuenta FROM moral WHERE razon_social COLLATE utf8_general_ci LIKE :razonSocial
             """, nativeQuery = true)
     int existeRazonSocial (@Param("razonSocial") String razonSocial);
 

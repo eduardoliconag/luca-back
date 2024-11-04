@@ -83,7 +83,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			    id_cliente = :idCliente
 			    AND estatus = 1
 			    AND (
-			        LOWER(correo) LIKE LOWER(CONCAT('%', :buscarpor, '%'))
+			        LOWER(correo) COLLATE utf8_general_ci LIKE LOWER(CONCAT('%', :buscarpor, '%'))
 			        OR LOWER(
 			            CONCAT(
 			                CONCAT(nombre, ' '),
@@ -91,7 +91,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			                CONCAT(primer_apellido, ' '),
 			                IF(segundo_apellido IS NULL, '', CONCAT(segundo_apellido))
 			            )
-			        ) LIKE LOWER(CONCAT('%', :buscarpor, '%'))
+			        ) COLLATE utf8_general_ci LIKE LOWER(CONCAT('%', :buscarpor, '%'))
 			    )
 			ORDER BY
 			    nombre_completo;

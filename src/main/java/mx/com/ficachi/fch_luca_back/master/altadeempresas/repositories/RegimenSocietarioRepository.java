@@ -20,7 +20,7 @@ public interface RegimenSocietarioRepository extends JpaRepository<RegimenSociet
                 id_regimen_societario, nombre_regimen_societario, clave
             FROM
                 regimenes_societario
-                WHERE clave LIKE CONCAT('%',:clave,'%');
+                WHERE clave COLLATE utf8_general_ci LIKE CONCAT('%',:clave,'%');
             """, nativeQuery = true )
     Page<Map<String, Object>> obtenerRegimenSocietario (@Param ("clave") String clave, Pageable pageable);
 }

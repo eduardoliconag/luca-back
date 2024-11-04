@@ -33,8 +33,8 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
                      INNER JOIN
                  grupos ON grupos_empresas.id_grupo = grupos.id_grupo
              WHERE
-                 LOWER(usuario_general.correo) LIKE LOWER(:correo)
-                 AND LOWER(nombre_grupo) LIKE CONCAT('%',LOWER(:busqueda),'%')
+                 LOWER(usuario_general.correo) COLLATE utf8_general_ci LIKE LOWER(:correo)
+                 AND LOWER(nombre_grupo) COLLATE utf8_general_ci LIKE CONCAT('%',LOWER(:busqueda),'%')
                  AND grupos.estatus = 1;
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerGrupo(@Param("correo") String correo,String busqueda, Pageable pageable);
