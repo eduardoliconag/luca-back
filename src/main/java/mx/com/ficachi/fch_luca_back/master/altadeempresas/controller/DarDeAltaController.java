@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
@@ -333,14 +334,17 @@ public class DarDeAltaController {
      * 1 si el nombre esta vacio o tiene solo espacios en blanco
      */
     @PostMapping ("/guardar-grupo")
-    ResponseEntity <?> guardarGrupo(@RequestParam String nombreGrupo){
+    ResponseEntity <?> guardarGrupo(@RequestBody String request){
+        JSONObject jsonObject = new JSONObject(request);
+        String nombre = jsonObject.get("nombre-grupo").toString();
         Grupo grupo = new Grupo();
         Map<String, Object> body = new HashMap<String, Object>();
-        int res = grupoService.comprobarCreacionGrupo(nombreGrupo);
+        int res = grupoService.comprobarCreacionGrupo(nombre);
         if( res == 0) {
-            grupo.setNombreGrupo(nombreGrupo);
+            grupo.setNombreGrupo(nombre);
             grupoService.guardarGrupo(grupo);
-            return ResponseEntity.ok().body("Se guardo correctamente");
+            body.put("correcto","Se guardo correctamente");
+            return ResponseEntity.ok().body(body);
         }
         body.put("error",res);
         return ResponseEntity.ok().body(body);
