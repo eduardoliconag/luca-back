@@ -208,16 +208,16 @@ public Object comprobarFechas( Empresa empresa) {
                 String tipo = personaOptional.get().getTipo();
 
                 if (tipo.equalsIgnoreCase("física")) {
-                    altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
+                    altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
+                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
-                    altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
+                    altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
+                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     return altaEmpresa;
                 }
             }
