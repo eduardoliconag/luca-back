@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
@@ -10,10 +11,12 @@ public class Grupo {
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
     @Column( name = "id_grupo" )
+    @JsonProperty ("id_grupo")
     private Long idGrupo;
 
     @NotNull
     @Column( name = "nombre_grupo" )
+    @JsonProperty ("nombre_grupo")
     private String nombreGrupo;
 
     @NotNull

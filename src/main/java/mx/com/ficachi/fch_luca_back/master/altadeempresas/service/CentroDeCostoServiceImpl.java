@@ -63,7 +63,7 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
             tenantService.changeTenant(empresa.getUrl());
             List<Map<String,Object>> listaCentroCostos = centroDeCostoRepository.obtenerCentroCosto();
             tenantService.changeTenant("fch_luca_general");
-            return listaCentroCostos;
+            return (listaCentroCostos == null)?Collections.emptyList() : listaCentroCostos;
 
     }
 }

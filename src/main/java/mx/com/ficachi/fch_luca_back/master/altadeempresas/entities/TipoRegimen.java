@@ -1,22 +1,29 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 @Entity
 @Table ( name = "tipos_regimenes")
+@JsonIgnoreProperties (ignoreUnknown = true)
 public class TipoRegimen {
 
     @Id
     @GeneratedValue ( strategy = GenerationType.IDENTITY )
     @Column ( name = "id_tipo_regimen" )
+    @JsonProperty("id_tipo_regimen")
     private Long idTipoRegimen;
 
     @Column ( name = "regimen_fiscal" )
+    @JsonProperty ( "regimen_fiscal")
     private String regimenFiscal;
 
     @Column ( name = "nombre_tipo")
+    @JsonProperty ("nombre_tipo")
     private String nombreTipo;
 
+    @JsonIgnoreProperties
     @Column ( name = "tipo")
     private int tipo;
 

@@ -454,7 +454,13 @@ public class DarDeAltaController {
     @GetMapping ("/obtener-empresa")
     public ResponseEntity<?> activarAltaFisica(@RequestParam Long idEmpresa){
         try{
-            return ResponseEntity.ok().body(empresaService.obtenerAltaEmpresa(idEmpresa));
+            Map<String,Object> empresa = empresaService.obtenerAltaEmpresa(idEmpresa);
+            if(!empresa.isEmpty()) {
+                return ResponseEntity.ok().body(empresaService.obtenerAltaEmpresa(idEmpresa));
+            }
+            Map<String,Object> body = new HashMap<String,Object>();
+            body.put("error","no existe la empresa");
+            return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body("Error inesperado");

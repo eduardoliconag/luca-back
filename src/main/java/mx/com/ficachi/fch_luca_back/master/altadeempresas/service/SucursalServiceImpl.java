@@ -64,7 +64,7 @@ public class SucursalServiceImpl implements  SucursalService{
             tenantService.changeTenant(url);
             List<Sucursal> listaSucursales = sucursalRepository.findAll();
             tenantService.changeTenant("fch_luca_general");
-            return listaSucursales;
+            return ( listaSucursales == null )? Collections.emptyList() : listaSucursales;
 
     }
 }

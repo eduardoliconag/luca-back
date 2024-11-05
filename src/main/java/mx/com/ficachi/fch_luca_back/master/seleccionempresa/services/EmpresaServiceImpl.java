@@ -194,32 +194,57 @@ public Object comprobarFechas( Empresa empresa) {
                     .stream()
                     .map(centro -> (String) centro.get("nombre_centro_costo"))
                     .toList();
-            List<String> listaSucursales =sucursalService.obtenerSucursales(empresa)
+            List<String> listaSucursales = sucursalService.obtenerSucursales(empresa)
                     .stream()
                     .map(centro ->  centro.getNombreSucursal())
                     .toList();
-            Map<String,Object> altaEmpresa = new HashMap<>();
+            Map<String,Object> altaEmpresa;
+            String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
+            altaEmpresa = new HashMap<>( ordenarJsonEmpresa(jsonEmpresa));
             altaEmpresa.put("nombre_centro_costo",listaDeCentros);
             altaEmpresa.put("sucursales",listaSucursales);
+
             // Verifica que personaOptional esté presente antes de continuar
             if (personaOptional.isPresent()) {
                 String tipo = personaOptional.get().getTipo();
 
                 if (tipo.equalsIgnoreCase("física")) {
-                    altaEmpresa.putAll( Listas.deStringAMap(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa),
+                    altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
                             new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
-                    altaEmpresa.putAll(Listas.deStringAMap(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa)
-                            ,new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
+                    altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
+                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
 
                     return altaEmpresa;
                 }
             }
         }
-
-        // Devuelve null si la empresa o persona no existen o no cumplen las condiciones
-        return null;
+        return Collections.emptyMap();
+    }
+    @Override
+    public Map<String,Object> ordenarJsonEmpresa (String json){
+        try {
+            JSONObject jsonObject = new JSONObject(json);
+            ObjectMapper objectMapper = new ObjectMapper();
+            Map<String, Object> empresaJson = new HashMap<String, Object>();
+            GrupoEmpresa grupoEmpresa = objectMapper.readValue(json, GrupoEmpresa.class);
+            Fisica fisica = objectMapper.readValue(json, Fisica.class);
+            Moral moral = objectMapper.readValue(json, Moral.class);
+            TipoRegimen tipoRegimen = objectMapper.readValue(json, TipoRegimen.class);
+            empresaJson.put( "grupo_empresa",grupoEmpresa);
+            empresaJson.put( "usuarios_generales",jsonObject.get("usuarios_generales"));
+            empresaJson.put( "regimenes_fiscales",jsonObject.get("regimenes_fiscales"));
+            if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("física")){
+                empresaJson.put ( "fisica",fisica);
+            }else if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("moral")){
+                empresaJson.put ( "moral",moral);
+            }
+            return empresaJson;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Collections.emptyMap();
+        }
     }
 
 

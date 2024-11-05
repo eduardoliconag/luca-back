@@ -1,26 +1,33 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table( name = "moral" )
+@JsonIgnoreProperties (ignoreUnknown = true)
 public class Moral {
 
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
     @Column ( name = "id_moral" )
+    @JsonProperty ( "id_moral")
     private Long idMoral;
 
     @NotNull
     @Column ( name = "id_persona" )
+    @JsonProperty ( "id_persona")
     private Long  idPersona;
 
     @NotNull
     @Column ( name = "id_regimen_societario" )
+    @JsonProperty ( "id_regimen_societario")
     private Long idRegimenSocietario;
 
     @Column ( name = "razon_social" )
+    @JsonProperty ("razon_social")
     private String razonSocial;
 
     public Moral() {

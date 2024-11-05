@@ -1,19 +1,25 @@
 package mx.com.ficachi.fch_luca_back.master.login.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 @Entity
-@Table(name="usuario_general") // Nombre de tabla "usuarios"
+@Table(name="usuario_general")
+@JsonIgnoreProperties ( ignoreUnknown = true)// Nombre de tabla "usuarios"
 public class Usuario {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_usuario_general")
+    @JsonProperty ( "id_usuario_general")
     private Long idUsuario;
 
     @Column(name = "id_cliente")
+    @JsonProperty ( "id_usuario-general")
     private Long idCliente;
 
     @Column(name = "nombre")
@@ -23,9 +29,11 @@ public class Usuario {
     private String nombres;
 
     @Column(name = "primer_apellido")
+    @JsonProperty ( "primer_apellido")
     private String primerApellido;
 
     @Column(name = "segundo_apellido")
+    @JsonProperty ("segundo_apellido")
     private String segundoApellido;
 
     @NotBlank
