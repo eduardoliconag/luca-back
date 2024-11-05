@@ -4,14 +4,14 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.CentroDeCostoService;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.PersonaService;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.SucursalService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
@@ -21,6 +21,8 @@ import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,13 +37,21 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final CentroDeCostoService centroDeCostoService;
     @Autowired
     private final SucursalService sucursalService;
+    @Autowired
+    private final MoralService moralService;
+    @Autowired
+    private final FisicaService fisicaService;
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService){
+    Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
+
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
         this.personaService = personaService;
         this.centroDeCostoService = centroDeCostoService;
         this.sucursalService = sucursalService;
+        this.moralService = moralService;
+        this.fisicaService = fisicaService;
     }
 
     @Override
@@ -235,11 +245,13 @@ public Object comprobarFechas( Empresa empresa) {
             Moral moral = objectMapper.readValue(json, Moral.class);
             Persona persona = objectMapper.readValue(json, Persona.class);
             Empresa empresa = objectMapper.readValue(json, Empresa.class);
+            Cliente cliente = objectMapper.readValue(json, Cliente.class);
             empresaJson.put( "grupo_empresa",grupoEmpresa);
             empresaJson.put( "usuarios_generales",jsonObject.get("usuarios_generales"));
             empresaJson.put( "regimenes_fiscales",jsonObject.get("regimenes_fiscales"));
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
+            empresaJson.put( "cliente", cliente);
             if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("física")){
                 empresaJson.put ( "fisica",fisica);
             }else if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("moral")){
@@ -251,6 +263,36 @@ public Object comprobarFechas( Empresa empresa) {
             return Collections.emptyMap();
         }
     }
+    @Override
+    public Map<String, Object> actualizarEmpresa(String request){
+        return guardarDatos(request);
+    }
+
+    public Map<String, Object> guardarDatos( String request){
+        Map<String,Object> body = new HashMap<String,Object>();
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JSONObject jsonObject = new JSONObject(request);
+            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
+            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(), Empresa.class);
+            empresaRepository.save(empresa);
+            String tipo = jsonObject.getJSONObject("persona").get("tipo_persona").toString();
+            if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("fisica")){
+                Fisica fisica = objectMapper.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
+                fisicaService.guardarFisica(fisica,persona);
+            } else if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("moral")){
+                Moral moral = objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
+                moralService.guardarMoral(moral,persona);
+            }
+            body.put("estado", "correcto");
+            return body;
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            body.put("estado","ocurrio una exception");
+            return body;
+        }
+    }
+
 
 
 

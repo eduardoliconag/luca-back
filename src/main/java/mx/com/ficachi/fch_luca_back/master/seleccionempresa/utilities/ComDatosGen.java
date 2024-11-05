@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -63,5 +64,14 @@ public class ComDatosGen {
             if(matcher.find()) {return 0;//la cadena paso correctamente
             }return 2;//la cadena recibida no coincide con el patron
         }return 1;//la cadena recibida es nula
+    }
+
+    public static String normalizarTexto(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        // Normalizar el texto y eliminar acentos
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("[^\\p{ASCII}]", "");
     }
 }

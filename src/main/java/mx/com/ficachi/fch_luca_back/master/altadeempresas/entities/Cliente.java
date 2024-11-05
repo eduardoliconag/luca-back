@@ -1,21 +1,27 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.GroupSequence;
 
 @Entity
 @Table (name = "clientes")
+@JsonIgnoreProperties (ignoreUnknown = true)
 public class Cliente {
 
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
     @Column(name = "id_cliente")
+    @JsonProperty ( "id_cliente")
     private Long idCliente;
 
     @Column(name = "nombre_cliente")
+    @JsonProperty ( "nombre_cliente")
     private String nombreCliente;
 
     @Column(name = "estatus")
+    @JsonProperty ("estatus_cliente")
     private int estatus = 1;
 
     public Long getIdCliente() {

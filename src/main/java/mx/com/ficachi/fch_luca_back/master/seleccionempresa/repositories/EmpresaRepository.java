@@ -95,6 +95,8 @@ WHERE
             DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
             DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
             clientes.id_cliente,
+            clientes.nombre_cliente,
+            clientes.estatus AS estatus_cliente,
             personas.tipo AS tipo_persona,
             personas.rfc,
             personas.id_persona,
@@ -128,6 +130,8 @@ WHERE
                 empresas.fecha_operacion,
                 empresas.fecha_uso,
                 clientes.id_cliente,
+                clientes.nombre_cliente,
+                clientes.estatus,
                 personas.tipo,
                 personas.rfc,
                 personas.id_persona,
@@ -149,6 +153,8 @@ WHERE
                 DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
                 DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
                 clientes.id_cliente,
+                clientes.nombre_cliente,
+                clientes.estatus AS estatus_cliente,
                 personas.tipo AS tipo_persona,
                 personas.rfc,
                 personas.id_persona,
@@ -184,6 +190,8 @@ WHERE
                     empresas.fecha_operacion,
                     empresas.fecha_uso,
                     clientes.id_cliente,
+                    clientes.nombre_cliente,
+                    clientes.estatus,
                     personas.tipo,
                     personas.id_persona,
                     personas.rfc;

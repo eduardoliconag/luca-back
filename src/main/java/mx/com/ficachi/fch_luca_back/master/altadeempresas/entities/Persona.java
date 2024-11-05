@@ -33,6 +33,7 @@ public class Persona {
 
     @NotNull
     @Column ( name = "estatus" )
+    @JsonProperty ( "estatus_persona")
     private Integer estatus=1;
 
     public Persona(){

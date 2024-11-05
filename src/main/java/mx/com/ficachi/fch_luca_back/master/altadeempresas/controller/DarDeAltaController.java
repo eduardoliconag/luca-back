@@ -470,4 +470,15 @@ public class DarDeAltaController {
             return ResponseEntity.badRequest().body("Error inesperado");
         }
     }
+
+    /**
+     *
+     * @param request
+     * @return
+     */
+    @PostMapping ("actualizar-empresa-inactiva")
+    public ResponseEntity<?> actualizarEmpresaInactiva(@RequestBody String request){
+
+        return ResponseEntity.ok().body(empresaService.actualizarEmpresa(request));
+    }
 }
