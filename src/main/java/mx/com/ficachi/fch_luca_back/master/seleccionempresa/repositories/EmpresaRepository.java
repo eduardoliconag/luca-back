@@ -92,11 +92,12 @@ WHERE
             fisica.segundo_apellido,
             grupos_empresas.id_grupo_empresa,
             grupos_empresas.id_grupo,
-            empresas.fecha_operacion,
-            empresas.fecha_uso,
+            DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
+            DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
             clientes.id_cliente,
             personas.tipo AS tipo_persona,
             personas.rfc,
+            personas.id_persona,
             personas.nombre_comercial,
             GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS regimenes_fiscales,
             GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS usuarios_generales
@@ -129,6 +130,7 @@ WHERE
                 clientes.id_cliente,
                 personas.tipo,
                 personas.rfc,
+                personas.id_persona,
                 personas.nombre_comercial;
             
             """, nativeQuery = true)
@@ -138,14 +140,18 @@ WHERE
     @Query(value ="""
          SELECT
                 empresas.id_empresa,
+                moral.id_moral,
+                moral.id_persona,
+                moral.id_regimen_societario,
                 moral.razon_social,
                 grupos_empresas.id_grupo_empresa,
                 grupos_empresas.id_grupo,
-                empresas.fecha_operacion,
-                empresas.fecha_uso,
+                DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
+                DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
                 clientes.id_cliente,
                 personas.tipo AS tipo_persona,
                 personas.rfc,
+                personas.id_persona,
                 personas.nombre_comercial,
                 GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS regimenes_fiscales,
                 GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS usuarios_generales
@@ -169,13 +175,18 @@ WHERE
                
                 GROUP BY
                     empresas.id_empresa,
+                    moral.id_moral,
+                    moral.id_persona,
+                    moral.id_regimen_societario,
                     moral.razon_social,
                     grupos_empresas.id_grupo_empresa,
                     grupos_empresas.id_grupo,
                     empresas.fecha_operacion,
                     empresas.fecha_uso,
                     clientes.id_cliente,
-                    personas.tipo;
+                    personas.tipo,
+                    personas.id_persona,
+                    personas.rfc;
             """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaMoral(@Param ("idEmpresa") Long idEmpresa);
 

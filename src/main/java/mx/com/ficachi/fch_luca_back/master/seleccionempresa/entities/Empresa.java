@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
@@ -14,17 +16,21 @@ import java.time.LocalDate;
 
 @Entity
 @Table( name = "empresas" )
+@JsonIgnoreProperties (ignoreUnknown = true)
 public class Empresa {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_empresa")
+    @JsonProperty ( "id_empresa" )
     private Long idEmpresa;
 
     @Column(name = "id_cliente")
+    @JsonProperty ( "id_cliente" )
     private Long idCliente;
 
     @Column(name = "id_persona")
+    @JsonProperty ( "id_persona" )
     private Long idPersona;
 
     @Column(name = "url")
@@ -33,22 +39,27 @@ public class Empresa {
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "fecha_operacion")
+    @JsonProperty ( "fecha_operacion")
     private LocalDate fechaOperacion;
 
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "fecha_uso")
+    @JsonProperty ( "fecha_uso")
     private LocalDate fechaUso;
 
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "ejercicio_activo")
+    @JsonProperty ("ejercicio_activo")
     private  int ejercicioActivo;
 
     @Column(name = "periodo_activo")
+    @JsonProperty ( "periodo_activo" )
     private int periodoActivo;
 
     @Column(name = "estatus")
+    @JsonProperty ( "estatus_empresa")
     private int estatus = 1;
 
     public Long getIdEmpresa() {

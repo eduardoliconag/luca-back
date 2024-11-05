@@ -1,21 +1,26 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties (ignoreUnknown = true)
 @Table ( name = "personas" )
 public class Persona {
 
     @Id
     @GeneratedValue ( strategy = GenerationType.IDENTITY )
     @Column ( name = "id_persona" )
+    @JsonProperty ("id_persona")
     private Long idPersona;
 
     @NotNull
     @Column ( name = "tipo" )
+    @JsonProperty ( "tipo_persona")
     private String tipo;
 
     @NotNull
@@ -23,6 +28,7 @@ public class Persona {
     private String rfc;
 
     @Column ( name = "nombre_comercial" )
+    @JsonProperty ( "nombre_comercial")
     private String nombreComercial=null;
 
     @NotNull
