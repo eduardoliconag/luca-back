@@ -12,5 +12,6 @@ public interface SucursalService {
     void guardarListaSucursal( List<Sucursal> listaSucursal );
     List<Sucursal> obtenerListaSucursal(String busqueda);
     public void guardarJsonSucursal (String request);
+    public void eliminarListaSucursal(List<Sucursal> listaSucursal);
     List<Sucursal> obtenerSucursales(Empresa empresa);
 }

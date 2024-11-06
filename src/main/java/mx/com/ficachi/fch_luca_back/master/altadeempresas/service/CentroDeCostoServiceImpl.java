@@ -30,6 +30,10 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
             centroDeCostoRepository.saveAll(listaCentroDeCosto);
     }
     @Override
+    public void elimnarListaCentroDeCosto(List<CentroDeCosto> listaCentroDeCosto) {
+        centroDeCostoRepository.deleteAll(listaCentroDeCosto);
+    }
+    @Override
     public List<CentroDeCosto> obtenerListaCentroDeCosto(String busqueda){
         try {
             ObjectMapper objectMapper = new ObjectMapper();

@@ -28,6 +28,10 @@ public class SucursalServiceImpl implements  SucursalService{
     public void guardarListaSucursal(List<Sucursal> listaSucursal) {
         sucursalRepository.saveAll(listaSucursal);
     }
+    @Override
+    public void eliminarListaSucursal(List<Sucursal> listaSucursal) {
+        sucursalRepository.deleteAll(listaSucursal);
+    }
 
     @Override
     public List<Sucursal> obtenerListaSucursal(String busqueda) {

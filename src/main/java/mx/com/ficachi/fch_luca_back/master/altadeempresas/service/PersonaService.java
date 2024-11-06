@@ -13,6 +13,7 @@ public interface PersonaService {
     public Long obtenerIdPersona ( String nombreComercial );
     public int comprobarRfc (String rfc );
     public void guardarPersona(Persona persona, String tipo);
+    void guardarPersona (Persona persona);
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen);
     Optional<Persona> buscarPorId(Long idPersona);
 

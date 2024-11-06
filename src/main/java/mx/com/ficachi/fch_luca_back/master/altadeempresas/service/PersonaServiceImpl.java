@@ -45,6 +45,11 @@ public class PersonaServiceImpl implements PersonaService{
     }
 
     @Override
+    public void guardarPersona(Persona persona) {
+        personaRepository.save(persona);
+    }
+
+    @Override
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen) {
         personaRepository.asignariTipoRegimen(tipoRegimen.getIdTipoRegimen(), persona.getIdPersona());
 

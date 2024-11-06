@@ -48,8 +48,6 @@ public class Empresa {
     @JsonProperty ( "fecha_uso")
     private LocalDate fechaUso;
 
-    @JsonDeserialize(using = LocalDateDeserializer.class)
-    @JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "ejercicio_activo")
     @JsonProperty ("ejercicio_activo")
     private  int ejercicioActivo;

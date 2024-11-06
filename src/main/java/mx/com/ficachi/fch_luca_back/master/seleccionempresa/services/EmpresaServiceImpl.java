@@ -4,6 +4,7 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
@@ -41,10 +42,14 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final MoralService moralService;
     @Autowired
     private final FisicaService fisicaService;
+    @Autowired
+    private final GrupoEmpresaService grupoEmpresaService;
+    @Autowired
+    private final RegimenFiscalService regimenFiscalService;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService){
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
         this.personaService = personaService;
@@ -52,6 +57,8 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.sucursalService = sucursalService;
         this.moralService = moralService;
         this.fisicaService = fisicaService;
+        this.grupoEmpresaService = grupoEmpresaService;
+        this.regimenFiscalService = regimenFiscalService;
     }
 
     @Override
@@ -123,7 +130,7 @@ public Object comprobarFechas( Empresa empresa) {
 
     LocalDate fechaOperacion = empresa.getFechaOperacion();
     LocalDate fechaUso = empresa.getFechaUso();
-    
+
     if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
         return "Correcto"; // Fecha correcta
     } else if (fechaOperacion.isAfter(fechaUso)) {
@@ -219,13 +226,13 @@ public Object comprobarFechas( Empresa empresa) {
 
                 if (tipo.equalsIgnoreCase("física")) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
-                    altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
+                    altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa, 1));
                     altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
                             new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
-                    altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
+                    altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa, 1));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
                             new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
                     return altaEmpresa;
@@ -235,7 +242,7 @@ public Object comprobarFechas( Empresa empresa) {
         return Collections.emptyMap();
     }
     @Override
-    public Map<String,Object> ordenarJsonEmpresa (String json){
+    public Map<String,Object> ordenarJsonEmpresa (String json, int vuelta){
         try {
             JSONObject jsonObject = new JSONObject(json);
             ObjectMapper objectMapper = new ObjectMapper();
@@ -246,9 +253,9 @@ public Object comprobarFechas( Empresa empresa) {
             Persona persona = objectMapper.readValue(json, Persona.class);
             Empresa empresa = objectMapper.readValue(json, Empresa.class);
             Cliente cliente = objectMapper.readValue(json, Cliente.class);
-            empresaJson.put( "grupo_empresa",grupoEmpresa);
-            empresaJson.put( "usuarios_generales",jsonObject.get("usuarios_generales"));
-            empresaJson.put( "regimenes_fiscales",jsonObject.get("regimenes_fiscales"));
+            empresaJson.put( "grupo_empresa", grupoEmpresa);
+            if(vuelta == 1) {empresaJson.put( "usuarios_generales", jsonObject.get("usuarios_generales"));};
+            if(vuelta == 1) {empresaJson.put( "regimenes_fiscales", jsonObject.get("regimenes_fiscales"));};
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
             empresaJson.put( "cliente", cliente);
@@ -264,26 +271,73 @@ public Object comprobarFechas( Empresa empresa) {
         }
     }
     @Override
-    public Map<String, Object> actualizarEmpresa(String request){
-        return guardarDatos(request);
+    public Map<String, Object> actualizarEmpresa(String request) {
+        Map<String, Object> estado = guardarDatos(request);
+        estado= actualizarCentrosDeCosto(request);
+        return estado;
     }
 
+    @Override
     public Map<String, Object> guardarDatos( String request){
-        Map<String,Object> body = new HashMap<String,Object>();
-        try {
+        Map<String, Object> body = new HashMap<>();
+        try{
             ObjectMapper objectMapper = new ObjectMapper();
             JSONObject jsonObject = new JSONObject(request);
-            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
-            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(), Empresa.class);
-            empresaRepository.save(empresa);
-            String tipo = jsonObject.getJSONObject("persona").get("tipo_persona").toString();
-            if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("fisica")){
-                Fisica fisica = objectMapper.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
-                fisicaService.guardarFisica(fisica,persona);
-            } else if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("moral")){
-                Moral moral = objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
-                moralService.guardarMoral(moral,persona);
-            }
+            Long idEmpresa = jsonObject.getJSONObject("empresa").getLong("id_empresa");
+
+            //contiene las entidades relacionadas a la actualización de la empresa
+            Map<String,Object> entidadesEmpresa = new HashMap<>(ordenarJsonEmpresa( objectMapper.writeValueAsString (
+                            empresaRepository.obtenerEntidadesEmpresaMoral( idEmpresa ) ), 2 ) );
+            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(),Persona.class);
+            Moral moral = objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
+            GrupoEmpresa grupoEmpresa = objectMapper.readValue(jsonObject.getJSONObject("grupo_empresa")
+                    .toString(),GrupoEmpresa.class);
+            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
+            RegimenFiscal regimenFiscal = objectMapper.readValue(jsonObject.getJSONObject("regimen_fiscal")
+                   .toString(),RegimenFiscal.class);
+            entidadesEmpresa.computeIfPresent("persona",(key,valor) ->{
+                Persona personaTemp = (Persona)valor;
+                personaTemp.setRfc(persona.getRfc());
+                if(persona.getNombreComercial() != null){
+                    personaTemp.setNombreComercial(persona.getNombreComercial());
+                }
+                personaTemp.setNombreComercial(persona.getNombreComercial());
+                personaService.guardarPersona(personaTemp);
+                return personaTemp;
+            });
+            entidadesEmpresa.computeIfPresent("moral",(key,valor) ->{
+                Moral moralTemp = (Moral)valor;
+                moralTemp.setRazonSocial(moral.getRazonSocial());
+                moralTemp.setIdRegimenSocietario(moral.getIdRegimenSocietario());
+                moralService.guardarMoral(moralTemp);
+                return moralTemp;
+            });
+            entidadesEmpresa.computeIfPresent("grupo_empresa",(key,valor) ->{
+                GrupoEmpresa grupoempresaTemp = (GrupoEmpresa)valor;
+                if(grupoEmpresa.getIdGrupo() != null){
+                    grupoempresaTemp.setIdGrupo(grupoEmpresa.getIdGrupo());
+                    grupoempresaTemp.setIdEmpresa(((Empresa)entidadesEmpresa.get("empresa")).getIdEmpresa());
+                }
+                grupoEmpresaService.guardarGrupoEmpresa(grupoempresaTemp);
+                return grupoempresaTemp;
+            });
+            entidadesEmpresa.computeIfPresent("empresa",(key,valor) ->{
+                Empresa empresaTemp = (Empresa)valor;
+                empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
+                empresaTemp.setFechaUso(empresa.getFechaUso());
+                empresaTemp.setIdCliente(empresa.getIdCliente());
+                empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
+                empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
+                empresaRepository.save(empresaTemp);
+                return empresaTemp;
+            });
+            entidadesEmpresa.computeIfPresent("regimen_fiscal",(key,valor) ->{
+                RegimenFiscal regimenFiscalTemp = (RegimenFiscal)valor;
+                regimenFiscalTemp.setIdTipoRegimen(regimenFiscal.getIdTipoRegimen());
+                regimenFiscalService.guardarRegimenFiscal(regimenFiscalTemp);
+                return regimenFiscalTemp;
+            });
+
             body.put("estado", "correcto");
             return body;
         }catch (Exception e){
@@ -292,8 +346,39 @@ public Object comprobarFechas( Empresa empresa) {
             return body;
         }
     }
+    public Map<String, Object> actualizarCentrosDeCosto(String json){
+        Map<String, Object> body = new HashMap<String, Object>();
+        try {
+            JSONObject jsonObject = new JSONObject(json);
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<Sucursal> listaSucursalesagregados = new ArrayList<Sucursal>();
+            List<CentroDeCosto> listaCentrosDeCostosagregados = new ArrayList<CentroDeCosto>();
+            List<Sucursal> listaSucursaleseliminados = new ArrayList<Sucursal>();
+            List<CentroDeCosto> listaCentrosDeCostoseliminados = new ArrayList<CentroDeCosto>();
+            listaSucursalesagregados = objectMapper.readValue(
+                    jsonObject.getJSONObject("centro").get("agregados").toString(),
+                    new TypeReference<List<Sucursal>>() {});
+            listaSucursalesagregados = objectMapper.readValue(
+                    jsonObject.getJSONObject("centro").get("eliminados").toString(),
+                    new TypeReference<List<Sucursal>>() {});
+            listaCentrosDeCostoseliminados = objectMapper.readValue(
+                    jsonObject.getJSONObject("sucursales").get("agregados").toString()
+                    , new TypeReference<List<CentroDeCosto>>() {});
+            listaCentrosDeCostoseliminados = objectMapper.readValue(
+                    jsonObject.getJSONObject("sucursales").get("agregados").toString()
+                    , new TypeReference<List<CentroDeCosto>>() {});
 
+            centroDeCostoService.guardarListaCentroDeCosto(listaCentrosDeCostosagregados);
+            sucursalService.guardarListaSucursal(listaSucursalesagregados);
+            centroDeCostoService.elimnarListaCentroDeCosto(listaCentrosDeCostoseliminados);
+            sucursalService.eliminarListaSucursal(listaSucursaleseliminados);
 
-
+            body.put("Estado","Se guardo correctamente");
+            return body;
+        }catch (Exception e){
+            body.put("Estado","No se pudo guardar correctamente");
+            return Collections.emptyMap();
+        }
+    }
 
 }

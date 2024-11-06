@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class RegimenFiscalServiceImpl implements RegimenFiscalService {
@@ -26,6 +27,11 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
     @Override
     public void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona) {
         regimenFiscal.setIdPersona(persona.getIdPersona());
+        regimenFiscalRepository.save(regimenFiscal);
+    }
+
+    @Override
+    public void guardarRegimenFiscal(RegimenFiscal regimenFiscal) {
         regimenFiscalRepository.save(regimenFiscal);
     }
 
@@ -64,6 +70,11 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
             objeto.setIdPersona(idPersona); // Establece el nombre para cada objeto
         }
         return objetos;
+    }
+
+    @Override
+    public Optional<RegimenFiscal> buscarPorIdRegimenFiscal(Long idRegimenFiscal) {
+        return regimenFiscalRepository.findByIdRegimenFiscal(idRegimenFiscal);
     }
 
 

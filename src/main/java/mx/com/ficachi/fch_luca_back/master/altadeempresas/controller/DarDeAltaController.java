@@ -336,7 +336,7 @@ public class DarDeAltaController {
     @PostMapping ("/guardar-grupo")
     ResponseEntity <?> guardarGrupo(@RequestBody String request){
         JSONObject jsonObject = new JSONObject(request);
-        String nombre = jsonObject.get("nombre-grupo").toString();
+        String nombre = jsonObject.get("nombre").toString();
         Grupo grupo = new Grupo();
         Map<String, Object> body = new HashMap<String, Object>();
         int res = grupoService.comprobarCreacionGrupo(nombre);

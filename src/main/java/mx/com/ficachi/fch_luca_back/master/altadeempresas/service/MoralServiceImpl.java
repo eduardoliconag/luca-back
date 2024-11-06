@@ -10,6 +10,8 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 public class MoralServiceImpl implements MoralService {
 
@@ -37,8 +39,19 @@ public class MoralServiceImpl implements MoralService {
         moralRepository.save(moral);
 
     }
+
+    @Override
+    public void guardarMoral(Moral moral) {
+        moralRepository.save(moral);
+    }
+
     @Override
     public int comprobarRazonSocial (String razonSocial){
         return ComDatosGen.comprobarRazonSocial(razonSocial);
+    }
+
+    @Override
+    public Optional<Moral> buscarPersonaMoral(Long idMoral) {
+        return moralRepository.findByIdMoral(idMoral);
     }
 }

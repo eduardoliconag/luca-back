@@ -28,8 +28,9 @@ public interface EmpresaService {
     int obtenerEstatus(Persona persona, Fisica fisica);
     int obtenerEstatus(Persona persona, Moral moral);
     Map<String,Object> obtenerAltaEmpresa (Long idEmpresa) throws JsonProcessingException;
-    Map<String,Object> ordenarJsonEmpresa (String json);
+    Map<String,Object> ordenarJsonEmpresa (String json , int vuelta);
     Map<String, Object> actualizarEmpresa(String request);
+    public Map<String, Object> guardarDatos( String request);
 
 
 }

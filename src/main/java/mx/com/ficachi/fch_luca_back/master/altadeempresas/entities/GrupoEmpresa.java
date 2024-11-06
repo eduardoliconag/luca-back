@@ -20,7 +20,7 @@ public class GrupoEmpresa {
     private Long idGrupo;
 
     @Column(name = "id_empresa")
-    @JsonProperty("id_empresa")
+    @JsonProperty("id_empresa_grupo_empresa")
     private Long idEmpresa;
 
     public Long getIdGrupoEmpresa() {

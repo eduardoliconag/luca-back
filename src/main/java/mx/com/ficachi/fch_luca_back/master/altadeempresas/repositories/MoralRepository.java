@@ -6,10 +6,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface MoralRepository extends JpaRepository <Moral, Long > {
 
-    public Integer findByIdMoral( Long idPersonaMoral);
+    Optional<Moral> findByIdMoral(Long idPersonaMoral);
+
 
     @Query (value = """
             SELECT COUNT(*) AS cuenta FROM moral WHERE razon_social COLLATE utf8_general_ci LIKE :razonSocial

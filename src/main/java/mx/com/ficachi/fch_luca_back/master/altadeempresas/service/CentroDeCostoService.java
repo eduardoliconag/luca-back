@@ -12,5 +12,6 @@ public interface CentroDeCostoService {
     void guardarListaCentroDeCosto( List<CentroDeCosto> listaCentroDeCosto );
     List<CentroDeCosto> obtenerListaCentroDeCosto(String busqueda);
     void guardarJsonCentroDeCostos (String request);
+    public void elimnarListaCentroDeCosto(List<CentroDeCosto> listaCentroDeCosto);
     List<Map<String,Object>> obtenerCentroDeCostos (Empresa empresa);
 }

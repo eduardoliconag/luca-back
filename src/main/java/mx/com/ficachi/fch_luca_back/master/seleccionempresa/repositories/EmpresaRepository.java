@@ -198,4 +198,131 @@ WHERE
             """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaMoral(@Param ("idEmpresa") Long idEmpresa);
 
+    @Query(value = """
+                   SELECT
+                        empresas.id_empresa AS id_empresa_grupo_empresa,
+                        empresas.id_empresa,
+                        empresas.ejercicio_activo,
+                        empresas.url,
+                        empresas.ejercicio_activo,
+                        empresas.periodo_activo,
+                        fisica.nombre,
+                        fisica.nombres,
+                        fisica.primer_apellido,
+                        fisica.segundo_apellido,
+                        grupos_empresas.id_grupo_empresa,
+                        grupos_empresas.id_grupo,
+                        DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
+                        DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
+                        clientes.id_cliente,
+                        clientes.nombre_cliente,
+                        clientes.estatus AS estatus_cliente,
+                        personas.tipo AS tipo_persona,
+                        personas.rfc,
+                        personas.id_persona,
+                        personas.nombre_comercial
+                    FROM
+                        empresas
+                            LEFT JOIN
+                        personas ON empresas.id_persona = personas.id_persona
+                            LEFT JOIN
+                        fisica ON personas.id_persona = fisica.id_persona
+                            LEFT JOIN
+                        grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                            LEFT JOIN
+                        regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+                            LEFT JOIN
+                        usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+                            LEFT JOIN
+                        clientes ON clientes.id_cliente = empresas.id_cliente
+                      
+                        WHERE empresas.id_empresa = :idEmpresa
+                        GROUP BY
+                            empresas.id_empresa,
+                            empresas.ejercicio_activo,
+                            empresas.url,
+            				empresas.ejercicio_activo,
+            				empresas.periodo_activo,
+                            fisica.nombre,
+                            fisica.nombres,
+                            fisica.primer_apellido,
+                            fisica.segundo_apellido,
+                            grupos_empresas.id_grupo_empresa,
+                            grupos_empresas.id_grupo,
+                            empresas.fecha_operacion,
+                            empresas.fecha_uso,
+                            clientes.id_cliente,
+                            clientes.nombre_cliente,
+                            clientes.estatus,
+                            personas.tipo,
+                            personas.rfc,
+                            personas.id_persona,
+                            personas.nombre_comercial;
+            """, nativeQuery = true)
+    Map<String,Object> obtenerEntidadesEmpresaFisica(@Param ("idEmpresa")Long idEmpresa);
+
+    @Query (value = """
+                   SELECT
+                        empresas.id_empresa AS id_empresa_grupo_empresa,
+                        empresas.id_empresa,
+                        empresas.ejercicio_activo,
+                        empresas.url,
+                        empresas.ejercicio_activo,
+                        empresas.periodo_activo,
+                        moral.id_moral,
+                        moral.id_persona,
+                        moral.id_regimen_societario,
+                        moral.razon_social,
+                        grupos_empresas.id_grupo_empresa,
+                        grupos_empresas.id_grupo,
+                        DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
+                        DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
+                        clientes.id_cliente,
+                        clientes.nombre_cliente,
+                        clientes.estatus AS estatus_cliente,
+                        personas.tipo AS tipo_persona,
+                        personas.rfc,
+                        personas.id_persona,
+                        personas.nombre_comercial
+                    FROM
+                        empresas
+                            LEFT JOIN
+                        personas ON empresas.id_persona = personas.id_persona
+                            LEFT JOIN
+                        moral ON personas.id_persona = moral.id_persona
+                            LEFT JOIN
+                        grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                            LEFT JOIN
+                        regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+                            LEFT JOIN
+                        usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+                            LEFT JOIN
+                        clientes ON clientes.id_cliente = empresas.id_cliente
+                      
+                        WHERE empresas.id_empresa = :idEmpresa
+            
+                        GROUP BY
+                            empresas.id_empresa,
+                            empresas.ejercicio_activo,
+                            empresas.url,
+            				empresas.ejercicio_activo,
+            				empresas.periodo_activo,
+            				moral.id_moral,
+            				moral.id_persona,
+            				moral.id_regimen_societario,
+            				moral.razon_social,
+                            grupos_empresas.id_grupo_empresa,
+                            grupos_empresas.id_grupo,
+                            empresas.fecha_operacion,
+                            empresas.fecha_uso,
+                            clientes.id_cliente,
+                            clientes.nombre_cliente,
+                            clientes.estatus,
+                            personas.tipo,
+                            personas.rfc,
+                            personas.id_persona,
+                            personas.nombre_comercial;
+            """, nativeQuery = true)
+    Map<String,Object> obtenerEntidadesEmpresaMoral(@Param ("idEmpresa")Long idEmpresa);
+
 }
