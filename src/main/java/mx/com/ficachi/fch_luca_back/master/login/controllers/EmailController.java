@@ -101,7 +101,7 @@ public class EmailController {
        try {
            String correo = objectMapperNode.get("correo").asText();
            String token = objectMapperNode.get("token").asText();
-           String nombre = emailService.obtenerNombreUsuario(correo, token);
+           String nombre = emailService.obtenerNombreUsuario(correo);
            if (nombre != null) {
                body.put("nombre", nombre);
                return ResponseEntity.ok().body(body);
