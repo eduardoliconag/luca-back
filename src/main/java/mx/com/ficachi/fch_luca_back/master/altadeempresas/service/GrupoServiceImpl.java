@@ -36,7 +36,7 @@ public class GrupoServiceImpl implements GrupoService {
     public int comprobarCreacionGrupo(String nombreGrupo) {
         if (!nombreGrupo.isBlank()) {
             if (ComDatosGen.comprobarNombreGrupo(nombreGrupo)) {
-                if (!(grupoRepository.countByNombreGrupo(nombreGrupo) > 0)) {return 0; //paso con éxito
+                if (!grupoRepository.existsByNombreGrupo(nombreGrupo)) {return 0; //paso con éxito
                 }return 3; // ya existe ese nombre
             }return 2; //el patron no coincide con el patron
         }return 1; //el nombre esta vacio o tiene solo espacios en blanco

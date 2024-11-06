@@ -16,6 +16,7 @@ import java.util.Optional;
 
 @Repository
 public interface GrupoRepository extends JpaRepository<Grupo, Long> {
+    boolean existsByNombreGrupo(String nombreGrupo);
     Optional<Grupo> findByIdGrupo(Long id);
     int countByNombreGrupo(String nombreGrupo);
     Grupo findByNombreGrupo(String nombreGrupo);

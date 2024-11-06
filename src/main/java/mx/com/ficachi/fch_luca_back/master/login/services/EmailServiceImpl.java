@@ -2,13 +2,19 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
@@ -117,12 +123,12 @@ public class EmailServiceImpl implements EmailService {
      * @return regresa el nombre o regresa nulo
      */
     @Override
-    public String obtenerNombreUsuario(String correo, String token){
+    public String obtenerNombreUsuario(String correo){
         Optional<Usuario> usuariotemp = usuarioRepository.findByCorreo( correo );
         Usuario usuario;
         if( usuariotemp.isPresent()){
              usuario = usuariotemp.get();
-             if( usuario.getPassword().equals( token ) && correo.equals( usuario.getCorreo() ) ) {
+             if(correo.equals( usuario.getCorreo() ) ) {
                  return usuario.getNombre();
              }return null;
         }return null;

@@ -15,6 +15,6 @@ public interface EmailService {
 
     Integer resetPassword(String correo, String password);
 
-    String obtenerNombreUsuario (String correo, String tokeno );
+    public String obtenerNombreUsuario(String correo);
     
 }

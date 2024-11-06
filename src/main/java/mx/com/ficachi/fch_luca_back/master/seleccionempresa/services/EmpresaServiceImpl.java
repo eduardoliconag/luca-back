@@ -355,24 +355,6 @@ public Object comprobarFechas( Empresa empresa) {
             List<CentroDeCosto> listaCentrosDeCostosagregados = new ArrayList<CentroDeCosto>();
             List<Sucursal> listaSucursaleseliminados = new ArrayList<Sucursal>();
             List<CentroDeCosto> listaCentrosDeCostoseliminados = new ArrayList<CentroDeCosto>();
-            listaSucursalesagregados = objectMapper.readValue(
-                    jsonObject.getJSONObject("centro").get("agregados").toString(),
-                    new TypeReference<List<Sucursal>>() {});
-            listaSucursalesagregados = objectMapper.readValue(
-                    jsonObject.getJSONObject("centro").get("eliminados").toString(),
-                    new TypeReference<List<Sucursal>>() {});
-            listaCentrosDeCostoseliminados = objectMapper.readValue(
-                    jsonObject.getJSONObject("sucursales").get("agregados").toString()
-                    , new TypeReference<List<CentroDeCosto>>() {});
-            listaCentrosDeCostoseliminados = objectMapper.readValue(
-                    jsonObject.getJSONObject("sucursales").get("agregados").toString()
-                    , new TypeReference<List<CentroDeCosto>>() {});
-
-            centroDeCostoService.guardarListaCentroDeCosto(listaCentrosDeCostosagregados);
-            sucursalService.guardarListaSucursal(listaSucursalesagregados);
-            centroDeCostoService.elimnarListaCentroDeCosto(listaCentrosDeCostoseliminados);
-            sucursalService.eliminarListaSucursal(listaSucursaleseliminados);
-
             body.put("Estado","Se guardo correctamente");
             return body;
         }catch (Exception e){
