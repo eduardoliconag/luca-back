@@ -95,11 +95,11 @@ public class DarDeAltaController {
                     jsonObject.getJSONObject("persona").toString(), Persona.class);
             Moral moral = objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
             Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
-                    objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
+                    objectMapper.readTree(request).get("grupo").get("nombre_grupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             RegimenFiscal regimenFiscal = objectMapper.readValue(
-                    jsonObject.getJSONArray("regimenFiscal").get(0).toString(),RegimenFiscal.class);
+                    jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
             body.put("Existente",0);
             body.put("persona",personaService.comprobarPersona(persona));
             body.put("moral",moralService.comprobarMoral (moral));
@@ -162,7 +162,7 @@ public class DarDeAltaController {
             Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
             Fisica fisica = objectMapper.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
             Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
-                    objectMapper.readTree(request).get("grupo").get("nombreGrupo").asText());
+                    objectMapper.readTree(request).get("grupo").get("nombre_grupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             body.put("Existente",0);
@@ -173,6 +173,8 @@ public class DarDeAltaController {
             if(Stream.of("persona", "fisica", "grupo", "fechas")
                     .allMatch(key -> {
                         Object value = body.get(key);
+                        if(key.equalsIgnoreCase("fisica") && value instanceof  Integer &&
+                                (Integer)value == 6) value = "Correcto";
                         return value instanceof String && "Correcto".equals(value);
                     })) {
                 personaService.guardarPersona(persona, "fisica");

@@ -63,7 +63,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             JsonNode rootNode = objectMapper.readTree(json);
 
             // Obtener el nodo que representa el arreglo "idUsuarioGeneral"
-            JsonNode idUsuarioGeneralNode = rootNode.path("idUsuarioGeneral");
+            JsonNode idUsuarioGeneralNode = rootNode.path("id_usuario_general");
 
             // Deserializar el arreglo anidado en una lista de listas de strings
             List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<List<String>>() {});

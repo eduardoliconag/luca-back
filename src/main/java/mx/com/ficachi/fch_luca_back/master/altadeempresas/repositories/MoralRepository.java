@@ -15,7 +15,7 @@ public interface MoralRepository extends JpaRepository <Moral, Long > {
 
 
     @Query (value = """
-            SELECT COUNT(*) AS cuenta FROM moral WHERE razon_social COLLATE utf8_general_ci LIKE :razonSocial
+            SELECT COUNT(*) AS cuenta FROM moral WHERE razon_social COLLATE utf8mb4_general_ci LIKE :razonSocial
             """, nativeQuery = true)
     int existeRazonSocial (@Param("razonSocial") String razonSocial);
 

@@ -249,9 +249,10 @@ public Object comprobarFechas( Empresa empresa) {
             Persona persona = objectMapper.readValue(json, Persona.class);
             Empresa empresa = objectMapper.readValue(json, Empresa.class);
             Cliente cliente = objectMapper.readValue(json, Cliente.class);
+            List<Long> regimenFiscal = objectMapper.readValue(
+                    jsonObject.getJSONArray("id_regimen_fiscal").toString(), new TypeReference<List<Long>>() {});
             empresaJson.put( "grupo_empresa", grupoEmpresa);
             if(vuelta == 1) {empresaJson.put( "id_usuario_general", jsonObject.get("id_usuario_general"));};
-            if(vuelta == 1) {empresaJson.put( "id_regimen_fiscal", jsonObject.get("id_regimen_fiscal"));};
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
             empresaJson.put( "cliente", cliente);
