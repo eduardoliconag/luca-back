@@ -77,5 +77,10 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         return regimenFiscalRepository.findByIdRegimenFiscal(idRegimenFiscal);
     }
 
+    @Override
+    public void borrarRegimen(RegimenFiscal regimeneFiscal) {
+        regimenFiscalRepository.delete(regimeneFiscal);
+    }
+
 
 }

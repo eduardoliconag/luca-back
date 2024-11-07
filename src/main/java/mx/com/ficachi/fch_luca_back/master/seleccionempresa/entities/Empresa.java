@@ -131,4 +131,12 @@ public class Empresa {
     public void setConexion(int conexion) {
         this.estatus = conexion;
     }
+
+    public int getEstatus() {
+        return estatus;
+    }
+
+    public void setEstatus(int estatus) {
+        this.estatus = estatus;
+    }
 }

@@ -16,4 +16,5 @@ public interface RegimenFiscalService {
     void guardarJsonRegimenFiscal(List<RegimenFiscal> regimenFiscal , Persona persona);
     List<RegimenFiscal> guardarIdPersonaLista(List<RegimenFiscal> objetos, Long idPersona);
     Optional<RegimenFiscal> buscarPorIdRegimenFiscal(Long idRegimenFiscal);
+    void borrarRegimen(RegimenFiscal regimeneFiscal);
 }

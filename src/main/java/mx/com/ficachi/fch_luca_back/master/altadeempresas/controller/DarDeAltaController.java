@@ -99,7 +99,7 @@ public class DarDeAltaController {
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             RegimenFiscal regimenFiscal = objectMapper.readValue(
-                    jsonObject.getJSONObject("regimenFiscal").toString(),RegimenFiscal.class);
+                    jsonObject.getJSONArray("regimenFiscal").get(0).toString(),RegimenFiscal.class);
             body.put("Existente",0);
             body.put("persona",personaService.comprobarPersona(persona));
             body.put("moral",moralService.comprobarMoral (moral));
@@ -213,11 +213,9 @@ public class DarDeAltaController {
      * @return retorna una lista de grupos
      */
     @GetMapping ("/obtener-grupos")
-    public ResponseEntity <?> obtenerGrupos(@RequestParam String correo, @RequestParam String busqueda,
-                                            @RequestParam int pagina){
-        List<Map<String, Object>> listagrupos = grupoService.obtenerGrupo(correo, busqueda, pagina);
-        return(listagrupos.isEmpty())?ResponseEntity.badRequest().body("No hay grupos")
-                :ResponseEntity.ok().body(listagrupos);
+    public ResponseEntity <?> obtenerGrupos(@RequestParam String busqueda,
+                                            @RequestParam int pagina) {
+        return ResponseEntity.ok().body(grupoService.obtenerGrupo(busqueda, pagina));
     }
 
     /**

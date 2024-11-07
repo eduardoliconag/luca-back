@@ -4,21 +4,17 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.AutoConfigureOrder;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.*;
@@ -228,13 +224,13 @@ public Object comprobarFechas( Empresa empresa) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa, 1));
                     altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
+                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_general"))));
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa, 1));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("regimenes_fiscales","usuarios_generales"))));
+                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_general"))));
                     return altaEmpresa;
                 }
             }
@@ -254,8 +250,8 @@ public Object comprobarFechas( Empresa empresa) {
             Empresa empresa = objectMapper.readValue(json, Empresa.class);
             Cliente cliente = objectMapper.readValue(json, Cliente.class);
             empresaJson.put( "grupo_empresa", grupoEmpresa);
-            if(vuelta == 1) {empresaJson.put( "usuarios_generales", jsonObject.get("usuarios_generales"));};
-            if(vuelta == 1) {empresaJson.put( "regimenes_fiscales", jsonObject.get("regimenes_fiscales"));};
+            if(vuelta == 1) {empresaJson.put( "id_usuario_general", jsonObject.get("id_usuario_general"));};
+            if(vuelta == 1) {empresaJson.put( "id_regimen_fiscal", jsonObject.get("id_regimen_fiscal"));};
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
             empresaJson.put( "cliente", cliente);
@@ -273,7 +269,6 @@ public Object comprobarFechas( Empresa empresa) {
     @Override
     public Map<String, Object> actualizarEmpresa(String request) {
         Map<String, Object> estado = guardarDatos(request);
-        estado= actualizarCentrosDeCosto(request);
         return estado;
     }
 
@@ -293,8 +288,11 @@ public Object comprobarFechas( Empresa empresa) {
             GrupoEmpresa grupoEmpresa = objectMapper.readValue(jsonObject.getJSONObject("grupo_empresa")
                     .toString(),GrupoEmpresa.class);
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            RegimenFiscal regimenFiscal = objectMapper.readValue(jsonObject.getJSONObject("regimen_fiscal")
-                   .toString(),RegimenFiscal.class);
+            List<Long> regimenesRegistrados = objectMapper.readValue(
+                    jsonObject.getJSONArray("id_regimen_fiscal").toString(),
+                    new TypeReference<List<Long>>() {}
+            );
+
             entidadesEmpresa.computeIfPresent("persona",(key,valor) ->{
                 Persona personaTemp = (Persona)valor;
                 personaTemp.setRfc(persona.getRfc());
@@ -312,6 +310,13 @@ public Object comprobarFechas( Empresa empresa) {
                 moralService.guardarMoral(moralTemp);
                 return moralTemp;
             });
+            entidadesEmpresa.computeIfPresent("fisica",(key,valor) ->{
+                Moral moralTemp = (Moral)valor;
+                moralTemp.setRazonSocial(moral.getRazonSocial());
+                moralTemp.setIdRegimenSocietario(moral.getIdRegimenSocietario());
+                moralService.guardarMoral(moralTemp);
+                return moralTemp;
+            });
             entidadesEmpresa.computeIfPresent("grupo_empresa",(key,valor) ->{
                 GrupoEmpresa grupoempresaTemp = (GrupoEmpresa)valor;
                 if(grupoEmpresa.getIdGrupo() != null){
@@ -321,6 +326,29 @@ public Object comprobarFechas( Empresa empresa) {
                 grupoEmpresaService.guardarGrupoEmpresa(grupoempresaTemp);
                 return grupoempresaTemp;
             });
+            entidadesEmpresa.computeIfPresent("id_regimen_fiscal",(key,valor) ->{
+                List<Long> regimenesNuevos = (List<Long>) valor;
+                List<Long> listaTipoRegimenNuevos = regimenesNuevos.stream()
+                        .map(regimenFiscalService::buscarPorIdRegimenFiscal)
+                        .map(Optional::get)
+                        .map(RegimenFiscal::getIdTipoRegimen)
+                        .toList();
+                regimenesRegistrados.stream()
+                        .map(regimenFiscalService::buscarPorIdRegimenFiscal)
+                        .filter(Optional::isPresent)
+                        .map(Optional::get)
+                        .filter(e -> !listaTipoRegimenNuevos.contains(e.getIdTipoRegimen()))
+                        .forEach(elemento ->{
+                            regimenFiscalService.borrarRegimen(elemento);
+                        });
+                regimenesNuevos.stream()
+                        .map(regimenFiscalService::buscarPorIdRegimenFiscal)
+                        .map(Optional::get)
+                        .forEach(elemento ->{
+                            regimenFiscalService.guardarRegimenFiscal(elemento);
+                        });
+                return regimenesNuevos;
+            });
             entidadesEmpresa.computeIfPresent("empresa",(key,valor) ->{
                 Empresa empresaTemp = (Empresa)valor;
                 empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
@@ -328,16 +356,10 @@ public Object comprobarFechas( Empresa empresa) {
                 empresaTemp.setIdCliente(empresa.getIdCliente());
                 empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
                 empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
+                empresaTemp.setEstatus(1);
                 empresaRepository.save(empresaTemp);
                 return empresaTemp;
             });
-            entidadesEmpresa.computeIfPresent("regimen_fiscal",(key,valor) ->{
-                RegimenFiscal regimenFiscalTemp = (RegimenFiscal)valor;
-                regimenFiscalTemp.setIdTipoRegimen(regimenFiscal.getIdTipoRegimen());
-                regimenFiscalService.guardarRegimenFiscal(regimenFiscalTemp);
-                return regimenFiscalTemp;
-            });
-
             body.put("estado", "correcto");
             return body;
         }catch (Exception e){
@@ -346,6 +368,7 @@ public Object comprobarFechas( Empresa empresa) {
             return body;
         }
     }
+
     public Map<String, Object> actualizarCentrosDeCosto(String json){
         Map<String, Object> body = new HashMap<String, Object>();
         try {

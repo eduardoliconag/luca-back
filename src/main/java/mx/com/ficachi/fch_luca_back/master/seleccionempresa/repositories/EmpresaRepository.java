@@ -101,8 +101,8 @@ WHERE
             personas.rfc,
             personas.id_persona,
             personas.nombre_comercial,
-            GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS regimenes_fiscales,
-            GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS usuarios_generales
+            GROUP_CONCAT( DISTINCT regimenes_fiscales.id_regimen_fiscal) AS id_regimen_fiscal,
+            GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS id_usuario_general
         FROM
             empresas
                 LEFT JOIN
@@ -159,8 +159,8 @@ WHERE
                 personas.rfc,
                 personas.id_persona,
                 personas.nombre_comercial,
-                GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS regimenes_fiscales,
-                GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS usuarios_generales
+                GROUP_CONCAT( DISTINCT regimenes_fiscales.id_regimen_fiscal) AS id_regimen_fiscal,
+                GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general) AS id_usuario_general
             FROM
                 empresas
                     LEFT JOIN
@@ -206,12 +206,13 @@ WHERE
                         empresas.url,
                         empresas.ejercicio_activo,
                         empresas.periodo_activo,
-                        fisica.nombre,
-                        fisica.nombres,
-                        fisica.primer_apellido,
-                        fisica.segundo_apellido,
+                        moral.id_moral,
+                        moral.id_persona,
+                        moral.id_regimen_societario,
+                        moral.razon_social,
                         grupos_empresas.id_grupo_empresa,
                         grupos_empresas.id_grupo,
+                        grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
                         DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
                         DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
                         clientes.id_cliente,
@@ -221,43 +222,45 @@ WHERE
                         personas.rfc,
                         personas.id_persona,
                         personas.nombre_comercial
-                    FROM
+                        FROM
                         empresas
-                            LEFT JOIN
+                        LEFT JOIN
                         personas ON empresas.id_persona = personas.id_persona
-                            LEFT JOIN
-                        fisica ON personas.id_persona = fisica.id_persona
-                            LEFT JOIN
+                        LEFT JOIN
+                        moral ON personas.id_persona = moral.id_persona
+                        LEFT JOIN
                         grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
-                            LEFT JOIN
+                        LEFT JOIN
                         regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
-                            LEFT JOIN
+                        LEFT JOIN
                         usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
-                            LEFT JOIN
+                        LEFT JOIN
                         clientes ON clientes.id_cliente = empresas.id_cliente
-                      
-                        WHERE empresas.id_empresa = :idEmpresa
+                        
+                        WHERE empresas.id_empresa = ;idEmpresa
+                        
                         GROUP BY
-                            empresas.id_empresa,
-                            empresas.ejercicio_activo,
-                            empresas.url,
-            				empresas.ejercicio_activo,
-            				empresas.periodo_activo,
-                            fisica.nombre,
-                            fisica.nombres,
-                            fisica.primer_apellido,
-                            fisica.segundo_apellido,
-                            grupos_empresas.id_grupo_empresa,
-                            grupos_empresas.id_grupo,
-                            empresas.fecha_operacion,
-                            empresas.fecha_uso,
-                            clientes.id_cliente,
-                            clientes.nombre_cliente,
-                            clientes.estatus,
-                            personas.tipo,
-                            personas.rfc,
-                            personas.id_persona,
-                            personas.nombre_comercial;
+                        empresas.id_empresa,
+                        empresas.ejercicio_activo,
+                        empresas.url,
+                        empresas.ejercicio_activo,
+                        empresas.periodo_activo,
+                        moral.id_moral,
+                        moral.id_persona,
+                        moral.id_regimen_societario,
+                        moral.razon_social,
+                        grupos_empresas.id_grupo_empresa,
+                        grupos_empresas.id_grupo,
+                        grupos_empresas.id_empresa,
+                        empresas.fecha_operacion,
+                        empresas.fecha_uso,
+                        clientes.id_cliente,
+                        clientes.nombre_cliente,
+                        clientes.estatus,
+                        personas.tipo,
+                        personas.rfc,
+                        personas.id_persona,
+                        personas.nombre_comercial;
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaFisica(@Param ("idEmpresa")Long idEmpresa);
 
@@ -275,6 +278,7 @@ WHERE
                         moral.razon_social,
                         grupos_empresas.id_grupo_empresa,
                         grupos_empresas.id_grupo,
+                        grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
                         DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
                         DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
                         clientes.id_cliente,
@@ -313,6 +317,7 @@ WHERE
             				moral.razon_social,
                             grupos_empresas.id_grupo_empresa,
                             grupos_empresas.id_grupo,
+                            grupos_empresas.id_empresa,
                             empresas.fecha_operacion,
                             empresas.fecha_uso,
                             clientes.id_cliente,
