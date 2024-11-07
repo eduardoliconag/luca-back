@@ -100,7 +100,6 @@ public class EmailController {
        Map<String, String> body = new HashMap<>();
        try {
            String correo = objectMapperNode.get("correo").asText();
-           String token = objectMapperNode.get("token").asText();
            String nombre = emailService.obtenerNombreUsuario(correo);
            if (nombre != null) {
                body.put("nombre", nombre);
