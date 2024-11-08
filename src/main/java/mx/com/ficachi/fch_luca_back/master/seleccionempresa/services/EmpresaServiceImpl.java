@@ -8,8 +8,10 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
@@ -31,6 +33,8 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Autowired
     private final PersonaService personaService;
     @Autowired
+    private final UsuarioService usuarioService;
+    @Autowired
     private final CentroDeCostoService centroDeCostoService;
     @Autowired
     private final SucursalService sucursalService;
@@ -42,19 +46,23 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final GrupoEmpresaService grupoEmpresaService;
     @Autowired
     private final RegimenFiscalService regimenFiscalService;
+    @Autowired
+    private final UsuarioEmpresaService usuarioEmpresaService;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService){
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, UsuarioService usuarioService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService, UsuarioEmpresaService usuarioEmpresaService){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
         this.personaService = personaService;
+        this.usuarioService = usuarioService;
         this.centroDeCostoService = centroDeCostoService;
         this.sucursalService = sucursalService;
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.grupoEmpresaService = grupoEmpresaService;
         this.regimenFiscalService = regimenFiscalService;
+        this.usuarioEmpresaService = usuarioEmpresaService;
     }
 
     @Override
@@ -220,17 +228,18 @@ public Object comprobarFechas( Empresa empresa) {
             if (personaOptional.isPresent()) {
                 String tipo = personaOptional.get().getTipo();
 
-                if (tipo.equalsIgnoreCase("física")) {
+                if ("fisica".equalsIgnoreCase(ComDatosGen.normalizarTexto(tipo))) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa, 1));
                     altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_general"))));
+                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_empresa"))));
+
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa, 1));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_general"))));
+                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_empresa"))));
                     return altaEmpresa;
                 }
             }
@@ -249,10 +258,10 @@ public Object comprobarFechas( Empresa empresa) {
             Persona persona = objectMapper.readValue(json, Persona.class);
             Empresa empresa = objectMapper.readValue(json, Empresa.class);
             Cliente cliente = objectMapper.readValue(json, Cliente.class);
-            List<Long> regimenFiscal = objectMapper.readValue(
-                    jsonObject.getJSONArray("id_regimen_fiscal").toString(), new TypeReference<List<Long>>() {});
+
             empresaJson.put( "grupo_empresa", grupoEmpresa);
-            if(vuelta == 1) {empresaJson.put( "id_usuario_general", jsonObject.get("id_usuario_general"));};
+            empresaJson.put( "id_usuario_empresa", jsonObject.get("id_usuario_empresa"));
+            empresaJson.put( "id_regimen_fiscal", jsonObject.get("id_regimen_fiscal"));
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
             empresaJson.put( "cliente", cliente);
@@ -274,101 +283,206 @@ public Object comprobarFechas( Empresa empresa) {
     }
 
     @Override
-    public Map<String, Object> guardarDatos( String request){
+    public Map<String, Object> guardarDatos(String request) {
         Map<String, Object> body = new HashMap<>();
-        try{
+        try {
             ObjectMapper objectMapper = new ObjectMapper();
             JSONObject jsonObject = new JSONObject(request);
             Long idEmpresa = jsonObject.getJSONObject("empresa").getLong("id_empresa");
 
-            //contiene las entidades relacionadas a la actualización de la empresa
-            Map<String,Object> entidadesEmpresa = new HashMap<>(ordenarJsonEmpresa( objectMapper.writeValueAsString (
-                            empresaRepository.obtenerEntidadesEmpresaMoral( idEmpresa ) ), 2 ) );
-            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(),Persona.class);
-            Moral moral = objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
-            GrupoEmpresa grupoEmpresa = objectMapper.readValue(jsonObject.getJSONObject("grupo_empresa")
-                    .toString(),GrupoEmpresa.class);
-            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            List<Long> regimenesRegistrados = objectMapper.readValue(
-                    jsonObject.getJSONArray("id_regimen_fiscal").toString(),
-                    new TypeReference<List<Long>>() {}
-            );
 
-            entidadesEmpresa.computeIfPresent("persona",(key,valor) ->{
-                Persona personaTemp = (Persona)valor;
-                personaTemp.setRfc(persona.getRfc());
-                if(persona.getNombreComercial() != null){
-                    personaTemp.setNombreComercial(persona.getNombreComercial());
-                }
-                personaTemp.setNombreComercial(persona.getNombreComercial());
-                personaService.guardarPersona(personaTemp);
-                return personaTemp;
-            });
-            entidadesEmpresa.computeIfPresent("moral",(key,valor) ->{
-                Moral moralTemp = (Moral)valor;
-                moralTemp.setRazonSocial(moral.getRazonSocial());
-                moralTemp.setIdRegimenSocietario(moral.getIdRegimenSocietario());
-                moralService.guardarMoral(moralTemp);
-                return moralTemp;
-            });
-            entidadesEmpresa.computeIfPresent("fisica",(key,valor) ->{
-                Moral moralTemp = (Moral)valor;
-                moralTemp.setRazonSocial(moral.getRazonSocial());
-                moralTemp.setIdRegimenSocietario(moral.getIdRegimenSocietario());
-                moralService.guardarMoral(moralTemp);
-                return moralTemp;
-            });
-            entidadesEmpresa.computeIfPresent("grupo_empresa",(key,valor) ->{
-                GrupoEmpresa grupoempresaTemp = (GrupoEmpresa)valor;
-                if(grupoEmpresa.getIdGrupo() != null){
-                    grupoempresaTemp.setIdGrupo(grupoEmpresa.getIdGrupo());
-                    grupoempresaTemp.setIdEmpresa(((Empresa)entidadesEmpresa.get("empresa")).getIdEmpresa());
-                }
-                grupoEmpresaService.guardarGrupoEmpresa(grupoempresaTemp);
-                return grupoempresaTemp;
-            });
-            entidadesEmpresa.computeIfPresent("id_regimen_fiscal",(key,valor) ->{
-                List<Long> regimenesNuevos = (List<Long>) valor;
-                List<Long> listaTipoRegimenNuevos = regimenesNuevos.stream()
-                        .map(regimenFiscalService::buscarPorIdRegimenFiscal)
-                        .map(Optional::get)
-                        .map(RegimenFiscal::getIdTipoRegimen)
-                        .toList();
-                regimenesRegistrados.stream()
-                        .map(regimenFiscalService::buscarPorIdRegimenFiscal)
-                        .filter(Optional::isPresent)
-                        .map(Optional::get)
-                        .filter(e -> !listaTipoRegimenNuevos.contains(e.getIdTipoRegimen()))
-                        .forEach(elemento ->{
-                            regimenFiscalService.borrarRegimen(elemento);
-                        });
-                regimenesNuevos.stream()
-                        .map(regimenFiscalService::buscarPorIdRegimenFiscal)
-                        .map(Optional::get)
-                        .forEach(elemento ->{
-                            regimenFiscalService.guardarRegimenFiscal(elemento);
-                        });
-                return regimenesNuevos;
-            });
-            entidadesEmpresa.computeIfPresent("empresa",(key,valor) ->{
-                Empresa empresaTemp = (Empresa)valor;
-                empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
-                empresaTemp.setFechaUso(empresa.getFechaUso());
-                empresaTemp.setIdCliente(empresa.getIdCliente());
-                empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
-                empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
-                empresaTemp.setEstatus(1);
-                empresaRepository.save(empresaTemp);
-                return empresaTemp;
-            });
+            Map<String, Object> entidadesEmpresaTemp = obtenerEntidadesEmpresa(idEmpresa);
+            Map<String, Object> entidadesEmpresa = Listas.deStringAMap(
+                    entidadesEmpresaTemp, List.of("id_regimen_fiscal", "id_usuario_empresa"));
+
+            // Deserializar objetos desde el JSON
+            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
+            Fisica fisica = (jsonObject.has("fisica"))?
+            objectMapper.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class):null;
+            Moral moral = (jsonObject.has("moral"))?
+                    objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class):null;
+            GrupoEmpresa grupoEmpresa = objectMapper.readValue(
+                    jsonObject.getJSONObject("grupo_empresa").toString(), GrupoEmpresa.class);
+            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(), Empresa.class);
+            List<Long> regimenesRegistrados = objectMapper.readValue(
+                    jsonObject.getJSONArray("id_tipo_regimen").toString(), new TypeReference<List<Long>>() {});
+            List<Long> usuariosRegistrados = objectMapper.readValue(
+                    jsonObject.getJSONArray("id_usuario_general").toString(), new TypeReference<List<Long>>() {});
+
+            // Actualizar entidades usando métodos separados para claridad
+            actualizarPersona(entidadesEmpresa, persona);
+            actualizarMoral(entidadesEmpresa, moral);
+            actualizarFisica(entidadesEmpresa, fisica);
+            actualizarGrupoEmpresa(entidadesEmpresa, grupoEmpresa, empresa);
+            actualizarRegimenesFiscales(entidadesEmpresa, regimenesRegistrados);
+            actualizarEmpresa(entidadesEmpresa, empresa);
+            actualizarUsuarioEmpresa(entidadesEmpresa,usuariosRegistrados);
+
             body.put("estado", "correcto");
-            return body;
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            body.put("estado", "ocurrio una exception");
+        }
+        return body;
+    }
+    private Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa){
+        Optional<Empresa> empresa = empresaRepository.findByIdEmpresa(idEmpresa);
+        ObjectMapper objectMapper = new ObjectMapper();
+        try{
+            if(empresa.isPresent()) {
+                Empresa empresaActual= empresa.get();
+                String tipo = personaService.buscarPorId(empresaActual.getIdPersona()).get().getTipo();
+                if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("fisica")) {
+                    return ordenarJsonEmpresa(objectMapper.writeValueAsString(
+                            empresaRepository.obtenerEntidadesEmpresaFisica(idEmpresa)), 2);
+                }else if( ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("moral")){
+                    return ordenarJsonEmpresa(objectMapper.writeValueAsString(
+                            empresaRepository.obtenerEntidadesEmpresaMoral(idEmpresa)), 2);
+                }
+                return Collections.emptyMap();
+            } return Collections.emptyMap();
         }catch (Exception e){
-            logger.log(Level.SEVERE,e.getMessage(),e);
-            body.put("estado","ocurrio una exception");
-            return body;
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return Collections.emptyMap();
         }
     }
+
+    private void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona) {
+        entidadesEmpresa.computeIfPresent("persona", (key, valor) -> {
+            Persona personaTemp = (Persona) valor;
+            personaTemp.setRfc(persona.getRfc());
+            if (persona.getNombreComercial() != null) {
+                personaTemp.setNombreComercial(persona.getNombreComercial());
+            }
+            personaService.guardarPersona(personaTemp);
+            return personaTemp;
+        });
+    }
+
+    private void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral) {
+        if(moral != null ) {
+            entidadesEmpresa.computeIfPresent("moral", (key, valor) -> {
+                Moral moralTemp = (Moral) valor;
+                moralTemp.setRazonSocial(moral.getRazonSocial());
+                moralTemp.setIdRegimenSocietario(moral.getIdRegimenSocietario());
+                moralService.guardarMoral(moralTemp);
+                return moralTemp;
+            });
+        }
+    }
+    private void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica) {
+        if(fisica != null) {
+            entidadesEmpresa.computeIfPresent("fisica", (key, valor) -> {
+                Fisica fisicaTemp = fisicaService.buscarPorId(((Fisica) valor).getIdFisica()).get();
+                fisicaTemp.setNombre(fisica.getNombre());
+                fisicaTemp.setNombres(fisica.getNombres());
+                fisicaTemp.setPrimerApellido(fisica.getPrimerApellido());
+                fisicaTemp.setSegundoApellido(fisica.getSegundoApellido());
+                fisicaService.guardarFisica(fisicaTemp);
+                return fisicaTemp;
+            });
+        }
+    }
+
+    private void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, GrupoEmpresa grupoEmpresa, Empresa empresa) {
+        entidadesEmpresa.computeIfPresent("grupo_empresa", (key, valor) -> {
+            GrupoEmpresa grupoEmpresaTemp = (GrupoEmpresa) valor;
+            if (grupoEmpresa.getIdGrupo() != null) {
+                grupoEmpresaTemp.setIdGrupo(grupoEmpresa.getIdGrupo());
+                grupoEmpresaTemp.setIdEmpresa(empresa.getIdEmpresa());
+            }
+            grupoEmpresaService.guardarGrupoEmpresa(grupoEmpresaTemp);
+            return grupoEmpresaTemp;
+        });
+    }
+
+    private void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo) {
+        entidadesEmpresa.computeIfPresent("id_regimen_fiscal", (key, valor) -> {
+
+            List<Long> idRegimenFiscalRegistrado = ((List<?>) valor).stream()
+                    .map(id -> ((Number) id).longValue()) // Convertimos cada elemento a Long
+                    .toList();
+
+            List<RegimenFiscal> regimenesFiscalesRegistrados = idRegimenFiscalRegistrado.stream()
+                    .map(regimenFiscalService::buscarPorIdRegimenFiscal)
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .toList();
+            List<Long> idTipoRegimenRegistrado = regimenesFiscalesRegistrados.stream()
+                    .map(RegimenFiscal::getIdTipoRegimen).toList();
+
+            List<RegimenFiscal> regimenesNuevos = idTipoRegimenNuevo.stream()
+                    .filter(idActual -> !idTipoRegimenRegistrado.contains(idActual))
+                    .map(idTipoNuevo -> {
+                        RegimenFiscal regimenFiscal = new RegimenFiscal();
+                        regimenFiscal.setIdTipoRegimen(idTipoNuevo);
+                        // Asigna el ID de persona basado en el primer elemento de la lista existente
+                        Empresa empresa = (Empresa)entidadesEmpresa.get("empresa");
+                        regimenFiscal.setIdPersona(empresa.getIdPersona());
+                        return regimenFiscal;
+                    }).toList();
+
+            List<RegimenFiscal> regimenesEliminar = regimenesFiscalesRegistrados.stream()
+                    .filter(idTipo -> !idTipoRegimenNuevo.contains(idTipo.getIdTipoRegimen()))
+                    .toList();
+
+            regimenFiscalService.borrarListaRegimenFiscal(regimenesEliminar);
+            regimenFiscalService.guardarListaRegimenFiscal(regimenesNuevos);
+
+            return idRegimenFiscalRegistrado; // Devolver la lista procesada
+        });
+    }
+    private void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, List<Long> idUsuarioNuevo) {
+        entidadesEmpresa.computeIfPresent("id_usuario_empresa", (key, valor) -> {
+
+            List<Long> idUsuarioRegistrado = ((List<?>) valor).stream()
+                    .map(id -> ((Number) id).longValue()) // Convertimos cada elemento a Long
+                    .toList();
+
+            List<UsuarioEmpresa> usuariosRegistrados = idUsuarioRegistrado.stream()
+                    .map(usuarioEmpresaService::buscarPorId)
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .toList();
+            List<Long> idUsuariosGenerales = usuariosRegistrados.stream()
+                    .map(UsuarioEmpresa::getIdUsuarioGeneral).toList();
+
+            List<UsuarioEmpresa> usuariosNuevos = idUsuarioNuevo.stream()
+                    .filter(idActual -> !idUsuariosGenerales.contains(idActual))
+                    .map(idUsuario -> {
+                        UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();
+                        usuarioEmpresa.setIdUsuarioGeneral(idUsuario);
+                        Empresa empresa = (Empresa)entidadesEmpresa.get("empresa");
+                        usuarioEmpresa.setIdEmpresa(empresa.getIdEmpresa());
+                        return usuarioEmpresa;
+                    }).toList();
+
+            List<UsuarioEmpresa> usuariosEmpresaEliminar = usuariosRegistrados.stream()
+                    .filter(idTipo -> !idUsuarioNuevo.contains(idTipo.getIdUsuarioGeneral()))
+                    .toList();
+
+            usuarioEmpresaService.borrarListaUsuariosEmpresa(usuariosEmpresaEliminar);
+            usuarioEmpresaService.guardarListaUsuariosEmpresa(usuariosNuevos);
+
+            return idUsuarioRegistrado; // Devolver la lista procesada
+        });
+    }
+
+
+    private void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa) {
+        entidadesEmpresa.computeIfPresent("empresa", (key, valor) -> {
+            Empresa empresaTemp = (Empresa) valor;
+            empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
+            empresaTemp.setFechaUso(empresa.getFechaUso());
+            empresaTemp.setIdCliente(empresa.getIdCliente());
+            empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
+            empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
+            empresaTemp.setEstatus(1);
+            empresaRepository.save(empresaTemp);
+            return empresaTemp;
+        });
+    }
+
 
     public Map<String, Object> actualizarCentrosDeCosto(String json){
         Map<String, Object> body = new HashMap<String, Object>();

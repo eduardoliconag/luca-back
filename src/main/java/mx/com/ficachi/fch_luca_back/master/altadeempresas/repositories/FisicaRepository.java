@@ -7,11 +7,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Repository
 public interface FisicaRepository extends JpaRepository <Fisica, Long> {
 
     @Transactional ( readOnly = true )
-    public Fisica findByIdFisica(Long idPersonaFisica );
+    Optional<Fisica> findByIdFisica(Long idPersonaFisica );
 
     @Transactional ( readOnly = true )
     @Query( value = """

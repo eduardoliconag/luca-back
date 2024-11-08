@@ -39,6 +39,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         return usuarioRepository.findById(id); // Buscar un usuario por medio de un id ingresado
     }
 
+
     /*
      * El código Regex valida mínimo 8 caracteres, una letra mayúscula, una letra minúscula,
      * un número y un caracter especial
@@ -120,8 +121,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         }return 1;
     }
 
-
-
+    @Override
+    public void guardarListaUsuarios(List<Usuario> usuarios) {
+        usuarioRepository.saveAll(usuarios);
+    }
 
 
 }

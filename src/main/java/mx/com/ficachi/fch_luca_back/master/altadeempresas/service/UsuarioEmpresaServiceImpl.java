@@ -87,4 +87,19 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             return 1; // Indicar un error
         }
     }
+
+    @Override
+    public void guardarListaUsuariosEmpresa(List<UsuarioEmpresa> usuarioEmpresa) {
+        usuarioEmpresaRepository.saveAll(usuarioEmpresa);
     }
+
+    @Override
+    public Optional<UsuarioEmpresa> buscarPorId(Long id) {
+        return usuarioEmpresaRepository.findById(id);
+    }
+
+    @Override
+    public void borrarListaUsuariosEmpresa(List<UsuarioEmpresa> usuariosEmpresa) {
+        usuarioEmpresaRepository.deleteAll(usuariosEmpresa);
+    }
+}

@@ -14,5 +14,8 @@ public interface UsuarioEmpresaService  {
     void insertarUsuarioEmpresa (String correo, String urlEmpresa);
     void borrarEmpresaUsuario (String correo );
     int guardarArrayUsuarios (String objetos, Long idEmpresa) throws JsonProcessingException;
+    void guardarListaUsuariosEmpresa (List<UsuarioEmpresa> usuarioEmpresa);
+    Optional<UsuarioEmpresa> buscarPorId(Long id);
+    void borrarListaUsuariosEmpresa (List<UsuarioEmpresa> usuariosEmpresa);
 
 }

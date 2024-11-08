@@ -82,5 +82,10 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         regimenFiscalRepository.delete(regimeneFiscal);
     }
 
+    @Override
+    public void borrarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal) {
+        regimenFiscalRepository.deleteAll(listaRegimenFiscal);
+    }
+
 
 }

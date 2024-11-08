@@ -18,6 +18,7 @@ public interface UsuarioService {
 
     Usuario save(Usuario user);
 
+
     void remove(Long id);
 
     List<Map<String,Object>> buscarUsuariosPorNombre(String nombre);
@@ -26,5 +27,6 @@ public interface UsuarioService {
     boolean validacionCorreo (String correo);
     List<String> getTiposDeUsuario();
     public Object guardarUsuario(Usuario usuario);
+    void guardarListaUsuarios(List<Usuario> usuarios);
 
 }

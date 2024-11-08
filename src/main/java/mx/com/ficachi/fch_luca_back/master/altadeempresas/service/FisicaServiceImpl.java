@@ -7,6 +7,9 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.swing.text.html.Option;
+import java.util.Optional;
+
 @Service
 public class FisicaServiceImpl implements FisicaService {
 
@@ -51,6 +54,12 @@ public class FisicaServiceImpl implements FisicaService {
         }
         fisicaRepository.save(fisica);
     }
+
+    @Override
+    public void guardarFisica(Fisica fisica) {
+        fisicaRepository.save(fisica);
+    }
+
     /**
      *Permite comprobar un nombre de una persona
      * @param nombre recibe el nombre al comprobar
@@ -63,6 +72,11 @@ public class FisicaServiceImpl implements FisicaService {
                 return 0;
             }return 2;//si el dato ingresado no coincide con el patron
         }return 1; //si el dato ingresado esta vacio
+    }
+
+    @Override
+    public Optional<Fisica> buscarPorId(Long id) {
+        return fisicaRepository.findByIdFisica(id);
     }
 
 }
