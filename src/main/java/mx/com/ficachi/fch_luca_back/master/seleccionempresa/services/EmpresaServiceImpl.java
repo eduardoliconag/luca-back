@@ -48,10 +48,14 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final RegimenFiscalService regimenFiscalService;
     @Autowired
     private final UsuarioEmpresaService usuarioEmpresaService;
+    @Autowired
+    private final GrupoService grupoService;
+    @Autowired
+    private final CreacionBDService creacionBDService;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, UsuarioService usuarioService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService, UsuarioEmpresaService usuarioEmpresaService){
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, UsuarioService usuarioService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService, UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService, CreacionBDService creacionBDService){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
         this.personaService = personaService;
@@ -63,6 +67,8 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.grupoEmpresaService = grupoEmpresaService;
         this.regimenFiscalService = regimenFiscalService;
         this.usuarioEmpresaService = usuarioEmpresaService;
+        this.grupoService = grupoService;
+        this.creacionBDService = creacionBDService;
     }
 
     @Override
@@ -276,6 +282,12 @@ public Object comprobarFechas( Empresa empresa) {
             return Collections.emptyMap();
         }
     }
+
+    /**
+     * Metodo que actualiza los datos de una empresa
+     * @param request json del cuál obtiene los datos de actualización de la empresa
+     * @return retorna correcto o informa si hubo un error durante la acutalización
+     */
     @Override
     public Map<String, Object> actualizarEmpresa(String request) {
         Map<String, Object> estado = guardarDatos(request);
@@ -325,7 +337,8 @@ public Object comprobarFechas( Empresa empresa) {
         }
         return body;
     }
-    private Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa){
+    @Override
+    public Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa){
         Optional<Empresa> empresa = empresaRepository.findByIdEmpresa(idEmpresa);
         ObjectMapper objectMapper = new ObjectMapper();
         try{
@@ -346,8 +359,8 @@ public Object comprobarFechas( Empresa empresa) {
             return Collections.emptyMap();
         }
     }
-
-    private void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona) {
+    @Override
+    public void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona) {
         entidadesEmpresa.computeIfPresent("persona", (key, valor) -> {
             Persona personaTemp = (Persona) valor;
             personaTemp.setRfc(persona.getRfc());
@@ -358,8 +371,8 @@ public Object comprobarFechas( Empresa empresa) {
             return personaTemp;
         });
     }
-
-    private void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral) {
+    @Override
+    public void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral) {
         if(moral != null ) {
             entidadesEmpresa.computeIfPresent("moral", (key, valor) -> {
                 Moral moralTemp = (Moral) valor;
@@ -370,7 +383,8 @@ public Object comprobarFechas( Empresa empresa) {
             });
         }
     }
-    private void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica) {
+    @Override
+    public void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica) {
         if(fisica != null) {
             entidadesEmpresa.computeIfPresent("fisica", (key, valor) -> {
                 Fisica fisicaTemp = fisicaService.buscarPorId(((Fisica) valor).getIdFisica()).get();
@@ -384,7 +398,9 @@ public Object comprobarFechas( Empresa empresa) {
         }
     }
 
-    private void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, GrupoEmpresa grupoEmpresa, Empresa empresa) {
+    @Override
+    public void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, GrupoEmpresa grupoEmpresa,
+                                        Empresa empresa) {
         entidadesEmpresa.computeIfPresent("grupo_empresa", (key, valor) -> {
             GrupoEmpresa grupoEmpresaTemp = (GrupoEmpresa) valor;
             if (grupoEmpresa.getIdGrupo() != null) {
@@ -396,7 +412,8 @@ public Object comprobarFechas( Empresa empresa) {
         });
     }
 
-    private void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo) {
+    @Override
+    public void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo) {
         entidadesEmpresa.computeIfPresent("id_regimen_fiscal", (key, valor) -> {
 
             List<Long> idRegimenFiscalRegistrado = ((List<?>) valor).stream()
@@ -432,7 +449,8 @@ public Object comprobarFechas( Empresa empresa) {
             return idRegimenFiscalRegistrado; // Devolver la lista procesada
         });
     }
-    private void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, List<Long> idUsuarioNuevo) {
+    @Override
+    public void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, List<Long> idUsuarioNuevo) {
         entidadesEmpresa.computeIfPresent("id_usuario_empresa", (key, valor) -> {
 
             List<Long> idUsuarioRegistrado = ((List<?>) valor).stream()
@@ -469,7 +487,8 @@ public Object comprobarFechas( Empresa empresa) {
     }
 
 
-    private void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa) {
+    @Override
+    public void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa) {
         entidadesEmpresa.computeIfPresent("empresa", (key, valor) -> {
             Empresa empresaTemp = (Empresa) valor;
             empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
@@ -484,6 +503,7 @@ public Object comprobarFechas( Empresa empresa) {
     }
 
 
+    @Override
     public Map<String, Object> actualizarCentrosDeCosto(String json){
         Map<String, Object> body = new HashMap<String, Object>();
         try {
@@ -500,5 +520,63 @@ public Object comprobarFechas( Empresa empresa) {
             return Collections.emptyMap();
         }
     }
+    @Override
+    public void guardarEmpresa(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
+                        RegimenFiscal regimenFiscal, String request){
+        try {
+            personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
+            moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
+            guardarEmpresa(empresa, cliente, persona);//guarda en la tabla empresas
+            grupoService.asignarGrupoEmpresa(grupo, empresa);//guarda en la tabla grupos_empresas
+            regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);//guarda en la tabla de regimenes_fiscales
+            usuarioEmpresaService.guardarArrayUsuarios(request, buscarPorUrl(empresa.getUrl()).getIdEmpresa());
+            creacionBDService.createDatabase(empresa.getUrl(), request);
+        }catch (Exception e){
+            logger.log(Level.SEVERE, e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void guardarEmpresa(Persona persona, Fisica fisica, Empresa empresa, Cliente cliente, Grupo grupo,
+                               String request) {
+        try {
+            personaService.guardarPersona(persona, "fisica");
+            fisicaService.guardarFisica(fisica, persona);
+            guardarEmpresa(empresa, cliente, persona);
+            grupoService.asignarGrupoEmpresa(grupo, empresa);
+            regimenFiscalService.guardarListaRegimenFiscal(request, persona);
+            usuarioEmpresaService.guardarArrayUsuarios(request,
+                    buscarPorUrl(empresa.getUrl()).getIdEmpresa());
+            creacionBDService.createDatabase(empresa.getUrl(), request);
+        }catch (Exception e){
+            logger.log(Level.SEVERE, e.getMessage(), e);
+        }
+    }
+    @Override
+    public Map<String, Object> comprobarEmpresa ( Persona persona, Fisica fisica,
+                                                  Grupo grupo, Empresa empresa){
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("Existente",0);
+        body.put("persona",personaService.comprobarPersona(persona));
+        body.put("fisica",fisicaService.comprobarFisica (fisica));
+        body.put("grupo",grupoService.comprobarGrupo(grupo));
+        body.put("fechas",comprobarFechas(empresa));
+        return body;
+    }
+    @Override
+    public Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
+                                                  Grupo grupo, Empresa empresa){
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("Existente",0);
+        body.put("persona",personaService.comprobarPersona(persona));
+        body.put("Moral",moralService.comprobarMoral (moral));
+        body.put("grupo",grupoService.comprobarGrupo(grupo));
+        body.put("fechas",comprobarFechas(empresa));
+        return body;
+    }
+
+
+
+
 
 }

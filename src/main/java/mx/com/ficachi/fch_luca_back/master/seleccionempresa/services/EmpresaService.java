@@ -1,10 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
@@ -21,16 +18,31 @@ public interface EmpresaService {
     List<Map<String,Object>> obtenerEmpresas(String correo);
     List<Integer> obtenerOperacion(String urlEmpresa);
     List<String> obtenerPeriodo ( String urlEmpresa, int year );
-    public Object comprobarFechas( Empresa empresa);
-    public void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona);
-    public Long obtenerIdClientePorCorreo (String correo);
+    Object comprobarFechas( Empresa empresa);
+    void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona);
+    Long obtenerIdClientePorCorreo (String correo);
     Empresa buscarPorUrl (String url);
     int obtenerEstatus(Persona persona, Fisica fisica);
     int obtenerEstatus(Persona persona, Moral moral);
     Map<String,Object> obtenerAltaEmpresa (Long idEmpresa) throws JsonProcessingException;
     Map<String,Object> ordenarJsonEmpresa (String json , int vuelta);
     Map<String, Object> actualizarEmpresa(String request);
-    public Map<String, Object> guardarDatos( String request);
-
-
+    Map<String, Object> guardarDatos( String request);
+    void guardarEmpresa(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
+                        RegimenFiscal regimenFiscal, String request);
+    void guardarEmpresa(Persona persona, Fisica fisica, Empresa empresa, Cliente cliente, Grupo grupo,
+                        String request);
+    Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa);
+    void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona);
+    void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral);
+    void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica);
+    void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, GrupoEmpresa grupoEmpresa, Empresa empresa);
+    void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo);
+    void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, List<Long> idUsuarioNuevo);
+    void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa);
+    Map<String, Object> actualizarCentrosDeCosto(String json);
+    Map<String, Object> comprobarEmpresa (Persona persona, Fisica fisica,
+                                           Grupo grupo, Empresa empresa);
+    Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
+                                           Grupo grupo, Empresa empresa);
 }

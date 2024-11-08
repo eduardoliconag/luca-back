@@ -87,7 +87,7 @@ public class DarDeAltaController {
      */
     @PostMapping("/dar-de-alta-moral")
     public ResponseEntity<?> darDeAltaMoral(@RequestBody String request) {
-        Map<String,Object> body = new HashMap<String,Object>();
+        Map<String,Object> body = new HashMap<>();
         try {
             JSONObject jsonObject = new JSONObject(request); //Prepara un objeto Json que transforma un String
             ObjectMapper objectMapper = new ObjectMapper();//es el encargado de leer el JSON y tranformarlo en objetos
@@ -100,37 +100,18 @@ public class DarDeAltaController {
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             RegimenFiscal regimenFiscal = objectMapper.readValue(
                     jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
-            body.put("Existente",0);
-            body.put("persona",personaService.comprobarPersona(persona));
-            body.put("moral",moralService.comprobarMoral (moral));
-            body.put("grupo",grupoService.comprobarGrupo(grupo));
-            body.put("fechas",empresaService.comprobarFechas(empresa));
+            body.putAll(empresaService.comprobarEmpresa(persona, moral, grupo, empresa));
             if(Stream.of("persona", "moral", "grupo", "fechas")
                     .allMatch(key -> {
                         Object value = body.get(key);
+
                         return value instanceof String && "Correcto".equals(value);
                     })) {
-                personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
-                moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
-                empresaService.guardarEmpresa(empresa,cliente,persona);//guarda en la tabla empresas
-                grupoService.asignarGrupoEmpresa(grupo,empresa);//guarda en la tabla grupos_empresas
-                regimenFiscalService.guardarRegimenFiscal(regimenFiscal,persona);//guarda en la tabla de regimenes_fiscales
-                usuarioEmpresaService.guardarArrayUsuarios(request,
-                        empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
-                creacionBDServiceImpl.createDatabase(empresa.getUrl(), request);
+                empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo,regimenFiscal,request);
                 body.put("Estado","Guardado con éxito");
                 return ResponseEntity.ok().body(body);
             }
             body.put("Estado", "Error al guardar los datos");
-            if ( empresaService.obtenerEstatus( persona, moral ) == 0 ){
-                    if( body.get( "persona" ).equals("Dato existente") ||
-                            body.get( "moral" ).equals( "Dato existente" )) {
-                        body.put("Existente", 2);
-                }
-            }else if(body.get("persona").equals("Dato existente") ||
-                    body.get("moral").equals("Dato existente")) {
-                body.put("Existente", 1);
-            }
             return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
@@ -165,11 +146,7 @@ public class DarDeAltaController {
                     objectMapper.readTree(request).get("grupo").get("nombre_grupo").asText());
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            body.put("Existente",0);
-            body.put("persona",personaService.comprobarPersona(persona));
-            body.put("fisica",fisicaService.comprobarFisica (fisica));
-            body.put("grupo",grupoService.comprobarGrupo(grupo));
-            body.put("fechas",empresaService.comprobarFechas(empresa));
+            body.putAll(empresaService.comprobarEmpresa(persona, fisica, grupo, empresa));
             if(Stream.of("persona", "fisica", "grupo", "fechas")
                     .allMatch(key -> {
                         Object value = body.get(key);
@@ -177,28 +154,11 @@ public class DarDeAltaController {
                                 (Integer)value == 6) value = "Correcto";
                         return value instanceof String && "Correcto".equals(value);
                     })) {
-                personaService.guardarPersona(persona, "fisica");
-                fisicaService.guardarFisica(fisica, persona);
-                empresaService.guardarEmpresa(empresa, cliente, persona);
-                grupoService.asignarGrupoEmpresa(grupo, empresa);
-                regimenFiscalService.guardarListaRegimenFiscal(request, persona);
-                usuarioEmpresaService.guardarArrayUsuarios(request,
-                        empresaService.buscarPorUrl(empresa.getUrl()).getIdEmpresa());
-                creacionBDServiceImpl.createDatabase(empresa.getUrl(), request);
+                empresaService.guardarEmpresa(persona, fisica,empresa, cliente, grupo,request);
                 body.put("Estado", "Guardado con éxito");
                 return ResponseEntity.ok().body(body);
             }
                 body.put("Estado", "Error al guardar los datos");
-                Object personaObj = body.get("persona");
-                Object fisicaObj = body.get("fisica");
-                if (empresaService.obtenerEstatus(persona, fisica) == 0 ){
-                        if(personaObj.equals("Dato existente")) {
-                            body.put("Existente", 2);
-                        }
-
-                }else if(body.get("persona").equals("Dato existente")){
-                            body.put("Existente", 1);
-                }
                 return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
@@ -446,7 +406,7 @@ public class DarDeAltaController {
             return ResponseEntity.ok().body(regimenSocietarioService.buscarRegimenPorClave(claveRegimen, pagina));
         }catch (Exception e){
             Map <String, Object> body = new HashMap<String, Object>();
-            body.put("error","error al guardar");
+            body.put("error","error al buscar");
             return ResponseEntity.badRequest().body(body);
         }
     }
@@ -472,9 +432,9 @@ public class DarDeAltaController {
     }
 
     /**
-     *
-     * @param request
-     * @return
+     *Actualiza una empresa que existe pero esta inactiva
+     * @param request recibe la información de la empresa a actualizar
+     * @return retorna una respuesta respecto al estado de la actualización
      */
     @PostMapping ("actualizar-empresa-inactiva")
     public ResponseEntity<?> actualizarEmpresaInactiva(@RequestBody String request){

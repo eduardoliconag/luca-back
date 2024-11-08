@@ -26,13 +26,14 @@ public class PersonaServiceImpl implements PersonaService{
     @Override
     public Object comprobarPersona( Persona persona ) {
         try {
-            if(persona.getRfc() != null && !(persona.getRfc().isEmpty())) {
-                if (ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
-                    if (personaRepository.rfcExistente(persona.getRfc()) < 1) { // comprueba si existe en la tabla persona y empresa
-                        return "Correcto";//paso con éxito
-                    }return "Dato existente";//el rfc ya existe
-                }return "Campo requerido no capturado, y/o no se cumple con el formato correcto"; //el rfc no cumple con el patron
-            }return "Campo requerido no capturado, y/o no se cumple con el formato correcto";// el rfc es nulo
+            if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
+                return "Campo requerido no capturado, y/o no se cumple con el formato correcto";// el rfc es nulo
+            }
+            if (!ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
+                return "Campo requerido no capturado, y/o no se cumple con el formato correcto";
+            }
+            return "Correcto";//paso con éxito
+
         }catch ( Exception e ){
             return e.getMessage(); //error al enviar rfc
         }
