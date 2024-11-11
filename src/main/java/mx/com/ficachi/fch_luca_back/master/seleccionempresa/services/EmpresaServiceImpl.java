@@ -17,6 +17,9 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.*;
@@ -420,11 +423,8 @@ public Object comprobarFechas( Empresa empresa) {
                     .map(id -> ((Number) id).longValue()) // Convertimos cada elemento a Long
                     .toList();
 
-            List<RegimenFiscal> regimenesFiscalesRegistrados = idRegimenFiscalRegistrado.stream()
-                    .map(regimenFiscalService::buscarPorIdRegimenFiscal)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .toList();
+            List<RegimenFiscal> regimenesFiscalesRegistrados =
+                    regimenFiscalService.obtenerPorIds(idRegimenFiscalRegistrado);
             List<Long> idTipoRegimenRegistrado = regimenesFiscalesRegistrados.stream()
                     .map(RegimenFiscal::getIdTipoRegimen).toList();
 
@@ -457,11 +457,7 @@ public Object comprobarFechas( Empresa empresa) {
                     .map(id -> ((Number) id).longValue()) // Convertimos cada elemento a Long
                     .toList();
 
-            List<UsuarioEmpresa> usuariosRegistrados = idUsuarioRegistrado.stream()
-                    .map(usuarioEmpresaService::buscarPorId)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .toList();
+            List<UsuarioEmpresa> usuariosRegistrados = usuarioEmpresaService.obtenerListaPorId(idUsuarioRegistrado);
             List<Long> idUsuariosGenerales = usuariosRegistrados.stream()
                     .map(UsuarioEmpresa::getIdUsuarioGeneral).toList();
 
@@ -575,8 +571,12 @@ public Object comprobarFechas( Empresa empresa) {
         return body;
     }
 
+    @Override
+    public Page<Map<String, Object>> obtenerEmpresasRegistradas(
+            String nombre, String nombreComercial, String rfc, String nombreGrupo, int numeroPagina) {
+        int tamanopagina = (numeroPagina == 0 )? 50: 15;
+        Pageable pageable = PageRequest.of(numeroPagina, tamanopagina);
 
-
-
-
+        return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo, pageable);
+    }
 }

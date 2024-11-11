@@ -4,6 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import org.json.JSONObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -45,4 +48,7 @@ public interface EmpresaService {
                                            Grupo grupo, Empresa empresa);
     Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
                                            Grupo grupo, Empresa empresa);
+    public Page<Map<String, Object>> obtenerEmpresasRegistradas(
+            String nombre, String nombreComercial, String rfc, String nombreGrupo, int numeroPagina);
+
 }

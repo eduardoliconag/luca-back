@@ -75,10 +75,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     public List<Map<String, Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente, int numeroPagina) {
-        Pageable pageable = PageRequest.of(numeroPagina,10);
-        if(busqueda.isEmpty()){
-            return Collections.emptyList();
-        }
+        Pageable pageable = PageRequest.of(numeroPagina, 10);
         return usuarioRepository.buscarPorNombreOCorreo(busqueda,idCliente,pageable).getContent();
     }
 

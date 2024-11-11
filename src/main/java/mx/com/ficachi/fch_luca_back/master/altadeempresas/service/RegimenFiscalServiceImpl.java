@@ -87,5 +87,10 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         regimenFiscalRepository.deleteAll(listaRegimenFiscal);
     }
 
+    @Override
+    public List<RegimenFiscal> obtenerPorIds(List<Long> listaRegimenesFiscales) {
+        return regimenFiscalRepository.obtenerPorListaDeIds(listaRegimenesFiscales);
+    }
+
 
 }

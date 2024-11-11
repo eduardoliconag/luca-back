@@ -13,9 +13,10 @@ import java.util.Optional;
 public interface UsuarioEmpresaService  {
     void insertarUsuarioEmpresa (String correo, String urlEmpresa);
     void borrarEmpresaUsuario (String correo );
-    int guardarArrayUsuarios (String objetos, Long idEmpresa) throws JsonProcessingException;
+    int guardarArrayUsuarios (String objetos, Long idEmpresa);
     void guardarListaUsuariosEmpresa (List<UsuarioEmpresa> usuarioEmpresa);
     Optional<UsuarioEmpresa> buscarPorId(Long id);
     void borrarListaUsuariosEmpresa (List<UsuarioEmpresa> usuariosEmpresa);
+    List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIsUsuario);
 
 }

@@ -55,7 +55,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     }
 
     @Override
-    public int guardarArrayUsuarios(String json, Long idEmpresa) throws JsonProcessingException {
+    public int guardarArrayUsuarios(String json, Long idEmpresa) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
 
@@ -102,4 +102,10 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     public void borrarListaUsuariosEmpresa(List<UsuarioEmpresa> usuariosEmpresa) {
         usuarioEmpresaRepository.deleteAll(usuariosEmpresa);
     }
+
+    @Override
+    public List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIsUsuario) {
+        return usuarioEmpresaRepository.obtenerPorListaDeIds(listaIsUsuario);
+    }
+
 }

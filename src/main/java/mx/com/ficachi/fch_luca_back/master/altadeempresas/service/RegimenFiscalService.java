@@ -18,4 +18,5 @@ public interface RegimenFiscalService {
     Optional<RegimenFiscal> buscarPorIdRegimenFiscal(Long idRegimenFiscal);
     void borrarRegimen(RegimenFiscal regimeneFiscal);
     void borrarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal);
+    List<RegimenFiscal> obtenerPorIds(List<Long> listaRegimenesFiscales);
 }

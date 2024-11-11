@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -21,4 +22,9 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
     void insertarUsuarioEmpresa (@Param ("idUsuarioGeneral") Long idUsuario,@Param ("idEmpresa") Long idEmpresa);
 
     Optional<UsuarioEmpresa> findByIdUsuarioGeneral (Long idUsuarioEmpresa);
+    @Transactional (readOnly = true)
+    @Query ( value = """
+            SELECT * FROM usuarios_empresas ue WHERE ue.id_usuario_empresa IN :listaUsuario;
+            """, nativeQuery = true)
+    List<UsuarioEmpresa> obtenerPorListaDeIds(@Param ("listaUsuario")List<Long> listaIdUsuario);
 }

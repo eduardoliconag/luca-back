@@ -2,6 +2,8 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import org.json.JSONObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -198,6 +200,7 @@ WHERE
             """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaMoral(@Param ("idEmpresa") Long idEmpresa);
 
+    @Transactional (readOnly = true)
     @Query(value = """
             SELECT
             		empresas.id_empresa AS id_empresa_grupo_empresa,
@@ -268,6 +271,8 @@ WHERE
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaFisica(@Param ("idEmpresa")Long idEmpresa);
 
+    @Transactional (readOnly = true)
+
     @Query (value = """
                    SELECT
                         empresas.id_empresa AS id_empresa_grupo_empresa,
@@ -335,5 +340,58 @@ WHERE
                             personas.nombre_comercial;
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaMoral(@Param ("idEmpresa")Long idEmpresa);
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT *
+        FROM (
+            SELECT
+                empresas.id_empresa,
+                IFNULL(fisica.id_fisica, moral.id_moral) AS idTipo,
+                CASE
+                    WHEN TRIM(CONCAT(
+                        IFNULL(TRIM(nombre), ''),
+                        IFNULL(TRIM(nombres), ''),
+                        IFNULL(TRIM(primer_apellido), ''),
+                        IFNULL(TRIM(segundo_apellido), '')
+                    )) = '' THEN CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave)
+                    ELSE TRIM(CONCAT(
+                        IFNULL(TRIM(nombre), ''), " ",
+                        IFNULL(TRIM(nombres), ''), " ",
+                        IFNULL(TRIM(primer_apellido), ''), " ",
+                        IFNULL(TRIM(segundo_apellido), '')
+                    ))
+                END AS nombre_razon,
+                personas.id_persona,
+                personas.nombre_comercial,
+                personas.tipo,
+                rfc,
+                grupos_empresas.id_grupo,
+                grupos.nombre_grupo,
+                empresas.estatus
+            FROM
+                empresas
+                LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
+                LEFT JOIN personas ON empresas.id_persona = personas.id_persona
+                LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
+                LEFT JOIN moral ON moral.id_persona = personas.id_persona
+                LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+        ) AS subquery
+        WHERE estatus = 1 
+        AND (:nombre IS NULL OR nombre_razon LIKE CONCAT('%', :nombre, '%'))
+        AND (:nombreComercial IS NULL OR nombre_comercial LIKE CONCAT('%', :nombreComercial, '%'))
+        AND (:rfc IS NULL OR rfc LIKE CONCAT('%', :rfc, '%'))
+        AND (:nombreGrupo IS NULL OR nombre_grupo LIKE CONCAT('%', :nombreGrupo, '%'))
+        ORDER BY nombre_razon ASC
+        """, nativeQuery = true)
+    Page<Map<String, Object>> buscarEmpresas(
+            @Param("nombre") String nombre,
+            @Param("nombreComercial") String nombreComercial,
+            @Param("rfc") String rfc,
+            @Param("nombreGrupo") String nombreGrupo,
+            Pageable pageable
+    );
+
+
 
 }
