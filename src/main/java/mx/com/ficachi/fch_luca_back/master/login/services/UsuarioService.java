@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.json.JSONObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,7 +13,7 @@ import java.util.Optional;
 
 @Service
 public interface UsuarioService {
-    
+
     List<Usuario> findAll();
 
     Optional<Usuario> findById(Long id);
@@ -28,5 +30,6 @@ public interface UsuarioService {
     List<String> getTiposDeUsuario();
     public Object guardarUsuario(Usuario usuario);
     void guardarListaUsuarios(List<Usuario> usuarios);
+    Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, int pagina);
 
 }

@@ -43,7 +43,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			 IF(nombres IS NULL,'',CONCAT(nombres,' ')),
 			 CONCAT(primer_apellido,' '),
 			 IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
-			 )) LIKE CONCAT('%',:nombres, '%')
+			 )) COLLATE utf8mb4 LIKE CONCAT('%',:nombres, '%')
 			ORDER BY nombre_completo
 			""",nativeQuery = true )
 	List<Map<String,Object>> obtenerUsuariosPorNombre(@Param ("nombres") String nombre);
@@ -113,4 +113,27 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			UPDATE usuario_general SET permisos = :permisos WHERE id_usuario_general = :idUsuario;
 			""", nativeQuery = true)
 	void asignarPermisos (@Param ("permisos")String permisos, @Param ("idUsuario") Long idUsuario);
+
+	@Query(value = """
+			SELECT
+			*
+			FROM
+				(SELECT
+				id_usuario_general,
+				CONCAT(CONCAT(nombre,' '),
+					IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+					CONCAT(primer_apellido,' '),
+					IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+					) AS nombre_completo,
+				correo,
+				tipo_usuario
+				FROM usuario_general) tablaUsuario
+				WHERE
+				(IFNULL(:correo, '')  LIKE CONCAT('%',:correo,'%'))
+				AND (IFNULL(:nombre,'')  COLLATE utf8mB4_general_ci LIKE CONCAT('%',:nombre,'%'))
+
+				ORDER BY nombre_completo
+			""", nativeQuery = true)
+	Page<Map<String, Object>> obtenerUsuario(@Param ("nombre")String nombre, @Param("correo")String correo,
+											 Pageable pageable);
 }

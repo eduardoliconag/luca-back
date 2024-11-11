@@ -9,6 +9,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.bcrypt.BCrypt;
@@ -121,6 +122,12 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public void guardarListaUsuarios(List<Usuario> usuarios) {
         usuarioRepository.saveAll(usuarios);
+    }
+
+    @Override
+    public Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, int pagina) {
+        Pageable pageable = PageRequest.of(pagina,15);
+        return usuarioRepository.obtenerUsuario(nombre, correo, pageable);
     }
 
 

@@ -342,48 +342,47 @@ WHERE
     Map<String,Object> obtenerEntidadesEmpresaMoral(@Param ("idEmpresa")Long idEmpresa);
     @Transactional(readOnly = true)
     @Query(value = """
-        SELECT *
-        FROM (
-            SELECT
-                empresas.id_empresa,
-                IFNULL(fisica.id_fisica, moral.id_moral) AS idTipo,
-                CASE
-                    WHEN TRIM(CONCAT(
-                        IFNULL(TRIM(nombre), ''),
-                        IFNULL(TRIM(nombres), ''),
-                        IFNULL(TRIM(primer_apellido), ''),
-                        IFNULL(TRIM(segundo_apellido), '')
-                    )) = '' THEN CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave)
-                    ELSE TRIM(CONCAT(
-                        IFNULL(TRIM(nombre), ''), " ",
-                        IFNULL(TRIM(nombres), ''), " ",
-                        IFNULL(TRIM(primer_apellido), ''), " ",
-                        IFNULL(TRIM(segundo_apellido), '')
-                    ))
-                END AS nombre_razon,
-                personas.id_persona,
-                personas.nombre_comercial,
-                personas.tipo,
-                rfc,
-                grupos_empresas.id_grupo,
-                grupos.nombre_grupo,
-                empresas.estatus
-            FROM
-                empresas
-                LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
-                LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
-                LEFT JOIN personas ON empresas.id_persona = personas.id_persona
-                LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
-                LEFT JOIN moral ON moral.id_persona = personas.id_persona
-                LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
-        ) AS subquery
-        WHERE estatus = 1 
-        AND (:nombre IS NULL OR nombre_razon LIKE CONCAT('%', :nombre, '%'))
-        AND (:nombreComercial IS NULL OR nombre_comercial LIKE CONCAT('%', :nombreComercial, '%'))
-        AND (:rfc IS NULL OR rfc LIKE CONCAT('%', :rfc, '%'))
-        AND (:nombreGrupo IS NULL OR nombre_grupo LIKE CONCAT('%', :nombreGrupo, '%'))
-        ORDER BY nombre_razon ASC
-        """, nativeQuery = true)
+          SELECT *
+             FROM (
+                 SELECT
+                     empresas.id_empresa,
+                     IFNULL(fisica.id_fisica, moral.id_moral) AS idTipo,
+                     CASE
+                         WHEN (TRIM(nombre) IS NULL OR TRIM(nombre) = '')\s
+                              AND (TRIM(nombres) IS NULL OR TRIM(nombres) = '')\s
+                              AND (TRIM(primer_apellido) IS NULL OR TRIM(primer_apellido) = '')\s
+                              AND (TRIM(segundo_apellido) IS NULL OR TRIM(segundo_apellido) = '')
+                         THEN CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave)
+                         ELSE TRIM(CONCAT(
+                             IFNULL(TRIM(nombre), ''), " ",
+                             IFNULL(TRIM(nombres), ''), " ",
+                             IFNULL(TRIM(primer_apellido), ''), " ",
+                             IFNULL(TRIM(segundo_apellido), '')
+                         ))
+                     END AS nombre_razon,
+                     personas.id_persona,
+                     personas.nombre_comercial,
+                     personas.tipo,
+                     rfc,
+                     grupos_empresas.id_grupo,
+                     grupos.nombre_grupo,
+                     empresas.estatus
+                 FROM
+                     empresas
+                     LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                     LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
+                     LEFT JOIN personas ON empresas.id_persona = personas.id_persona
+                     LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
+                     LEFT JOIN moral ON moral.id_persona = personas.id_persona
+                     LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+             ) AS subquery
+             WHERE estatus = 1
+             AND ('a' IS NULL OR nombre_razon LIKE CONCAT('%', :nombre, '%'))
+             AND ('' IS NULL OR IFNULL(nombre_comercial,'') LIKE CONCAT('%',:nombreComercial, '%'))
+             AND ('' IS NULL OR rfc LIKE CONCAT('%',:rfc, '%'))
+             AND ('' IS NULL OR IFNULL(nombre_grupo,'') LIKE CONCAT('%',:nombreGrupo, '%'))
+             ORDER BY nombre_razon ASC
+    """, nativeQuery = true)
     Page<Map<String, Object>> buscarEmpresas(
             @Param("nombre") String nombre,
             @Param("nombreComercial") String nombreComercial,
@@ -391,6 +390,7 @@ WHERE
             @Param("nombreGrupo") String nombreGrupo,
             Pageable pageable
     );
+
 
 
 
