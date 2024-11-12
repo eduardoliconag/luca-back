@@ -41,7 +41,7 @@ public interface EmpresaService {
     void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica);
     void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, GrupoEmpresa grupoEmpresa, Empresa empresa);
     void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo);
-    void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, List<Long> idUsuarioNuevo);
+    void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, String request);
     void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa);
     Map<String, Object> actualizarCentrosDeCosto(String json);
     Map<String, Object> comprobarEmpresa (Persona persona, Fisica fisica,
@@ -50,5 +50,7 @@ public interface EmpresaService {
                                            Grupo grupo, Empresa empresa);
     public Page<Map<String, Object>> obtenerEmpresasRegistradas(
             String nombre, String nombreComercial, String rfc, String nombreGrupo, int numeroPagina);
+
+
 
 }

@@ -1,9 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
-import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,6 +14,7 @@ public interface UsuarioEmpresaService  {
     void guardarListaUsuariosEmpresa (List<UsuarioEmpresa> usuarioEmpresa);
     Optional<UsuarioEmpresa> buscarPorId(Long id);
     void borrarListaUsuariosEmpresa (List<UsuarioEmpresa> usuariosEmpresa);
-    List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIsUsuario);
+    List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIdUsuario);
+    List<UsuarioEmpresa> findByIdUsuarioGeneral(List<Long> idUsuario);
 
 }

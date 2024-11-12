@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
+import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,4 +28,12 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
             SELECT * FROM usuarios_empresas ue WHERE ue.id_usuario_empresa IN :listaUsuario;
             """, nativeQuery = true)
     List<UsuarioEmpresa> obtenerPorListaDeIds(@Param ("listaUsuario")List<Long> listaIdUsuario);
+
+    @Query ( value = """
+            SELECT * FROM usuarios_empresas ue WHERE ue.id_usuario_general IN :listaUsuario;
+            """, nativeQuery = true)
+    List<UsuarioEmpresa> buscarListaPorIdUsuario
+            (@Param ("listaUsuario")List<Long> listaIdUsuario);
+
+
 }

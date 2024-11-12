@@ -15,7 +15,7 @@ public interface RegimenFiscalRepository extends JpaRepository<RegimenFiscal, Lo
     public Optional<RegimenFiscal> findByIdRegimenFiscal(Long id);
     @Transactional(readOnly = true)
     @Query( value = """
-            SELECT * FROM regimenes_fiscales ue WHERE ue.id_usuario_empresa IN :listaRegimenes;
+            SELECT * FROM regimenes_fiscales ue WHERE ue.id_regimen_fiscal IN :listaRegimenes;
             """, nativeQuery = true)
     List<RegimenFiscal> obtenerPorListaDeIds(@Param("listaRegimenes")List<Long> listaIdUsuario);
 }

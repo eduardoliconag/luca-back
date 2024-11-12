@@ -436,7 +436,7 @@ public class DarDeAltaController {
      * @param request recibe la información de la empresa a actualizar
      * @return retorna una respuesta respecto al estado de la actualización
      */
-    @PostMapping ("/actualizar-empresa-inactiva")
+    @PutMapping ("/actualizar-empresa-inactiva")
     public ResponseEntity<?> actualizarEmpresaInactiva(@RequestBody String request){
 
         return ResponseEntity.ok().body(empresaService.actualizarEmpresa(request));

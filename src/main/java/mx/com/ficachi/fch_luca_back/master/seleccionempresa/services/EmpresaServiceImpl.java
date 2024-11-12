@@ -321,8 +321,6 @@ public Object comprobarFechas( Empresa empresa) {
             Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(), Empresa.class);
             List<Long> regimenesRegistrados = objectMapper.readValue(
                     jsonObject.getJSONArray("id_tipo_regimen").toString(), new TypeReference<List<Long>>() {});
-            List<Long> usuariosRegistrados = objectMapper.readValue(
-                    jsonObject.getJSONArray("id_usuario_general").toString(), new TypeReference<List<Long>>() {});
 
             // Actualizar entidades usando métodos separados para claridad
             actualizarPersona(entidadesEmpresa, persona);
@@ -331,7 +329,7 @@ public Object comprobarFechas( Empresa empresa) {
             actualizarGrupoEmpresa(entidadesEmpresa, grupoEmpresa, empresa);
             actualizarRegimenesFiscales(entidadesEmpresa, regimenesRegistrados);
             actualizarEmpresa(entidadesEmpresa, empresa);
-            actualizarUsuarioEmpresa(entidadesEmpresa,usuariosRegistrados);
+            actualizarUsuarioEmpresa( entidadesEmpresa,request);
 
             body.put("estado", "correcto");
         } catch (Exception e) {
@@ -450,36 +448,37 @@ public Object comprobarFechas( Empresa empresa) {
         });
     }
     @Override
-    public void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, List<Long> idUsuarioNuevo) {
-        entidadesEmpresa.computeIfPresent("id_usuario_empresa", (key, valor) -> {
+    public void actualizarUsuarioEmpresa( Map<String, Object> entidadesEmpresa,String request) {
+        try {
+            JSONObject jsonObject = new JSONObject(request);
+            Long idEmpresa = jsonObject.getJSONObject("empresa").getLong("id_empresa");
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<Long> agregados = objectMapper.readValue(
+                    jsonObject.getJSONObject("id_usuario_general").getJSONArray("agregados")
+                            .toString(), new TypeReference<List<Long>>() {});
+            List<Long> eliminados = objectMapper.readValue(
+                    jsonObject.getJSONObject("id_usuario_general").getJSONArray("eliminados")
+                            .toString(), new TypeReference<List<Long>>() {});
 
-            List<Long> idUsuarioRegistrado = ((List<?>) valor).stream()
-                    .map(id -> ((Number) id).longValue()) // Convertimos cada elemento a Long
-                    .toList();
-
-            List<UsuarioEmpresa> usuariosRegistrados = usuarioEmpresaService.obtenerListaPorId(idUsuarioRegistrado);
-            List<Long> idUsuariosGenerales = usuariosRegistrados.stream()
-                    .map(UsuarioEmpresa::getIdUsuarioGeneral).toList();
-
-            List<UsuarioEmpresa> usuariosNuevos = idUsuarioNuevo.stream()
-                    .filter(idActual -> !idUsuariosGenerales.contains(idActual))
-                    .map(idUsuario -> {
-                        UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();
-                        usuarioEmpresa.setIdUsuarioGeneral(idUsuario);
-                        Empresa empresa = (Empresa)entidadesEmpresa.get("empresa");
-                        usuarioEmpresa.setIdEmpresa(empresa.getIdEmpresa());
-                        return usuarioEmpresa;
+            List<UsuarioEmpresa> usuariosAgregados =
+                    agregados.stream().map(valor -> {
+                        UsuarioEmpresa nuevo = new UsuarioEmpresa();
+                        nuevo.setIdEmpresa(idEmpresa);
+                        nuevo.setIdUsuarioGeneral(valor);
+                        return nuevo;
                     }).toList();
+            List<UsuarioEmpresa> usuariosEliminados =
+                    usuarioEmpresaService.findByIdUsuarioGeneral(eliminados).stream()
+                            .filter(usuarioActual -> Objects.equals(usuarioActual.getIdEmpresa(), idEmpresa))
+                            .toList();
 
-            List<UsuarioEmpresa> usuariosEmpresaEliminar = usuariosRegistrados.stream()
-                    .filter(idTipo -> !idUsuarioNuevo.contains(idTipo.getIdUsuarioGeneral()))
-                    .toList();
 
-            usuarioEmpresaService.borrarListaUsuariosEmpresa(usuariosEmpresaEliminar);
-            usuarioEmpresaService.guardarListaUsuariosEmpresa(usuariosNuevos);
 
-            return idUsuarioRegistrado; // Devolver la lista procesada
-        });
+            usuarioEmpresaService.guardarListaUsuariosEmpresa(usuariosAgregados);
+            usuarioEmpresaService.borrarListaUsuariosEmpresa(usuariosEliminados);
+        }catch (Exception e){
+            logger.log(Level.SEVERE, e.getMessage(), e);
+        }
     }
 
 

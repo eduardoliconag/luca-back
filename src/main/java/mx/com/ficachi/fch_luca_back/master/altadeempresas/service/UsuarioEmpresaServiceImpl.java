@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,15 +9,11 @@ import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
@@ -104,8 +99,14 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     }
 
     @Override
-    public List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIsUsuario) {
-        return usuarioEmpresaRepository.obtenerPorListaDeIds(listaIsUsuario);
+    public List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIdUsuario) {
+        return usuarioEmpresaRepository.obtenerPorListaDeIds(listaIdUsuario);
     }
+
+    @Override
+    public List<UsuarioEmpresa> findByIdUsuarioGeneral(List<Long> idUsuario) {
+        return usuarioEmpresaRepository.buscarListaPorIdUsuario(idUsuario);
+    }
+
 
 }
