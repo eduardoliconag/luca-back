@@ -551,7 +551,6 @@ public Object comprobarFechas( Empresa empresa) {
     public Map<String, Object> comprobarEmpresa ( Persona persona, Fisica fisica,
                                                   Grupo grupo, Empresa empresa){
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("Existente",0);
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("fisica",fisicaService.comprobarFisica (fisica));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
@@ -562,7 +561,6 @@ public Object comprobarFechas( Empresa empresa) {
     public Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
                                                   Grupo grupo, Empresa empresa){
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("Existente",0);
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("Moral",moralService.comprobarMoral (moral));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
@@ -578,4 +576,5 @@ public Object comprobarFechas( Empresa empresa) {
 
         return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo, pageable);
     }
+
 }

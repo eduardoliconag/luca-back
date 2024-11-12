@@ -5,7 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 public interface PersonaRepository extends JpaRepository <Persona, Long > {
 
@@ -35,5 +36,7 @@ public interface PersonaRepository extends JpaRepository <Persona, Long > {
             WHERE
                 rfc LIKE :rfc
             """, nativeQuery = true)
-    int rfcExistente(@Param ("rfc") String rfc );
+    int repetidos(@Param ("rfc") String rfc );
+
+    boolean existsByRfc(String rfc);
 }

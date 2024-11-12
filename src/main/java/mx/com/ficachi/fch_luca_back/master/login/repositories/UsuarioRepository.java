@@ -126,14 +126,15 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 					IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
 					) AS nombre_completo,
 				correo,
-				tipo_usuario
+				tipo_usuario,
+				id_cliente
 				FROM usuario_general) tablaUsuario
 				WHERE
 				(:correo IS NULL OR correo LIKE CONCAT('%',:correo,'%'))
 				AND (:nombre IS NULL OR nombre_completo  COLLATE utf8mB4_general_ci LIKE CONCAT('%',:nombre,'%'))
-
+				AND id_cliente = :idCliente
 				ORDER BY nombre_completo
 			""", nativeQuery = true)
 	Page<Map<String, Object>> obtenerUsuario(@Param ("nombre")String nombre, @Param("correo")String correo,
-											 Pageable pageable);
+											 @Param ("idCliente")Long idCliente, Pageable pageable);
 }

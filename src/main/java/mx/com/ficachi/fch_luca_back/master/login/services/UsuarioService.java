@@ -30,6 +30,6 @@ public interface UsuarioService {
     List<String> getTiposDeUsuario();
     public Object guardarUsuario(Usuario usuario);
     void guardarListaUsuarios(List<Usuario> usuarios);
-    Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, int pagina);
+    Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, Long idCliente, int pagina);
 
 }

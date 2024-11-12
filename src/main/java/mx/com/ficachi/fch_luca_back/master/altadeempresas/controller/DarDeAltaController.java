@@ -443,7 +443,7 @@ public class DarDeAltaController {
     }
     @GetMapping ("/obtener-usuario")
     public ResponseEntity<?> obtenerUsuario(
-            @RequestParam String nombre, @RequestParam String correo, @RequestParam int pagina){
-        return ResponseEntity.ok().body(usuarioService.obtenerUsuario(nombre, correo, pagina).getContent());
+            @RequestParam String nombre, @RequestParam String correo,Long idCliente, @RequestParam int pagina){
+        return ResponseEntity.ok().body(usuarioService.obtenerUsuario(nombre, correo,idCliente, pagina).getContent());
     }
 }

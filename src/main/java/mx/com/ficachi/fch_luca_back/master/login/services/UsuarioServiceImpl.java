@@ -125,9 +125,9 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     @Override
-    public Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, int pagina) {
+    public Page<Map<String, Object>> obtenerUsuario(String nombre, String correo,Long idCliente, int pagina) {
         Pageable pageable = PageRequest.of(pagina,15);
-        return usuarioRepository.obtenerUsuario(nombre, correo, pageable);
+        return usuarioRepository.obtenerUsuario(nombre, correo,idCliente, pageable);
     }
 
 

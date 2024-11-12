@@ -1,19 +1,12 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PersonaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -40,8 +33,11 @@ public class PersonaServiceImpl implements PersonaService{
     }
     @Override
     public void guardarPersona(Persona persona, String tipo){
+        int numeroRFC=personaRepository.repetidos(persona.getRfc());
         persona.setTipo(tipo);
         persona.setRfc(persona.getRfc().toUpperCase());
+        if(numeroRFC > 0) persona.setRfc(persona.getRfc().toUpperCase().toUpperCase()+numeroRFC);
+
         personaRepository.save(persona);
     }
 
@@ -70,15 +66,22 @@ public class PersonaServiceImpl implements PersonaService{
      * Permite comprobar un RFC
      * @param rfc recibe el RFC al comprobar
      * @return devuelve un 0 cuando el RFC es correcto, recibe 1 cuando la cadena es nula y recibe 2 no cumple
-     * con el patro
+     * con el patron, 3 el rfc ya existe
      */
     @Override
     public int comprobarRfc (String rfc ) {
-        if(!rfc.isEmpty()) {
-            if (ComDatosGen.comprobarRfc(rfc)) {
-                return 0;//la cadena paso correctamente
-            }return 2;//la cadena coincide con el patron
-        }return 1; //la cadena es nula
+        if(rfc.isEmpty()) {
+            return 1;
+        } //la cadena es nula
+
+        else if(!ComDatosGen.comprobarRfc(rfc)) {
+            return 2;
+        }//la cadena coincide con el patron
+
+        else if( personaRepository.existsByRfc(rfc)){
+            return 3;//ya existe un RFC con este nombre
+        }
+        return 0;//la cadena paso correctamente
     }
 
 }
