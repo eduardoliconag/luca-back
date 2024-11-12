@@ -377,10 +377,10 @@ WHERE
                      LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
              ) AS subquery
              WHERE estatus = 1
-             AND ('a' IS NULL OR nombre_razon LIKE CONCAT('%', :nombre, '%'))
-             AND ('' IS NULL OR IFNULL(nombre_comercial,'') LIKE CONCAT('%',:nombreComercial, '%'))
-             AND ('' IS NULL OR rfc LIKE CONCAT('%',:rfc, '%'))
-             AND ('' IS NULL OR IFNULL(nombre_grupo,'') LIKE CONCAT('%',:nombreGrupo, '%'))
+             AND (nombre_razon LIKE CONCAT('%', :nombre, '%'))
+             AND (IFNULL(nombre_comercial,'') LIKE CONCAT('%',:nombreComercial, '%'))
+             AND (rfc LIKE CONCAT('%',:rfc, '%'))
+             AND (IFNULL(nombre_grupo,'') LIKE CONCAT('%',:nombreGrupo, '%'))
              ORDER BY nombre_razon ASC
     """, nativeQuery = true)
     Page<Map<String, Object>> buscarEmpresas(

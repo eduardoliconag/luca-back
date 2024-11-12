@@ -129,8 +129,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 				tipo_usuario
 				FROM usuario_general) tablaUsuario
 				WHERE
-				(IFNULL(:correo, '')  LIKE CONCAT('%',:correo,'%'))
-				AND (IFNULL(:nombre,'')  COLLATE utf8mB4_general_ci LIKE CONCAT('%',:nombre,'%'))
+				(:correo IS NULL OR correo LIKE CONCAT('%',:correo,'%'))
+				AND (:nombre IS NULL OR nombre_completo  COLLATE utf8mB4_general_ci LIKE CONCAT('%',:nombre,'%'))
 
 				ORDER BY nombre_completo
 			""", nativeQuery = true)
