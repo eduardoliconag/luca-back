@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
@@ -112,9 +113,13 @@ public class GestionEmpresa {
     }
 
     @PostMapping("/importar-empresas")
-    public String importarUsuariosDesdeExcel(@RequestParam String filePath) {
-        List<Empresa> empresa = empresaService.leerDeExcel(filePath);
-        return "Usuarios importados con éxito";
+    public ResponseEntity<String> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
+        try {
+            List<Empresa> empresas = empresaService.leerDeExcel(file.toString());
+            return ResponseEntity.ok("Empresas importadas con éxito. Total: " + empresas.size());
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error al procesar el archivo: " + e.getMessage());
+        }
     }
 
 

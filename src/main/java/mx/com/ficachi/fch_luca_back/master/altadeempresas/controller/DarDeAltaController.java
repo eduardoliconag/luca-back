@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
+import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -51,10 +52,12 @@ public class DarDeAltaController {
     private final ClienteService clienteService;
     @Autowired
     private final RegimenSocietarioService regimenSocietarioService;
+    @Autowired
+    private final TenantService tenantService;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
-    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService, RegimenSocietarioService regimenSocietarioService) {
+    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService, RegimenSocietarioService regimenSocietarioService, TenantService tenantService) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -67,6 +70,7 @@ public class DarDeAltaController {
         this.creacionBDServiceImpl = creacionBDServiceImpl;
         this.clienteService = clienteService;
         this.regimenSocietarioService = regimenSocietarioService;
+        this.tenantService = tenantService;
     }
 
 
@@ -109,11 +113,14 @@ public class DarDeAltaController {
                     })) {
                 empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo,regimenFiscal,request);
                 body.put("Estado","Guardado con éxito");
+                tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body);
             }
             body.put("Estado", "Error al guardar los datos");
+            tenantService.changeTenant("fch_luca_general");
             return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
+            tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put("Estado","Error inesperado al guardar los datos");
             return ResponseEntity.badRequest().body(body);
@@ -156,11 +163,14 @@ public class DarDeAltaController {
                     })) {
                 empresaService.guardarEmpresa(persona, fisica,empresa, cliente, grupo,request);
                 body.put("Estado", "Guardado con éxito");
+                tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body);
             }
                 body.put("Estado", "Error al guardar los datos");
+            tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.badRequest().body(body);
         } catch (Exception e) {
+            tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put("Estado","Error inesperado al guardar los datos");
             return ResponseEntity.badRequest().body(body);
