@@ -101,7 +101,7 @@ public class DarDeAltaController {
             RegimenFiscal regimenFiscal = objectMapper.readValue(
                     jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
             body.putAll(empresaService.comprobarEmpresa(persona, moral, grupo, empresa));
-            if(Stream.of("persona", "moral", "grupo", "fechas")
+            if(Stream.of("persona", "Moral", "grupo", "fechas")
                     .allMatch(key -> {
                         Object value = body.get(key);
 
@@ -412,11 +412,11 @@ public class DarDeAltaController {
     }
 
     /**
-     * Activa una empresa
-     * @return
+     * obtiene los campos de una empresa
+     * @return retorna los campos relacionados a la tabla empresa
      */
     @GetMapping ("/obtener-empresa")
-    public ResponseEntity<?> activarAltaFisica(@RequestParam Long idEmpresa){
+    public ResponseEntity<?> obtenerEmpresa(@RequestParam Long idEmpresa){
         try{
             Map<String,Object> empresa = empresaService.obtenerAltaEmpresa(idEmpresa);
             if(!empresa.isEmpty()) {
@@ -441,6 +441,15 @@ public class DarDeAltaController {
 
         return ResponseEntity.ok().body(empresaService.actualizarEmpresa(request));
     }
+
+    /**
+     * Obtiene usuarios relacionados a la información ingresada
+     * @param nombre el nombre por el cual se desea buscar
+     * @param correo el correo por el cual se desea buscar
+     * @param idCliente la empresa a la que pertenece el usuario
+     * @param pagina pagina la busqueda
+     * @return retorna una lista de usuarios paginada
+     */
     @GetMapping ("/obtener-usuario")
     public ResponseEntity<?> obtenerUsuario(
             @RequestParam String nombre, @RequestParam String correo,Long idCliente, @RequestParam int pagina){

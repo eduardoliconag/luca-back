@@ -48,8 +48,10 @@ public interface EmpresaService {
                                            Grupo grupo, Empresa empresa);
     Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
                                            Grupo grupo, Empresa empresa);
-    public Page<Map<String, Object>> obtenerEmpresasRegistradas(
-            String nombre, String nombreComercial, String rfc, String nombreGrupo, int numeroPagina);
+    Page<Map<String, Object>> obtenerEmpresasRegistradas(
+            String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,int estatus, int numeroPagina);
+    void exportarAExcel(String newFilePath, Long idCliente);
+    List<Empresa> leerDeExcel(String filePath);
 
 
 

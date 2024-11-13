@@ -367,16 +367,20 @@ WHERE
                      grupos_empresas.id_grupo,
                      grupos.nombre_grupo,
                      empresas.estatus
+                     
                  FROM
                      empresas
                      LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                     LEFT JOIN clientes ON clientes.id_cliente = empresas.id_cliente
                      LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
                      LEFT JOIN personas ON empresas.id_persona = personas.id_persona
                      LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
                      LEFT JOIN moral ON moral.id_persona = personas.id_persona
                      LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+                 WHERE 
+                     CLIENTES.id_cliente = :idCliente
              ) AS subquery
-             WHERE estatus = 1
+             WHERE estatus = :estatus
              AND (nombre_razon LIKE CONCAT('%', :nombre, '%'))
              AND (IFNULL(nombre_comercial,'') LIKE CONCAT('%',:nombreComercial, '%'))
              AND (rfc LIKE CONCAT('%',:rfc, '%'))
@@ -388,8 +392,47 @@ WHERE
             @Param("nombreComercial") String nombreComercial,
             @Param("rfc") String rfc,
             @Param("nombreGrupo") String nombreGrupo,
+            @Param("idCliente") Long idCliente,
+            @Param("estatus") int estatus,
             Pageable pageable
     );
+
+    @Transactional
+    @Query( value = """
+            SELECT *
+            FROM (
+                SELECT
+                    empresas.id_empresa,
+                    personas.tipo,
+                    nombre,
+                    nombres,
+                    primer_apellido,
+                    segundo_apellido,
+                    CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave) AS razon_regimen,
+                    IFNULL(fisica.id_fisica, moral.id_moral) AS idTipo,
+                    personas.nombre_comercial,  
+                    rfc,
+                    grupos.nombre_grupo,
+                    empresas.fecha_operacion,
+                    empresas.fecha_uso,
+                    GROUP_CONCAT(DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen
+                FROM
+                    empresas
+                    LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                    LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
+                    LEFT JOIN personas ON empresas.id_persona = personas.id_persona
+                    LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
+                    LEFT JOIN moral ON moral.id_persona = personas.id_persona
+                    LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+                    LEFT JOIN regimenes_fiscales ON regimenes_fiscales.id_persona = personas.id_persona
+                WHERE empresas.id_cliente = :idCliente
+                GROUP BY empresas.id_empresa, personas.tipo, nombre, nombres, primer_apellido, segundo_apellido,
+                    moral.razon_social, regimenes_societario.clave, fisica.id_fisica, moral.id_moral,
+                    personas.nombre_comercial, rfc, grupos.nombre_grupo, empresas.fecha_operacion, empresas.fecha_uso
+                
+            ) AS subquery
+            """, nativeQuery = true)
+    List<Map<String, Object>> formatoExportar (@Param ("idCliente") Long idCliente);
 
 
 

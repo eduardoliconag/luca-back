@@ -1,13 +1,26 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
+import jakarta.annotation.Resource;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Controller
 @RequestMapping ("/fch-luca/gestion-empresas")
@@ -15,6 +28,7 @@ public class GestionEmpresa {
     @Autowired
     EmpresaService empresaService;
 
+    Logger logger = Logger.getLogger(GestionEmpresa.class.getName());
 
     /**
      * Recibe las empresas registradas en la base de datos
@@ -29,14 +43,79 @@ public class GestionEmpresa {
     @GetMapping ("/obtener-empresas")
     public ResponseEntity<?> obtenerEmpresasRegistradas(
             @RequestParam String nombre, @RequestParam String nombreComercial, @RequestParam String rfc,
-            @RequestParam String nombreGrupo, @RequestParam int numeroPagina){
+            @RequestParam String nombreGrupo,@RequestParam Long idCliente,
+            @RequestParam int estatus, @RequestParam int numeroPagina){
         try {
             return ResponseEntity.ok().body(
                     empresaService.obtenerEmpresasRegistradas(
-                            nombre, nombreComercial, rfc, nombreGrupo, numeroPagina).getContent());
+                            nombre, nombreComercial, rfc, nombreGrupo,idCliente,estatus, numeroPagina).getContent());
         }catch (Exception e){
             return ResponseEntity.badRequest().body("Error inesperado");
         }
     }
+
+    /**
+     * Descarga el archivo excel de la plantilla
+     * @param fileName el nombre del archivo a descargar
+     * @return descarga la plantilla para cargar empresas vacia
+     */
+    @GetMapping("/descargar-plantilla")
+    public ResponseEntity<?> descargarPlantilla() {
+        String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla).xlsx";
+        File plantilla = new File(rute);
+
+        // Depuración: Verificar la ruta del archivo
+        System.out.println("Ruta del archivo: " + rute);
+
+        if (!plantilla.exists()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Archivo no encontrado."+ plantilla);
+        }
+
+        try {
+            Path path = plantilla.toPath();
+            ByteArrayResource resource = new ByteArrayResource(Files.readAllBytes(path));
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + plantilla.getName())
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .contentLength(plantilla.length())
+                    .body(resource);
+        } catch (IOException e) {
+            e.printStackTrace(); // Depuración de la excepción
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error al leer el archivo.");
+        }
+    }
+
+    /**
+     * exporta todas las empresas del cliente en un documento excel
+     * @return descarga un archivo excel con las empresas cargadas en el
+     */
+    @GetMapping ("/exportar-empresas")
+    public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
+        // Llama al método exportarAExcel para crear el archivo
+        String newFilePath = FilesPath.ABSOLUTE_PATH.toString() + "Formato_importar_Empresas_modificado.xlsx";
+        empresaService.exportarAExcel(newFilePath, idCliente);
+
+        // Prepara el archivo para la descarga
+        File file = new File(newFilePath);
+        FileSystemResource resource = new FileSystemResource(file);
+
+        // Establecer los headers para la descarga
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Empresas Luca.xlsx");
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+
+        // Retornar la respuesta de descarga
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(resource);
+    }
+
+    @PostMapping("/importar-empresas")
+    public String importarUsuariosDesdeExcel(@RequestParam String filePath) {
+        List<Empresa> empresa = empresaService.leerDeExcel(filePath);
+        return "Usuarios importados con éxito";
+    }
+
 
 }

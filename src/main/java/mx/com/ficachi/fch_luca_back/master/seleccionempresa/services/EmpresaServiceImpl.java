@@ -14,18 +14,27 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.Empresa
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
 
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
@@ -570,11 +579,179 @@ public Object comprobarFechas( Empresa empresa) {
 
     @Override
     public Page<Map<String, Object>> obtenerEmpresasRegistradas(
-            String nombre, String nombreComercial, String rfc, String nombreGrupo, int numeroPagina) {
+            String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,
+            int estatus, int numeroPagina) {
         int tamanopagina = (numeroPagina == 0 )? 50: 15;
         Pageable pageable = PageRequest.of(numeroPagina, tamanopagina);
 
-        return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo, pageable);
+        return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo,idCliente,
+                estatus, pageable);
     }
+
+    public void exportarAExcel(String newFilePath, Long idCliente) {
+        // Obtener la lista de empresas desde el repositorio
+        List<Map<String, Object>> empresas = empresaRepository.formatoExportar(idCliente);
+
+        // Ruta del archivo de plantilla
+        String archivo = FilesPath.ABSOLUTE_PATH.toString() + "imp_plantilla\\Formato_importar_Empresas(plantilla).xlsx";
+
+        try (FileInputStream fis = new FileInputStream(archivo);
+             Workbook workbook = new XSSFWorkbook(fis)) {
+
+            // Obtener la hoja "Empresas"
+            Sheet empresasSheet = workbook.getSheet("Empresas");
+
+            // Verificar que la hoja "Empresas" existe
+            if (empresasSheet == null) {
+                throw new RuntimeException("La hoja 'Empresas' no existe en el archivo.");
+            }
+
+            // Encontrar las columnas según los nombres de las cabeceras
+            Row headerRow = empresasSheet.getRow(1);  // Asumiendo que la primera fila (índice 1) tiene los encabezados
+            Map<String, Integer> columnIndexes = new HashMap<>();
+            Map<String, CellStyle> columnStyles = new HashMap<>(); // Mapa para almacenar los estilos
+            Row firstDataRow = empresasSheet.getRow(2);
+            Cell dataCell = firstDataRow.getCell(1); // Columna B (índice 1)
+            CellStyle estilo = dataCell.getCellStyle();            // Buscar cada columna por su nombre y guardar su índice y estilo
+            for (int i = 0; i < headerRow.getLastCellNum(); i++) {
+                Cell cell = headerRow.getCell(i);
+                if (cell != null) {
+                    String cellValue = cell.getStringCellValue().trim();
+                    switch (cellValue) {
+                        case "Tipo de Empresa":
+                            columnIndexes.put("tipo", i);
+                            columnStyles.put("tipo", estilo);
+                            break;
+                        case "Nombre":
+                            columnIndexes.put("nombre", i);
+                            columnStyles.put("nombre", estilo);
+                            break;
+                        case "Nombre(s)":
+                            columnIndexes.put("nombres", i);
+                            columnStyles.put("nombres", estilo);
+                            break;
+                        case "Primer Apellido":
+                            columnIndexes.put("primer_apellido", i);
+                            columnStyles.put("primer_apellido", estilo);
+                            break;
+                        case "Segundo Apellido":
+                            columnIndexes.put("segundo_apellido", i);
+                            columnStyles.put("segundo_apellido", estilo);
+                            break;
+                        case "Razón Social o Denominación Social":
+                            columnIndexes.put("razon_regimen", i);
+                            columnStyles.put("razon_regimen", estilo);
+                            break;
+                        case "Régimen Societario":
+                            columnIndexes.put("idTipo", i);
+                            columnStyles.put("idTipo", estilo);
+                            break;
+                        case "Nombre Comercial":
+                            columnIndexes.put("nombre_comercial", i);
+                            columnStyles.put("nombre_comercial", estilo);
+                            break;
+                        case "RFC":
+                            columnIndexes.put("rfc", i);
+                            columnStyles.put("rfc", estilo);
+                            break;
+                        case "Grupo":
+                            columnIndexes.put("nombre_grupo", i);
+                            columnStyles.put("nombre_grupo", estilo);
+                            break;
+                        case "Fecha de Inic. de Operación de la Empresa":
+                            columnIndexes.put("fecha_operacion", i);
+                            columnStyles.put("fecha_operacion", estilo);
+                            break;
+                        case "Fecha de Inic. de Uso de la Aplicación":
+                            columnIndexes.put("fecha_uso", i);
+                            columnStyles.put("fecha_uso", estilo);
+                            break;
+                        case "Régimen Fiscal":
+                            columnIndexes.put("id_tipo_regimen", i);
+                            columnStyles.put("id_tipo_regimen", estilo);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+
+            // Verificar si todas las columnas fueron encontradas
+            if (columnIndexes.size() < 12) {
+                throw new RuntimeException("Faltan algunas columnas en el archivo de plantilla.");
+            }
+
+            // Ahora que tenemos los índices de las columnas, comenzamos a insertar los valores de la lista de empresas
+            // Empezamos desde la fila 2 (índice 2) y vaciamos las columnas correspondientes
+            int rowNum = 2;  // Empezamos en la fila 3 (índice 2), asumiendo que la fila 1 es el encabezado
+            for (Map<String, Object> empresa : empresas) {
+                Row row = empresasSheet.getRow(rowNum);
+                if (row == null) {
+                    row = empresasSheet.createRow(rowNum);
+                }
+                // Insertar los valores en las columnas correspondientes usando el índice
+                setCellValueAndStyle(row, columnIndexes.get("tipo"), String.valueOf(empresa.get("tipo")), columnStyles.get("tipo"));
+                setCellValueAndStyle(row, columnIndexes.get("nombre"), String.valueOf(empresa.get("nombre")), columnStyles.get("nombre"));
+                setCellValueAndStyle(row, columnIndexes.get("nombres"), String.valueOf(empresa.get("nombres")), columnStyles.get("nombres"));
+                setCellValueAndStyle(row, columnIndexes.get("primer_apellido"), String.valueOf(empresa.get("primer_apellido")), columnStyles.get("primer_apellido"));
+                setCellValueAndStyle(row, columnIndexes.get("segundo_apellido"), String.valueOf(empresa.get("segundo_apellido")), columnStyles.get("segundo_apellido"));
+                setCellValueAndStyle(row, columnIndexes.get("razon_regimen"), String.valueOf(empresa.get("razon_regimen")), columnStyles.get("razon_regimen"));
+                setCellValueAndStyle(row, columnIndexes.get("idTipo"), String.valueOf(empresa.get("idTipo")), columnStyles.get("idTipo"));
+                setCellValueAndStyle(row, columnIndexes.get("nombre_comercial"), String.valueOf(empresa.get("nombre_comercial")), columnStyles.get("nombre_comercial"));
+                setCellValueAndStyle(row, columnIndexes.get("rfc"), String.valueOf(empresa.get("rfc")), columnStyles.get("rfc"));
+                setCellValueAndStyle(row, columnIndexes.get("nombre_grupo"), String.valueOf(empresa.get("nombre_grupo")), columnStyles.get("nombre_grupo"));
+                setCellValueAndStyle(row, columnIndexes.get("fecha_operacion"), String.valueOf(empresa.get("fecha_operacion")), columnStyles.get("fecha_operacion"));
+                setCellValueAndStyle(row, columnIndexes.get("fecha_uso"), String.valueOf(empresa.get("fecha_uso")), columnStyles.get("fecha_uso"));
+                setCellValueAndStyle(row, columnIndexes.get("id_tipo_regimen"), String.valueOf(empresa.get("id_tipo_regimen")), columnStyles.get("id_tipo_regimen"));
+
+                rowNum++;  // Pasar a la siguiente fila
+            }
+
+            // Guardar el archivo modificado con los datos insertados
+            try (FileOutputStream fos = new FileOutputStream(newFilePath)) {
+                workbook.write(fos);
+                System.out.println("Archivo exportado exitosamente en " + newFilePath);
+            } catch (IOException e) {
+                throw new RuntimeException("Error al guardar el archivo exportado", e);
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    // Método auxiliar para establecer el valor y estilo de una celda
+    private void setCellValueAndStyle(Row row, int cellIndex, String value, CellStyle style) {
+        Cell cell = row.createCell(cellIndex);
+        cell.setCellValue(value);
+        cell.setCellStyle(style);
+    }
+
+    @Override
+    public List<Empresa> leerDeExcel(String filePath) {
+        List<Empresa> empresas = new ArrayList<>();
+
+        try (FileInputStream file = new FileInputStream(filePath);
+             Workbook workbook = new XSSFWorkbook(file)) {
+
+            Sheet sheet = workbook.getSheet("Empresas");
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row != null) {
+                    Empresa empresa = new Empresa();
+                    empresa.setFechaOperacion(row.getCell(11).getDateCellValue().toInstant().
+                            atZone(ZoneId.systemDefault()).toLocalDate());
+                    empresa.setFechaUso(row.getCell(12).getDateCellValue().toInstant().
+                            atZone(ZoneId.systemDefault()).toLocalDate());
+                    empresas.add(empresa);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return empresas;
+    }
+
 
 }

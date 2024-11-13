@@ -45,7 +45,7 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
             ObjectMapper objectMapper = new ObjectMapper();
             JSONObject jsonObject = new JSONObject(busqueda);
             List<Long> idTipoRegimen = objectMapper.readValue(
-                    jsonObject.getJSONArray("idTipoRegimen").toString(),
+                    jsonObject.getJSONArray("id_tipo_regimen").toString(),
                     new TypeReference<List<Long>>() {}
             );
 
