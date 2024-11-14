@@ -115,7 +115,7 @@ public class UsuarioServiceImpl implements UsuarioService {
                         }return 3;
                     }return "Campo requerido no capturado";
                 }return 2;
-            }return "Dato existete"; //el correo ya existe
+            }return "Dato existente"; //el correo ya existe
         }return 1;
     }
 

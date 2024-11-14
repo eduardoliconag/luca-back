@@ -46,15 +46,18 @@ public class Usuario {
     private String password;
 
     @Column(name = "codigo_acceso")
+    @JsonProperty ("codigo_acceso")
     private String codigoAcceso;
 
     @Column(name = "ultima_conexion")
+    @JsonProperty ("ultima_conexion")
     private String ultimaConexion;
 
     @Column(name = "estatus")
     private int estatus = 1;
 
     @Column(name = "tipo_usuario")
+    @JsonProperty ("tipo_usuario")
     private String tipoUsuario;
 
     @Column(name = "permisos")

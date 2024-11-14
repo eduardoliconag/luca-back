@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
@@ -11,6 +10,7 @@ import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -85,45 +84,50 @@ public class DarDeAltaController {
      *                "regimenFiscal":{"idTipoRegimen"},(Integer)
      *                "usuario":{"correo"}(Usuario)
      *
-     * @return devuelve un lista de respuestas respecto a acada entidad involucrada, un mensaje
-     * del estado del guardado (error, correcto), y manda el numero 1 si el usuario ya existe 2 si ya existe y esta
-     * inactivo (esto para ofrecerle al usuario la opción de activar dicha empresa)
+     * @return devuelve una respuesta del estado de cada campo ingresado:
+     * 1 esta vacio
+     * 2 no es un patron valido
+     * 3 el valor no existe
+     *
+     * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
+     * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
     @PostMapping("/dar-de-alta-moral")
     public ResponseEntity<?> darDeAltaMoral(@RequestBody String request) {
-        Map<String,Object> body = new HashMap<>();
+        JSONObject body = new JSONObject();
+        Persona persona;
+        Moral moral;
+        Grupo grupo;
+        Empresa empresa;
+        Cliente cliente;
+        RegimenFiscal regimenFiscal;
+        JSONObject jsonObject = new JSONObject(request); //Prepara un objeto Json que transforma un String
+        ObjectMapper oM = new ObjectMapper();//es el encargado de leer el JSON y tranformarlo en objetos
         try {
-            JSONObject jsonObject = new JSONObject(request); //Prepara un objeto Json que transforma un String
-            ObjectMapper objectMapper = new ObjectMapper();//es el encargado de leer el JSON y tranformarlo en objetos
-            Persona persona = objectMapper.readValue(
-                    jsonObject.getJSONObject("persona").toString(), Persona.class);
-            Moral moral = objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
-            Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
-                    objectMapper.readTree(request).get("grupo").get("nombre_grupo").asText());
-            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            RegimenFiscal regimenFiscal = objectMapper.readValue(
-                    jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
-            body.putAll(empresaService.comprobarEmpresa(persona, moral, grupo, empresa));
-            if(Stream.of("persona", "Moral", "grupo", "fechas")
-                    .allMatch(key -> {
-                        Object value = body.get(key);
 
-                        return value instanceof String && "Correcto".equals(value);
-                    })) {
+            //Se asigna el contenido del json a cada entidad correspondiente
+            persona = oM.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
+            moral = oM.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
+            grupo = grupoService.buscarPorNombre(oM.readTree(request).get("grupo").get("nombre_grupo").asText());
+            empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
+            cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
+            regimenFiscal = oM.readValue(jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
+            body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, grupo, empresa));
+            if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo,regimenFiscal,request);
                 body.put("Estado","Guardado con éxito");
                 tenantService.changeTenant("fch_luca_general");
-                return ResponseEntity.ok().body(body);
+                return ResponseEntity.ok().body(body.toMap());
             }
             body.put("Estado", "Error al guardar los datos");
+            //Se hace el cambio a fch luca general y asegurar que no haya error en el mismo
             tenantService.changeTenant("fch_luca_general");
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
             tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put("Estado","Error inesperado al guardar los datos");
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.badRequest().body(body.toMap());
         }
     }
 
@@ -138,42 +142,45 @@ public class DarDeAltaController {
      *                "regimenFiscal":{"idTipoRegimen"},(Integer)
      *                "usuario":{"correo"}(Usuario)
      *
-     * @return devuelve un lista de respuestas respecto a acada entidad involucrada, un mensaje
-     * del estado del guardado (error, correcto), y manda el numero 1 si el usuario ya existe
+     * @return devuelve una respuesta del estado de cada campo ingresado:
+     * 1 esta vacio
+     * 2 no es un patron valido
+     * 3 el valor no existe
+     *
+     * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
+     * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
     @PostMapping("/dar-de-alta-fisica")
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
-        Map<String,Object> body = new HashMap<String,Object>();
+        JSONObject body = new JSONObject();
+        Persona persona;
+        Fisica fisica;
+        Grupo grupo;
+        Empresa empresa;
+        Cliente cliente;
+        JSONObject jsonObject = new JSONObject(request);
+        ObjectMapper oM = new ObjectMapper();
         try {
-            JSONObject jsonObject = new JSONObject(request);
-            ObjectMapper objectMapper = new ObjectMapper();
-            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
-            Fisica fisica = objectMapper.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
-            Grupo grupo = grupoService.buscarGrupoPorNombreGrupo(
-                    objectMapper.readTree(request).get("grupo").get("nombre_grupo").asText());
-            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            body.putAll(empresaService.comprobarEmpresa(persona, fisica, grupo, empresa));
-            if(Stream.of("persona", "fisica", "grupo", "fechas")
-                    .allMatch(key -> {
-                        Object value = body.get(key);
-                        if(key.equalsIgnoreCase("fisica") && value instanceof  Integer &&
-                                (Integer)value == 6) value = "Correcto";
-                        return value instanceof String && "Correcto".equals(value);
-                    })) {
+            persona = oM.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
+            fisica = oM.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
+            grupo = grupoService.buscarPorNombre(oM.readTree(request).get("grupo").get("nombre_grupo").asText());
+            empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
+            cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
+            body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, grupo, empresa));
+            if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, fisica,empresa, cliente, grupo,request);
                 body.put("Estado", "Guardado con éxito");
                 tenantService.changeTenant("fch_luca_general");
-                return ResponseEntity.ok().body(body);
+                return ResponseEntity.ok().body(body.toMap());
             }
                 body.put("Estado", "Error al guardar los datos");
-            tenantService.changeTenant("fch_luca_general");
-                return ResponseEntity.badRequest().body(body);
+                tenantService.changeTenant("fch_luca_general");
+                return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
             tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put("Estado","Error inesperado al guardar los datos");
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.badRequest().body(body.toMap());
         }
 
     }
@@ -328,18 +335,20 @@ public class DarDeAltaController {
     @GetMapping("/obtener-permisos")
     public ResponseEntity <?> guardarPermisos (@RequestParam String tipo){
         PermisosJson permisosJson = new PermisosJson();
-        Map <String,Object> body = new HashMap<String, Object>();
-        if(tipo.equalsIgnoreCase("Cliente")) {
-            JSONObject jsonObject = new JSONObject(permisosJson.getPredeterminado());
-            body.put("permisos", jsonObject.toMap());
-        }else if (tipo.equalsIgnoreCase("Colaborador")){
-            JSONObject jsonObject = new JSONObject(permisosJson.getPredeterminado());
-            body.put("permisos", jsonObject.toMap());
-        }else if(tipo.equalsIgnoreCase("Fabrica")){
-            JSONObject jsonObject = new JSONObject(permisosJson.getFabrica());
-            body.put("configuracion", jsonObject.toMap());
+        JSONArray  jsonObject = new JSONArray();
+        // Asegúrate de transformar la cadena JSON a un objeto Map para el formato correcto
+
+        Map<String, Object> body = new HashMap<>();
+
+        // El tipo puede ser cliente, colaborador o fabrica, por lo que manejamos el tipo para cada uno.
+        if (tipo.equalsIgnoreCase("Fabrica")) {
+            jsonObject = new JSONArray (permisosJson.getFabrica());
+        }else if(tipo.equalsIgnoreCase("colaborador") || tipo.equalsIgnoreCase("Cliente")) {
+            jsonObject = new JSONArray (permisosJson.getPredeterminado());
         }
-        return ResponseEntity.ok().body(body);
+
+        // Devuelve la respuesta con el cuerpo configurado
+        return ResponseEntity.ok().body(jsonObject.toList());
     }
 
     /**
@@ -351,28 +360,27 @@ public class DarDeAltaController {
      */
     @PostMapping("/guardar-usuario")
     public ResponseEntity<?> guardarUsuario(@RequestBody String datos){
+        JSONArray jsonObjectTemp;
+        Usuario usuario;
+        JSONObject permisosObject;
+        Object respuesta;
+        Map <String, Object> body;
+        ObjectMapper objectMapper = new ObjectMapper();
+        JSONObject jsonObject = new JSONObject(datos);
         try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            JSONObject jsonObject = new JSONObject(datos);
-
-            JSONObject jsonObjectTemp = jsonObject.getJSONObject("usuario").getJSONObject("permisos");
+            jsonObjectTemp = jsonObject.getJSONObject("usuario").getJSONArray("permisos");
             jsonObject.getJSONObject("usuario").remove("permisos");
-
-            Usuario usuario = new Usuario();
             usuario=objectMapper.readValue(jsonObject.get("usuario").toString(), Usuario.class);
-            JSONObject permisosObject = new JSONObject();
+            permisosObject = new JSONObject();
             permisosObject.put("permisos", jsonObjectTemp);
             usuario.setPermisos(permisosObject.toString());
-
-            usuario.setPermisos(permisosObject.toString());
-            Map <String, Object> body = new HashMap<String, Object>();
-            Object respuesta = usuarioService.guardarUsuario(usuario);
+            body = new HashMap<String, Object>();
+            respuesta = usuarioService.guardarUsuario(usuario);
             body.put("Estado",respuesta);
-            if(respuesta instanceof Integer && (Integer) respuesta == 0){
-                return ResponseEntity.ok().body(body);
-            }
-            return ResponseEntity.badRequest().body(body);
+            return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
+                    ResponseEntity.badRequest().body(body);
         }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(), e);
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -389,20 +397,26 @@ public class DarDeAltaController {
 
     /**
      * Da de alta un cliente
-     * @param nombreCliente el nombre con el que se desea guardar al cliente
+     * @param request contiene el nombre con el que se desea guardar al cliente
      * @return retorna una respuesta del estado de guardado del cliente; Dato existente, Campo no capturado,1 si no se
      * cumple con el patron
      */
     @PostMapping ("/alta-cliente")
-    public ResponseEntity<?> darDeAltaCliente (@RequestParam String nombreCliente){
-        Object respuesta = clienteService.darDeAltaCliente(nombreCliente);
-        Map <String, Object> body =new HashMap<String, Object>();
-        if(respuesta instanceof Integer && (Integer)respuesta == 0 ) {
-            body.put("estado",respuesta);
-            return ResponseEntity.ok().body(body);
+    public ResponseEntity<?> darDeAltaCliente (@RequestBody String request){
+        JSONObject jsonObject = new JSONObject(request);
+        try {
+            String nombre = jsonObject.get("nombre_cliente").toString();
+            Object respuesta = clienteService.darDeAltaCliente(nombre);
+            Map<String, Object> body = new HashMap<String, Object>();
+            if (respuesta instanceof Integer && (Integer) respuesta == 0) {
+                body.put("estado", respuesta);
+                return ResponseEntity.ok().body(body);
+            }
+            body.put("estado", respuesta);
+            return ResponseEntity.badRequest().body(body);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
-        body.put("estado",respuesta);
-        return ResponseEntity.badRequest().body(body);
     }
 
     /**

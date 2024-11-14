@@ -145,21 +145,32 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
 public Object comprobarFechas( Empresa empresa) {
-    if (empresa.getFechaOperacion() == null) {
-        if(empresa.getFechaUso() == null){return "Campo requerido no capturado, y/o no se cumple con el formato correcto";
-        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto";
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("fecha_uso","Sin validar");
+        body.put("fecha_operacion","Sin validar");
+
+    if (empresa.getFechaOperacion() == null || empresa.getFechaUso() == null) {
+        body.put("fecha_operacion","Campo requerido no capturado, y/o no se cumple con el formato correcto");
+        body.put("fecha_uso","Campo requerido no capturado, y/o no se cumple con el formato correcto");
+        return body;
     }
 
     LocalDate fechaOperacion = empresa.getFechaOperacion();
     LocalDate fechaUso = empresa.getFechaUso();
 
     if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
-        return "Correcto"; // Fecha correcta
+        // Fecha correcta
+        body.put("fecha_uso","Correcto");
+        body.put("fecha_operacion","Correcto");
     } else if (fechaOperacion.isAfter(fechaUso)) {
-        return "Fecha no valida"; // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
+        body.put("fecha_uso","Fecha no valida");
+        body.put("fecha_operacion","Fecha no valida");
+         // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
     } else {
-        return "Correcto"; // Fecha correcta
+        body.put("fecha_uso","Correcto");
+        body.put("fecha_operacion","Correcto");// Fecha correcta
     }
+    return body;
 }
 
     /**
@@ -557,24 +568,54 @@ public Object comprobarFechas( Empresa empresa) {
         }
     }
     @Override
-    public Map<String, Object> comprobarEmpresa ( Persona persona, Fisica fisica,
+    public String comprobarEmpresa ( Persona persona, Fisica fisica,
                                                   Grupo grupo, Empresa empresa){
-        Map<String, Object> body = new HashMap<String, Object>();
+        JSONObject body = new JSONObject();
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("fisica",fisicaService.comprobarFisica (fisica));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
         body.put("fechas",comprobarFechas(empresa));
-        return body;
+        return body.toString();
+    }
+
+    @Override
+    public boolean verificarCorrecto(JSONObject jsonObject) {
+
+        for (String key : jsonObject.keySet()) {
+            // Ignorar la clave "Estado"
+            if ("Estado".equals(key)) {
+                continue;
+            }
+            Object value = jsonObject.get(key);
+
+            // Si el valor es un JSONObject, llama recursivamente
+            if (value instanceof JSONObject ){
+                if (!verificarCorrecto((JSONObject) value)) {
+                    return false;
+                }
+            }
+            // Si el valor es un String, verifica si es "Correcto"
+            else if (value instanceof String) {
+                if (!"Correcto".equals(value)) {
+                    return false;
+                }
+            }
+            // Si el valor no es ni JSONObject ni String, no cumple con la condición
+            else {
+                return false;
+            }
+        }
+        return true;
     }
     @Override
-    public Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
+    public String comprobarEmpresa (Persona persona, Moral moral,
                                                   Grupo grupo, Empresa empresa){
-        Map<String, Object> body = new HashMap<String, Object>();
+        JSONObject body = new JSONObject();
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("Moral",moralService.comprobarMoral (moral));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
         body.put("fechas",comprobarFechas(empresa));
-        return body;
+        return body.toString();
     }
 
     @Override

@@ -7,9 +7,12 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.MoralRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -22,15 +25,23 @@ public class MoralServiceImpl implements MoralService {
 
     @Override
     public Object comprobarMoral(Moral moral) {
-        if (moral.getRazonSocial()!=null && !moral.getRazonSocial().isEmpty()) {
-            if (ComDatosGen.comprobarRazonSocial(moral.getRazonSocial()) == 0) {
-                if (regimenSocietarioService.existeRegimenSocietario(moral.getIdRegimenSocietario())) {
-                    if (moralRepository.existeRazonSocial(moral.getRazonSocial()) < 1) {
-                        return "Correcto"; //Se guardo exitosament
-                    }return "Dato existente"; //La razón social ya existe
-                }return "3"; // el regimen no existe
-            }return "2"; //La razon Social no cumple con el patron
-        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto"; // La razón social se encuentra vacia o es nula
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("razon_social","Sin verificar");
+        if (moral.getRazonSocial()==null && moral.getRazonSocial().isEmpty()) {
+            body.replace("razon_social", "Campo requerido no capturado, y/o no se cumple con el formato correcto"); // La razón social se encuentra vacia o es nula
+            return body;
+        }
+        if (ComDatosGen.comprobarRazonSocial(moral.getRazonSocial()) != 0) {
+            body.replace("razon_social",2);
+            //La razon Social no cumple con el patron
+            return body;
+        }
+        if (moralRepository.existsByPropiedadIgnoreCaseAndAccent(moral.getRazonSocial()) == 1) {
+            body.replace("razon_social", "Dato existente"); //La razón social ya existe
+            return body;
+        }
+        body.replace("razon_social","Correcto");
+        return body; //Se guardo exitosament
     }
     @Override
     public void guardarMoral(Moral moral, Persona persona){

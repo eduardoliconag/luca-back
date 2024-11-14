@@ -7,6 +7,8 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -18,14 +20,20 @@ public class PersonaServiceImpl implements PersonaService{
 
     @Override
     public Object comprobarPersona( Persona persona ) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("rfc","Sin validar");
         try {
             if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
-                return "Campo requerido no capturado, y/o no se cumple con el formato correcto";// el rfc es nulo
+                body.replace("rfc", "Campo requerido no capturado, y/o no se cumple con el formato correcto");// el rfc es nulo
+                return body;
             }
             if (!ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
-                return "Campo requerido no capturado, y/o no se cumple con el formato correcto";
+                body.replace("rfc", "Campo requerido no capturado, y/o no se cumple con el formato correcto");
+                return body;
             }
-            return "Correcto";//paso con éxito
+            body.replace("rfc","Correcto");
+
+            return body;//paso con éxito
 
         }catch ( Exception e ){
             return e.getMessage(); //error al enviar rfc

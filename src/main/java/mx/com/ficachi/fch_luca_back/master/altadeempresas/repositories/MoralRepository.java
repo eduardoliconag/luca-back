@@ -19,4 +19,13 @@ public interface MoralRepository extends JpaRepository <Moral, Long > {
             """, nativeQuery = true)
     int existeRazonSocial (@Param("razonSocial") String razonSocial);
 
+    @Query(value = """
+        SELECT EXISTS (
+            SELECT 1 FROM Moral 
+            WHERE razon_social COLLATE utf8mb4_general_ci = TRIM(BOTH ' ' FROM :valor)
+        )
+    """, nativeQuery = true)
+    Long existsByPropiedadIgnoreCaseAndAccent(@Param("valor") String valor);
+
+
 }

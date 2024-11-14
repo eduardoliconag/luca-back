@@ -15,7 +15,7 @@ public interface GrupoService {
     List<Map<String,Object>> obtenerGrupo (String busqueda, int pagina);
     void guardarGrupo ( Grupo grupo );
     void asignarGrupoEmpresa(Grupo grupo, Empresa empresa );
-    Grupo buscarGrupoPorNombreGrupo(String nombreGrupo);
+    Grupo buscarPorNombre(String nombreGrupo);
     Object comprobarGrupo(Grupo grupo);
 
 }

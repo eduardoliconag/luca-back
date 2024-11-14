@@ -10,10 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class GrupoServiceImpl implements GrupoService {
@@ -72,19 +69,26 @@ public class GrupoServiceImpl implements GrupoService {
     }
 
     @Override
-    public Grupo buscarGrupoPorNombreGrupo(String nombreGrupo) {
+    public Grupo buscarPorNombre(String nombreGrupo) {
         return grupoRepository.findByNombreGrupo(nombreGrupo);
     }
 
     @Override
     public Object comprobarGrupo(Grupo grupo) {
-        if(grupo != null && !grupo.getNombreGrupo().isEmpty()) {
-            Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
-            if (grupoOp.isPresent()) {
-                return "Correcto";
-            }
-            return 1;//el grupo no existe
-        }return "Correcto"; //el grupo es null
+        Map<String,Object> body = new HashMap<String,Object>();
+        body.put("nombre_grupo","Sin verificar");
+
+        if(grupo == null || grupo.getNombreGrupo().isEmpty()) {
+            body.replace("nombre_grupo",1);
+            return body;
+        }//el grupo es null
+        Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
+        if (!grupoOp.isPresent()) {
+            body.replace("nombre_grupo",3);
+            return body;
+        }
+        body.replace("nombre_grupo","Correcto");
+        return body;
     }
 
 }

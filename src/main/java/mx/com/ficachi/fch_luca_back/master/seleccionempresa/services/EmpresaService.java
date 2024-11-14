@@ -44,14 +44,15 @@ public interface EmpresaService {
     void actualizarUsuarioEmpresa(Map<String, Object> entidadesEmpresa, String request);
     void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa);
     Map<String, Object> actualizarCentrosDeCosto(String json);
-    Map<String, Object> comprobarEmpresa (Persona persona, Fisica fisica,
+    String comprobarEmpresa (Persona persona, Fisica fisica,
                                            Grupo grupo, Empresa empresa);
-    Map<String, Object> comprobarEmpresa (Persona persona, Moral moral,
+    String comprobarEmpresa (Persona persona, Moral moral,
                                            Grupo grupo, Empresa empresa);
     Page<Map<String, Object>> obtenerEmpresasRegistradas(
             String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,int estatus, int numeroPagina);
     void exportarAExcel(String newFilePath, Long idCliente);
     List<Empresa> leerDeExcel(String filePath);
+    boolean verificarCorrecto(JSONObject jsonObject);
 
 
 

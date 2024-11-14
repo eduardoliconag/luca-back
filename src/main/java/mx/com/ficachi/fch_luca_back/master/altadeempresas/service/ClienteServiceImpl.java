@@ -22,15 +22,14 @@ public class ClienteServiceImpl implements ClienteService{
 
     @Override
     public Object darDeAltaCliente(String nombreCliente) {
-        if(!nombreCliente.isEmpty()){
-            if(ComDatosGen.comprobarCadenas(nombreCliente) == 0){
-                if(!clienteRepository.existsByNombreCliente(nombreCliente)){
-                    Cliente cliente = new Cliente();
-                    cliente.setNombreCliente(ComDatosGen.capitalizeWords(nombreCliente));
-                    clienteRepository.save(cliente);
-                    return 0;
-                }return "Dato existente";
-            }return 1; //No cumple con el patron
-        }return "Campo requerido no capturado";
+        Cliente cliente = new Cliente();
+
+        if(nombreCliente.isEmpty()) return "Campo requerido no capturado";
+        if(ComDatosGen.comprobarCadenas(nombreCliente) != 0) return 1;//No cumple con el patron
+        if(clienteRepository.existsByNombreCliente(nombreCliente)) return "Dato existente";
+
+        cliente.setNombreCliente(ComDatosGen.capitalizeWords(nombreCliente));
+        clienteRepository.save(cliente);
+        return 0;
     }
 }

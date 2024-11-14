@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.swing.text.html.Option;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -20,23 +22,35 @@ public class FisicaServiceImpl implements FisicaService {
 
     @Override
     public Object comprobarFisica(Fisica fisica) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("nombre", "Sin validar");
+        body.put("nombres", "Sin validar");
+        body.put("primer_apellido", "Sin validar");
+        body.put("segundo_apellido", "Sin validar");
+
         try{
-            if( fisica.getNombre() != null && !fisica.getNombre().isEmpty() ){
-                if(ComDatosGen.comprobarCadena(fisica.getNombre())) {
-                    if (fisica.getNombres()==null || fisica.getNombres().isEmpty()
-                            || ComDatosGen.comprobarCadenas(fisica.getNombres()) == 0) {
-                        if (fisica.getPrimerApellido() != null && !fisica.getPrimerApellido().isEmpty()) {
-                            if (fisica.getSegundoApellido() == null || fisica.getSegundoApellido().isEmpty()
-                                    || ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())== 0) {
-                                if((fisicaRepository.nombreExistente(fisica.getNombre(),fisica.getNombres(),
-                                        fisica.getPrimerApellido(),fisica.getSegundoApellido())) < 1) {
-                                    return "Correcto"; //Se guardo exitosamente
-                                }return 6; //el nombre completo ya existe
-                            }return 5;//El segundo apellido no es una cadena valida
-                        }return "Campo requerido no capturado, y/o no se cumple con el formato correcto.";
-                    }return 3; //Nombres no es una cadena valida
-                }return 2;// El nombre no coincide con el patron
-            }return "Campo requerido no capturado, y/o no se cumple con el formato correcto.";
+            if( fisica.getNombre() == null && fisica.getNombre().isEmpty() ||
+                    !ComDatosGen.comprobarCadena(fisica.getNombre())){
+                body.replace("nombre","Campo requerido no capturado, y/o no se cumple con el formato correcto.");
+            }body.replace("nombre","Correcto");
+            if (fisica.getNombres()!=null || !fisica.getNombres().isEmpty()
+                    || ComDatosGen.comprobarCadenas(fisica.getNombres()) != 0) {
+
+                body.replace("nombres",1); //Nombres no es una cadena valida
+            }body.replace("nombres","Correcto");
+            if (fisica.getPrimerApellido() == null && fisica.getPrimerApellido().isEmpty()) {
+                body.replace("primer_apellido","Campo requerido no capturado, y/o no se cumple con el formato correcto.");
+            }body.replace("primer_apellido","Correcto");
+            if (fisica.getSegundoApellido() != null || !fisica.getSegundoApellido().isEmpty()) {
+                //El segundo apellido no es una cadena valida
+                body.replace("segundo_apellido",1);
+            }
+            if(ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())== 0){
+                body.replace("segundo_apellido",2);
+            }
+            body.replace("segundo_apellido","Correcto");
+
+            return body; //Se guardo exitosamente
         }catch ( Exception e ){
             return e.getMessage();
         }
