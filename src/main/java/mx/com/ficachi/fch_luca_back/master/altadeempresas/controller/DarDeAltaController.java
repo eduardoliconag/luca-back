@@ -404,7 +404,7 @@ public class DarDeAltaController {
             Object respuesta = clienteService.darDeAltaCliente(nombre);
             Map<String, Object> body = new HashMap<String, Object>();
             if (respuesta instanceof Integer && (Integer) respuesta == 0) {
-                body.put("nombre", ComDatosGen.capitalizeWords(jsonObject.get("nombre").toString()));
+                body.put("estado", ComDatosGen.capitalizeWords(jsonObject.get("nombre").toString()));
                 return ResponseEntity.ok().body(body);
             }
             body.put("estado", respuesta);
