@@ -45,7 +45,7 @@ public class ComDatosGen {
     private static String capitalizeWord(String word) {
         // Si la palabra es un artículo, la mantenemos en minúsculas
         if (Arrays.asList(ARTICLES).contains(word.toLowerCase())) {
-            return word.toLowerCase();
+            return word.toLowerCase().trim();
         }
         // Si no es un artículo, capitalizamos solo la primera letra
         return word.substring(0, 1).toUpperCase() + word.substring(1).toLowerCase();

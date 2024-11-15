@@ -9,6 +9,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Service
 public class ClienteServiceImpl implements ClienteService{
     @Autowired
@@ -21,15 +24,31 @@ public class ClienteServiceImpl implements ClienteService{
     }
 
     @Override
-    public Object darDeAltaCliente(String nombreCliente) {
+    public Map<String,Object> darDeAltaCliente(String nombreCliente) {
         Cliente cliente = new Cliente();
+        Map<String,Object> resultado = new HashMap<String,Object>();
 
-        if(nombreCliente.isEmpty()) return "Campo requerido no capturado";
-        if(ComDatosGen.comprobarCadenas(nombreCliente) != 0) return 1;//No cumple con el patron
-        if(clienteRepository.existsByNombreCliente(nombreCliente)) return "Dato existente";
+        if(nombreCliente.isEmpty()){
+            resultado.put("estado", "Campo requerido no capturado");
+            resultado.put("id_cliente", 0);
+            return resultado;
+        }
+        if(ComDatosGen.comprobarCadenas(nombreCliente) != 0) {
+            resultado.put("estado", 1);
+            resultado.put("id_cliente", 0);
+            return resultado;//No cumple con el patron
+        }
+        if(clienteRepository.existsByNombreCliente(nombreCliente)) {
+            resultado.put("estado", "Dato existente");
+            resultado.put("id_cliente", 0);
+            return resultado;
+        };
 
         cliente.setNombreCliente(ComDatosGen.capitalizeWords(nombreCliente));
         clienteRepository.save(cliente);
-        return 0;
+        resultado.put("estado", 0);
+        resultado.put("id_cliente", cliente.getIdCliente());
+        resultado.put("nombre",cliente.getNombreCliente());
+        return resultado;
     }
 }

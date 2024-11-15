@@ -14,6 +14,7 @@ import java.util.*;
 
 @Service
 public class GrupoServiceImpl implements GrupoService {
+    private static final String GRUPO = "nombre_grupo";
 
     // Implementación de métodos para la gestión de grupos de empresas
     @Autowired
@@ -74,18 +75,14 @@ public class GrupoServiceImpl implements GrupoService {
     @Override
     public Object comprobarGrupo(Grupo grupo) {
         Map<String,Object> body = new HashMap<String,Object>();
-        body.put("nombre_grupo","Sin verificar");
+        body.put(GRUPO,"Sin verificar");
 
-        if(grupo == null || grupo.getNombreGrupo().isEmpty()) {
-            body.replace("nombre_grupo",1);
-            return body;
-        }//el grupo es null
         Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
         if (!grupoOp.isPresent()) {
-            body.replace("nombre_grupo",3);
+            body.replace(GRUPO,3);
             return body;
         }
-        body.replace("nombre_grupo","Correcto");
+        body.replace(GRUPO,"Correcto");
         return body;
     }
 
