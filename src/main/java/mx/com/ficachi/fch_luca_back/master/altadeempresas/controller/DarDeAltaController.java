@@ -394,18 +394,17 @@ public class DarDeAltaController {
     /**
      * Da de alta un cliente
      * @param request contiene el nombre con el que se desea guardar al cliente
-     * @return retorna una respuesta del estado de guardado del cliente; Dato existente, Campo no capturado,1 si no se
-     * cumple con el patron
+     * @return si es correcto retorna el nombre del cliente, así mantiene el nombre con el formato correcto
      */
     @PostMapping ("/alta-cliente")
     public ResponseEntity<?> darDeAltaCliente (@RequestBody String request){
         JSONObject jsonObject = new JSONObject(request);
         try {
-            String nombre = jsonObject.get("nombre_cliente").toString();
+            String nombre = jsonObject.get("nombre").toString();
             Object respuesta = clienteService.darDeAltaCliente(nombre);
             Map<String, Object> body = new HashMap<String, Object>();
             if (respuesta instanceof Integer && (Integer) respuesta == 0) {
-                body.put("estado", respuesta);
+                body.put("nombre", ComDatosGen.capitalizeWords(jsonObject.get("nombre").toString()));
                 return ResponseEntity.ok().body(body);
             }
             body.put("estado", respuesta);

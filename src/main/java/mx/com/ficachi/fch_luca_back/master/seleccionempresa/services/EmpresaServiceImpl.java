@@ -596,6 +596,15 @@ public class EmpresaServiceImpl implements EmpresaService{
             logger.log(Level.SEVERE, e.getMessage(), e);
         }
     }
+
+    /**
+     * Comprueba que todas las entidades que conforman una empresa sean correctas
+     * @param persona persona relacionada a la empresa
+     * @param fisica persona fisica relacionada a la empresa
+     * @param grupo grupo al cuál fue asignado el usuario
+     * @param empresa la empres a dar de alta
+     * @return entrega un JSON con las respuestas de cada entidad
+     */
     @Override
     public String comprobarEmpresa ( Persona persona, Fisica fisica,
                                                   Grupo grupo, Empresa empresa){
@@ -607,6 +616,11 @@ public class EmpresaServiceImpl implements EmpresaService{
         return body.toString();
     }
 
+    /**
+     * Comprueba que un json sea correcto
+     * @param jsonObject un json con el estado de las entidades, donde comprueba que todos digan "correcto"
+     * @return retorna verdadero si todos son true
+     */
     @Override
     public boolean verificarCorrecto(JSONObject jsonObject) {
 
