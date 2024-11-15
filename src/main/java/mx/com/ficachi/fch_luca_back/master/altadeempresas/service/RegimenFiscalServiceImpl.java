@@ -24,21 +24,25 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
     @Autowired
     TipoRegimenRepository tipoRegimenRepository;
 
+    //Hace la relacion de una persona y el regimen fiscal
     @Override
     public void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona) {
         regimenFiscal.setIdPersona(persona.getIdPersona());
         regimenFiscalRepository.save(regimenFiscal);
     }
 
+    //Guarda un regimen fiscal
     @Override
     public void guardarRegimenFiscal(RegimenFiscal regimenFiscal) {
         regimenFiscalRepository.save(regimenFiscal);
     }
 
+    //Guarda una lista de regimenes fiscales
     @Override
     public void guardarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal) {
         regimenFiscalRepository.saveAll(listaRegimenFiscal);
     }
+    //guarda regimen fiscal, obteniendo tambien una persona para poder hacer la relación correctamente
     @Override
     public void guardarListaRegimenFiscal(String busqueda, Persona persona){
         try {
@@ -58,12 +62,13 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         }catch ( Exception e){
         }
     }
-
+    //Guarda una lista de regimen fiscales en formato json, obteniendo una persona para poder hacer la relación correctamente
     @Override
     public void guardarJsonRegimenFiscal(List<RegimenFiscal> regimenFiscal , Persona persona){
         guardarListaRegimenFiscal(guardarIdPersonaLista(regimenFiscal,persona.getIdPersona()));
     }
 
+    //Asigna una lista de regimen a una persona
     @Override
     public List<RegimenFiscal> guardarIdPersonaLista(List<RegimenFiscal> objetos, Long idPersona) {
         for (RegimenFiscal objeto : objetos) {
@@ -72,21 +77,25 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         return objetos;
     }
 
+    //Busca un regimen fiscal por su id
     @Override
     public Optional<RegimenFiscal> buscarPorIdRegimenFiscal(Long idRegimenFiscal) {
         return regimenFiscalRepository.findByIdRegimenFiscal(idRegimenFiscal);
     }
 
+    //Borra una entidad de regimen fiscal
     @Override
     public void borrarRegimen(RegimenFiscal regimeneFiscal) {
         regimenFiscalRepository.delete(regimeneFiscal);
     }
 
+    //Borra una lista de entidades de regimen fiscal
     @Override
     public void borrarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal) {
         regimenFiscalRepository.deleteAll(listaRegimenFiscal);
     }
 
+    //Obtiene una lista de regimenes fiscales por id
     @Override
     public List<RegimenFiscal> obtenerPorIds(List<Long> listaRegimenesFiscales) {
         return regimenFiscalRepository.obtenerPorListaDeIds(listaRegimenesFiscales);

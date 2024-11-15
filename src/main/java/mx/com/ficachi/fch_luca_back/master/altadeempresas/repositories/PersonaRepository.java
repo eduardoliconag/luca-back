@@ -22,21 +22,7 @@ public interface PersonaRepository extends JpaRepository <Persona, Long > {
     public void asignariTipoRegimen(@Param("tipoRegimen")Long tipoRegimen,
                                      @Param("idPersona") Long idPersona );
 
-    @Query ( value = """
-            SELECT
-                COUNT(id_persona) + IFNULL( (SELECT
-                        COUNT(id_empresa)
-                    FROM
-                        empresas
-                    WHERE
-                        url LIKE CONCAT('fch_luca_', :rfc) AND estatus = 0
-                    GROUP BY url),0) AS cuenta
-            FROM
-                personas
-            WHERE
-                rfc LIKE :rfc
-            """, nativeQuery = true)
-    int repetidos(@Param ("rfc") String rfc );
+
 
     boolean existsByRfc(String rfc);
 }

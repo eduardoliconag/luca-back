@@ -18,6 +18,7 @@ public class PersonaServiceImpl implements PersonaService{
 
 
 
+    //Comprueba que el rfc sea valido y devuelve el mensaje correspondiente
     @Override
     public Object comprobarPersona( Persona persona ) {
         Map<String, Object> body = new HashMap<>();
@@ -39,32 +40,38 @@ public class PersonaServiceImpl implements PersonaService{
             return e.getMessage(); //error al enviar rfc
         }
     }
+    //Guarda una persona obteniendo asi tambien el tipo de persona que se esta guardando
     @Override
     public void guardarPersona(Persona persona, String tipo){
-        int numeroRFC=personaRepository.repetidos(persona.getRfc());
+
         persona.setTipo(tipo);
         persona.setRfc(persona.getRfc().toUpperCase());
-        if(numeroRFC > 0) persona.setRfc(persona.getRfc().toUpperCase().toUpperCase()+numeroRFC);
+        persona.setRfc(persona.getRfc().toUpperCase().toUpperCase());
 
         personaRepository.save(persona);
     }
 
+    //Guarda una persona
     @Override
     public void guardarPersona(Persona persona) {
         personaRepository.save(persona);
     }
 
+    //Se encarga de hacer una relación entre una persona y un tipo regimen
     @Override
     public void asignarTipoRegimen(Persona persona, TipoRegimen tipoRegimen) {
         personaRepository.asignariTipoRegimen(tipoRegimen.getIdTipoRegimen(), persona.getIdPersona());
 
     }
 
+    //Busca una persona por su id
     @Override
     public Optional<Persona> buscarPorId(Long idPersona) {
         return Optional.ofNullable(personaRepository.findByIdPersona(idPersona));
     }
 
+
+    //Obtiene el id de una persona a partir de su nombre comercial
     @Override
     public Long obtenerIdPersona(String nombreComercial){
         return personaRepository.findByNombreComercial( nombreComercial ).getIdPersona();

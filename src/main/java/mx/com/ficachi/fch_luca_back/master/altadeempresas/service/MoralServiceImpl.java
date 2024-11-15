@@ -23,6 +23,7 @@ public class MoralServiceImpl implements MoralService {
     @Autowired
     RegimenSocietarioService regimenSocietarioService;
 
+    //Comprueba que la razon social no este vacia y que el nombre cumpla con el patron
     @Override
     public Object comprobarMoral(Moral moral) {
         Map<String, Object> body = new HashMap<String, Object>();
@@ -43,6 +44,12 @@ public class MoralServiceImpl implements MoralService {
         body.replace("razon_social","Correcto");
         return body; //Se guardo exitosament
     }
+
+    /**
+     * Guarda una persona moral
+     * @param moral obtiene todas las propiedades del objeto de persona moral
+     * @param persona de este objeto obtiene el id_persona para asignarla a la persona moral
+     */
     @Override
     public void guardarMoral(Moral moral, Persona persona){
         moral.setIdPersona(persona.getIdPersona());
@@ -51,16 +58,19 @@ public class MoralServiceImpl implements MoralService {
 
     }
 
+    //Hace el guardado de una persona moral
     @Override
     public void guardarMoral(Moral moral) {
         moralRepository.save(moral);
     }
 
+    //Metodo independiente para comprobar que la razon social fue correctamente ingresada respecto al patron
     @Override
     public int comprobarRazonSocial (String razonSocial){
         return ComDatosGen.comprobarRazonSocial(razonSocial);
     }
 
+    //Busca una persona moral por el id
     @Override
     public Optional<Moral> buscarPersonaMoral(Long idMoral) {
         return moralRepository.findByIdMoral(idMoral);

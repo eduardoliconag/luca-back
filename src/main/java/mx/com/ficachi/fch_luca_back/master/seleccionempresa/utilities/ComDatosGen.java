@@ -66,6 +66,7 @@ public class ComDatosGen {
         }return 1;//la cadena recibida es nula
     }
 
+
     public static String normalizarTexto(String texto) {
         if (texto == null) {
             return null;

@@ -39,15 +39,10 @@ public class GrupoServiceImpl implements GrupoService {
         }return 1; //el nombre esta vacio o tiene solo espacios en blanco
     }
 
+    // Obtiene el nombre del nuevo grupo y lo guarda
     @Override
     public void guardarGrupo ( Grupo grupo ) {
         grupoRepository.save( grupo );
-    }
-
-    @Override
-    public List<Map<String, Object>> obtenerGruposDeUnaEmpresa(String correo){
-        List<Map<String, Object>> grupos = empresaRepository.obtenerEmpresa(correo);
-        return (correo != null) ? grupos:Collections.emptyList();
     }
 
     /**
@@ -61,6 +56,7 @@ public class GrupoServiceImpl implements GrupoService {
         return grupoRepository.obtenerGrupo(busqueda, pageable).getContent();
     }
 
+    //Recibe un grupo y recibe una empresa y asigna a la empresa el grupo correspondiente
     @Override
     public void asignarGrupoEmpresa(Grupo grupo, Empresa empresa) {
         if(grupo!=null && !grupo.getNombreGrupo().isEmpty()) {
@@ -68,11 +64,13 @@ public class GrupoServiceImpl implements GrupoService {
         }
     }
 
+    //Obtiene un grupo mediante un match con el nombre del grupo
     @Override
     public Grupo buscarPorNombre(String nombreGrupo) {
         return grupoRepository.findByNombreGrupo(nombreGrupo);
     }
 
+    //Hace la comprobación de que el grupo no tiene un nombre vacio, y comprueba que existe
     @Override
     public Object comprobarGrupo(Grupo grupo) {
         Map<String,Object> body = new HashMap<String,Object>();

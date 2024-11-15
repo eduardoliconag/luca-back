@@ -142,36 +142,36 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
         return Collections.emptyList();
     }
-
+    //Comprueba si la fecha de inicio operación es anterior a la fecha de inicio de uso de la aplicación
     @Override
-public Object comprobarFechas( Empresa empresa) {
+    public Object comprobarFechas( Empresa empresa) {
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("fecha_uso","Sin validar");
         body.put("fecha_operacion","Sin validar");
 
-    if (empresa.getFechaOperacion() == null || empresa.getFechaUso() == null) {
-        body.put("fecha_operacion","Campo requerido no capturado, y/o no se cumple con el formato correcto");
-        body.put("fecha_uso","Campo requerido no capturado, y/o no se cumple con el formato correcto");
+        if (empresa.getFechaOperacion() == null || empresa.getFechaUso() == null) {
+            body.put("fecha_operacion","Campo requerido no capturado, y/o no se cumple con el formato correcto");
+            body.put("fecha_uso","Campo requerido no capturado, y/o no se cumple con el formato correcto");
+            return body;
+        }
+
+        LocalDate fechaOperacion = empresa.getFechaOperacion();
+        LocalDate fechaUso = empresa.getFechaUso();
+
+        if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
+            // Fecha correcta
+            body.put("fecha_uso","Correcto");
+            body.put("fecha_operacion","Correcto");
+        } else if (fechaOperacion.isAfter(fechaUso)) {
+            body.put("fecha_uso","Fecha no valida");
+            body.put("fecha_operacion","Fecha no valida");
+             // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
+        } else {
+            body.put("fecha_uso","Correcto");
+            body.put("fecha_operacion","Correcto");// Fecha correcta
+        }
         return body;
     }
-
-    LocalDate fechaOperacion = empresa.getFechaOperacion();
-    LocalDate fechaUso = empresa.getFechaUso();
-
-    if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
-        // Fecha correcta
-        body.put("fecha_uso","Correcto");
-        body.put("fecha_operacion","Correcto");
-    } else if (fechaOperacion.isAfter(fechaUso)) {
-        body.put("fecha_uso","Fecha no valida");
-        body.put("fecha_operacion","Fecha no valida");
-         // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
-    } else {
-        body.put("fecha_uso","Correcto");
-        body.put("fecha_operacion","Correcto");// Fecha correcta
-    }
-    return body;
-}
 
     /**
      * Guarda una empresa
@@ -181,46 +181,33 @@ public Object comprobarFechas( Empresa empresa) {
      */
     @Override
     public void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona){
+        int numeroRFC=empresaRepository.repetidos(persona.getRfc());
         empresa.setIdPersona(persona.getIdPersona());
         empresa.setIdCliente( cliente.getIdCliente());
-        empresa.setUrl("fch_luca_"+persona.getRfc());
+        empresa.setUrl("fch_luca_"+persona.getRfc()+((numeroRFC>0)?"-"+numeroRFC:""));
         empresa.setEjercicioActivo(LocalDate.now().getYear());
         empresa.setPeriodoActivo(LocalDate.now().getMonthValue());
         empresaRepository.save( empresa );
     }
-
+    /**
+     * Obtiene el idCliente por el correo
+     * @param correo el correo del usuario al que corresponde el idCliente
+     * @return retorna el idCliente
+     */
     @Override
     public Long obtenerIdClientePorCorreo(String correo) {
         return empresaRepository.obtenerIdClientePorCorreo(correo);
     }
 
+    /**
+     * Busca una empresa por el url
+     * @param url el url de la empresa de la cuál se busca
+     * @return retorna la empresa si existe, null si no lo encuentra
+     */
     @Override
     public Empresa buscarPorUrl(String url) {
         Optional<Empresa> empresa = empresaRepository.findByUrl(url);
         return (empresa.isPresent())? empresa.get():null;
-    }
-
-    @Override
-    public int obtenerEstatus(Persona persona, Fisica fisica) {
-        if(!fisica.getNombre().isEmpty() && !fisica.getNombres().isEmpty() && !fisica.getPrimerApellido().isEmpty() &&
-        !fisica.getSegundoApellido().isEmpty() && !persona.getRfc().isEmpty()) {
-            Optional<Integer> resultado = empresaRepository.estatusEmpresaFisica(fisica.getNombre(), fisica.getNombres(), fisica.getPrimerApellido(),
-                    fisica.getSegundoApellido(), persona.getRfc());
-            if(resultado.isPresent()){
-                return resultado.get();
-            }
-        }return -1;
-
-    }
-
-    @Override
-    public int obtenerEstatus(Persona persona, Moral moral) {
-        if(!moral.getRazonSocial().isEmpty() && !persona.getRfc().isEmpty()) {
-            Optional<Integer> resultado =empresaRepository.estatusEmpresaMoral(moral.getRazonSocial(), persona.getRfc());
-            if(resultado.isPresent()){
-                return resultado.get();
-            }
-        }return -1;
     }
 
     /**
@@ -275,6 +262,12 @@ public Object comprobarFechas( Empresa empresa) {
         }
         return Collections.emptyMap();
     }
+    /**
+     * Ordena los datos de una empresa en un mapa
+     * @param json json de la empresa
+     * @param vuelta número de vuelta de la empresa (1: fisica, 2: moral)
+     * @return retorna un mapa con los datos de la empresa ordenados
+     */
     @Override
     public Map<String,Object> ordenarJsonEmpresa (String json, int vuelta){
         try {
@@ -317,6 +310,11 @@ public Object comprobarFechas( Empresa empresa) {
         return estado;
     }
 
+    /**
+     * guarda los datos de una emrpesa correspondiente
+     * @param request el JSON con los datos de la empresa
+     * @return retorna una lista de estados de la actualización de la empresa
+     */
     @Override
     public Map<String, Object> guardarDatos(String request) {
         Map<String, Object> body = new HashMap<>();
@@ -358,6 +356,13 @@ public Object comprobarFechas( Empresa empresa) {
         }
         return body;
     }
+
+    /**
+     * obtiene las entidades de una empresa
+     * @param idEmpresa a partir de la id de la empresa, comienza la busqueda de las entidaddes guardadas en la base
+     *                  de datos
+     * @return retorna un map con todas las entidades
+     */
     @Override
     public Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa){
         Optional<Empresa> empresa = empresaRepository.findByIdEmpresa(idEmpresa);
@@ -380,6 +385,12 @@ public Object comprobarFechas( Empresa empresa) {
             return Collections.emptyMap();
         }
     }
+
+    /**
+     * Actualiza una persona
+     * @param entidadesEmpresa la lista de la cuál obtiene los datos restantes de la persona
+     * @param persona toma el rfc, nombre comercial de la persona a guardar
+     */
     @Override
     public void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona) {
         entidadesEmpresa.computeIfPresent("persona", (key, valor) -> {
@@ -392,6 +403,12 @@ public Object comprobarFechas( Empresa empresa) {
             return personaTemp;
         });
     }
+
+    /**
+     * Actualiza una persona moral
+     * @param entidadesEmpresa la lista de la cuál obtiene los datos restantes de la moral
+     * @param moral toma la razón social, id del regimen societario de la moral a guardar
+     */
     @Override
     public void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral) {
         if(moral != null ) {
@@ -404,6 +421,12 @@ public Object comprobarFechas( Empresa empresa) {
             });
         }
     }
+
+    /**
+     * Actualiza una persona Fisica
+     * @param entidadesEmpresa la lista de la cuál obtiene los datos restantes de la moral
+     * @param fisica toma el nombre, nombres, primer apellido y segundo apellido para guardar a la persona fisica
+     */
     @Override
     public void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica) {
         if(fisica != null) {
@@ -419,6 +442,12 @@ public Object comprobarFechas( Empresa empresa) {
         }
     }
 
+    /**
+     * Actualiza la relacion que existe entre una empresa y un grupo
+     * @param entidadesEmpresa entidad que utiliza para saber si ya pertenece a un grupo
+     * @param grupoEmpresa el grupo
+     * @param empresa
+     */
     @Override
     public void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, GrupoEmpresa grupoEmpresa,
                                         Empresa empresa) {
@@ -607,6 +636,12 @@ public Object comprobarFechas( Empresa empresa) {
         }
         return true;
     }
+
+    @Override
+    public int repetidas(String rfc) {
+        return empresaRepository.repetidos(rfc);
+    }
+
     @Override
     public String comprobarEmpresa (Persona persona, Moral moral,
                                                   Grupo grupo, Empresa empresa){
@@ -634,7 +669,7 @@ public Object comprobarFechas( Empresa empresa) {
         List<Map<String, Object>> empresas = empresaRepository.formatoExportar(idCliente);
 
         // Ruta del archivo de plantilla
-        String archivo = FilesPath.ABSOLUTE_PATH.toString() + "imp_plantilla\\Formato_importar_Empresas(plantilla).xlsx";
+        String archivo = FilesPath.ABSOLUTE_PATH.toString() + "exp_plantilla\\Empresas_Luca_(plantilla).xlsx";
 
         try (FileInputStream fis = new FileInputStream(archivo);
              Workbook workbook = new XSSFWorkbook(fis)) {
@@ -658,56 +693,40 @@ public Object comprobarFechas( Empresa empresa) {
                 Cell cell = headerRow.getCell(i);
                 if (cell != null) {
                     String cellValue = cell.getStringCellValue().trim();
-                    switch (cellValue) {
-                        case "Tipo de Empresa":
+                    switch (ComDatosGen.normalizarTexto(cellValue).toLowerCase()) {
+                        case "tipo de empresa":
                             columnIndexes.put("tipo", i);
                             columnStyles.put("tipo", estilo);
                             break;
-                        case "Nombre":
-                            columnIndexes.put("nombre", i);
-                            columnStyles.put("nombre", estilo);
+                        case "nombre completo":
+                            columnIndexes.put("nombre_completo", i);
+                            columnStyles.put("nombre_completo", estilo);
                             break;
-                        case "Nombre(s)":
-                            columnIndexes.put("nombres", i);
-                            columnStyles.put("nombres", estilo);
-                            break;
-                        case "Primer Apellido":
-                            columnIndexes.put("primer_apellido", i);
-                            columnStyles.put("primer_apellido", estilo);
-                            break;
-                        case "Segundo Apellido":
-                            columnIndexes.put("segundo_apellido", i);
-                            columnStyles.put("segundo_apellido", estilo);
-                            break;
-                        case "Razón Social o Denominación Social":
+                        case "razon social y regimen societario":
                             columnIndexes.put("razon_regimen", i);
                             columnStyles.put("razon_regimen", estilo);
                             break;
-                        case "Régimen Societario":
-                            columnIndexes.put("idTipo", i);
-                            columnStyles.put("idTipo", estilo);
-                            break;
-                        case "Nombre Comercial":
+                        case "nombre comercial":
                             columnIndexes.put("nombre_comercial", i);
                             columnStyles.put("nombre_comercial", estilo);
                             break;
-                        case "RFC":
+                        case "rfc":
                             columnIndexes.put("rfc", i);
                             columnStyles.put("rfc", estilo);
                             break;
-                        case "Grupo":
+                        case "grupo":
                             columnIndexes.put("nombre_grupo", i);
                             columnStyles.put("nombre_grupo", estilo);
                             break;
-                        case "Fecha de Inic. de Operación de la Empresa":
+                        case "fecha de inic. de operacion de la empresa":
                             columnIndexes.put("fecha_operacion", i);
                             columnStyles.put("fecha_operacion", estilo);
                             break;
-                        case "Fecha de Inic. de Uso de la Aplicación":
+                        case "fecha de inic. de uso de la aplicacion":
                             columnIndexes.put("fecha_uso", i);
                             columnStyles.put("fecha_uso", estilo);
                             break;
-                        case "Régimen Fiscal":
+                        case "regimen fiscal":
                             columnIndexes.put("id_tipo_regimen", i);
                             columnStyles.put("id_tipo_regimen", estilo);
                             break;
@@ -715,11 +734,6 @@ public Object comprobarFechas( Empresa empresa) {
                             break;
                     }
                 }
-            }
-
-            // Verificar si todas las columnas fueron encontradas
-            if (columnIndexes.size() < 12) {
-                throw new RuntimeException("Faltan algunas columnas en el archivo de plantilla.");
             }
 
             // Ahora que tenemos los índices de las columnas, comenzamos a insertar los valores de la lista de empresas
@@ -732,18 +746,36 @@ public Object comprobarFechas( Empresa empresa) {
                 }
                 // Insertar los valores en las columnas correspondientes usando el índice
                 setCellValueAndStyle(row, columnIndexes.get("tipo"), String.valueOf(empresa.get("tipo")), columnStyles.get("tipo"));
-                setCellValueAndStyle(row, columnIndexes.get("nombre"), String.valueOf(empresa.get("nombre")), columnStyles.get("nombre"));
-                setCellValueAndStyle(row, columnIndexes.get("nombres"), String.valueOf(empresa.get("nombres")), columnStyles.get("nombres"));
-                setCellValueAndStyle(row, columnIndexes.get("primer_apellido"), String.valueOf(empresa.get("primer_apellido")), columnStyles.get("primer_apellido"));
-                setCellValueAndStyle(row, columnIndexes.get("segundo_apellido"), String.valueOf(empresa.get("segundo_apellido")), columnStyles.get("segundo_apellido"));
-                setCellValueAndStyle(row, columnIndexes.get("razon_regimen"), String.valueOf(empresa.get("razon_regimen")), columnStyles.get("razon_regimen"));
-                setCellValueAndStyle(row, columnIndexes.get("idTipo"), String.valueOf(empresa.get("idTipo")), columnStyles.get("idTipo"));
-                setCellValueAndStyle(row, columnIndexes.get("nombre_comercial"), String.valueOf(empresa.get("nombre_comercial")), columnStyles.get("nombre_comercial"));
-                setCellValueAndStyle(row, columnIndexes.get("rfc"), String.valueOf(empresa.get("rfc")), columnStyles.get("rfc"));
-                setCellValueAndStyle(row, columnIndexes.get("nombre_grupo"), String.valueOf(empresa.get("nombre_grupo")), columnStyles.get("nombre_grupo"));
-                setCellValueAndStyle(row, columnIndexes.get("fecha_operacion"), String.valueOf(empresa.get("fecha_operacion")), columnStyles.get("fecha_operacion"));
-                setCellValueAndStyle(row, columnIndexes.get("fecha_uso"), String.valueOf(empresa.get("fecha_uso")), columnStyles.get("fecha_uso"));
-                setCellValueAndStyle(row, columnIndexes.get("id_tipo_regimen"), String.valueOf(empresa.get("id_tipo_regimen")), columnStyles.get("id_tipo_regimen"));
+
+                String nombre = empresa.get("nombre") == null ? "" :
+                        empresa.get("nombre").toString();
+                String nombres = empresa.get("nombres") == null ? "" :
+                        " "+empresa.get("nombres").toString();
+                String primerApellido =  empresa.get("primerApellido") == null ? "" :
+                        " "+empresa.get("primerApellido").toString();
+                String segundoApellido = empresa.get("segundoApellido") == null ? "" :
+                        " "+empresa.get("segundoApellido").toString();
+
+                setCellValueAndStyle(row, columnIndexes.get("nombre_completo"),nombre + nombres +
+                                primerApellido+ segundoApellido,columnStyles.get("nombre_completo"));
+
+                setCellValueAndStyle(row, columnIndexes.get("razon_regimen"),
+                        String.valueOf((empresa.get("razon_regimen") == null ) ? "" :empresa.get("razon_regimen")),
+                        columnStyles.get("razon_regimen"));
+                setCellValueAndStyle(row, columnIndexes.get("nombre_comercial"),
+                        String.valueOf((empresa.get("nombre_comercial") == null ) ?"": empresa.get("nombre_comercial")),
+                        columnStyles.get("nombre_comercial"));
+                setCellValueAndStyle(row, columnIndexes.get("rfc"), String.valueOf(empresa.get("rfc")),
+                        columnStyles.get("rfc"));
+                setCellValueAndStyle(row, columnIndexes.get("nombre_grupo"),
+                        String.valueOf((empresa.get("nombre_grupo")== null)? "": empresa.get("nombre_grupo")),
+                        columnStyles.get("nombre_grupo"));
+                setCellValueAndStyle(row, columnIndexes.get("fecha_operacion"),
+                        String.valueOf(empresa.get("fecha_operacion")), columnStyles.get("fecha_operacion"));
+                setCellValueAndStyle(row, columnIndexes.get("fecha_uso"),
+                        String.valueOf(empresa.get("fecha_uso")), columnStyles.get("fecha_uso"));
+                setCellValueAndStyle(row, columnIndexes.get("id_tipo_regimen"),
+                        String.valueOf(empresa.get("id_tipo_regimen")), columnStyles.get("id_tipo_regimen"));
 
                 rowNum++;  // Pasar a la siguiente fila
             }

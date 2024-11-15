@@ -121,10 +121,8 @@ public class DarDeAltaController {
             }
             body.put("Estado", "Error al guardar los datos");
             //Se hace el cambio a fch luca general y asegurar que no haya error en el mismo
-            tenantService.changeTenant("fch_luca_general");
             return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
-            tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put("Estado","Error inesperado al guardar los datos");
             return ResponseEntity.badRequest().body(body.toMap());
@@ -174,10 +172,8 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(body.toMap());
             }
                 body.put("Estado", "Error al guardar los datos");
-                tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
-            tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put("Estado","Error inesperado al guardar los datos");
             return ResponseEntity.badRequest().body(body.toMap());

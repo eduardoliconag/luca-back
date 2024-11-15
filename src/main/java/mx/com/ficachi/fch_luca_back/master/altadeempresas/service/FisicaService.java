@@ -13,4 +13,5 @@ public interface FisicaService {
     void guardarFisica(Fisica fisica);
     Integer comprobarNombre ( String nombre );
     Optional<Fisica> buscarPorId (Long id);
+
 }

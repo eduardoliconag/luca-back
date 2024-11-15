@@ -10,7 +10,6 @@ import java.util.Map;
 @Service
 public interface GrupoService {
     void buscarGrupo( Long idEmpresa );
-    List<Map<String, Object>> obtenerGruposDeUnaEmpresa(String correo );
     int comprobarCreacionGrupo(String nombreGrupo);
     List<Map<String,Object>> obtenerGrupo (String busqueda, int pagina);
     void guardarGrupo ( Grupo grupo );

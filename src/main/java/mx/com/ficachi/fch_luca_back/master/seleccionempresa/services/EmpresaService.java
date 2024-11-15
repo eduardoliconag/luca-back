@@ -25,8 +25,6 @@ public interface EmpresaService {
     void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona);
     Long obtenerIdClientePorCorreo (String correo);
     Empresa buscarPorUrl (String url);
-    int obtenerEstatus(Persona persona, Fisica fisica);
-    int obtenerEstatus(Persona persona, Moral moral);
     Map<String,Object> obtenerAltaEmpresa (Long idEmpresa) throws JsonProcessingException;
     Map<String,Object> ordenarJsonEmpresa (String json , int vuelta);
     Map<String, Object> actualizarEmpresa(String request);
@@ -53,6 +51,7 @@ public interface EmpresaService {
     void exportarAExcel(String newFilePath, Long idCliente);
     List<Empresa> leerDeExcel(String filePath);
     boolean verificarCorrecto(JSONObject jsonObject);
+    int repetidas (String rfc);
 
 
 

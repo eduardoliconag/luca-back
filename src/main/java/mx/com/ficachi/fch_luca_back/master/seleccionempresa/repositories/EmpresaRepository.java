@@ -50,7 +50,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     Optional<Empresa> findByUrl (String nombre);
 
     @Query(value = """
-            SELECT estatus FROM empresas INNER JOIN (SELECT\s
+            SELECT estatus FROM empresas INNER JOIN (SELECT
                         personas.id_persona,rfc,CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) AS nombre_completo
             FROM
                fisica
@@ -398,7 +398,7 @@ WHERE
     );
 
     @Transactional
-    @Query( value = """
+    @Query( value = """ 
             SELECT *
             FROM (
                 SELECT
@@ -417,7 +417,7 @@ WHERE
                     empresas.fecha_uso,
                     GROUP_CONCAT(DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen
                 FROM
-                    empresas
+                    fch_luca_general.empresas
                     LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
                     LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
                     LEFT JOIN personas ON empresas.id_persona = personas.id_persona
@@ -431,10 +431,21 @@ WHERE
                     personas.nombre_comercial, rfc, grupos.nombre_grupo, empresas.fecha_operacion, empresas.fecha_uso
                 
             ) AS subquery
+           
             """, nativeQuery = true)
     List<Map<String, Object>> formatoExportar (@Param ("idCliente") Long idCliente);
 
-
-
-
+    @Query ( value = """
+            SELECT
+                CASE
+                    WHEN (SELECT COUNT(*)
+                          FROM empresas em
+                          WHERE em.url = CONCAT('fch_luca_',:rfc)) = 1
+                    THEN (SELECT COUNT(*)+1
+                          FROM empresas p
+                          WHERE p.url LIKE CONCAT('fch_luca_', :rfc, '-%'))
+                    ELSE 0
+                END AS c;
+            """, nativeQuery = true)
+    int repetidos(@Param ("rfc") String rfc );
 }
