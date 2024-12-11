@@ -13,6 +13,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +22,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Stream;
 
 @RestController
 @RequestMapping ( "/fch-luca/alta-empresas" )
@@ -53,23 +53,32 @@ public class DarDeAltaController {
     private final RegimenSocietarioService regimenSocietarioService;
     @Autowired
     private final TenantService tenantService;
+    @Autowired
+    private final PaisService paisServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
-    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService, GrupoService grupoService, EmpresaService empresaService, TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService, TipoRegimenService tipoRegimenSerivice, UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService, CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService, RegimenSocietarioService regimenSocietarioService, TenantService tenantService) {
+    public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService,
+                               GrupoService grupoService, EmpresaService empresaService,
+                               TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService,
+                               UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
+                               CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
+                               RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
+                               PaisService paisServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
         this.grupoService = grupoService;
         this.empresaService = empresaService;
         this.regimenFiscalService = regimenFiscalService;
-        this.tipoRegimenService = tipoRegimenSerivice;
+        this.tipoRegimenService = tipoRegimenService;
         this.usuarioService = usuarioService;
         this.usuarioEmpresaService = usuarioEmpresaService;
         this.creacionBDServiceImpl = creacionBDServiceImpl;
         this.clienteService = clienteService;
         this.regimenSocietarioService = regimenSocietarioService;
         this.tenantService = tenantService;
+        this.paisServ = paisServ;
     }
 
 
@@ -184,7 +193,7 @@ public class DarDeAltaController {
 
     /**
      * Permite obtener los grupos que le corresponden a un correo
-     * @param correo el correo del usuario con el que se buscaran los grupos
+     * @param busqueda el correo del usuario con el que se buscaran los grupos
      * @return retorna una lista de grupos
      */
     @GetMapping ("/obtener-grupos")
@@ -269,18 +278,24 @@ public class DarDeAltaController {
      * la fecha de uso es nulo, y 3 que la fecha de inicio operación es posterior fecha de inicio de uso de la
      * aplicación y 0 que paso correctamente
      */
-    @GetMapping ("/comprobar-fechas")
-    public ResponseEntity<?> comprobarFechas(LocalDate fechaOperacion, LocalDate fechaUso){
+    @GetMapping("/comprobar-fechas")
+    public ResponseEntity<?> comprobarFechas(
+            @RequestParam("fechaOperacion") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaOperacion,
+            @RequestParam("fechaUso") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaUso) {
+
         Empresa empresa = new Empresa();
         empresa.setFechaOperacion(fechaOperacion);
         empresa.setFechaUso(fechaUso);
-        Object res=empresaService.comprobarFechas(empresa);
-        if(res instanceof Number && (Integer)res == 0) {
+
+        Object res = empresaService.comprobarFechas(empresa);
+
+        if (res instanceof Number && (Integer) res == 0) {
             return ResponseEntity.ok().body(res);
-        }else{
+        } else {
             return ResponseEntity.badRequest().body(res);
         }
     }
+
 
     /**
      * Permite obtener una lista de usuarios
@@ -299,7 +314,7 @@ public class DarDeAltaController {
 
     /**
      * Comprueba que el grupo coincida con los patrones establecidos y lo guarda
-     * @param nombreGrupo pide el nombre del grupo el cuál comprueba que este bien
+     * @param request pide el nombre del grupo el cuál comprueba que este bien
      * @return regresa un mensaje ya sea de error o de que el nombre es correcto, con el contenido de la respuesta
      * 0 si pasa de manera correcta
      * 3 si ya existe ese nombre
@@ -470,4 +485,16 @@ public class DarDeAltaController {
             @RequestParam String nombre, @RequestParam String correo,Long idCliente, @RequestParam int pagina){
         return ResponseEntity.ok().body(usuarioService.obtenerUsuario(nombre, correo,idCliente, pagina).getContent());
     }
+
+    /**
+     * Permite obtener los paises que contengan la cadena nombre.
+     * @param nombre Cadena que se usa como filtro.
+     * @return retorna una lista de paises.
+     */
+    @GetMapping ("/obtener-paises")
+    public ResponseEntity <?> obtenerListaPaises(@RequestParam String nombre,
+                                            @RequestParam int pagina) {
+        return ResponseEntity.ok().body(paisServ.obtenerListPais(nombre, pagina));
+    }
+
 }

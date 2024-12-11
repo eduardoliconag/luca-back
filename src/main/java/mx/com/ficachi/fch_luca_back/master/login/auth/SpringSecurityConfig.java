@@ -54,6 +54,7 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/fch-luca/**").permitAll()
+                .requestMatchers(HttpMethod.OPTIONS, "/fch-luca/**").permitAll()
                 .anyRequest().authenticated()
                 .and()
                 .addFilter(new JwtAuthenticationFilter(authenticationConfiguration.getAuthenticationManager()))
@@ -68,7 +69,7 @@ public class SpringSecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:4200"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

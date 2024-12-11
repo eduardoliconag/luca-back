@@ -89,7 +89,7 @@ public class EmailController {
 
     /**
      * Permite obtener el nombre en base a un correo
-     * @param request recibe el correo  y el token del usuario del cual se pretende obtener el nombre
+     * @param request recibe el correo del cual se pretende obtener el nombre
      * @return regresa un String con el nombre del usuario si no returna un mensaje
      * "Alguno de los datos son incorrectos"
      */
