@@ -6,10 +6,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 
+@Repository
 public interface MunicipioRepository extends JpaRepository<Municipio, Long> {
 
     public Municipio findByIdMunicipio( Long idMunicipio );
@@ -22,7 +24,7 @@ public interface MunicipioRepository extends JpaRepository<Municipio, Long> {
     @Transactional(readOnly = true)
     @Query(value = """
             
-            SELECT m.id_municipio, m.nombre_municipio
+            SELECT DISTINCT m.id_municipio, m.nombre_municipio
             FROM municipios m
             LEFT JOIN acentamientos a ON m.id_municipio = a.id_municipio
             WHERE a.id_estado = :id AND LOWER(m.nombre_municipio) LIKE CONCAT('%', LOWER(:nombre), '%')

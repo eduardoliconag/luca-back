@@ -18,8 +18,8 @@ public class MunicipioServiceImpl implements MunicipioService{
     /**
      * Extraemos todos los municipios que pertenezcan al estado dado y
      *  contengan la cadena de la variable nombre en su columna 'nombre_municipio'.
-     * @param id - Identificador del estado a consultar.
-     * @param nombre - Cadena para filtrar lista.
+     * @param id Identificador del estado a consultar.
+     * @param nombre Cadena para filtrar lista.
      * @return Lista de municipios.
      */
     @Override

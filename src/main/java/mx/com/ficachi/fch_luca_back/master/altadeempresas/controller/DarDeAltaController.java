@@ -59,6 +59,8 @@ public class DarDeAltaController {
     private final EstadoService estadoServ;
     @Autowired
     private final MunicipioService municipioServ;
+    @Autowired
+    private final CiudadService ciudadServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
@@ -68,7 +70,7 @@ public class DarDeAltaController {
                                UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
                                CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
                                RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
-                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ) {
+                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ, CiudadService ciudadServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -85,6 +87,7 @@ public class DarDeAltaController {
         this.paisServ = paisServ;
         this.estadoServ = estadoServ;
         this.municipioServ = municipioServ;
+        this.ciudadServ = ciudadServ;
     }
 
 
@@ -525,6 +528,14 @@ public class DarDeAltaController {
                                                      @RequestParam String nombre,
                                                   @RequestParam int pagina) {
         return ResponseEntity.ok().body(municipioServ.obtenerListMunicipio(id, nombre, pagina));
+    }
+
+    @GetMapping ("/obtener-ciudades")
+    public ResponseEntity <?> obtenerListaCiudades(@RequestParam Long idEst,
+                                                     @RequestParam Long idMun,
+                                                     @RequestParam String nombre,
+                                                     @RequestParam int pagina) {
+        return ResponseEntity.ok().body(ciudadServ.obtenerListCiudad(idEst, idMun, nombre, pagina));
     }
 
 }

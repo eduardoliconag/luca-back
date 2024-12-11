@@ -10,5 +10,4 @@ public interface MunicipioService {
 
     List<Map<String,Object>> obtenerListMunicipio (Long id, String nombre, int pagina);
 
-
 }
