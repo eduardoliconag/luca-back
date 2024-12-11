@@ -55,6 +55,8 @@ public class DarDeAltaController {
     private final TenantService tenantService;
     @Autowired
     private final PaisService paisServ;
+    @Autowired
+    private final EstadoService estadoServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
@@ -64,7 +66,7 @@ public class DarDeAltaController {
                                UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
                                CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
                                RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
-                               PaisService paisServ) {
+                               PaisService paisServ, EstadoService estadoServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -79,6 +81,7 @@ public class DarDeAltaController {
         this.regimenSocietarioService = regimenSocietarioService;
         this.tenantService = tenantService;
         this.paisServ = paisServ;
+        this.estadoServ = estadoServ;
     }
 
 
@@ -495,6 +498,17 @@ public class DarDeAltaController {
     public ResponseEntity <?> obtenerListaPaises(@RequestParam String nombre,
                                             @RequestParam int pagina) {
         return ResponseEntity.ok().body(paisServ.obtenerListPais(nombre, pagina));
+    }
+
+    /**
+     * Permite obtener los estados que contengan la cadena nombre.
+     * @param nombre Cadena que se usa como filtro.
+     * @return retorna una lista de estados.
+     */
+    @GetMapping ("/obtener-estados")
+    public ResponseEntity <?> obtenerListaEstados(@RequestParam String nombre,
+                                                 @RequestParam int pagina) {
+        return ResponseEntity.ok().body(estadoServ.obtenerListEstado(nombre, pagina));
     }
 
 }
