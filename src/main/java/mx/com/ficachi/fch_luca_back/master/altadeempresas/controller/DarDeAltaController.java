@@ -57,6 +57,8 @@ public class DarDeAltaController {
     private final PaisService paisServ;
     @Autowired
     private final EstadoService estadoServ;
+    @Autowired
+    private final MunicipioService municipioServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
@@ -66,7 +68,7 @@ public class DarDeAltaController {
                                UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
                                CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
                                RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
-                               PaisService paisServ, EstadoService estadoServ) {
+                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -82,6 +84,7 @@ public class DarDeAltaController {
         this.tenantService = tenantService;
         this.paisServ = paisServ;
         this.estadoServ = estadoServ;
+        this.municipioServ = municipioServ;
     }
 
 
@@ -509,6 +512,19 @@ public class DarDeAltaController {
     public ResponseEntity <?> obtenerListaEstados(@RequestParam String nombre,
                                                  @RequestParam int pagina) {
         return ResponseEntity.ok().body(estadoServ.obtenerListEstado(nombre, pagina));
+    }
+
+    /**
+     * Permite obtener los municipios del estado dado y que contengan la cadena nombre.
+     * @param id Identificador del estado.
+     * @param nombre Cadena que se usa como filtro.
+     * @return retorna una lista de estados.
+     */
+    @GetMapping ("/obtener-municipios")
+    public ResponseEntity <?> obtenerListaMunicipios(@RequestParam Long id,
+                                                     @RequestParam String nombre,
+                                                  @RequestParam int pagina) {
+        return ResponseEntity.ok().body(municipioServ.obtenerListMunicipio(id, nombre, pagina));
     }
 
 }

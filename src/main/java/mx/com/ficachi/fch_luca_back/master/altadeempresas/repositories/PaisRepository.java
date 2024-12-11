@@ -16,7 +16,7 @@ public interface PaisRepository extends JpaRepository<Pais, Long > {
 
     /**
      * Consulta para obtener los paises de la BD con un parametro de filtro.
-     * @param nombre - Filtro para nombre_pais.
+     * @param nombre Filtro para nombre_pais.
      */
     @Transactional(readOnly = true)
     @Query(value = """
