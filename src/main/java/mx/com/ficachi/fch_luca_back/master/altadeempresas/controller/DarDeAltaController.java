@@ -61,6 +61,8 @@ public class DarDeAltaController {
     private final MunicipioService municipioServ;
     @Autowired
     private final CiudadService ciudadServ;
+    @Autowired
+    private final AcentamientoService acentamientoServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
@@ -70,7 +72,7 @@ public class DarDeAltaController {
                                UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
                                CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
                                RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
-                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ, CiudadService ciudadServ) {
+                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ, CiudadService ciudadServ, AcentamientoService acentamientoServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -88,6 +90,7 @@ public class DarDeAltaController {
         this.estadoServ = estadoServ;
         this.municipioServ = municipioServ;
         this.ciudadServ = ciudadServ;
+        this.acentamientoServ = acentamientoServ;
     }
 
 
@@ -530,12 +533,36 @@ public class DarDeAltaController {
         return ResponseEntity.ok().body(municipioServ.obtenerListMunicipio(id, nombre, pagina));
     }
 
+    /**
+     * Permite obtener las ciduades del estado y municipio dado, que además contenga la cadena nombre.
+     * @param idEst Identificador del estado.
+     * @param idMun Identificador del municipio.
+     * @param nombre Cadena que se usa como filtro.
+     * @return retorna una lista de ciudades.
+     */
     @GetMapping ("/obtener-ciudades")
     public ResponseEntity <?> obtenerListaCiudades(@RequestParam Long idEst,
                                                      @RequestParam Long idMun,
                                                      @RequestParam String nombre,
                                                      @RequestParam int pagina) {
         return ResponseEntity.ok().body(ciudadServ.obtenerListCiudad(idEst, idMun, nombre, pagina));
+    }
+
+    /**
+     * Permite obtener los acentamietnos del estado, municipio y ciudad dada, que además contengan la cadena nombre.
+     * @param idEst Identificador del estado.
+     * @param idMun Identificador del municipio.
+     * @param idCiu Identificador de la ciudad.
+     * @param nombre Cadena que se usa como filtro.
+     * @return retorna una lista de acentamientos.
+     */
+    @GetMapping ("/obtener-acentamientos")
+    public ResponseEntity <?> obtenerListaAcentamientos(@RequestParam Long idEst,
+                                                   @RequestParam Long idMun,
+                                                   @RequestParam Long idCiu,
+                                                   @RequestParam String nombre,
+                                                   @RequestParam int pagina) {
+        return ResponseEntity.ok().body(acentamientoServ.obtenerListAcentamiento(idEst, idMun, idCiu, nombre, pagina));
     }
 
 }

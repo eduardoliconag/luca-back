@@ -1,0 +1,33 @@
+package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
+
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.AcentamientoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class AcentamientoServiceImpl implements AcentamientoService{
+
+    @Autowired
+    AcentamientoRepository acentamientoRepo;
+
+    /**
+     * Extraemos todos los acentamientos que pertenezcan al estado dado, al municipio dado,
+     *  a la ciudad dada y contengan la cadena de la variable nombre en su columna 'nombre_acentamiento'.
+     * @param idEst Identificador del estado a consultar.
+     * @param idMun Identificador del municipio a consultar.
+     * @param idCiu Identificador de la ciudad a consultar.
+     * @param nombre Cadena para filtrar lista.
+     * @return Lista de acentamientos.
+     */
+    @Override
+    public List<Map<String, Object>> obtenerListAcentamiento(Long idEst, Long idMun, Long idCiu, String nombre,
+                                                             int pagina) {
+        Pageable pageable = PageRequest.of(pagina,10);
+        return acentamientoRepo.obtenerListaAcentamiento(idEst, idMun, idCiu, nombre, pageable).getContent();
+    }
+}
