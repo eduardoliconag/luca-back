@@ -1,13 +1,14 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
 public interface ClienteService {
-    Page<Cliente> buscarClientePorNombre(String nombre, int page, int size);
-    Map<String,Object> darDeAltaCliente(String nombreCliente);
+
+    List<Map<String, Object>> buscarClientePorNombre(String nombre, int pagina);
+
+    Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado);
 }

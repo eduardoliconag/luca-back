@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import org.hibernate.validator.internal.constraintvalidators.bv.EmailValidator;
+
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.regex.Matcher;
@@ -20,7 +22,7 @@ public class ComDatosGen {
          en minúsculas.
      */
     public static int comprobarCadenas(String cadena ){
-        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\\s]{1,30}$");
+        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\\s]{1,50}$");
         Matcher matcher=pattern.matcher(cadena);
         if (!cadena.isEmpty()){
             if (matcher.find()){
@@ -52,7 +54,7 @@ public class ComDatosGen {
     }
 
     public static boolean comprobarCadena(String cadena){
-        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ]{1,30}$");
+        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ]{1,50}$");
         Matcher matcher=pattern.matcher(cadena);
         return (matcher.find());
     }
@@ -75,4 +77,28 @@ public class ComDatosGen {
         return Normalizer.normalize(texto, Normalizer.Form.NFD)
                 .replaceAll("[^\\p{ASCII}]", "");
     }
+
+    /**
+     * Revisa el string que recibe para un formato de email.
+     * @param email Cadena a revisar.
+     * @return
+     * <li>0 - Cadena Valida.</li>
+     * <li>1 - Cadena Nula.</li>
+     * <li>2 - Cadena Invalida.</li>
+     */
+    public static int comprobarEmail(String email) {
+        if (email == null || email.isEmpty()){
+            return 1;
+        }
+
+        if (!email.matches("^[a-zA-ZñáéíóúÑÁÉÍÓÚ]+[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890_\\-.]*@" +
+                "[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890]+[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890\\-]*" +
+                "[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890]+([.][a-zA-Z]+)*$")){
+            return 2;
+        }
+
+        return 0;
+
+    }
+
 }

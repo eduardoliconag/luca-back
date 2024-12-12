@@ -415,21 +415,23 @@ public class DarDeAltaController {
      */
     @GetMapping ("/obtener-clientes")
     public ResponseEntity<?> obtenerClientes (@RequestParam String nombre, @RequestParam int pagina){
-        return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,pagina,10).getContent());
+        return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,pagina));
     }
 
     /**
-     * Da de alta un cliente
-     * @param request contiene el nombre con el que se desea guardar al cliente
-     * @return si es correcto retorna el nombre del cliente, así mantiene el nombre con el formato correcto,
-     * si es correcto, en el key "estado" retorna el nombre, sino retorna un numero con el estado de guardado
+     * Da de alta un cliente.
+     * @param request Contiene los parametros nombre, correo y encargado con los que se desea guardar al cliente
+     * @return Si es correcto retorna el nombre del cliente, su id, su correo y encargado, así mantiene los nombres con
+     * el formato correcto.
      */
     @PostMapping ("/alta-cliente")
     public ResponseEntity<?> darDeAltaCliente (@RequestBody String request){
         JSONObject jsonObject = new JSONObject(request);
         try {
-            String nombre = jsonObject.get("nombre").toString();
-            Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre);
+            String nombre = jsonObject.get("nombre").toString().trim().replaceAll("\\s{2,}", " ");
+            String correo = jsonObject.get("correo").toString();
+            String encargado = jsonObject.get("encargado").toString().trim().replaceAll("\\s{2,}", " ");
+            Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre, correo, encargado);
             return (respuesta.get("estado") instanceof Integer && (Integer) respuesta.get("estado") == 0) ?
                  ResponseEntity.ok().body(respuesta) : ResponseEntity.badRequest().body(respuesta);
         } catch (Exception e) {
