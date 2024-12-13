@@ -25,8 +25,8 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
     @Query(value = """
             SELECT *
                FROM grupos
-               WHERE LOWER(nombre_grupo) COLLATE utf8mb4_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%');
-            
+               WHERE LOWER(nombre_grupo) COLLATE utf8mb4_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%')
+               ORDER BY nombre_grupo;
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerGrupo(@Param ("busqueda")String busqueda, Pageable pageable);
 

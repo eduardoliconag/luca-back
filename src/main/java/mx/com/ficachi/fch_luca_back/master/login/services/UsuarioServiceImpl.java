@@ -95,28 +95,30 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     }
 
+    /**
+     * Valida y guarda los datos del usuario.
+     * @param usuario Información del usuario a dar de alta.
+     * @return
+     * <li>0 - No hubo problemas al dar de alta.</li>
+     * <li>1 - Algún valor es nulo.</li>
+     * <li>2 - Algún valor no cumple con el formato.</li>
+     * <li>3 - El correo ya existe.</li>
+     */
     public Object guardarUsuario(Usuario usuario) {
-        if (usuario != null) {
-            if (!usuarioRepository.existsByCorreo(usuario.getCorreo())) {
-                if (usuario.getCorreo() != null && validacionCorreo(usuario.getCorreo())) {
-                    if (usuario.getNombre() != null && ComDatosGen.comprobarCadenas(usuario.getNombre()) == 0) {
-                        if (usuario.getNombres() != null && ComDatosGen.comprobarCadenas(usuario.getNombres()) == 0) {
-                            if (usuario.getPrimerApellido() != null &&
-                                    ComDatosGen.comprobarCadena(usuario.getPrimerApellido())) {
-                                if (usuario.getSegundoApellido() != null
-                                        && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) == 0) {
-                                    usuario.setIdCliente(1L); //id que representa al cliente de fabrica
-                                    String password = Generar.generarPassword();
-                                    usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
-                                    usuarioRepository.save(usuario);
-                                    return 0; //se guardo correctamente
-                                }return 4;
-                            }return "Campo requerido no capturado";
-                        }return 3;
-                    }return "Campo requerido no capturado";
-                }return 2;
-            }return "Dato existente"; //el correo ya existe
-        }return 1;
+        if (usuario == null ||  usuario.getCorreo() == null || usuario.getNombre() == null ||
+                usuario.getPrimerApellido() == null) return 1;
+        if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 ||
+                (usuario.getNombres() != null && ComDatosGen.comprobarCadenas(usuario.getNombres()) != 0) ||
+                !ComDatosGen.comprobarCadena(usuario.getPrimerApellido()) ||
+                (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0
+                )) return 2;
+        if (usuarioRepository.existsByCorreo(usuario.getCorreo())) return 3;
+
+        usuario.setIdCliente(1L); //id que representa al cliente de fabrica
+        String password = Generar.generarPassword();
+        usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+        usuarioRepository.save(usuario);
+        return 0; //se guardo correctamente
     }
 
     @Override

@@ -1,7 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
-import org.hibernate.validator.internal.constraintvalidators.bv.EmailValidator;
-
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.regex.Matcher;
@@ -61,7 +59,7 @@ public class ComDatosGen {
 
     public static int comprobarRazonSocial (String razonSocial){
         if(!razonSocial.isEmpty()) {
-            Pattern pattern = Pattern.compile("^.{1,30}$");
+            Pattern pattern = Pattern.compile("^.{1,150}$");
             Matcher matcher = pattern.matcher(razonSocial);
             if(matcher.find()) {return 0;//la cadena paso correctamente
             }return 2;//la cadena recibida no coincide con el patron

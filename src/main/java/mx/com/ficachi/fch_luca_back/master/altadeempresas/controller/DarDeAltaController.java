@@ -136,16 +136,16 @@ public class DarDeAltaController {
             body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, grupo, empresa));
             if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo,regimenFiscal,request);
-                body.put("Estado","Guardado con éxito");
+                body.put("Estado",0);
                 tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body.toMap());
             }
-            body.put("Estado", "Error al guardar los datos");
+            body.put("Estado", 5);
             //Se hace el cambio a fch luca general y asegurar que no haya error en el mismo
             return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            body.put("Estado","Error inesperado al guardar los datos");
+            body.put("Estado",e.getMessage());
             return ResponseEntity.badRequest().body(body.toMap());
         }
     }
@@ -188,15 +188,15 @@ public class DarDeAltaController {
             body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, grupo, empresa));
             if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, fisica,empresa, cliente, grupo,request);
-                body.put("Estado", "Guardado con éxito");
+                body.put("Estado", 0);
                 tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body.toMap());
             }
-                body.put("Estado", "Error al guardar los datos");
+                body.put("Estado", 5);
                 return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            body.put("Estado","Error inesperado al guardar los datos");
+            body.put("Estado",e.getMessage());
             return ResponseEntity.badRequest().body(body.toMap());
         }
 
@@ -235,7 +235,7 @@ public class DarDeAltaController {
      */
     @GetMapping("/comprobar-rfc")
     public ResponseEntity<?> comprobarRfc(@RequestParam String rfc){
-        int res = personaService.comprobarRfc(rfc);
+        int res = personaService.comprobarRfc(rfc.toUpperCase());
         return(res == 0) ? ResponseEntity.ok().body(res)
                 : ResponseEntity.badRequest().body(res);
     }
@@ -255,7 +255,7 @@ public class DarDeAltaController {
         }else if(tipo.equals("fisica")){
             return ResponseEntity.ok().body(tipoRegimenService.obtenerPorFisica(nombreRegimenFiscal,pagina));
         }
-        return ResponseEntity.badRequest().body("El tipo de persona no esta bien escrito o no existe");
+        return ResponseEntity.badRequest().body(4);
     }
 
     /**
@@ -308,7 +308,6 @@ public class DarDeAltaController {
         }
     }
 
-
     /**
      * Permite obtener una lista de usuarios
      * @param busqueda lo que se ingrese se buscara por correo o por nombre
@@ -320,7 +319,8 @@ public class DarDeAltaController {
         try{
             return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda, idCliente, pagina));
         }catch (Exception e){
-            return ResponseEntity.badRequest().body("No se pudo obtener ningun registro");
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -336,7 +336,7 @@ public class DarDeAltaController {
     @PostMapping ("/guardar-grupo")
     ResponseEntity <?> guardarGrupo(@RequestBody String request){
         JSONObject jsonObject = new JSONObject(request);
-        String nombre = jsonObject.get("nombre").toString();
+        String nombre = jsonObject.get("nombre").toString().trim();
         Grupo grupo = new Grupo();
         Map<String, Object> body = new HashMap<String, Object>();
         int res = grupoService.comprobarCreacionGrupo(nombre);
@@ -347,7 +347,7 @@ public class DarDeAltaController {
             return ResponseEntity.ok().body(body);
         }
         body.put("error",res);
-        return ResponseEntity.ok().body(body);
+        return ResponseEntity.badRequest().body(body);
     }
 
     /**
@@ -409,9 +409,9 @@ public class DarDeAltaController {
     }
 
     /**
-     * Obtiene una lista de clientes
-     * @param nombre el nombre por el cual se desea buscar
-     * @return devuelve una lista paginada de usuarios
+     * Obtiene una lista de clientes.
+     * @param nombre El nombre por el cual se desea buscar.
+     * @return Devuelve una lista paginada de usuarios.
      */
     @GetMapping ("/obtener-clientes")
     public ResponseEntity<?> obtenerClientes (@RequestParam String nombre, @RequestParam int pagina){
@@ -449,9 +449,7 @@ public class DarDeAltaController {
         try {
             return ResponseEntity.ok().body(regimenSocietarioService.buscarRegimenPorClave(claveRegimen, pagina));
         }catch (Exception e){
-            Map <String, Object> body = new HashMap<String, Object>();
-            body.put("error","error al buscar");
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -467,11 +465,11 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(empresaService.obtenerAltaEmpresa(idEmpresa));
             }
             Map<String,Object> body = new HashMap<String,Object>();
-            body.put("error","no existe la empresa");
+            body.put("error",4);
             return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body("Error inesperado");
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -551,7 +549,7 @@ public class DarDeAltaController {
     }
 
     /**
-     * Permite obtener los acentamietnos del estado, municipio y ciudad dada, que además contengan la cadena nombre.
+     * Permite obtener los acentamientos del estado, municipio y ciudad dada, que además contengan la cadena nombre.
      * @param idEst Identificador del estado.
      * @param idMun Identificador del municipio.
      * @param idCiu Identificador de la ciudad.

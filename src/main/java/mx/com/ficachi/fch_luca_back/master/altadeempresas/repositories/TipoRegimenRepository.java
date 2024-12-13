@@ -18,25 +18,29 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
 
     @Query(value = """
             SELECT
-                id_tipo_regimen,nombre_tipo
+                id_tipo_regimen,nombre_tipo,regimen_fiscal
             FROM
                 tipos_regimenes
             WHERE
-                tipo = 1 AND LOWER(nombre_tipo) COLLATE utf8_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
-                OR tipo = 3 AND LOWER(nombre_tipo) COLLATE utf8_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
-            ORDER BY nombre_tipo 
+                tipo = 1 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
+                    CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
+                OR tipo = 3 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
+                    CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
+            ORDER BY regimen_fiscal
             """, nativeQuery = true)
     Page<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda, Pageable pageable);
 
     @Query(value = """
                 SELECT
-                id_tipo_regimen,nombre_tipo
+                id_tipo_regimen,nombre_tipo,regimen_fiscal
             FROM
                 tipos_regimenes
             WHERE
-                tipo = 2 AND LOWER(nombre_tipo) COLLATE utf8_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
-                OR tipo = 3 AND LOWER(nombre_tipo) COLLATE utf8_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
-            ORDER BY nombre_tipo 
+                tipo = 2 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
+                    CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
+                OR tipo = 3 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
+                    CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
+            ORDER BY regimen_fiscal
         """,
             nativeQuery = true)
     Page<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda, Pageable pageable);
