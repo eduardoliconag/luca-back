@@ -90,22 +90,21 @@ public class EmailController {
     /**
      * Permite obtener el nombre en base a un correo
      * @param request recibe el correo del cual se pretende obtener el nombre
-     * @return regresa un String con el nombre del usuario si no returna un mensaje
-     * "Alguno de los datos son incorrectos"
+     * @return Sí existe el usuario retorna su nombre, sino retorna un número de error.
      */
-   @GetMapping ( "/obtenerNombre" )
+   @PostMapping( "/obtenerNombre" )
     public ResponseEntity <?> obtenerNombre ( @RequestBody String request ) throws JsonProcessingException {
        ObjectMapper objectMapper = new ObjectMapper();
        JsonNode objectMapperNode = objectMapper.readTree(request);
-       Map<String, String> body = new HashMap<>();
+       Map<String, Object> body = new HashMap<>();
        try {
            String correo = objectMapperNode.get("correo").asText();
            String nombre = emailService.obtenerNombreUsuario(correo);
-           if (nombre != null) {
+           if (!nombre.equals("4") && !nombre.equals("1")) {
                body.put("nombre", nombre);
                return ResponseEntity.ok().body(body);
            }
-           body.put("error", "Alguno de los datos son incorrectos");
+           body.put("error", nombre);
            return ResponseEntity.badRequest().body(body);
        }catch (Exception e) {
            body.put("error", e.getMessage());
