@@ -565,4 +565,18 @@ public class DarDeAltaController {
         return ResponseEntity.ok().body(acentamientoServ.obtenerListAcentamiento(idEst, idMun, idCiu, nombre, pagina));
     }
 
+    /**
+     * Permite eliminar al usuario haciendo uso de su identificador.
+     * @param idUsuario - Identificador del usuario.
+     */
+    @DeleteMapping("/eliminar-usuario")
+    public ResponseEntity<?> eliminarUsuarioMedianteId(@RequestParam Long idUsuario) {
+        try {
+            return ResponseEntity.ok().body(usuarioService.eliminarUsuario(idUsuario));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
 }

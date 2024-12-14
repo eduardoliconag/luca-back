@@ -23,6 +23,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
 	boolean existsByCorreo(String correo);
 
+	boolean existsByIdUsuario(Long idUsuario);
+
 	@Transactional (readOnly = true)
 	List<Usuario> findByCorreoContaining(String name);
 
@@ -137,4 +139,15 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""", nativeQuery = true)
 	Page<Map<String, Object>> obtenerUsuario(@Param ("nombre")String nombre, @Param("correo")String correo,
 											 @Param ("idCliente")Long idCliente, Pageable pageable);
+
+	/**
+	 * Elimina al usuario dado.
+	 * @param idUsuario - Identificador del usuario a eliminar.
+	 */
+	@Modifying
+	@Transactional
+	@Query (value = """
+			DELETE FROM usuario_general WHERE id_usuario_general = :idUsuario;
+			""", nativeQuery = true)
+	void eliminarUsuarioPorId (@Param ("idUsuario") Long idUsuario);
 }

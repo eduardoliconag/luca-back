@@ -1,13 +1,10 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
-import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -16,7 +13,6 @@ import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.swing.*;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -132,5 +128,19 @@ public class UsuarioServiceImpl implements UsuarioService {
         return usuarioRepository.obtenerUsuario(nombre, correo,idCliente, pageable);
     }
 
+    /**
+     * Elimina al usuario seleccionado siempre y cuando exista.
+     *
+     * @param idUsuario - Identificador del usuario.
+     * @return
+     */
+    @Override
+    public Object eliminarUsuario(Long idUsuario) {
+        if(usuarioRepository.existsByIdUsuario(idUsuario)){
+            usuarioRepository.eliminarUsuarioPorId(idUsuario);
+            return 0;
+        }
+        return 4;
+    }
 
 }

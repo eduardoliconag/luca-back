@@ -2,9 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
-import org.json.JSONObject;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -31,5 +29,7 @@ public interface UsuarioService {
     public Object guardarUsuario(Usuario usuario);
     void guardarListaUsuarios(List<Usuario> usuarios);
     Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, Long idCliente, int pagina);
+
+    public Object  eliminarUsuario(Long idUsuario);
 
 }
