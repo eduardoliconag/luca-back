@@ -30,9 +30,9 @@ public interface EmpresaService {
     Map<String, Object> actualizarEmpresa(String request);
     Map<String, Object> guardarDatos( String request);
     void guardarEmpresa(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
-                        RegimenFiscal regimenFiscal, String request);
+                        Domicilio domicilio,RegimenFiscal regimenFiscal, String request);
     void guardarEmpresa(Persona persona, Fisica fisica, Empresa empresa, Cliente cliente, Grupo grupo,
-                        String request);
+                        Domicilio domicilio, String request);
     Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa);
     void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona);
     void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral);
@@ -43,9 +43,9 @@ public interface EmpresaService {
     void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa);
     Map<String, Object> actualizarCentrosDeCosto(String json);
     String comprobarEmpresa (Persona persona, Fisica fisica,
-                                           Grupo grupo, Empresa empresa);
+                                           Grupo grupo, Domicilio domicilio, Empresa empresa);
     String comprobarEmpresa (Persona persona, Moral moral,
-                                           Grupo grupo, Empresa empresa);
+                                           Grupo grupo, Domicilio domicilio, Empresa empresa);
     Page<Map<String, Object>> obtenerEmpresasRegistradas(
             String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,int estatus, int numeroPagina);
     void exportarAExcel(String newFilePath, Long idCliente);

@@ -17,4 +17,5 @@ public interface UsuarioEmpresaService  {
     List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIdUsuario);
     List<UsuarioEmpresa> findByIdUsuarioGeneral(List<Long> idUsuario);
 
+    Object eliminarUsuarioEmpresa(Long idUsuario);
 }

@@ -10,5 +10,5 @@ public interface ClienteService {
 
     List<Map<String, Object>> buscarClientePorNombre(String nombre, int pagina);
 
-    Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado);
+    Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado, Long idCliente);
 }

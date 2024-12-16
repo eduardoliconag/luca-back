@@ -120,6 +120,7 @@ public class DarDeAltaController {
         Moral moral;
         Grupo grupo;
         Empresa empresa;
+        Domicilio domicilio;
         Cliente cliente;
         RegimenFiscal regimenFiscal;
         JSONObject jsonObject = new JSONObject(request); //Prepara un objeto Json que transforma un String
@@ -131,11 +132,12 @@ public class DarDeAltaController {
             moral = oM.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
             grupo = grupoService.buscarPorNombre(oM.readTree(request).get("grupo").get("nombre_grupo").asText());
             empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
+            domicilio = oM.readValue(jsonObject.getJSONObject("domicilio").toString(), Domicilio.class);
             cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             regimenFiscal = oM.readValue(jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
-            body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, grupo, empresa));
+            body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, grupo, domicilio, empresa));
             if(empresaService.verificarCorrecto(body)) {
-                empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo,regimenFiscal,request);
+                empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal,request);
                 body.put("Estado",0);
                 tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body.toMap());
@@ -176,6 +178,7 @@ public class DarDeAltaController {
         Fisica fisica;
         Grupo grupo;
         Empresa empresa;
+        Domicilio domicilio;
         Cliente cliente;
         JSONObject jsonObject = new JSONObject(request);
         ObjectMapper oM = new ObjectMapper();
@@ -184,10 +187,11 @@ public class DarDeAltaController {
             fisica = oM.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
             grupo = grupoService.buscarPorNombre(oM.readTree(request).get("grupo").get("nombre_grupo").asText());
             empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
+            domicilio = oM.readValue(jsonObject.getJSONObject("domicilio").toString(), Domicilio.class);
             cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, grupo, empresa));
+            body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, grupo, domicilio, empresa));
             if(empresaService.verificarCorrecto(body)) {
-                empresaService.guardarEmpresa(persona, fisica,empresa, cliente, grupo,request);
+                empresaService.guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
                 body.put("Estado", 0);
                 tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body.toMap());
@@ -431,7 +435,7 @@ public class DarDeAltaController {
             String nombre = jsonObject.get("nombre").toString().trim().replaceAll("\\s{2,}", " ");
             String correo = jsonObject.get("correo").toString();
             String encargado = jsonObject.get("encargado").toString().trim().replaceAll("\\s{2,}", " ");
-            Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre, correo, encargado);
+            Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre, correo, encargado, null);
             return (respuesta.get("estado") instanceof Integer && (Integer) respuesta.get("estado") == 0) ?
                  ResponseEntity.ok().body(respuesta) : ResponseEntity.badRequest().body(respuesta);
         } catch (Exception e) {
@@ -566,17 +570,18 @@ public class DarDeAltaController {
     }
 
     /**
-     * Permite eliminar al usuario haciendo uso de su identificador.
+     * Permite eliminar al usuarioEmpresa haciendo uso de su identificador.
      * @param idUsuario - Identificador del usuario.
      */
     @DeleteMapping("/eliminar-usuario")
-    public ResponseEntity<?> eliminarUsuarioMedianteId(@RequestParam Long idUsuario) {
-        try {
-            return ResponseEntity.ok().body(usuarioService.eliminarUsuario(idUsuario));
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage(), e);
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    public ResponseEntity<?> eliminarUsuarioEmpresaMedianteId(@RequestParam Long idUsuario) {
+//        try {
+//            return ResponseEntity.ok().body(usuarioEmpresaService.eliminarUsuarioEmpresa(idUsuario));
+//        } catch (Exception e) {
+//            logger.log(Level.SEVERE, e.getMessage(), e);
+//            return ResponseEntity.badRequest().body(e.getMessage());
+//        }
+        return ResponseEntity.badRequest().body(5);
     }
 
 }

@@ -64,10 +64,14 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final GrupoService grupoService;
     @Autowired
     private final CreacionBDService creacionBDService;
+    @Autowired
+    private final DomicilioService domicilioService;
+    @Autowired
+    private final ClienteService clienteServ;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, UsuarioService usuarioService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService, UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService, CreacionBDService creacionBDService){
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, UsuarioService usuarioService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService, UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService, CreacionBDService creacionBDService, DomicilioService domicilioService, ClienteService clienteServ){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
         this.personaService = personaService;
@@ -81,6 +85,8 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.usuarioEmpresaService = usuarioEmpresaService;
         this.grupoService = grupoService;
         this.creacionBDService = creacionBDService;
+        this.domicilioService = domicilioService;
+        this.clienteServ = clienteServ;
     }
 
     @Override
@@ -146,12 +152,12 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public Object comprobarFechas( Empresa empresa) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("fecha_uso","Sin validar");
-        body.put("fecha_operacion","Sin validar");
+        body.put("fecha_uso",2);
+        body.put("fecha_operacion",2);
 
         if (empresa.getFechaOperacion() == null || empresa.getFechaUso() == null) {
-            body.put("fecha_operacion","Campo requerido no capturado, y/o no se cumple con el formato correcto");
-            body.put("fecha_uso","Campo requerido no capturado, y/o no se cumple con el formato correcto");
+            body.put("fecha_operacion",1);
+            body.put("fecha_uso",1);
             return body;
         }
 
@@ -160,15 +166,15 @@ public class EmpresaServiceImpl implements EmpresaService{
 
         if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
             // Fecha correcta
-            body.put("fecha_uso","Correcto");
-            body.put("fecha_operacion","Correcto");
+            body.put("fecha_uso",0);
+            body.put("fecha_operacion",0);
         } else if (fechaOperacion.isAfter(fechaUso)) {
-            body.put("fecha_uso","Fecha no valida");
-            body.put("fecha_operacion","Fecha no valida");
+            body.put("fecha_uso",2);
+            body.put("fecha_operacion",2);
              // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
         } else {
-            body.put("fecha_uso","Correcto");
-            body.put("fecha_operacion","Correcto");// Fecha correcta
+            body.put("fecha_uso",0);
+            body.put("fecha_operacion",0);// Fecha correcta
         }
         return body;
     }
@@ -176,7 +182,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     /**
      * Guarda una empresa
      * @param empresa la empresa la cuál se piensa guardar
-     * @param correo el correo de un usuario al que corresponde para asignar el idCliente
+     * @param cliente el cliente de un usuario al que corresponde para asignar el idCliente
      * @param persona la persona de la cuál piensa guardarse el idPersona
      */
     @Override
@@ -557,22 +563,27 @@ public class EmpresaServiceImpl implements EmpresaService{
             List<CentroDeCosto> listaCentrosDeCostosagregados = new ArrayList<CentroDeCosto>();
             List<Sucursal> listaSucursaleseliminados = new ArrayList<Sucursal>();
             List<CentroDeCosto> listaCentrosDeCostoseliminados = new ArrayList<CentroDeCosto>();
-            body.put("Estado","Se guardo correctamente");
+            body.put("Estado",0);
             return body;
         }catch (Exception e){
-            body.put("Estado","No se pudo guardar correctamente");
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            body.put("Estado",e.getMessage());
             return Collections.emptyMap();
         }
     }
     @Override
     public void guardarEmpresa(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
-                        RegimenFiscal regimenFiscal, String request){
+                               Domicilio domicilio, RegimenFiscal regimenFiscal, String request){
         try {
             personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
             moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
             guardarEmpresa(empresa, cliente, persona);//guarda en la tabla empresas
+            clienteServ.darDeAltaCliente("",cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
+                    cliente.getIdCliente());
             grupoService.asignarGrupoEmpresa(grupo, empresa);//guarda en la tabla grupos_empresas
             regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);//guarda en la tabla de regimenes_fiscales
+            domicilio.setIdEmpresa(empresa.getIdEmpresa().toString());
+            domicilioService.guardarDomicilio(domicilio);
             usuarioEmpresaService.guardarArrayUsuarios(request, buscarPorUrl(empresa.getUrl()).getIdEmpresa());
             creacionBDService.createDatabase(empresa.getUrl(), request);
         }catch (Exception e){
@@ -582,13 +593,17 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public void guardarEmpresa(Persona persona, Fisica fisica, Empresa empresa, Cliente cliente, Grupo grupo,
-                               String request) {
+                               Domicilio domicilio, String request) {
         try {
             personaService.guardarPersona(persona, "fisica");
             fisicaService.guardarFisica(fisica, persona);
             guardarEmpresa(empresa, cliente, persona);
+            clienteServ.darDeAltaCliente("",cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
+                    cliente.getIdCliente());
             grupoService.asignarGrupoEmpresa(grupo, empresa);
             regimenFiscalService.guardarListaRegimenFiscal(request, persona);
+            domicilio.setIdEmpresa(empresa.getIdEmpresa().toString());
+            domicilioService.guardarDomicilio(domicilio);
             usuarioEmpresaService.guardarArrayUsuarios(request,
                     buscarPorUrl(empresa.getUrl()).getIdEmpresa());
             creacionBDService.createDatabase(empresa.getUrl(), request);
@@ -602,16 +617,18 @@ public class EmpresaServiceImpl implements EmpresaService{
      * @param persona persona relacionada a la empresa
      * @param fisica persona fisica relacionada a la empresa
      * @param grupo grupo al cuál fue asignado el usuario
-     * @param empresa la empres a dar de alta
+     * @param domicilio domicilio a dar de alta.
+     * @param empresa la empresa a dar de alta
      * @return entrega un JSON con las respuestas de cada entidad
      */
     @Override
     public String comprobarEmpresa ( Persona persona, Fisica fisica,
-                                                  Grupo grupo, Empresa empresa){
+                                                  Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("fisica",fisicaService.comprobarFisica (fisica));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
+        body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
         body.put("fechas",comprobarFechas(empresa));
         return body.toString();
     }
@@ -638,12 +655,12 @@ public class EmpresaServiceImpl implements EmpresaService{
                 }
             }
             // Si el valor es un String, verifica si es "Correcto"
-            else if (value instanceof String) {
-                if (!"Correcto".equals(value)) {
+            else if (value instanceof Integer) {
+                if (!value.equals(0)) {
                     return false;
                 }
             }
-            // Si el valor no es ni JSONObject ni String, no cumple con la condición
+            // Si el valor no es ni JSONObject ni Long, no cumple con la condición
             else {
                 return false;
             }
@@ -658,7 +675,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public String comprobarEmpresa (Persona persona, Moral moral,
-                                                  Grupo grupo, Empresa empresa){
+                                                  Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("Moral",moralService.comprobarMoral (moral));

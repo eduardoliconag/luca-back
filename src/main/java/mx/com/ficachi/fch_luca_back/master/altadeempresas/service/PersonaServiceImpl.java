@@ -22,17 +22,17 @@ public class PersonaServiceImpl implements PersonaService{
     @Override
     public Object comprobarPersona( Persona persona ) {
         Map<String, Object> body = new HashMap<>();
-        body.put("rfc","Sin validar");
+        body.put("rfc",2);
         try {
             if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
-                body.replace("rfc", "Campo requerido no capturado, y/o no se cumple con el formato correcto");// el rfc es nulo
+                body.replace("rfc", 1);// el rfc es nulo
                 return body;
             }
             if (!ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
-                body.replace("rfc", "Campo requerido no capturado, y/o no se cumple con el formato correcto");
+                body.replace("rfc", 2);
                 return body;
             }
-            body.replace("rfc","Correcto");
+            body.replace("rfc", 0);
 
             return body;//paso con éxito
 
@@ -46,7 +46,6 @@ public class PersonaServiceImpl implements PersonaService{
 
         persona.setTipo(tipo);
         persona.setRfc(persona.getRfc().toUpperCase());
-        persona.setRfc(persona.getRfc().toUpperCase().toUpperCase());
 
         personaRepository.save(persona);
     }

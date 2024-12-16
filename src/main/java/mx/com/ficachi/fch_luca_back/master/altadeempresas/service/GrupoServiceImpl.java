@@ -75,14 +75,14 @@ public class GrupoServiceImpl implements GrupoService {
     @Override
     public Object comprobarGrupo(Grupo grupo) {
         Map<String,Object> body = new HashMap<String,Object>();
-        body.put(GRUPO,"Sin verificar");
+        body.put(GRUPO,2);
 
         Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
         if (!grupoOp.isPresent()) {
             body.replace(GRUPO,3);
             return body;
         }
-        body.replace(GRUPO,"Correcto");
+        body.replace(GRUPO,0);
         return body;
     }
 

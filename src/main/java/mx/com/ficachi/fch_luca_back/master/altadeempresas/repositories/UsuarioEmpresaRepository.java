@@ -35,5 +35,5 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
     List<UsuarioEmpresa> buscarListaPorIdUsuario
             (@Param ("listaUsuario")List<Long> listaIdUsuario);
 
-
+    boolean existsByIdUsuarioEmpresa(Long idUsuarioEmpresa);
 }

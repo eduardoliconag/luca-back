@@ -47,9 +47,13 @@ public class ClienteServiceImpl implements ClienteService{
      * <li>correo - Correo electronico del cliente.</li>
      */
     @Override
-    public Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado) {
+    public Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado, Long idCliente) {
         Cliente cliente = new Cliente();
         Map<String,Object> resultado = new HashMap<String,Object>();
+        if(idCliente != null){
+            cliente = clienteRepository.findByIdCliente(idCliente);
+            nombreCliente = cliente.getNombreCliente();
+        }
 
         if(nombreCliente.isEmpty()){
             resultado.put(CAMPOTXT, "NombreCliente");
@@ -61,7 +65,7 @@ public class ClienteServiceImpl implements ClienteService{
             resultado.put(ESTADOTXT, 2);
             return resultado;//No cumple con el patron
         }
-        if(clienteRepository.existsByNombreCliente(nombreCliente)) {
+        if(idCliente == null && clienteRepository.existsByNombreCliente(nombreCliente)) {
             resultado.put(CAMPOTXT, "NombreCliente");
             resultado.put(ESTADOTXT, 3);
             return resultado;
@@ -75,7 +79,8 @@ public class ClienteServiceImpl implements ClienteService{
             return resultado;
         }
 
-        if(clienteRepository.existsByCorreoElectronico(correo)) {
+        if(clienteRepository.existsByCorreoElectronico(correo) && (idCliente == null ||
+                !cliente.getCorreoElectronico().equals(correo))) {
             resultado.put(CAMPOTXT, "CorreoElectronico");
             resultado.put(ESTADOTXT, 3);
             return resultado;

@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
-@Table( name = "paises" )
+@Table( name = "domicilios" )
 public class Domicilio {
 
     @Id
@@ -71,7 +71,6 @@ public class Domicilio {
     @JsonProperty ( "pais")
     private String pais;
 
-    @NotNull
     @Column ( name = "referencia" )
     @JsonProperty ( "referencia")
     private String referencia;

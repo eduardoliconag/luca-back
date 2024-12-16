@@ -23,24 +23,24 @@ public class FisicaServiceImpl implements FisicaService {
     @Override
     public Object comprobarFisica(Fisica fisica) {
         Map<String, Object> body = new HashMap<>();
-        body.put("nombre", "Sin validar");
-        body.put("nombres", "Sin validar");
-        body.put("primer_apellido", "Sin validar");
-        body.put("segundo_apellido", "Sin validar");
+        body.put("nombre", 2);
+        body.put("nombres", 2);
+        body.put("primer_apellido", 2);
+        body.put("segundo_apellido", 2);
 
         try{
             if( fisica.getNombre() == null && fisica.getNombre().isEmpty() ||
                     !ComDatosGen.comprobarCadena(fisica.getNombre())){
-                body.replace("nombre","Campo requerido no capturado, y/o no se cumple con el formato correcto.");
-            }body.replace("nombre","Correcto");
+                body.replace("nombre","1 o 2");
+            }body.replace("nombre",0);
             if (fisica.getNombres()!=null || !fisica.getNombres().isEmpty()
                     || ComDatosGen.comprobarCadenas(fisica.getNombres()) != 0) {
 
-                body.replace("nombres",1); //Nombres no es una cadena valida
-            }body.replace("nombres","Correcto");
+                body.replace("nombres","1 o 2"); //Nombres no es una cadena valida
+            }body.replace("nombres",0);
             if (fisica.getPrimerApellido() == null && fisica.getPrimerApellido().isEmpty()) {
-                body.replace("primer_apellido","Campo requerido no capturado, y/o no se cumple con el formato correcto.");
-            }body.replace("primer_apellido","Correcto");
+                body.replace("primer_apellido",1);
+            }body.replace("primer_apellido",0);
             if (fisica.getSegundoApellido() != null || !fisica.getSegundoApellido().isEmpty()) {
                 //El segundo apellido no es una cadena valida
                 body.replace("segundo_apellido",1);
@@ -48,7 +48,7 @@ public class FisicaServiceImpl implements FisicaService {
             if(ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())== 0){
                 body.replace("segundo_apellido",2);
             }
-            body.replace("segundo_apellido","Correcto");
+            body.replace("segundo_apellido",0);
 
             return body; //Se guardo exitosamente
         }catch ( Exception e ){

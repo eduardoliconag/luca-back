@@ -17,6 +17,8 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
 
     public Cliente findByIdCliente(Long idCliente );
 
+    public Cliente findByNombreCliente(String nombreCliente );
+
     /**
      * Comprueba la existencia del cliente por medio de un filtro.
      * @param nombreCliente Filtro para nombre_cliente.
