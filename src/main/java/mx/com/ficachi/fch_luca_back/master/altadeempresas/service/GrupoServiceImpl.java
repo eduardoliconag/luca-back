@@ -71,7 +71,7 @@ public class GrupoServiceImpl implements GrupoService {
         return grupoRepository.findByNombreGrupo(nombreGrupo);
     }
 
-    //Hace la comprobación de que el grupo no tiene un nombre vacio, y comprueba que existe
+    //Hace la comprobación de que el grupo no tiene un nombre vacio, y comprueba que existe.
     @Override
     public Object comprobarGrupo(Grupo grupo) {
         Map<String,Object> body = new HashMap<String,Object>();

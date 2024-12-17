@@ -93,7 +93,6 @@ public class DarDeAltaController {
         this.acentamientoServ = acentamientoServ;
     }
 
-
     /**
      * Da de alta a una persona Moral
      *
@@ -135,7 +134,7 @@ public class DarDeAltaController {
             domicilio = oM.readValue(jsonObject.getJSONObject("domicilio").toString(), Domicilio.class);
             cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
             regimenFiscal = oM.readValue(jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
-            body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, grupo, domicilio, empresa));
+            body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, cliente, grupo, domicilio, empresa));
             if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal,request);
                 body.put("Estado",0);
@@ -189,7 +188,7 @@ public class DarDeAltaController {
             empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
             domicilio = oM.readValue(jsonObject.getJSONObject("domicilio").toString(), Domicilio.class);
             cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, grupo, domicilio, empresa));
+            body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, cliente, grupo, domicilio, empresa));
             if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
                 body.put("Estado", 0);
@@ -205,7 +204,6 @@ public class DarDeAltaController {
         }
 
     }
-
 
     /**
      * Permite obtener los grupos que le corresponden a un correo

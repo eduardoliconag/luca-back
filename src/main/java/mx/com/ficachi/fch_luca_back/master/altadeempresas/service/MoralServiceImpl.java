@@ -27,9 +27,9 @@ public class MoralServiceImpl implements MoralService {
     @Override
     public Object comprobarMoral(Moral moral) {
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("razon_social","Sin verificar");
+        body.put("razon_social",2);
         if (moral.getRazonSocial()==null && moral.getRazonSocial().isEmpty()) {
-            body.replace("razon_social", "Campo requerido no capturado, y/o no se cumple con el formato correcto"); // La razón social se encuentra vacia o es nula
+            body.replace("razon_social", 1); // La razón social se encuentra vacia o es nula
             return body;
         }
         if (ComDatosGen.comprobarRazonSocial(moral.getRazonSocial()) != 0) {
@@ -38,10 +38,10 @@ public class MoralServiceImpl implements MoralService {
             return body;
         }
         if (moralRepository.existsByPropiedadIgnoreCaseAndAccent(moral.getRazonSocial()) == 1) {
-            body.replace("razon_social", "Dato existente"); //La razón social ya existe
+            body.replace("razon_social", 3); //La razón social ya existe
             return body;
         }
-        body.replace("razon_social","Correcto");
+        body.replace("razon_social",0);
         return body; //Se guardo exitosament
     }
 

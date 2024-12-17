@@ -622,7 +622,7 @@ public class EmpresaServiceImpl implements EmpresaService{
      * @return entrega un JSON con las respuestas de cada entidad
      */
     @Override
-    public String comprobarEmpresa ( Persona persona, Fisica fisica,
+    public String comprobarEmpresa ( Persona persona, Fisica fisica, Cliente cliente,
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
         body.put("persona",personaService.comprobarPersona(persona));
@@ -630,6 +630,8 @@ public class EmpresaServiceImpl implements EmpresaService{
         body.put("grupo",grupoService.comprobarGrupo(grupo));
         body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
         body.put("fechas",comprobarFechas(empresa));
+        body.put("cliente", clienteServ.comprobarCliente(cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
+                cliente.getIdCliente()));
         return body.toString();
     }
 
@@ -674,13 +676,16 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     @Override
-    public String comprobarEmpresa (Persona persona, Moral moral,
+    public String comprobarEmpresa (Persona persona, Moral moral, Cliente cliente,
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
         body.put("persona",personaService.comprobarPersona(persona));
         body.put("Moral",moralService.comprobarMoral (moral));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
+        body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
         body.put("fechas",comprobarFechas(empresa));
+        body.put("cliente", clienteServ.comprobarCliente(cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
+                cliente.getIdCliente()));
         return body.toString();
     }
 

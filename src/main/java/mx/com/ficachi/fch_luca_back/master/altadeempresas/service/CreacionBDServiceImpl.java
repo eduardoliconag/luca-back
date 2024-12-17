@@ -132,23 +132,26 @@ public class CreacionBDServiceImpl implements CreacionBDService {
             centroDeCostoService.guardarJsonCentroDeCostos(json);
             sucursalService.guardarJsonSucursal(json);
             tenantService.changeTenant("fch_luca_general");**/
-           List<String> nombreCentros = objectMapper.readValue(
-                   jsonObject.getJSONArray("centro_de_costo").toString(),
-                   new TypeReference<List<String>>(){});
-            String centrosValues = nombreCentros.stream()
-                    .map(value -> String.format("('%s')", value.replace("'", "''"))) // Escapa comillas simples
-                    .collect(Collectors.joining(", "));
-            String insertarCentros = String.format("INSERT INTO %s.centros_de_costos (nombre_centro_costo) VALUES %s;", bd,centrosValues);
-            jdbcTemplate.execute(insertarCentros);
-            //-----------------------------------------------------------------
-            List<String> nombreSucursales = objectMapper.readValue(
-                    jsonObject.getJSONArray("sucursal").toString(),
-                    new TypeReference<List<String>>(){});
-            String sucursalesValues = nombreSucursales.stream()
-                    .map(value -> String.format("('%s')", value.replace("'", "''"))) // Escapa comillas simples
-                    .collect(Collectors.joining(", "));
-            String insertarSucursales = String.format(" INSERT INTO %s.`sucursales` (nombre_sucursal) VALUES %s", bd,sucursalesValues);
-            jdbcTemplate.execute(insertarSucursales);
+
+
+
+//           List<String> nombreCentros = objectMapper.readValue(
+//                   jsonObject.getJSONArray("centro_de_costo").toString(),
+//                   new TypeReference<List<String>>(){});
+//            String centrosValues = nombreCentros.stream()
+//                    .map(value -> String.format("('%s')", value.replace("'", "''"))) // Escapa comillas simples
+//                    .collect(Collectors.joining(", "));
+//            String insertarCentros = String.format("INSERT INTO %s.centros_de_costos (nombre_centro_costo) VALUES %s;", bd,centrosValues);
+//            jdbcTemplate.execute(insertarCentros);
+//            //-----------------------------------------------------------------
+//            List<String> nombreSucursales = objectMapper.readValue(
+//                    jsonObject.getJSONArray("sucursal").toString(),
+//                    new TypeReference<List<String>>(){});
+//            String sucursalesValues = nombreSucursales.stream()
+//                    .map(value -> String.format("('%s')", value.replace("'", "''"))) // Escapa comillas simples
+//                    .collect(Collectors.joining(", "));
+//            String insertarSucursales = String.format(" INSERT INTO %s.`sucursales` (nombre_sucursal) VALUES %s", bd,sucursalesValues);
+//            jdbcTemplate.execute(insertarSucursales);
 
         }catch (Exception e){
             tenantService.changeTenant("fch_luca_general");
@@ -156,7 +159,6 @@ public class CreacionBDServiceImpl implements CreacionBDService {
 
 
         }
-
 
     }
     public void ejecutarSentenciasSql(String sqlStatements) {

@@ -29,27 +29,32 @@ public class FisicaServiceImpl implements FisicaService {
         body.put("segundo_apellido", 2);
 
         try{
-            if( fisica.getNombre() == null && fisica.getNombre().isEmpty() ||
-                    !ComDatosGen.comprobarCadena(fisica.getNombre())){
-                body.replace("nombre","1 o 2");
-            }body.replace("nombre",0);
-            if (fisica.getNombres()!=null || !fisica.getNombres().isEmpty()
-                    || ComDatosGen.comprobarCadenas(fisica.getNombres()) != 0) {
-
-                body.replace("nombres","1 o 2"); //Nombres no es una cadena valida
-            }body.replace("nombres",0);
-            if (fisica.getPrimerApellido() == null && fisica.getPrimerApellido().isEmpty()) {
+            if( fisica.getNombre() == null || fisica.getNombre().isEmpty()){
+                body.replace("nombre",1);
+            } else if (!ComDatosGen.comprobarCadena(fisica.getNombre())){
+                body.replace("nombre",2);
+            } else {
+                body.replace("nombre",0);
+            }
+            if (fisica.getNombres() !=null && (fisica.getNombres().isEmpty()
+                    || ComDatosGen.comprobarCadenas(fisica.getNombres()) != 0)) {
+                body.replace("nombres",2); //Nombres no es una cadena valida
+            } else {
+                body.replace("nombres",0);
+            }
+            if (fisica.getPrimerApellido() == null || fisica.getPrimerApellido().isEmpty()) {
                 body.replace("primer_apellido",1);
-            }body.replace("primer_apellido",0);
-            if (fisica.getSegundoApellido() != null || !fisica.getSegundoApellido().isEmpty()) {
-                //El segundo apellido no es una cadena valida
-                body.replace("segundo_apellido",1);
+            } else if(ComDatosGen.comprobarCadenas(fisica.getPrimerApellido()) != 0){
+                body.replace("primer_apellido",2);
+            } else {
+                body.replace("primer_apellido",0);
             }
-            if(ComDatosGen.comprobarCadenas(fisica.getSegundoApellido())== 0){
+            if (fisica.getSegundoApellido() != null && (fisica.getSegundoApellido().isEmpty() ||
+                    ComDatosGen.comprobarCadenas(fisica.getSegundoApellido()) != 0)){
                 body.replace("segundo_apellido",2);
+            } else {
+                body.replace("segundo_apellido",0);
             }
-            body.replace("segundo_apellido",0);
-
             return body; //Se guardo exitosamente
         }catch ( Exception e ){
             return e.getMessage();

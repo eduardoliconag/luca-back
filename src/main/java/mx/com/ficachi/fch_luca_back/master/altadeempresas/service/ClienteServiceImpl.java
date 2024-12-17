@@ -108,4 +108,45 @@ public class ClienteServiceImpl implements ClienteService{
         resultado.put("correo",cliente.getCorreoElectronico());
         return resultado;
     }
+
+    /**
+     * Con ayuda del idCliente buscamos el cliente relacionado para comparar sus datos actuales con los proporcionados
+     *  siendo que si difieren y cumplen con el formato además de que no se utiliza un correo que ya tenga otro cliente
+     *  se actualizan los datos del cliente con la nueva información.
+     * @param correo Es el correo electronico que se desea asignar al cliente.
+     * @param encargado Es el encargado que se desea asignar al cliente.
+     * @param idCliente Es el identificador del cliente con el que se van a comparar los datos.
+     */
+    @Override
+    public Object comprobarCliente(String correo, String encargado, Long idCliente) {
+        Map<String, Object> body = new HashMap<>();
+
+        body.put("NombreEncargado", 0);
+        body.put("CorreoElectronico", 0);
+
+        if(idCliente == null){
+            return body;
+        }
+
+        Cliente cliente = clienteRepository.findByIdCliente(idCliente);
+        if(!cliente.getPersonaEncargada().equals(encargado)){
+            if(encargado.isEmpty() || encargado == null){
+                body.put("NombreEncargado", 1);
+            } else if(ComDatosGen.comprobarCadenas(encargado) != 0){
+                body.put("NombreEncargado", 2);
+            }
+        }
+
+        if(!cliente.getCorreoElectronico().equals(correo)){
+            int codCorreo = ComDatosGen.comprobarEmail(correo);
+
+            if(codCorreo != 0){
+                body.put("CorreoElectronico", codCorreo);
+            } else if(clienteRepository.existsByCorreoElectronico(correo)) {
+                body.put("CorreoElectronico", 3);
+            }
+        }
+
+        return body;
+    }
 }
