@@ -11,10 +11,13 @@ import java.util.Map;
 public interface GrupoService {
     void buscarGrupo( Long idEmpresa );
     int comprobarCreacionGrupo(String nombreGrupo);
-    List<Map<String,Object>> obtenerGrupo (String busqueda, int pagina);
+    List<Map<String,Object>> obtenerGrupos(String busqueda, int pagina);
     void guardarGrupo ( Grupo grupo );
     void asignarGrupoEmpresa(Grupo grupo, Empresa empresa );
     Grupo buscarPorNombre(String nombreGrupo);
     Object comprobarGrupo(Grupo grupo);
+    Object obtenerGrupo(Long idGrupo);
+    Map<String, Object> editarGrupo(String request);
+    Map<String, Object> actualizarEstatusGrupo(String request);
 
 }

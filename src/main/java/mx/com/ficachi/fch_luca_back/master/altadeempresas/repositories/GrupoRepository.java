@@ -17,8 +17,13 @@ import java.util.Optional;
 @Repository
 public interface GrupoRepository extends JpaRepository<Grupo, Long> {
     boolean existsByNombreGrupo(String nombreGrupo);
+
+    boolean existsByIdGrupo(Long idGrupo);
+
     Optional<Grupo> findByIdGrupo(Long id);
+
     int countByNombreGrupo(String nombreGrupo);
+
     Grupo findByNombreGrupo(String nombreGrupo);
 
     @Transactional (readOnly = true)
@@ -26,6 +31,7 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
             SELECT *
                FROM grupos
                WHERE LOWER(nombre_grupo) COLLATE utf8mb4_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%')
+                AND estatus = 1
                ORDER BY nombre_grupo;
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerGrupo(@Param ("busqueda")String busqueda, Pageable pageable);

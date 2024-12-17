@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.GrupoRepo
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -52,7 +53,7 @@ public class GrupoServiceImpl implements GrupoService {
      * @return envia una lista de los grupos que pertenecen a la usuario
      */
     @Override
-    public List<Map<String,Object>> obtenerGrupo (String busqueda, int pagina){
+    public List<Map<String,Object>> obtenerGrupos(String busqueda, int pagina){
         Pageable pageable = PageRequest.of(pagina,10);
         return grupoRepository.obtenerGrupo(busqueda, pageable).getContent();
     }
@@ -74,7 +75,7 @@ public class GrupoServiceImpl implements GrupoService {
     //Hace la comprobación de que el grupo no tiene un nombre vacio, y comprueba que existe.
     @Override
     public Object comprobarGrupo(Grupo grupo) {
-        Map<String,Object> body = new HashMap<String,Object>();
+        Map<String,Object> body = new HashMap<>();
         body.put(GRUPO,2);
 
         Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
@@ -86,4 +87,86 @@ public class GrupoServiceImpl implements GrupoService {
         return body;
     }
 
+    /**
+     * Obtenemos el nombre y estatus de un grupo.
+     * @param idGrupo Identificador del grupo a buscar.
+     */
+    @Override
+    public Object obtenerGrupo(Long idGrupo) {
+        Map<String,Object> body = new HashMap<>();
+        Optional<Grupo> grupo = grupoRepository.findByIdGrupo(idGrupo);
+
+        if(grupo.isPresent()){
+            body.put(GRUPO,grupo.get().getNombreGrupo());
+            body.put("Estatus",grupo.get().getEstatus());
+        } else {
+            body.put("Estado", 4);
+        }
+        return body;
+    }
+
+    /**
+     * Realizamos la edición de un grupo siempre y cuando exista y no busque repetir el nombre de otro grupo.
+     * @param request Contiene los datos necesarios para realizar la edición.
+     */
+    @Override
+    public Map<String, Object> editarGrupo(String request) {
+        Map<String, Object> body = new HashMap<>();
+        JSONObject jsonObject = new JSONObject(request);
+        Long id = jsonObject.getLong("idGrupo");
+        String nombre = jsonObject.get("nombre").toString();
+        Optional<Grupo> grupo;
+
+        if(id == null || nombre == null || nombre.trim().isEmpty()){
+            body.put("Estado",1);
+            return body;
+        }
+
+        nombre = nombre.trim();
+        grupo = grupoRepository.findByIdGrupo(id);
+
+        if(!grupoRepository.existsByIdGrupo(id)){
+            body.put("Estado",4);
+        } else if(!ComDatosGen.comprobarNombreGrupo(nombre)) {
+            body.put("Estado", 2);
+        } else  if(grupoRepository.existsByNombreGrupo(nombre)){
+            body.put("Estado",3);
+        } else {
+            grupo.get().setNombreGrupo(nombre);
+            grupoRepository.save(grupo.get());
+            body.put("Estado",0);
+        }
+        return body;
+    }
+
+    /**
+     * Cambiamos el estatus ya sea a 0 o 1 con ayuda del id que se nos proporciona.
+     * @param request Contiene los datos necsario para realizar el cambio de estatus.
+     */
+    @Override
+    public Map<String, Object> actualizarEstatusGrupo(String request) {
+        Map<String, Object> body = new HashMap<>();
+        JSONObject jsonObject = new JSONObject(request);
+        Long id = jsonObject.getLong("idGrupo");
+        int estatus = (int) jsonObject.getLong("estatus");
+        Optional<Grupo> grupo;
+
+        if(id == null){
+            body.put("Estado",1);
+            return body;
+        }
+
+        grupo = grupoRepository.findByIdGrupo(id);
+
+        if(!grupoRepository.existsByIdGrupo(id)){
+            body.put("Estado",4);
+        } else if(estatus != 1 && estatus != 0) {
+            body.put("Estado", 2);
+        } else {
+            grupo.get().setEstatus(estatus);
+            grupoRepository.save(grupo.get());
+            body.put("Estado",0);
+        }
+        return body;
+    }
 }

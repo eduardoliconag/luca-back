@@ -213,7 +213,7 @@ public class DarDeAltaController {
     @GetMapping ("/obtener-grupos")
     public ResponseEntity <?> obtenerGrupos(@RequestParam String busqueda,
                                             @RequestParam int pagina) {
-        return ResponseEntity.ok().body(grupoService.obtenerGrupo(busqueda, pagina));
+        return ResponseEntity.ok().body(grupoService.obtenerGrupos(busqueda, pagina));
     }
 
     /**
@@ -345,7 +345,7 @@ public class DarDeAltaController {
         if( res == 0) {
             grupo.setNombreGrupo(nombre);
             grupoService.guardarGrupo(grupo);
-            body.put("correcto","Se guardo correctamente");
+            body.put("correcto",0);
             return ResponseEntity.ok().body(body);
         }
         body.put("error",res);
@@ -582,4 +582,45 @@ public class DarDeAltaController {
         return ResponseEntity.badRequest().body(5);
     }
 
+    /**
+     * En caso de existir devuelve información del grupo.
+     * @param idGrupo Identificador del grupo a obtener.
+     */
+    @GetMapping ("/obtener-grupo")
+    public ResponseEntity<?> obtenerGrupo(@RequestParam Long idGrupo){
+        Object body = grupoService.obtenerGrupo(idGrupo);
+
+        if(!body.toString().contains("Estado")){
+            return ResponseEntity.ok().body(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite editar el nombre de un grupo existente.
+     * @param request Contiene los datos necesarios para realizar la edición.
+     */
+    @PutMapping ("/editar-grupo")
+    public ResponseEntity<?> editarGrupo(@RequestBody String request){
+        Map<String, Object> body = grupoService.editarGrupo(request);
+
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok().body(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite actualizar el estatus de un grupo ya sea a 1 o 0 según corresponda.
+     * @param request Contiene los datos necesarios para realizar la edición.
+     */
+    @PutMapping ("/actualizar-estatus-grupo")
+    public ResponseEntity<?> actualizarEstatusGrupo(@RequestBody String request){
+        Map<String, Object> body = grupoService.actualizarEstatusGrupo(request);
+
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok().body(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
 }
