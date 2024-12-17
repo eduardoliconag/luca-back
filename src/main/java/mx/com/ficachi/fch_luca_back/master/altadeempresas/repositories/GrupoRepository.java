@@ -31,10 +31,11 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
             SELECT *
                FROM grupos
                WHERE LOWER(nombre_grupo) COLLATE utf8mb4_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%')
-                AND estatus = 1
+                AND estatus = :estatus
                ORDER BY nombre_grupo;
             """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerGrupo(@Param ("busqueda")String busqueda, Pageable pageable);
+    Page<Map<String, Object>> obtenerGrupo(@Param ("busqueda")String busqueda, @Param("estatus") int estatus,
+                                           Pageable pageable);
 
     @Modifying
     @Transactional
