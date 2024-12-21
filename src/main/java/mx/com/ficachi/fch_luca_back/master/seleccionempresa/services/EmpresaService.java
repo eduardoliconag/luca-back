@@ -54,6 +54,6 @@ public interface EmpresaService {
     boolean verificarCorrecto(JSONObject jsonObject);
     int repetidas (String rfc);
 
-
+    Map<String, Object> actualizarEstatusEmpresa(String request);
 
 }

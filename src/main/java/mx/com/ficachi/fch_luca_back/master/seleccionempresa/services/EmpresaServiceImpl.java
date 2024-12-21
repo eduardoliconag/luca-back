@@ -706,6 +706,37 @@ public class EmpresaServiceImpl implements EmpresaService{
         return empresaRepository.repetidos(rfc);
     }
 
+    /**
+     * Validamos que exista la empresa que es dueña del id que obtenemos y luego validamos que el estatus sea 0
+     *  (Inactivo) o 1 (Activo).
+     * @param request Contiene todos los datos necesarios para hacer el cambio.
+     */
+    @Override
+    public Map<String, Object> actualizarEstatusEmpresa(String request) {
+        Map<String, Object> body = new HashMap<>();
+        JSONObject json = new JSONObject(request);
+        Long id = json.getLong("idEmpresa");
+        int estatus = (int) json.getLong("estatus");
+        Optional<Empresa> empresa;
+        if(id == null){
+            body.put("Estado",1);
+            return body;
+        }
+
+        empresa = empresaRepository.findByIdEmpresa(id);
+
+        if(!empresa.isPresent()){
+            body.put("Estado",4);
+        } else if(estatus != 1 && estatus != 0) {
+            body.put("Estado", 2);
+        } else {
+            empresa.get().setEstatus(estatus);
+            empresaRepository.save(empresa.get());
+            body.put("Estado",0);
+        }
+        return body;
+    }
+
     @Override
     public String comprobarEmpresa (Persona persona, Moral moral, Cliente cliente,
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa){

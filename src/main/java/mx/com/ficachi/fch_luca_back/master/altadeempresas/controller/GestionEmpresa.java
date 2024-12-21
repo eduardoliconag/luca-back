@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -113,6 +114,10 @@ public class GestionEmpresa {
                 .body(resource);
     }
 
+    /**
+     * Importa todas las empresas validas a partir del archivo (Hoja de Exce) que se le proporciona.
+     * @param file - Archivo que contiene la información.
+     */
     @PostMapping("/importar-empresas")
     public ResponseEntity<?> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
         try {
@@ -127,5 +132,19 @@ public class GestionEmpresa {
         }
     }
 
+    /**
+     * Método para actualizar una empresa por medio de su id.
+     * @param request Contiene el idEmpresa y estatus que se usan para buscar y actualizar una empresa.
+     * @return
+     */
+    @PutMapping ("/actualizar-estatus-empresa")
+    public ResponseEntity<?> actualizarEstatusEmpresa(@RequestBody String request){
+        Map<String, Object> body = empresaService.actualizarEstatusEmpresa(request);
+
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok().body(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
 
 }
