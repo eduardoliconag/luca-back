@@ -264,18 +264,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             Empresa empresa = empresaOptional.get();
             ObjectMapper objectMapper = new ObjectMapper();
             Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
-            List<Integer> listaDeCentros = centroDeCostoService.obtenerCentroDeCostos(empresa)
-                    .stream()
-                    .map(centro -> (Integer) centro.get("id_centro_de_costo"))
-                    .toList();
-            List<Long> listaSucursales = sucursalService.obtenerSucursales(empresa)
-                    .stream()
-                    .map(centro -> centro.getIdSucursal())
-                    .toList();
             Map<String,Object> altaEmpresa = new HashMap<String,Object>();
-
-            altaEmpresa.put("nombre_centro_costo",listaDeCentros);
-            altaEmpresa.put("sucursales",listaSucursales);
 
             // Verifica que personaOptional esté presente antes de continuar
             if (personaOptional.isPresent()) {
@@ -317,13 +306,15 @@ public class EmpresaServiceImpl implements EmpresaService{
             Persona persona = objectMapper.readValue(json, Persona.class);
             Empresa empresa = objectMapper.readValue(json, Empresa.class);
             Cliente cliente = objectMapper.readValue(json, Cliente.class);
+            Domicilio domicilio = objectMapper.readValue(json, Domicilio.class);
 
             empresaJson.put( "grupo_empresa", grupoEmpresa);
-            empresaJson.put( "id_usuario_empresa", jsonObject.get("id_usuario_empresa"));
-            empresaJson.put( "id_regimen_fiscal", jsonObject.get("id_regimen_fiscal"));
+            empresaJson.put( "id_usuario_general", jsonObject.get("id_usuario_general"));
+            empresaJson.put( "id_tipo_regimen", jsonObject.get("id_tipo_regimen"));
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
             empresaJson.put( "cliente", cliente);
+            empresaJson.put("domicilio", domicilio);
             if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("física")){
                 empresaJson.put ( "fisica",fisica);
             }else if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("moral")){

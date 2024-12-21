@@ -88,6 +88,7 @@ WHERE
         
         SELECT
             empresas.id_empresa,
+            empresas.url,
             fisica.nombre,
             fisica.nombres,
             fisica.primer_apellido,
@@ -98,13 +99,26 @@ WHERE
             DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
             clientes.id_cliente,
             clientes.nombre_cliente,
+            clientes.correo_electronico,
+            clientes.persona_encargada,
             clientes.estatus AS estatus_cliente,
             personas.tipo AS tipo_persona,
             personas.rfc,
             personas.id_persona,
             personas.nombre_comercial,
-            GROUP_CONCAT( DISTINCT regimenes_fiscales.id_regimen_fiscal) AS id_regimen_fiscal,
-            GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_empresa) AS id_usuario_empresa
+            domicilios.calle,
+            domicilios.no_exterior,
+            domicilios.no_interior,
+            domicilios.entre_entre,
+            domicilios.colonia_fraccionamiento,
+            domicilios.cp,
+            domicilios.ciudad_poblacion_comunidad,
+            domicilios.municipio_delegacion,
+            domicilios.estado,
+            domicilios.pais,
+            domicilios.referencia,
+            GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+            IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general
         FROM
             empresas
                 LEFT JOIN
@@ -119,10 +133,13 @@ WHERE
             usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
                 LEFT JOIN
             clientes ON clientes.id_cliente = empresas.id_cliente
+                LEFT JOIN
+            domicilios ON domicilios.id_empresa = empresas.id_empresa
            
             WHERE empresas.id_empresa = :idEmpresa
             GROUP BY
                 empresas.id_empresa,
+                empresas.url,
                 fisica.nombre,
                 fisica.nombres,
                 fisica.primer_apellido,
@@ -133,12 +150,24 @@ WHERE
                 empresas.fecha_uso,
                 clientes.id_cliente,
                 clientes.nombre_cliente,
+                clientes.correo_electronico,
+                clientes.persona_encargada,
                 clientes.estatus,
                 personas.tipo,
                 personas.rfc,
                 personas.id_persona,
-                personas.nombre_comercial;
-            
+                personas.nombre_comercial,
+                domicilios.calle,
+                domicilios.no_exterior,
+                domicilios.no_interior,
+                domicilios.entre_entre,
+                domicilios.colonia_fraccionamiento,
+                domicilios.cp,
+                domicilios.ciudad_poblacion_comunidad,
+                domicilios.municipio_delegacion,
+                domicilios.estado,
+                domicilios.pais,
+                domicilios.referencia;
             """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaFisica(@Param ("idEmpresa") Long idEmpresa);
 
@@ -161,8 +190,19 @@ WHERE
                 personas.rfc,
                 personas.id_persona,
                 personas.nombre_comercial,
-                GROUP_CONCAT( DISTINCT regimenes_fiscales.id_regimen_fiscal) AS id_regimen_fiscal,
-                GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_empresa) AS id_usuario_empresa
+                domicilios.calle,
+                domicilios.no_exterior,
+                domicilios.no_interior,
+                domicilios.entre_entre,
+                domicilios.colonia_fraccionamiento,
+                domicilios.cp,
+                domicilios.ciudad_poblacion_comunidad,
+                domicilios.municipio_delegacion,
+                domicilios.estado,
+                domicilios.pais,
+                domicilios.referencia,
+                GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+                IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general
             FROM
                 empresas
                     LEFT JOIN
@@ -177,12 +217,14 @@ WHERE
                 usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
                     LEFT JOIN
                 clientes ON clientes.id_cliente = empresas.id_cliente
-                    
+                    LEFT JOIN
+                domicilios ON domicilios.id_empresa = empresas.id_empresa
               
                 WHERE empresas.id_empresa = :idEmpresa
                
                 GROUP BY
                     empresas.id_empresa,
+                    empresas.url,
                     moral.id_moral,
                     moral.id_persona,
                     moral.id_regimen_societario,
@@ -193,10 +235,23 @@ WHERE
                     empresas.fecha_uso,
                     clientes.id_cliente,
                     clientes.nombre_cliente,
+                    clientes.correo_electronico,
+                    clientes.persona_encargada,
                     clientes.estatus,
                     personas.tipo,
                     personas.id_persona,
-                    personas.rfc;
+                    personas.rfc,
+                    domicilios.calle,
+                    domicilios.no_exterior,
+                    domicilios.no_interior,
+                    domicilios.entre_entre,
+                    domicilios.colonia_fraccionamiento,
+                    domicilios.cp,
+                    domicilios.ciudad_poblacion_comunidad,
+                    domicilios.municipio_delegacion,
+                    domicilios.estado,
+                    domicilios.pais,
+                    domicilios.referencia;
             """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaMoral(@Param ("idEmpresa") Long idEmpresa);
 
