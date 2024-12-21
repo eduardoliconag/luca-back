@@ -950,7 +950,10 @@ public class EmpresaServiceImpl implements EmpresaService{
         cell.setCellStyle(style);
     }
 
-
+    /**
+     * Método principal que se encarga de importar empresas a la BD.
+     * @param inputStream Hoja de calculo que contiene la información necesaria para dar de alta empresas.
+     */
     @Override
     public JSONObject leerDeExcel(InputStream inputStream) {
         JSONObject body = new JSONObject();
@@ -1038,6 +1041,10 @@ public class EmpresaServiceImpl implements EmpresaService{
         return body;
     }
 
+    /**
+     * Método que solo se ejecuta si la fila que paso todos los filtros con exito.
+     * @param fila Fila de la hoja de calculo que contiene toda la información necesaria.
+     */
     private void prepararObjetosParaAltaExcel(Row fila) {
         String tipo = ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).trim().toLowerCase();
         Persona persona = new Persona(tipo, fila.getCell(9).getStringCellValue().trim().toUpperCase(),
@@ -1123,6 +1130,12 @@ public class EmpresaServiceImpl implements EmpresaService{
         return true;
     }
 
+    /**
+     * Validaciones a las filas de la hoja de calculo para determinar si son aptas para dar de alta su empresa o
+     *  no.
+     * @param row Fila a validar.
+     * @param lists Conjunto de listas que almacenan cada validación que fallo.
+     */
     private Boolean validarFila(Row row, List<String>... lists) {
         Boolean valido = true;
         Long n = Long.valueOf((long) row.getCell(0).getNumericCellValue());
