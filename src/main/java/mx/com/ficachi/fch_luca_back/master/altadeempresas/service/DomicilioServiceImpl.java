@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Domicilio;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PaisRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +13,8 @@ import java.util.Map;
 public class DomicilioServiceImpl implements DomicilioService{
     @Autowired
     DomicilioRepository domicilioRepo;
+    @Autowired
+    PaisRepository paisRepo;
 
     /**
      * Validamos que la cadena cumpla con la longitud adecuada.
@@ -93,7 +96,7 @@ public class DomicilioServiceImpl implements DomicilioService{
             case 1 -> cadena.matches("^[0123456789]{0,10}$") ? 0 : 2;
             case 2 -> cadena.matches("^[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890/\\-]{1,45}$") ? 0 : 2;
             case 3 -> cadena.length() <= 254 ? 0 : 2;
-            case 4 -> cadena.length() <= 59 ? 0 : 2;
+            case 4 -> paisRepo.existsByNombre(cadena) ? 0 : 2;
             default -> 2;
         };
     }

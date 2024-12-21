@@ -60,6 +60,13 @@ public class Empresa {
     @JsonProperty ( "estatus_empresa")
     private int estatus = 1;
 
+    public  Empresa(){}
+
+    public Empresa(LocalDate fechaOperacion, LocalDate fechaUso){
+        this.fechaOperacion = fechaOperacion;
+        this.fechaUso = fechaUso;
+    };
+
     public Long getIdEmpresa() {
         return idEmpresa;
     }

@@ -51,13 +51,13 @@ public class GestionEmpresa {
                     empresaService.obtenerEmpresasRegistradas(
                             nombre, nombreComercial, rfc, nombreGrupo,idCliente,estatus, numeroPagina).getContent());
         }catch (Exception e){
-            return ResponseEntity.badRequest().body("Error inesperado");
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
     /**
      * Descarga el archivo excel de la plantilla
-     * @param fileName el nombre del archivo a descargar
      * @return descarga la plantilla para cargar empresas vacia
      */
     @GetMapping("/descargar-plantilla")
@@ -69,7 +69,7 @@ public class GestionEmpresa {
         System.out.println("Ruta del archivo: " + rute);
 
         if (!plantilla.exists()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Archivo no encontrado."+ plantilla);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("4"+ plantilla);
         }
 
         try {
@@ -82,8 +82,9 @@ public class GestionEmpresa {
                     .contentLength(plantilla.length())
                     .body(resource);
         } catch (IOException e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
             e.printStackTrace(); // Depuración de la excepción
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error al leer el archivo.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
     }
 
@@ -113,12 +114,16 @@ public class GestionEmpresa {
     }
 
     @PostMapping("/importar-empresas")
-    public ResponseEntity<String> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
         try {
-            List<Empresa> empresas = empresaService.leerDeExcel(file.toString());
-            return ResponseEntity.ok("Empresas importadas con éxito. Total: " + empresas.size());
+            String fileName = file.getOriginalFilename();
+            if (fileName == null || !fileName.endsWith(".xlsx")) {
+                return ResponseEntity.badRequest().body("2");
+            }
+            return ResponseEntity.ok().body(empresaService.leerDeExcel(file.getInputStream()).toMap());
         } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error al procesar el archivo: " + e.getMessage());
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.status(500).body(e.getMessage());
         }
     }
 

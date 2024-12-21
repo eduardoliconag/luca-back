@@ -13,6 +13,10 @@ import java.util.Map;
 @Repository
 public interface RegimenSocietarioRepository extends JpaRepository<RegimenSocietario, Long> {
 
+    public RegimenSocietario findByClave(String clave);
+
+    boolean existsByClave (String clave);
+
     boolean existsByIdRegimenSocietario (Long idRegimenSocietario);
 
     @Query ( value = """

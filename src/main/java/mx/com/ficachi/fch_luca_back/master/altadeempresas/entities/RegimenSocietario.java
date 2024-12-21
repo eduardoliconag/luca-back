@@ -17,6 +17,9 @@ public class RegimenSocietario {
     @Column (name = "nombre_regimen_societario")
     private String nombreRegimenSocietario;
 
+    @Column (name = "clave")
+    private String clave;
+
     public RegimenSocietario() {
     }
 
@@ -42,5 +45,13 @@ public class RegimenSocietario {
 
     public void setNombreRegimenSocietario(String nombreRegimenSocietario) {
         this.nombreRegimenSocietario = nombreRegimenSocietario;
+    }
+
+    public String getClave() {
+        return clave;
+    }
+
+    public void setClave(String clave) {
+        this.clave = clave;
     }
 }

@@ -64,6 +64,10 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             // Deserializar el arreglo anidado en una lista de listas de strings
             List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<List<String>>() {});
 
+            if(idsList == null){
+                return 1;
+            }
+
             // Convertir la lista de listas en una lista de objetos UsuarioEmpresa
             idsList.forEach(idUsuario -> {
                         UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();

@@ -36,7 +36,7 @@ public class FisicaServiceImpl implements FisicaService {
             } else {
                 body.replace("nombre",0);
             }
-            if (fisica.getNombres() !=null && (fisica.getNombres().isEmpty()
+            if (fisica.getNombres() !=null && !fisica.getNombres().isEmpty() && (fisica.getNombres().isEmpty()
                     || ComDatosGen.comprobarCadenas(fisica.getNombres()) != 0)) {
                 body.replace("nombres",2); //Nombres no es una cadena valida
             } else {
@@ -49,7 +49,7 @@ public class FisicaServiceImpl implements FisicaService {
             } else {
                 body.replace("primer_apellido",0);
             }
-            if (fisica.getSegundoApellido() != null && (fisica.getSegundoApellido().isEmpty() ||
+            if (fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().isEmpty() && (fisica.getSegundoApellido().isEmpty() ||
                     ComDatosGen.comprobarCadenas(fisica.getSegundoApellido()) != 0)){
                 body.replace("segundo_apellido",2);
             } else {
@@ -64,12 +64,12 @@ public class FisicaServiceImpl implements FisicaService {
     public void guardarFisica(Fisica fisica, Persona persona){
         fisica.setIdPersona(persona.getIdPersona());
         fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());
-        if(fisica.getNombres() != null && !fisica.getNombres().isEmpty()) {
-            fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()).trim());
+        if(fisica.getNombres() != null && !fisica.getNombres().trim().isEmpty()) {
+            fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()));
         }
         fisica.setPrimerApellido(ComDatosGen.capitalizeWords(fisica.getPrimerApellido()).trim());
-        if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().isEmpty()) {
-            fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()).trim());
+        if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().trim().isEmpty()) {
+            fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()));
         }
         fisicaRepository.save(fisica);
     }

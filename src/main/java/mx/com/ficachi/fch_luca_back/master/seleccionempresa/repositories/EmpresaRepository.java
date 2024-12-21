@@ -415,7 +415,21 @@ WHERE
                     grupos.nombre_grupo,
                     empresas.fecha_operacion,
                     empresas.fecha_uso,
-                    GROUP_CONCAT(DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen
+                    GROUP_CONCAT(DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+                    domicilios.calle,
+                    domicilios.no_exterior,
+                    IFNULL(domicilios.no_interior, '') AS no_interior,
+                    IFNULL(domicilios.entre_entre, '') AS entre_entre,
+                    domicilios.colonia_fraccionamiento,
+                    domicilios.cp,
+                    domicilios.ciudad_poblacion_comunidad,
+                    domicilios.municipio_delegacion,
+                    domicilios.estado,
+                    domicilios.pais,
+                    IFNULL(domicilios.referencia, '') AS referencia,
+                    clientes.nombre_cliente,
+                    clientes.persona_encargada,
+                    clientes.correo_electronico
                 FROM
                     fch_luca_general.empresas
                     LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
@@ -425,11 +439,16 @@ WHERE
                     LEFT JOIN moral ON moral.id_persona = personas.id_persona
                     LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
                     LEFT JOIN regimenes_fiscales ON regimenes_fiscales.id_persona = personas.id_persona
+                    LEFT JOIN domicilios ON empresas.id_empresa = domicilios.id_empresa
+                    LEFT JOIN clientes ON empresas.id_cliente = clientes.id_cliente
                 WHERE empresas.id_cliente = :idCliente
                 GROUP BY empresas.id_empresa, personas.tipo, nombre, nombres, primer_apellido, segundo_apellido,
                     moral.razon_social, regimenes_societario.clave, fisica.id_fisica, moral.id_moral,
-                    personas.nombre_comercial, rfc, grupos.nombre_grupo, empresas.fecha_operacion, empresas.fecha_uso
-                
+                    personas.nombre_comercial, rfc, grupos.nombre_grupo, empresas.fecha_operacion, empresas.fecha_uso,
+                    domicilios.calle, domicilios.no_exterior, domicilios.no_interior, domicilios.entre_entre,
+                    domicilios.colonia_fraccionamiento, domicilios.cp, domicilios.ciudad_poblacion_comunidad,
+                    domicilios.municipio_delegacion, domicilios.estado, domicilios.pais, domicilios.referencia,
+                    clientes.nombre_cliente, clientes.persona_encargada, clientes.correo_electronico
             ) AS subquery
            
             """, nativeQuery = true)

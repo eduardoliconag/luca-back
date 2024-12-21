@@ -16,6 +16,8 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
 
     public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen);
 
+    public TipoRegimen findByRegimenFiscal(String regimenFiscal);
+
     @Query(value = """
             SELECT
                 id_tipo_regimen,nombre_tipo,regimen_fiscal

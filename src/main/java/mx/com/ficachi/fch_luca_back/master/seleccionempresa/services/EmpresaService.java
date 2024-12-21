@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.util.*;
 
 @Service
@@ -49,7 +50,7 @@ public interface EmpresaService {
     Page<Map<String, Object>> obtenerEmpresasRegistradas(
             String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,int estatus, int numeroPagina);
     void exportarAExcel(String newFilePath, Long idCliente);
-    List<Empresa> leerDeExcel(String filePath);
+    JSONObject leerDeExcel(InputStream inputStream);
     boolean verificarCorrecto(JSONObject jsonObject);
     int repetidas (String rfc);
 

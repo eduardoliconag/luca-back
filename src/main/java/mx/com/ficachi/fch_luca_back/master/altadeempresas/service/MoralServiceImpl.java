@@ -53,7 +53,8 @@ public class MoralServiceImpl implements MoralService {
     @Override
     public void guardarMoral(Moral moral, Persona persona){
         moral.setIdPersona(persona.getIdPersona());
-        moral.setRazonSocial(ComDatosGen.capitalizeWords(moral.getRazonSocial()));
+        String rS = ComDatosGen.capitalizeWords(moral.getRazonSocial().trim());
+        moral.setRazonSocial(rS.isEmpty() ? null : rS);
         moralRepository.save(moral);
 
     }

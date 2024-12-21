@@ -27,6 +27,10 @@ public class RegimenFiscal {
     public RegimenFiscal() {
     }
 
+    public RegimenFiscal(Long idTipoRegimen){
+        this.idTipoRegimen = idTipoRegimen;
+    }
+
     public Long getIdRegimenFiscal() {
         return idRegimenFiscal;
     }

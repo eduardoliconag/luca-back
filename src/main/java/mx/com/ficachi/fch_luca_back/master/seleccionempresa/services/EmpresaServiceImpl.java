@@ -5,10 +5,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
+import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -23,13 +26,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Service;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -42,6 +49,10 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final EmpresaRepository empresaRepository;
     @Autowired
     private final UsuarioRepository usuarioRepository;
+    @Autowired
+    private final TipoRegimenRepository tipoRegimenRepo;
+    @Autowired
+    private final RegimenSocietarioRepository regimenSocietarioRepo;
     @Autowired
     private final PersonaService personaService;
     @Autowired
@@ -68,12 +79,29 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final DomicilioService domicilioService;
     @Autowired
     private final ClienteService clienteServ;
+    @Autowired
+    private final RegimenSocietarioService regimenSocServ;
+    @Autowired
+    private final TipoRegimenService tipoRegimenServ;
+    @Autowired
+    private final TenantService tenantService;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
-    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository, PersonaService personaService, UsuarioService usuarioService, CentroDeCostoService centroDeCostoService, SucursalService sucursalService, MoralService moralService, FisicaService fisicaService, GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService, UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService, CreacionBDService creacionBDService, DomicilioService domicilioService, ClienteService clienteServ){
+    public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository,
+                              TipoRegimenRepository tipoRegimenRepo, RegimenSocietarioRepository regimenSocietarioRepo,
+                              PersonaService personaService, UsuarioService usuarioService,
+                              CentroDeCostoService centroDeCostoService, SucursalService sucursalService,
+                              MoralService moralService, FisicaService fisicaService,
+                              GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService,
+                              UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService,
+                              CreacionBDService creacionBDService, DomicilioService domicilioService,
+                              ClienteService clienteServ, RegimenSocietarioService regimenSocServ,
+                              TipoRegimenService tipoRegimenServ, TenantService tenantService){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
+        this.tipoRegimenRepo = tipoRegimenRepo;
+        this.regimenSocietarioRepo = regimenSocietarioRepo;
         this.personaService = personaService;
         this.usuarioService = usuarioService;
         this.centroDeCostoService = centroDeCostoService;
@@ -87,6 +115,9 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.creacionBDService = creacionBDService;
         this.domicilioService = domicilioService;
         this.clienteServ = clienteServ;
+        this.regimenSocServ = regimenSocServ;
+        this.tipoRegimenServ = tipoRegimenServ;
+        this.tenantService = tenantService;
     }
 
     @Override
@@ -766,6 +797,62 @@ public class EmpresaServiceImpl implements EmpresaService{
                             columnIndexes.put("id_tipo_regimen", i);
                             columnStyles.put("id_tipo_regimen", estilo);
                             break;
+                        case "pais":
+                            columnIndexes.put("pais", i);
+                            columnStyles.put("pais", estilo);
+                            break;
+                        case "cod. postal":
+                            columnIndexes.put("cp", i);
+                            columnStyles.put("cp", estilo);
+                            break;
+                        case "estado":
+                            columnIndexes.put("estado", i);
+                            columnStyles.put("estado", estilo);
+                            break;
+                        case "municipio":
+                            columnIndexes.put("municipio_delegacion", i);
+                            columnStyles.put("municipio_delegacion", estilo);
+                            break;
+                        case "ciudad":
+                            columnIndexes.put("ciudad_poblacion_comunidad", i);
+                            columnStyles.put("ciudad_poblacion_comunidad", estilo);
+                            break;
+                        case "fraccionamiento":
+                            columnIndexes.put("colonia_fraccionamiento", i);
+                            columnStyles.put("colonia_fraccionamiento", estilo);
+                            break;
+                        case "calle-avenida":
+                            columnIndexes.put("calle", i);
+                            columnStyles.put("calle", estilo);
+                            break;
+                        case "no. exterior":
+                            columnIndexes.put("no_exterior", i);
+                            columnStyles.put("no_exterior", estilo);
+                            break;
+                        case "no. interior":
+                            columnIndexes.put("no_interior", i);
+                            columnStyles.put("no_interior", estilo);
+                            break;
+                        case "entre":
+                            columnIndexes.put("entre_entre", i);
+                            columnStyles.put("entre_entre", estilo);
+                            break;
+                        case "referencia":
+                            columnIndexes.put("referencia", i);
+                            columnStyles.put("referencia", estilo);
+                            break;
+                        case "cliente":
+                            columnIndexes.put("nombre_cliente", i);
+                            columnStyles.put("nombre_cliente", estilo);
+                            break;
+                        case "correo electronico":
+                            columnIndexes.put("correo_electronico", i);
+                            columnStyles.put("correo_electronico", estilo);
+                            break;
+                        case "persona encargada":
+                            columnIndexes.put("persona_encargada", i);
+                            columnStyles.put("persona_encargada", estilo);
+                            break;
                         default:
                             break;
                     }
@@ -812,7 +899,34 @@ public class EmpresaServiceImpl implements EmpresaService{
                         String.valueOf(empresa.get("fecha_uso")), columnStyles.get("fecha_uso"));
                 setCellValueAndStyle(row, columnIndexes.get("id_tipo_regimen"),
                         String.valueOf(empresa.get("id_tipo_regimen")), columnStyles.get("id_tipo_regimen"));
-
+                setCellValueAndStyle(row, columnIndexes.get("pais"),
+                        String.valueOf(empresa.get("pais")), columnStyles.get("pais"));
+                setCellValueAndStyle(row, columnIndexes.get("cp"),
+                        String.valueOf(empresa.get("cp")), columnStyles.get("cp"));
+                setCellValueAndStyle(row, columnIndexes.get("estado"),
+                        String.valueOf(empresa.get("estado")), columnStyles.get("estado"));
+                setCellValueAndStyle(row, columnIndexes.get("municipio_delegacion"),
+                        String.valueOf(empresa.get("municipio_delegacion")), columnStyles.get("municipio_delegacion"));
+                setCellValueAndStyle(row, columnIndexes.get("ciudad_poblacion_comunidad"),
+                        String.valueOf(empresa.get("ciudad_poblacion_comunidad")), columnStyles.get("ciudad_poblacion_comunidad"));
+                setCellValueAndStyle(row, columnIndexes.get("colonia_fraccionamiento"),
+                        String.valueOf(empresa.get("colonia_fraccionamiento")), columnStyles.get("colonia_fraccionamiento"));
+                setCellValueAndStyle(row, columnIndexes.get("calle"),
+                        String.valueOf(empresa.get("calle")), columnStyles.get("calle"));
+                setCellValueAndStyle(row, columnIndexes.get("no_exterior"),
+                        String.valueOf(empresa.get("no_exterior")), columnStyles.get("no_exterior"));
+                setCellValueAndStyle(row, columnIndexes.get("no_interior"),
+                        String.valueOf(empresa.get("no_interior")), columnStyles.get("no_interior"));
+                setCellValueAndStyle(row, columnIndexes.get("entre_entre"),
+                        String.valueOf(empresa.get("entre_entre")), columnStyles.get("entre_entre"));
+                setCellValueAndStyle(row, columnIndexes.get("referencia"),
+                        String.valueOf(empresa.get("referencia")), columnStyles.get("referencia"));
+                setCellValueAndStyle(row, columnIndexes.get("nombre_cliente"),
+                        String.valueOf(empresa.get("nombre_cliente")), columnStyles.get("nombre_cliente"));
+                setCellValueAndStyle(row, columnIndexes.get("correo_electronico"),
+                        String.valueOf(empresa.get("correo_electronico")), columnStyles.get("correo_electronico"));
+                setCellValueAndStyle(row, columnIndexes.get("persona_encargada"),
+                        String.valueOf(empresa.get("persona_encargada")), columnStyles.get("persona_encargada"));
                 rowNum++;  // Pasar a la siguiente fila
             }
 
@@ -829,7 +943,6 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
     }
 
-
     // Método auxiliar para establecer el valor y estilo de una celda
     private void setCellValueAndStyle(Row row, int cellIndex, String value, CellStyle style) {
         Cell cell = row.createCell(cellIndex);
@@ -837,68 +950,582 @@ public class EmpresaServiceImpl implements EmpresaService{
         cell.setCellStyle(style);
     }
 
-/*
-
-
-              =#%%%%##+
-            =@+++++++++#@#
-           -@++++++++++++@@
-           %+++++@%        @@
-          *@++++#*          =#
-      *@++#@++++#*          .@
-      @++++%+++++@=        -@+
-      @+++*%++++++#@@@%@@@+*@
-      @+++*#++++++++++++++++@
-      @+++##++++++++++++++++@
-      @+++*#++++++++++++++++@
-      @++++%++++++++++++++++@
-      =@+++@+++++++++++++++@%
-        =@@@++++++@@@@%++++@
-           @++++++@  @++++#@
-           @*++++#@  @%+++@
-            @@@@@%
-/==============================================\
-|| _   _  ___    ____ ___ ______     _______  ||
-||| \ | |/ _ \  / ___|_ _|  _ \ \   / / ____| ||
-|||  \| | | | | \___ \| || |_) \ \ / /|  _|   ||
-||| |\  | |_| |  ___) | ||  _ < \ V / | |___  ||
-|||_| \_|\___/  |____/___|_| \_\ \_/  |_____| ||
-\==============================================/
-/*
-
-        │
-        │
-        │
-        │
-        ▼
-
-
-*/
 
     @Override
-    public List<Empresa> leerDeExcel(String filePath) {
-        List<Empresa> empresas = new ArrayList<>();
+    public JSONObject leerDeExcel(InputStream inputStream) {
+        JSONObject body = new JSONObject();
+        List<String> celdasRequeridas = new ArrayList<>();
+        List<String> celdasInvalidasTipoEmpresa = new ArrayList<>();
+        List<String> celdasInvalidasNombre = new ArrayList<>();
+        List<String> celdasInvalidasRazonS = new ArrayList<>();
+        List<String> celdasInvalidasRegimenS = new ArrayList<>();
+        List<String> celdasInvalidasRFC = new ArrayList<>();
+        List<String> celdasInvalidasGrupo = new ArrayList<>();
+        List<String> celdasInvalidasFechas = new ArrayList<>();
+        List<String> celdasInvalidasRegimenF = new ArrayList<>();
+        List<String> celdasInvalidasDomicilio = new ArrayList<>();
+        List<String> celdasInvalidasCliente = new ArrayList<>();
+        List<String> celdasInvalidasCorreoE = new ArrayList<>();
 
-        try (FileInputStream file = new FileInputStream(filePath);
-             Workbook workbook = new XSSFWorkbook(file)) {
-
+        try (Workbook workbook = new XSSFWorkbook(inputStream)) {
             Sheet sheet = workbook.getSheet("Empresas");
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+            if (sheet == null || sheet.getLastRowNum() == 0) {
+                body.put("error", 1);
+                return body;
+            }
+
+            for (int i = 2; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row != null) {
-                    Empresa empresa = new Empresa();
-                    empresa.setFechaOperacion(row.getCell(11).getDateCellValue().toInstant().
-                            atZone(ZoneId.systemDefault()).toLocalDate());
-                    empresa.setFechaUso(row.getCell(12).getDateCellValue().toInstant().
-                            atZone(ZoneId.systemDefault()).toLocalDate());
-                    empresas.add(empresa);
+                if (validarFilaVacia(row)) continue;
+
+                if(validarFila(row, celdasRequeridas, celdasInvalidasTipoEmpresa, celdasInvalidasNombre,
+                        celdasInvalidasRazonS, celdasInvalidasRegimenS, celdasInvalidasRFC,
+                        celdasInvalidasGrupo, celdasInvalidasFechas, celdasInvalidasRegimenF,
+                        celdasInvalidasDomicilio, celdasInvalidasCliente, celdasInvalidasCorreoE)){
+                    prepararObjetosParaAltaExcel(row);
+                    System.out.println();
+                    System.out.println("------------------------------------------------------------");
+                    System.out.println();
+                    System.out.println("N: " + Long.valueOf((long) row.getCell(0).getNumericCellValue()));
+                    System.out.println("Tipo: " + row.getCell(1).getStringCellValue());
+                    System.out.println("Nombre: " + row.getCell(2).getStringCellValue());
+                    System.out.println("Nombre(s): " + row.getCell(3).getStringCellValue());
+                    System.out.println("Primer Apellido: " + row.getCell(4).getStringCellValue());
+                    System.out.println("Segundo Apellido: " + row.getCell(5).getStringCellValue());
+                    System.out.println("Razón Social / Denominación Social: " + row.getCell(6).getStringCellValue());
+                    System.out.println("Régimen Societario: " + row.getCell(7).getStringCellValue());
+                    System.out.println("Nombre Comercial: " + row.getCell(8).getStringCellValue());
+                    System.out.println("RFC: " + row.getCell(9).getStringCellValue());
+                    System.out.println("Grupo: " + row.getCell(10).getStringCellValue());
+                    System.out.println("Fecha Operación: " + row.getCell(11).getStringCellValue());
+                    System.out.println("Fecha Uso: " + row.getCell(12).getStringCellValue());
+                    System.out.println("Régimen Fiscal: " + row.getCell(13).getStringCellValue());
+                    System.out.println("País: " + row.getCell(14).getStringCellValue());
+                    System.out.println("Código Postal: " + row.getCell(15).getStringCellValue());
+                    System.out.println("Estado: " + row.getCell(16).getStringCellValue());
+                    System.out.println("Municipio: " + row.getCell(17).getStringCellValue());
+                    System.out.println("Ciudad: " + row.getCell(18).getStringCellValue());
+                    System.out.println("Fraccionamiento: " + row.getCell(19).getStringCellValue());
+                    System.out.println("Calle / Avenida: " + row.getCell(20).getStringCellValue());
+                    System.out.println("No. Exterior: " + row.getCell(21).getStringCellValue());
+                    System.out.println("No. Interior: " + row.getCell(22).getStringCellValue());
+                    System.out.println("Entre: " + row.getCell(23).getStringCellValue());
+                    System.out.println("Referencia: " + row.getCell(24).getStringCellValue());
+                    System.out.println("Nombre Cliente: " + row.getCell(25).getStringCellValue());
+                    System.out.println("Correo Electronico: " + row.getCell(26).getStringCellValue());
+                    System.out.println("Encargado: " + row.getCell(27).getStringCellValue());
+                    System.out.println();
+                    System.out.println("+++++++++++++++++++++++++++++++++++++++++++++");
                 }
             }
+
+            body.put("Requeridos", celdasRequeridas.toString());
+            body.put("TipoEmpresa", celdasInvalidasTipoEmpresa.toString());
+            body.put("Nombre", celdasInvalidasNombre.toString());
+            body.put("RazonSocial", celdasInvalidasRazonS.toString());
+            body.put("RegimenSocietario", celdasInvalidasRegimenS.toString());
+            body.put("RFC", celdasInvalidasRFC.toString());
+            body.put("Grupo", celdasInvalidasGrupo.toString());
+            body.put("Fechas", celdasInvalidasFechas.toString());
+            body.put("RegimenFiscal", celdasInvalidasRegimenF.toString());
+            body.put("Domicilio", celdasInvalidasDomicilio.toString());
+            body.put("Cliente", celdasInvalidasCliente.toString());
+            body.put("CorreoElectronicoDuplicado", celdasInvalidasCorreoE.toString());
         } catch (IOException e) {
-            e.printStackTrace();
+            body.put("error", "Error al procesar el archivo: " + e.getMessage());
         }
-        return empresas;
+
+        return body;
     }
 
+    private void prepararObjetosParaAltaExcel(Row fila) {
+        String tipo = ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).trim().toLowerCase();
+        Persona persona = new Persona(tipo, fila.getCell(9).getStringCellValue().trim().toUpperCase(),
+                fila.getCell(8).getStringCellValue().trim(), 1);
+        Grupo grupo = new Grupo();
+        String nombreGrupo = fila.getCell(10).getStringCellValue().trim();
+        int comprobacionGrupo = grupoService.comprobarCreacionGrupo(nombreGrupo);
+
+        if(comprobacionGrupo == 3){
+           grupo = grupoService.buscarPorNombre(nombreGrupo);
+        } else if(comprobacionGrupo == 0){
+            grupo.setNombreGrupo(nombreGrupo);
+            grupoService.guardarGrupo(grupo);
+        } else {
+            grupo = null;
+        }
+        Empresa empresa = new Empresa();
+        DateTimeFormatter formatter = DateTimeFormatter.ISO_DATE;
+        String fechaOpStr = fila.getCell(11).getStringCellValue().trim().toLowerCase();
+        String fechaUStr = fila.getCell(12).getStringCellValue().trim().toLowerCase();
+
+        empresa.setFechaOperacion(LocalDate.parse(convertToISODateFormat(fechaOpStr), formatter));
+        empresa.setFechaUso(LocalDate.parse(convertToISODateFormat(fechaUStr), formatter));
+        Long idCliente = null;
+        String nombreCliente = fila.getCell(25).getStringCellValue().trim().replaceAll("\\s{2,}", " ");
+        Cliente cliente = clienteServ.extraerClientePorNombre(nombreCliente);
+
+        if(cliente != null){
+            idCliente = cliente.getIdCliente();
+        }
+        clienteServ.darDeAltaCliente(nombreCliente, fila.getCell(26).getStringCellValue().trim(),
+                fila.getCell(27).getStringCellValue().trim().replaceAll("\\s{2,}", " "), idCliente);
+        cliente = clienteServ.extraerClientePorNombre(nombreCliente);
+        Domicilio domicilio = new Domicilio(fila.getCell(14).getStringCellValue().trim(),
+                fila.getCell(15).getStringCellValue().trim(), fila.getCell(16).getStringCellValue().trim(),
+                fila.getCell(17).getStringCellValue().trim(), fila.getCell(18).getStringCellValue().trim(),
+                fila.getCell(19).getStringCellValue().trim(), fila.getCell(20).getStringCellValue().trim(),
+                fila.getCell(21).getStringCellValue().trim(), fila.getCell(22).getStringCellValue().trim(),
+                fila.getCell(23).getStringCellValue().trim(), fila.getCell(24).getStringCellValue().trim()
+        );
+
+        String request = "";
+        List<String> list = Arrays.asList(fila.getCell(13).getStringCellValue().trim().split(",\\s*"));
+        String codigoRF = fila.getCell(13).getStringCellValue().trim();
+        StringBuilder regimenesBuilder = new StringBuilder();
+
+        list.forEach(codigo -> {
+            String regimen = tipoRegimenRepo.findByRegimenFiscal(codigo).getIdTipoRegimen().toString();
+            regimenesBuilder.append(regimen).append(", ");
+        });
+        regimenesBuilder.setLength(regimenesBuilder.length() - 2);
+        String regimenes = regimenesBuilder.toString();
+
+        if(tipo.equals("fisica")){
+            Fisica fisica = new Fisica(null, fila.getCell(2).getStringCellValue().trim(),
+                    fila.getCell(3).getStringCellValue().trim(),
+                    fila.getCell(4).getStringCellValue().trim(), fila.getCell(5).getStringCellValue().trim());
+            request = "{\"id_tipo_regimen\":[" + regimenes + "]}";
+            guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
+        } else {
+            RegimenFiscal regimenFiscal = new RegimenFiscal(tipoRegimenRepo.findByRegimenFiscal(codigoRF).getIdTipoRegimen());
+            Long idRegimenS = regimenSocietarioRepo.findByClave(fila.getCell(7).getStringCellValue().trim()).getIdRegimenSocietario();
+            Moral moral = new Moral(null, idRegimenS, fila.getCell(6).getStringCellValue().trim());
+            guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal, "{}");
+        }
+        tenantService.changeTenant("fch_luca_general");
+    }
+
+    /**
+     * Sin considerar la primer columna que indica el número de la fila, revisamos que la fila no se encuentre vacia.
+     * @param row Fila a examinar.
+     * @return
+     * <li>True - Es una fila vacia.</li>
+     * <li>False - No es una fila vacia.</li>
+     */
+    private boolean validarFilaVacia(Row row) {
+        for (int j = 1; j < row.getLastCellNum(); j++) {
+            Cell cell = row.getCell(j);
+            if (cell != null && !cell.toString().isBlank()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Boolean validarFila(Row row, List<String>... lists) {
+        Boolean valido = true;
+        Long n = Long.valueOf((long) row.getCell(0).getNumericCellValue());
+        List<String> auxiliarRequeridas = validarCeldasRequeridas(row, n);
+        String auxiliarTipoEmpresa = validarCeldasTipoEmpresa(row.getCell(1).getStringCellValue(), n);
+        String auxiliarRFC = validarCeldasRFC(row.getCell(9).getStringCellValue(), n);
+        String auxiliarGrupo = validarCeldasGrupo(row.getCell(10).getStringCellValue(), n);
+        List<String> auxiliarFecha = validarCeldasFecha(row.getCell(11), row.getCell(12), n);
+        String auxiliarRegimenF = validarCeldasRegimenF(row.getCell(13).getStringCellValue(), n, auxiliarTipoEmpresa);
+        List<String> auxiliarDomicilio = validarCeldasDomicilio(new Domicilio(row.getCell(14).getStringCellValue(),
+                row.getCell(15).getStringCellValue(), row.getCell(16).getStringCellValue(),
+                row.getCell(17).getStringCellValue(), row.getCell(18).getStringCellValue(),
+                row.getCell(19).getStringCellValue(), row.getCell(20).getStringCellValue(),
+                row.getCell(21).getStringCellValue(), row.getCell(22).getStringCellValue(),
+                row.getCell(23).getStringCellValue(), row.getCell(24).getStringCellValue()
+                ), n);
+        List<String> auxiliarCliente = validarCeldasCliente(row, false, n);
+        List<String> auxiliarCorreoE = validarCeldasCliente(row, true, n);
+
+        if (!auxiliarRequeridas.isEmpty()){
+            lists[0].addAll(auxiliarRequeridas);
+            valido = false;
+        }
+
+        if (auxiliarTipoEmpresa.contains("B")){
+            lists[1].add(auxiliarTipoEmpresa);
+            valido = false;
+        }
+        if(auxiliarTipoEmpresa.equals("fisica")){
+            List<String> auxiliarNombre = validarCeldasNombre(row.getCell(2).getStringCellValue(),
+                    row.getCell(3).getStringCellValue(), row.getCell(4).getStringCellValue(),
+                    row.getCell(5).getStringCellValue(), n);
+
+            if (!auxiliarNombre.isEmpty()){
+                lists[2].addAll(auxiliarNombre);
+                valido = false;
+            }
+        } else if (auxiliarTipoEmpresa.equals("moral")){
+            String auxiliarRazonS = validarCeldasRazonS(row.getCell(6).getStringCellValue(), n);
+            String auxiliarRegimenS = validarCeldasRegimenS(row.getCell(7).getStringCellValue(), n);
+
+            if (auxiliarRazonS != null){
+                lists[3].add(auxiliarRazonS);
+                valido = false;
+            }
+            if (auxiliarRegimenS != null){
+                lists[4].add(auxiliarRegimenS);
+                valido = false;
+            }
+        }
+        if (auxiliarRFC != null){
+            lists[5].add(auxiliarRFC);
+            valido = false;
+        }
+        if (auxiliarGrupo != null){
+            lists[6].add(auxiliarGrupo);
+            valido = false;
+        }
+        if (!auxiliarFecha.isEmpty()){
+            lists[7].addAll(auxiliarFecha);
+            valido = false;
+        }
+        if (auxiliarRegimenF != null){
+            lists[8].add(auxiliarRegimenF);
+            valido = false;
+        }
+        if (!auxiliarDomicilio.isEmpty()){
+            lists[9].addAll(auxiliarDomicilio);
+            valido = false;
+        }
+        if (!auxiliarCliente.isEmpty()){
+            lists[10].addAll(auxiliarCliente);
+            valido = false;
+        }
+        if (!auxiliarCorreoE.isEmpty()){
+            lists[11].addAll(auxiliarCorreoE);
+            valido = false;
+        }
+        return valido;
+    }
+
+    /**
+     * Validamos que todas las celdas requeridas contenga algun dato dentro de ellas.
+     * @param fila Contiene todos los datos de una fila de la tabla.
+     * @param n Posición de la fila.
+     */
+    private List<String> validarCeldasRequeridas(Row fila, Long n){
+        List<String> celdasInvalidas = new ArrayList<>();
+        if(!fila.getCell(1).getStringCellValue().isBlank()){
+            if(ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).toLowerCase().trim().equals("moral")){
+                if(fila.getCell(6).getStringCellValue().isBlank()){
+                    celdasInvalidas.add("G" + n );
+                }
+                if(fila.getCell(7).getStringCellValue().isBlank()){
+                    celdasInvalidas.add("H" + n );
+                }
+            } else if(ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).toLowerCase().trim().equals("fisica")){
+                if(fila.getCell(2).getStringCellValue().isBlank()){
+                    celdasInvalidas.add("C" + n );
+                }
+                if(fila.getCell(4).getStringCellValue().isBlank()){
+                    celdasInvalidas.add("E" + n );
+                }
+            }
+        } else {
+            celdasInvalidas.add("B" + n );
+        }
+        if(fila.getCell(9).getStringCellValue().isBlank()){
+            celdasInvalidas.add("J" + n );
+        }
+        if(fila.getCell(11).getStringCellValue().isBlank()){
+            celdasInvalidas.add("L" + n );
+        }
+        if(fila.getCell(12).getStringCellValue().isBlank()){
+            celdasInvalidas.add("M" + n );
+        }
+        if(fila.getCell(13).getStringCellValue().isBlank()){
+            celdasInvalidas.add("N" + n );
+        }
+        if(fila.getCell(14).getStringCellValue().isBlank()){
+            celdasInvalidas.add("O" + n );
+        }
+        if(fila.getCell(20).getStringCellValue().isBlank()){
+            celdasInvalidas.add("U" + n );
+        }
+        if(fila.getCell(21).getStringCellValue().isBlank()){
+            celdasInvalidas.add("V" + n );
+        }
+        if(fila.getCell(25).getStringCellValue().isBlank()){
+            celdasInvalidas.add("Z" + n );
+        }
+        if(fila.getCell(26).getStringCellValue().isBlank()){
+            celdasInvalidas.add("AA" + n );
+        }
+        if(fila.getCell(27).getStringCellValue().isBlank()){
+            celdasInvalidas.add("AB" + n );
+        }
+        return celdasInvalidas;
+    }
+
+    /**
+     * Validamos que la cadena sea exactamente 'fisica' o 'moral'.
+     * @param cadena Valor a validar.
+     * @param n Posición de la fila actual.
+     */
+    private String validarCeldasTipoEmpresa(String cadena, Long n) {
+        if(ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().equals("moral")){
+            return "moral";
+        } else if (ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().equals("fisica")) {
+            return "fisica";
+        } else if(ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().isEmpty()){
+            return "";
+        }
+        return("B" + n );
+    }
+
+    /**
+     * Validamos que las 4 cadenas cumplan con el formato establecido.
+     * @param nombre Cadena que contiene el nombre de la persona.
+     * @param nombres Cadena que contiene los nombres de la persona.
+     * @param pApe Cadena que contiene el apellido paterno de la persona.
+     * @param sApe Cadena que contiene el apellido materno de la persona.
+     * @param n Posición de la fila actual.
+     */
+    private List<String> validarCeldasNombre(String nombre, String nombres, String pApe, String sApe, Long n) {
+        List<String> celdasInvalidas = new ArrayList<>();
+        HashMap validacion = (HashMap) fisicaService.comprobarFisica(new Fisica(0l, nombre, nombres, pApe, sApe));
+        if(validacion.get("nombre").equals(2)){
+            celdasInvalidas.add("C" + n );
+        }
+        if(!validacion.get("nombres").equals(0)){
+            celdasInvalidas.add("D" + n );
+        }
+        if(validacion.get("primer_apellido").equals(2)){
+            celdasInvalidas.add("E" + n );
+        }
+        if(!validacion.get("segundo_apellido").equals(0)){
+            celdasInvalidas.add("F" + n );
+        }
+        return celdasInvalidas;
+    }
+
+    /**
+     * Nos ayuda a revisar la cadena desde 2 puntos de vista.
+     * @param razon Cadena a validar.
+     * @param n Posición de la fila actual.
+     */
+    private String validarCeldasRazonS(String razon, Long n) {
+        HashMap validacion = (HashMap) moralService.comprobarMoral(new Moral(0l, 0l, razon));
+
+        if (validacion.get("razon_social").equals(3)){
+            return ("G" + n);
+        }
+        return null;
+    }
+
+    /**
+     * Quitamos espacios iniciales y finales, además convertimos la cadena de clave a mayusculas.
+     * @param clave Es la cadena a validar.
+     * @param n Posición de la celda a validar.
+     */
+    private String validarCeldasRegimenS(String clave, Long n) {
+        clave = clave.toUpperCase().trim();
+        if(clave.isEmpty() || regimenSocServ.existeRegimenClave(clave)){
+            return null;
+        }
+        return ("H" + n);
+    }
+
+    /**
+     * Validamos que la cadena del RFC cumpla con el formato o verificar que no este duplicado dependiendo del parametro
+     *  formato.
+     * @param rfc Cadena a validar.
+     * @param n Posición de la celda a validar.
+     */
+    private String validarCeldasRFC(String rfc, Long n) {
+        int validacion = personaService.comprobarRfc(rfc.toUpperCase());
+        if (validacion == 2){
+            return ("J" + n);
+        }
+        return null;
+    }
+
+    /**
+     * Validamos que no exista el grupo y la cadena cumpla el formato.
+     * @param grupo Cadena a validar.
+     * @param n Posición de la celda a validar.
+     */
+    private String validarCeldasGrupo(String grupo, Long n) {
+        int validacion = grupoService.comprobarCreacionGrupo(grupo);
+        if(validacion == 3 || validacion == 2){
+            return ("K" + n);
+        }
+        return null;
+    }
+
+    /**
+     * Validamos que se cumpla el formato de las fechas.
+     * @param fechaOp Primer cadena que contiene la fecha de operación.
+     * @param fechaU Segunda cadena que contiene la fecha de uso.
+     * @param n Posición de la fila donde se encuentran las celdas.
+     */
+    private List<String> validarCeldasFecha(Cell fechaOp, Cell fechaU, Long n) {
+        List<String> celdasInvalidas = new ArrayList<>();
+        Empresa validacion = new Empresa();
+
+        try {
+            DateTimeFormatter formatter = DateTimeFormatter.ISO_DATE;
+
+            String fechaOpStr = fechaOp.getStringCellValue().trim().toLowerCase(); // Normalize to lowercase
+            String fechaUStr = fechaU.getStringCellValue().trim().toLowerCase(); // Normalize to lowercase
+            if(fechaOpStr.isEmpty() || fechaUStr.isEmpty()){
+                return celdasInvalidas;
+            }
+
+            validacion.setFechaOperacion(LocalDate.parse(convertToISODateFormat(fechaOpStr), formatter));
+            validacion.setFechaUso(LocalDate.parse(convertToISODateFormat(fechaUStr), formatter));
+
+            HashMap validacionHM = (HashMap) comprobarFechas(validacion);
+            if (validacionHM.get("fecha_uso").equals(2) || validacionHM.get("fecha_operacion").equals(2)) {
+                celdasInvalidas.add("L" + n);
+                celdasInvalidas.add("M" + n);
+            }
+        } catch (DateTimeParseException e) {
+            celdasInvalidas.add("L" + n);
+            celdasInvalidas.add("M" + n);
+        }
+
+        return celdasInvalidas;
+    }
+
+    /**
+     * Le damos formato a las fechas para que los pueda leer bien la ISO.
+     * @param dateStr Cadena que contiene la fecha a modificar.
+     */
+    public static String convertToISODateFormat(String dateStr) {
+        // Split the date into day, month, and year
+        try {
+            String[] dateParts = dateStr.split("-");
+            String day = dateParts[0];
+            String month = dateParts[1].toLowerCase();  // Convert to lowercase for comparison
+            String year = dateParts[2];
+
+            // Map the month abbreviation to a numeric value
+            String monthNumber = switch (month) {
+                case "ene" -> "01";
+                case "feb" -> "02";
+                case "mar" -> "03";
+                case "abr" -> "04";
+                case "may" -> "05";
+                case "jun" -> "06";
+                case "jul" -> "07";
+                case "ago" -> "08";
+                case "sep" -> "09";
+                case "oct" -> "10";
+                case "nov" -> "11";
+                case "dic" -> "12";
+                default -> throw new IllegalArgumentException("Invalid month: " + month);
+            };
+
+            // Return the formatted date in ISO format (yyyy-MM-dd)
+            return year + "-" + monthNumber + "-" + day;
+    } catch (ArrayIndexOutOfBoundsException e) {
+            return "";
+        }
+    }
+
+    /**
+     * A raiz de la cadena regimenes nosotros revisamos que cumpla con una estructura dependiendo del tipo de emrpesa.
+     * @param regimenes Cadena que contiene el/los regimen(es) a validar.
+     * @param n Posición de la celda.
+     * @param tipo Almacena el tipo de empresa que estamos validando.
+     */
+    private String validarCeldasRegimenF(String regimenes, Long n, String tipo) {
+        if(tipo.trim().isBlank() || regimenes.trim().isBlank()){
+            return null;
+        }
+        if (tipo.equals("moral") && regimenes.contains(",")) {
+            return ("N" + n);
+        }
+
+        List<String> list = Arrays.asList(regimenes.trim().split(",\\s*"));
+
+        for (String cadena : list) {
+            if (cadena.isEmpty() || cadena.length() != 3 || (tipo.equals("moral") &&
+                    tipoRegimenServ.obtenerPorMoral(cadena, 0).isEmpty()) ||
+                    (tipo.equals("fisica") && tipoRegimenServ.obtenerPorFisica(cadena, 0).isEmpty())) {
+                return ("N" + n);  // Exit immediately if condition matches
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Validamos todas los datos que provienen del objeto domicilio.
+     * @param domicilio Objeto que contiene toda la información para dar de alta un domicilio.
+     * @param n Posición de las celdas del objeto.
+     */
+    private List<String> validarCeldasDomicilio(Domicilio domicilio, Long n) {
+        List<String> celdasInvalidas = new ArrayList<>();
+        HashMap validacion = (HashMap) domicilioService.comprobarDomicilio(domicilio);
+        if(validacion.get("pais").equals(2)){
+            celdasInvalidas.add("O" + n );
+        }
+        if(validacion.get("cp").equals(2)){
+            celdasInvalidas.add("P" + n );
+        }
+        if(validacion.get("estado").equals(2)){
+            celdasInvalidas.add("Q" + n );
+        }
+        if(validacion.get("municipio_delegacion").equals(2)){
+            celdasInvalidas.add("R" + n );
+        }
+        if(validacion.get("ciudad_poblacion_comunidad").equals(2)){
+            celdasInvalidas.add("S" + n );
+        }
+        if(validacion.get("colonia_fraccionamiento").equals(2)){
+            celdasInvalidas.add("T" + n );
+        }
+        if(validacion.get("calle").equals(2)){
+            celdasInvalidas.add("U" + n );
+        }
+        if(validacion.get("no_exterior").equals(2)){
+            celdasInvalidas.add("V" + n );
+        }
+        if(validacion.get("no_interior").equals(2)){
+            celdasInvalidas.add("W" + n );
+        }
+        if(validacion.get("entre_entre").equals(2)){
+            celdasInvalidas.add("X" + n );
+        }
+        if(validacion.get("referencia").equals(2)){
+            celdasInvalidas.add("Y" + n );
+        }
+        return celdasInvalidas;
+    }
+
+    /**
+     * Validamos todos los datos que provienen del objeto cliente.
+     * @param row Contiene toda la información de una fila de la tabla.
+     * @param duplicidad Dependiendo del valor de esta variable se revisa la duplicidad o el formato.
+     * @param n Posición de las celdas.
+     */
+    private List<String> validarCeldasCliente(Row row, boolean duplicidad, Long n) {
+        List<String> celdasInvalidas = new ArrayList<>();
+        HashMap validacion = (HashMap) clienteServ.comprobarClienteSinId(row.getCell(25).getStringCellValue().trim(),
+                row.getCell(26).getStringCellValue().trim(), row.getCell(27).getStringCellValue().trim());
+        if(!duplicidad){
+            if(validacion.get("NombreCliente").equals(2)){
+                celdasInvalidas.add("Z" + n );
+            }
+            if(validacion.get("CorreoElectronico").equals(2)){
+                celdasInvalidas.add("AA" + n );
+            }
+            if(validacion.get("NombreEncargado").equals(2)){
+                celdasInvalidas.add("AB" + n );
+            }
+        } else {
+            if(validacion.get("CorreoElectronico").equals(3)){
+                celdasInvalidas.add("AA" + n );
+            }
+        }
+        return celdasInvalidas;
+    }
 
 }

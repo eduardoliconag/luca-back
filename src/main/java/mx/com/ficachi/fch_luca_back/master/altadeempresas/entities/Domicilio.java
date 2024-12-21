@@ -75,6 +75,24 @@ public class Domicilio {
     @JsonProperty ( "referencia")
     private String referencia;
 
+    public Domicilio(){}
+
+    public Domicilio(String pais, String cp, String estado, String municipioDelegacion, String ciudadPoblacionComunidad,
+                     String coloniaFraccionamiento, String calle, String noExterior, String noInterior,
+                     String entreEntre, String referencia){
+        this.pais = pais;
+        this.cp = cp;
+        this.estado = estado;
+        this.municipioDelegacion = municipioDelegacion;
+        this.ciudadPoblacionComunidad = ciudadPoblacionComunidad;
+        this.coloniaFraccionamiento = coloniaFraccionamiento;
+        this.calle = calle;
+        this.noExterior = noExterior;
+        this.noInterior = noInterior;
+        this.entreEntre = entreEntre;
+        this.referencia = referencia;
+    }
+
     public String getReferencia() {
         return referencia;
     }

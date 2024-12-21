@@ -149,4 +149,59 @@ public class ClienteServiceImpl implements ClienteService{
 
         return body;
     }
+
+    /**
+     * Realizamos las comprobaciones sin compararlo con un cliente directamente.
+     * @param nombreCliente Cadena que contiene el nombre del cliente que se valida.
+     * @param correo Cadena que se contiene el correo del cliente que se valida.
+     * @param encargado Cadena que contiene el nombre del encargado relacionado al cliente.
+     */
+    @Override
+    public Object comprobarClienteSinId(String nombreCliente, String correo, String encargado) {
+        Map<String,Object> resultado = new HashMap<String,Object>();
+        resultado.put("NombreCliente", 0);
+        resultado.put("CorreoElectronico", 0);
+        resultado.put("NombreEncargado", 0);
+
+        if(nombreCliente.trim().isEmpty()){
+            resultado.put("NombreCliente", 1);
+        }
+        if(ComDatosGen.comprobarCadenas(nombreCliente) == 2) {
+            resultado.put("NombreCliente", 2);
+        }
+        if(clienteRepository.existsByNombreCliente(nombreCliente)) {
+            resultado.put("NombreCliente", 3);
+        };
+
+        int codCorreo = ComDatosGen.comprobarEmail(correo);
+
+        if(codCorreo != 0){
+            resultado.put("CorreoElectronico", codCorreo);
+        }
+
+        if(clienteRepository.existsByCorreoElectronico(correo)) {
+            resultado.put("CorreoElectronico", 3);
+        };
+
+        if(encargado.trim().isEmpty()){
+            resultado.put("NombreEncargado", 1);
+        }
+        if(ComDatosGen.comprobarCadenas(encargado) == 2) {
+            resultado.put("NombreEncargado", 2);
+        }
+        return resultado;
+    }
+
+    /**
+     * Con ayuda de una cadena que contiene el nombre del cliente vamos a revisar si existe y en caso que sea así,
+     *  extraemos a este mismo.
+     * @param nombre Cadena que contiene el nombre del cliente.
+     */
+    @Override
+    public Cliente extraerClientePorNombre(String nombre) {
+        if(clienteRepository.existsByNombreCliente(nombre)){
+            return clienteRepository.findByNombreCliente(nombre);
+        }
+        return null;
+    }
 }

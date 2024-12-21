@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,5 +14,9 @@ public interface ClienteService {
     Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado, Long idCliente);
 
     Object comprobarCliente(String correo, String encargado, Long idCliente);
+
+    Object comprobarClienteSinId(String nombreCliente, String correo, String encargado);
+
+    Cliente extraerClientePorNombre(String nombre);
 
 }
