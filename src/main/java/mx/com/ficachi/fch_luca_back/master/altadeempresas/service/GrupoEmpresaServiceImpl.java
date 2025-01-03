@@ -21,4 +21,15 @@ public class GrupoEmpresaServiceImpl implements GrupoEmpresaService{
     public Optional<GrupoEmpresa> buscarPorIdGrupoEmpresa(Long idGrupoEmpresa) {
         return grupoEmpresaRepository.findById(idGrupoEmpresa);
     }
+
+    @Override
+    public GrupoEmpresa buscarPorIdEmpresa(Long idEmpresa) {
+        return grupoEmpresaRepository.findByIdEmpresa(idEmpresa);
+    }
+
+    @Override
+    public void eliminarRelacion(Long idEmpresa) {
+        grupoEmpresaRepository.deleteRelacion(idEmpresa);
+    }
+
 }

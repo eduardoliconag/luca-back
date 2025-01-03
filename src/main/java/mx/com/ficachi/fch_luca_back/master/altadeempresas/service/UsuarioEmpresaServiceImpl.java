@@ -12,6 +12,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.Empresa
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -90,7 +91,17 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
 
     @Override
     public void guardarListaUsuariosEmpresa(List<UsuarioEmpresa> usuarioEmpresa) {
-        usuarioEmpresaRepository.saveAll(usuarioEmpresa);
+        List<Long> ids = new ArrayList<>();
+        List<Long> idsExistentes = usuarioEmpresaRepository.obtenerIdsPorEmpresa(usuarioEmpresa.getFirst().
+                getIdEmpresa());
+        usuarioEmpresa.forEach(us -> {
+            if (idsExistentes.contains(us.getIdUsuarioGeneral())) {
+                ids.add(us.getIdUsuarioGeneral());
+            } else {
+                usuarioEmpresaRepository.save(us);
+            }
+        });
+        usuarioEmpresaRepository.cambiarEstatusPorIds(1, usuarioEmpresa.getFirst().getIdEmpresa(), ids);
     }
 
     @Override
@@ -100,7 +111,10 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
 
     @Override
     public void borrarListaUsuariosEmpresa(List<UsuarioEmpresa> usuariosEmpresa) {
-        usuarioEmpresaRepository.deleteAll(usuariosEmpresa);
+        List<Long> ids = new ArrayList<>();
+
+        usuariosEmpresa.forEach(id -> ids.add(id.getIdUsuarioGeneral()));
+        usuarioEmpresaRepository.cambiarEstatusPorIds(0, usuariosEmpresa.getFirst().getIdEmpresa(), ids);
     }
 
     @Override

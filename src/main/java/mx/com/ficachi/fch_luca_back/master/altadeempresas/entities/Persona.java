@@ -41,7 +41,7 @@ public class Persona {
     public Persona( String tipo, String rfc, String nombreComercial, Integer estatus ) {
         this.tipo = tipo;
         this.rfc = rfc;
-        this.nombreComercial = nombreComercial;
+        this.nombreComercial = nombreComercial.isBlank() ? null : nombreComercial;
         this.estatus = estatus;
     }
 

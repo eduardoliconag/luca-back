@@ -91,8 +91,8 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
 
     //Borra una lista de entidades de regimen fiscal
     @Override
-    public void borrarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal) {
-        regimenFiscalRepository.deleteAll(listaRegimenFiscal);
+    public void borrarListaRegimenFiscal(List<Long> listaIdsTipoRegimen, Long idPersona) {
+        regimenFiscalRepository.eliminarListaDeRegimenes(listaIdsTipoRegimen, idPersona);
     }
 
     //Obtiene una lista de regimenes fiscales por id

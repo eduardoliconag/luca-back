@@ -62,6 +62,8 @@ public class MoralServiceImpl implements MoralService {
     //Hace el guardado de una persona moral
     @Override
     public void guardarMoral(Moral moral) {
+        String rS = ComDatosGen.capitalizeWords(moral.getRazonSocial().trim());
+        moral.setRazonSocial(rS.isEmpty() ? null : rS);
         moralRepository.save(moral);
     }
 

@@ -9,4 +9,8 @@ import java.util.Optional;
 public interface GrupoEmpresaService {
     void guardarGrupoEmpresa(GrupoEmpresa grupoEmpresa);
     Optional<GrupoEmpresa> buscarPorIdGrupoEmpresa (Long idGrupoEmpresa);
+
+    GrupoEmpresa buscarPorIdEmpresa (Long idEmpresa);
+
+    void eliminarRelacion(Long idEmpresa);
 }

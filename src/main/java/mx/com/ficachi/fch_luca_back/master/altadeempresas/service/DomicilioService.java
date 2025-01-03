@@ -10,4 +10,6 @@ public interface DomicilioService {
 
     void guardarDomicilio(Domicilio domicilio);
 
+    String corregirCadenas(String cadena, boolean canBNull);
+
 }

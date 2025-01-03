@@ -45,9 +45,9 @@ public class Fisica {
     public Fisica(Long idPersona, String nombre, String nombres, String primerApellido, String segundoApellido) {
         this.idPersona = idPersona;
         this.nombre = nombre;
-        this.nombres = nombres;
+        this.nombres = nombres.isBlank() ? null : nombres;
         this.primerApellido = primerApellido;
-        this.segundoApellido = segundoApellido;
+        this.segundoApellido = segundoApellido.isBlank() ? null : segundoApellido;
     }
 
     public Long getIdFisica() {

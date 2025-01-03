@@ -258,7 +258,6 @@ WHERE
     @Transactional (readOnly = true)
     @Query(value = """
             SELECT
-            		empresas.id_empresa AS id_empresa_grupo_empresa,
             		empresas.id_empresa,
             		empresas.ejercicio_activo,
             		empresas.url,
@@ -274,11 +273,25 @@ WHERE
             		grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
             		DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
             		DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
-            		GROUP_CONCAT( DISTINCT regimenes_fiscales.id_regimen_fiscal) AS id_regimen_fiscal,
-            		GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_empresa) AS id_usuario_empresa,
+            		domicilios.id_domicilio,
+            		domicilios.calle,
+                    domicilios.no_exterior,
+                    domicilios.no_interior,
+                    domicilios.entre_entre,
+                    domicilios.colonia_fraccionamiento,
+                    domicilios.cp,
+                    domicilios.ciudad_poblacion_comunidad,
+                    domicilios.municipio_delegacion,
+                    domicilios.estado,
+                    domicilios.pais,
+                    domicilios.referencia,
+                    GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+                    IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general,
             		clientes.id_cliente,
             		clientes.nombre_cliente,
             		clientes.estatus AS estatus_cliente,
+            		clientes.correo_electronico,
+                    clientes.persona_encargada,
             		personas.tipo AS tipo_persona,
             		personas.rfc,
             		personas.id_persona,
@@ -297,7 +310,8 @@ WHERE
             		usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
             		LEFT JOIN
             		clientes ON clientes.id_cliente = empresas.id_cliente
-            
+                    LEFT JOIN
+                    domicilios ON domicilios.id_empresa = empresas.id_empresa
             		WHERE empresas.id_empresa = :idEmpresa
             
             		GROUP BY
@@ -319,18 +333,30 @@ WHERE
             		clientes.id_cliente,
             		clientes.nombre_cliente,
             		clientes.estatus,
+            		clientes.correo_electronico,
+                    clientes.persona_encargada,
             		personas.tipo,
             		personas.rfc,
             		personas.id_persona,
-            		personas.nombre_comercial;
+            		personas.nombre_comercial,
+            		domicilios.id_domicilio,
+            		domicilios.calle,
+                    domicilios.no_exterior,
+                    domicilios.no_interior,
+                    domicilios.entre_entre,
+                    domicilios.colonia_fraccionamiento,
+                    domicilios.cp,
+                    domicilios.ciudad_poblacion_comunidad,
+                    domicilios.municipio_delegacion,
+                    domicilios.estado,
+                    domicilios.pais,
+                    domicilios.referencia;
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaFisica(@Param ("idEmpresa")Long idEmpresa);
 
     @Transactional (readOnly = true)
-
     @Query (value = """
                    SELECT
-                        empresas.id_empresa AS id_empresa_grupo_empresa,
                         empresas.id_empresa,
                         empresas.ejercicio_activo,
                         empresas.url,
@@ -345,11 +371,25 @@ WHERE
                         grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
                         DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
                         DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
-                        GROUP_CONCAT( DISTINCT regimenes_fiscales.id_regimen_fiscal) AS id_regimen_fiscal,
-                        GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_empresa) AS id_usuario_empresa,
+                        domicilios.id_domicilio,
+                        domicilios.calle,
+                        domicilios.no_exterior,
+                        domicilios.no_interior,
+                        domicilios.entre_entre,
+                        domicilios.colonia_fraccionamiento,
+                        domicilios.cp,
+                        domicilios.ciudad_poblacion_comunidad,
+                        domicilios.municipio_delegacion,
+                        domicilios.estado,
+                        domicilios.pais,
+                        domicilios.referencia,
+                        GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+                        IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general,
                         clientes.id_cliente,
                         clientes.nombre_cliente,
                         clientes.estatus AS estatus_cliente,
+                        clientes.correo_electronico,
+                        clientes.persona_encargada,
                         personas.tipo AS tipo_persona,
                         personas.rfc,
                         personas.id_persona,
@@ -368,6 +408,8 @@ WHERE
                         usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
                             LEFT JOIN
                         clientes ON clientes.id_cliente = empresas.id_cliente
+                            LEFT JOIN
+                        domicilios ON domicilios.id_empresa = empresas.id_empresa
                       
                         WHERE empresas.id_empresa = :idEmpresa
             
@@ -389,12 +431,27 @@ WHERE
                             clientes.id_cliente,
                             clientes.nombre_cliente,
                             clientes.estatus,
+                            clientes.correo_electronico,
+                            clientes.persona_encargada,
                             personas.tipo,
                             personas.rfc,
                             personas.id_persona,
-                            personas.nombre_comercial;
+                            personas.nombre_comercial,
+                            domicilios.id_domicilio,
+                            domicilios.calle,
+                            domicilios.no_exterior,
+                            domicilios.no_interior,
+                            domicilios.entre_entre,
+                            domicilios.colonia_fraccionamiento,
+                            domicilios.cp,
+                            domicilios.ciudad_poblacion_comunidad,
+                            domicilios.municipio_delegacion,
+                            domicilios.estado,
+                            domicilios.pais,
+                            domicilios.referencia;
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaMoral(@Param ("idEmpresa")Long idEmpresa);
+
     @Transactional(readOnly = true)
     @Query(value = """
           SELECT *

@@ -88,9 +88,9 @@ public class Domicilio {
         this.coloniaFraccionamiento = coloniaFraccionamiento;
         this.calle = calle;
         this.noExterior = noExterior;
-        this.noInterior = noInterior;
-        this.entreEntre = entreEntre;
-        this.referencia = referencia;
+        this.noInterior = noInterior.isBlank() ? null : noInterior;
+        this.entreEntre = entreEntre.isBlank() ? null : entreEntre;
+        this.referencia = referencia.isBlank() ? null : referencia;
     }
 
     public String getReferencia() {

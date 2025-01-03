@@ -75,7 +75,7 @@ public class DomicilioServiceImpl implements DomicilioService{
      * @param cadena Cadena a revisar.
      * @param canBNull Puede ser nulo?.
      */
-    private String corregirCadenas(String cadena, boolean canBNull) {
+    public String corregirCadenas(String cadena, boolean canBNull) {
         if (cadena == null) {
             return canBNull ? null : "";
         }

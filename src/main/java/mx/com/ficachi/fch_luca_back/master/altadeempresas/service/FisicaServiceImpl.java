@@ -76,6 +76,14 @@ public class FisicaServiceImpl implements FisicaService {
 
     @Override
     public void guardarFisica(Fisica fisica) {
+        fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());
+        if(fisica.getNombres() != null && !fisica.getNombres().trim().isEmpty()) {
+            fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()));
+        }
+        fisica.setPrimerApellido(ComDatosGen.capitalizeWords(fisica.getPrimerApellido()).trim());
+        if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().trim().isEmpty()) {
+            fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()));
+        }
         fisicaRepository.save(fisica);
     }
 

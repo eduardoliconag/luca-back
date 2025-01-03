@@ -36,4 +36,28 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
             (@Param ("listaUsuario")List<Long> listaIdUsuario);
 
     boolean existsByIdUsuarioEmpresa(Long idUsuarioEmpresa);
+
+    /**
+     * Actualziamos todos los estatus de los usuarios con los ids dados.
+     * @param estatus Estatus a actualizar.
+     * @param idEmp Indentificador de la empresa.
+     * @param idUsrs Identificadores de los usuarios.
+     */
+    @Modifying
+    @Transactional
+    @Query ( value = """
+            UPDATE usuarios_empresas SET estatus = :estatus WHERE id_empresa = :idEmp AND id_usuario_general IN (:idUsrs)
+            """, nativeQuery = true)
+    void cambiarEstatusPorIds (@Param ("estatus") int estatus,@Param ("idEmp") Long idEmp,
+                               @Param("idUsrs") List<Long> idUsrs);
+
+    /**
+     * Obtenemos todos los usuarios de una empresa.
+     * @param id Identificador de la emrpesa.
+     */
+    @Transactional (readOnly = true)
+    @Query ( value = """
+            SELECT ue.id_usuario_general FROM usuarios_empresas ue WHERE ue.id_empresa = :id;
+            """, nativeQuery = true)
+    List<Long> obtenerIdsPorEmpresa(@Param ("id")Long id);
 }

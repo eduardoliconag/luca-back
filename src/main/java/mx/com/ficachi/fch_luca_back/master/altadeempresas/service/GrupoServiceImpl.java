@@ -77,6 +77,10 @@ public class GrupoServiceImpl implements GrupoService {
     @Override
     public Object comprobarGrupo(Grupo grupo) {
         Map<String,Object> body = new HashMap<>();
+        if(grupo == null){
+            body.put(GRUPO, 0);
+            return body;
+        }
         body.put(GRUPO,2);
 
         Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
