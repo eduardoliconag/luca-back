@@ -209,13 +209,15 @@ public class DarDeAltaController {
      * Permite obtener los grupos que le corresponden a un correo
      * @param busqueda el correo del usuario con el que se buscaran los grupos
      * @param estatus Define el estatus que deben tener los grupos que se van a mostrar.
+     * @param elementos Define la cantidad de elementos que contiene cada pagina.
      * @return retorna una lista de grupos
      */
     @GetMapping ("/obtener-grupos")
     public ResponseEntity <?> obtenerGrupos(@RequestParam String busqueda,
                                             @RequestParam int estatus,
-                                            @RequestParam int pagina) {
-        return ResponseEntity.ok().body(grupoService.obtenerGrupos(busqueda, estatus, pagina));
+                                            @RequestParam int pagina,
+                                            @RequestParam int elementos) {
+        return ResponseEntity.ok().body(grupoService.obtenerGrupos(busqueda, estatus, pagina, elementos));
     }
 
     /**

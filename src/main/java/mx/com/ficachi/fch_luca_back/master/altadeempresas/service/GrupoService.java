@@ -11,7 +11,7 @@ import java.util.Map;
 public interface GrupoService {
     void buscarGrupo( Long idEmpresa );
     int comprobarCreacionGrupo(String nombreGrupo);
-    List<Map<String,Object>> obtenerGrupos(String busqueda, int estatus, int pagina);
+    List<Map<String,Object>> obtenerGrupos(String busqueda, int estatus, int pagina, int elementos);
     void guardarGrupo ( Grupo grupo );
     void asignarGrupoEmpresa(Grupo grupo, Empresa empresa );
     Grupo buscarPorNombre(String nombreGrupo);

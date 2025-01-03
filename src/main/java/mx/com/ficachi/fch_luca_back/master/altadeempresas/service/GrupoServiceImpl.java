@@ -51,11 +51,12 @@ public class GrupoServiceImpl implements GrupoService {
      * Busca un grupo
      * @param busqueda El correo del usuario del cuál se pretende obtener a los grupos a los que pertenece
      * @param estatus Define el estatus que deben tener los grupos para tomarlos en cuenta.
+     * @param elementos Número de elementos por pagina.
      * @return envia una lista de los grupos que pertenecen a la usuario
      */
     @Override
-    public List<Map<String,Object>> obtenerGrupos(String busqueda, int estatus, int pagina){
-        Pageable pageable = PageRequest.of(pagina,10);
+    public List<Map<String,Object>> obtenerGrupos(String busqueda, int estatus, int pagina, int elementos){
+        Pageable pageable = PageRequest.of(pagina, elementos);
         return grupoRepository.obtenerGrupo(busqueda, estatus, pageable).getContent();
     }
 
