@@ -572,21 +572,6 @@ public class DarDeAltaController {
     }
 
     /**
-     * Permite eliminar al usuarioEmpresa haciendo uso de su identificador.
-     * @param idUsuario - Identificador del usuario.
-     */
-    @DeleteMapping("/eliminar-usuario")
-    public ResponseEntity<?> eliminarUsuarioEmpresaMedianteId(@RequestParam Long idUsuario) {
-//        try {
-//            return ResponseEntity.ok().body(usuarioEmpresaService.eliminarUsuarioEmpresa(idUsuario));
-//        } catch (Exception e) {
-//            logger.log(Level.SEVERE, e.getMessage(), e);
-//            return ResponseEntity.badRequest().body(e.getMessage());
-//        }
-        return ResponseEntity.badRequest().body(5);
-    }
-
-    /**
      * En caso de existir devuelve información del grupo.
      * @param idGrupo Identificador del grupo a obtener.
      */

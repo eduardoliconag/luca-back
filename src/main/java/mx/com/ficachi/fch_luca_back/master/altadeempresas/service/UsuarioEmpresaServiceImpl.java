@@ -127,19 +127,4 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         return usuarioEmpresaRepository.buscarListaPorIdUsuario(idUsuario);
     }
 
-    /**
-     * Elimina al usuarioEmpresa seleccionado siempre y cuando exista.
-     *
-     * @param idUsuario - Identificador del usuario.
-     * @return
-     */
-    @Override
-    public Object eliminarUsuarioEmpresa(Long idUsuario) {
-        if(usuarioEmpresaRepository.existsByIdUsuarioEmpresa(idUsuario)){
-//            usuarioEmpresaRepository.eliminarUsuarioPorId(idUsuario);
-            return 0;
-        }
-        return 4;
-    }
-
 }
