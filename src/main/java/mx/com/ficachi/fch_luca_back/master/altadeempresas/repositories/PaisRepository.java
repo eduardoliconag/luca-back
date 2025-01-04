@@ -25,7 +25,7 @@ public interface PaisRepository extends JpaRepository<Pais, Long > {
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT *
-               FROM paises p
+               FROM fch_recursos.paises p
                WHERE LOWER(p.nombre_pais) LIKE CONCAT('%', LOWER(:nombre), '%');    
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerListaPais(@Param("nombre")String nombre, Pageable pageable);

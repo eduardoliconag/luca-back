@@ -26,9 +26,9 @@ public interface CiudadRepository extends JpaRepository<Ciudad, Long>{
     @Query(value = """
             
             SELECT a.id_ciudad, c.nombre_ciudad
-            FROM municipios m
-            LEFT JOIN acentamientos a ON m.id_municipio = a.id_municipio
-            LEFT JOIN ciudades c ON a.id_ciudad = c.id_ciudad
+            FROM fch_recursos.municipios m
+            LEFT JOIN fch_recursos.acentamientos a ON m.id_municipio = a.id_municipio
+            LEFT JOIN fch_recursos.ciudades c ON a.id_ciudad = c.id_ciudad
             WHERE a.id_estado = :idEst AND LENGTH(c.nombre_ciudad) > 0 AND a.id_municipio = :idMun AND 
                 LOWER(c.nombre_ciudad) LIKE CONCAT('%', LOWER(:nombre), '%')
             GROUP BY a.id_municipio, a.id_ciudad, c.nombre_ciudad, a.id_estado

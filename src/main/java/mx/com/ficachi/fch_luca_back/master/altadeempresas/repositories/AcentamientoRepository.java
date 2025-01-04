@@ -27,8 +27,8 @@ public interface AcentamientoRepository extends JpaRepository<Acentamiento, Long
     @Query(value = """
             
             SELECT a.id_acentamiento, a.nombre_acentamiento, a.tipo_acentamiento, cp.codigo_postal
-            FROM acentamientos a
-            LEFT JOIN codigos_postales cp ON a.id_codigo_postal = cp.id_codigo_postal
+            FROM fch_recursos.acentamientos a
+            LEFT JOIN fch_recursos.codigos_postales cp ON a.id_codigo_postal = cp.id_codigo_postal
             WHERE a.id_estado = :idEst AND a.id_municipio = :idMun AND a.id_ciudad = :idCiu  
             AND LOWER(a.nombre_acentamiento) LIKE CONCAT('%', LOWER(:nombre), '%')
             ORDER BY a.nombre_acentamiento;

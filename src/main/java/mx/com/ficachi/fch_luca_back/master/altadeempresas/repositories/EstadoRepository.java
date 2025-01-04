@@ -23,7 +23,7 @@ public interface EstadoRepository extends JpaRepository<Estado, Long> {
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT *
-               FROM estados e
+               FROM fch_recursos.estados e
                WHERE LOWER(e.nombre_estado) LIKE CONCAT('%', LOWER(:nombre), '%');    
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerListaEstado(@Param("nombre")String nombre, Pageable pageable);
