@@ -441,7 +441,6 @@ public class EmpresaServiceImpl implements EmpresaService{
     public void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona) {
         entidadesEmpresa.computeIfPresent("persona", (key, valor) -> {
             Persona personaTemp = (Persona) valor;
-            personaTemp.setRfc(persona.getRfc().toUpperCase().trim());
             if (persona.getNombreComercial() != null) {
                 personaTemp.setNombreComercial(persona.getNombreComercial().trim());
             }
@@ -695,7 +694,9 @@ public class EmpresaServiceImpl implements EmpresaService{
     public String comprobarEmpresa ( Persona persona, Fisica fisica, Cliente cliente,
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
-        body.put("persona",personaService.comprobarPersona(persona));
+        if(persona.getRfc() != null){
+            body.put("persona",personaService.comprobarPersona(persona));
+        }
         body.put("fisica",fisicaService.comprobarFisica(fisica));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
         body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
@@ -780,7 +781,9 @@ public class EmpresaServiceImpl implements EmpresaService{
     public String comprobarEmpresa (Persona persona, Moral moral, Cliente cliente,
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa, Boolean sNCambio){
         JSONObject body = new JSONObject();
-        body.put("persona",personaService.comprobarPersona(persona));
+        if(persona.getRfc() != null){
+            body.put("persona",personaService.comprobarPersona(persona));
+        }
         body.put("moral", sNCambio ? 0 : moralService.comprobarMoral (moral));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
         body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
