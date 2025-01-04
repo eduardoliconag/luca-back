@@ -15,10 +15,7 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -118,15 +115,21 @@ public class EmailServiceImpl implements EmailService {
      * @return regresa el nombre o regresa nulo
      */
     @Override
-    public String obtenerNombreUsuario(String correo){
+    public Object obtenerDatosUsuario(String correo){
         Optional<Usuario> usuariotemp = usuarioRepository.findByCorreo( correo );
         Usuario usuario;
-        if( usuariotemp.isPresent()){
+        Map<String, Object> body = new HashMap<>();
+
+        if(usuariotemp.isPresent()){
              usuario = usuariotemp.get();
-             if(correo.equals( usuario.getCorreo() ) ) {
-                 return usuario.getNombre();
-             }return "4";
-        }return "1";
+            body.put("nombre", usuario.getNombre());
+            body.put("idCliente", usuario.getIdCliente());
+            body.put("Estado", 0);
+        } else {
+            body.put("Estado", 4);
+        }
+        
+        return body;
     }
 
 

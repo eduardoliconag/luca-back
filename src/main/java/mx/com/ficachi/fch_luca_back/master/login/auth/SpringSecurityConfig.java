@@ -28,28 +28,21 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SpringSecurityConfig {
-
     @Autowired
     private AuthenticationConfiguration authenticationConfiguration;
-
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-    
     @Bean
     AuthenticationManager authenticationManager() throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
-
     @SuppressWarnings("removal")
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception { // Filter chain, otorga permisos a las Apis listadas
-                return http.authorizeHttpRequests()
-                //.requestMatchers(HttpMethod.GET, "/fch-fiscal/**").hasAnyRole("USER")
-                //.requestMatchers(HttpMethod.POST, "/fch-fiscal/**").hasAnyRole("USER")
-                //.requestMatchers(HttpMethod.DELETE, "/fch-fiscal/**").hasAnyRole("USER")
-                //.requestMatchers(HttpMethod.PUT, "/fch-fiscal/**").hasAnyRole("USER")
+    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+                .authorizeHttpRequests() // Configura permisos
                 .requestMatchers(HttpMethod.GET, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/fch-luca/**").permitAll()
@@ -57,30 +50,31 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/fch-luca/**").permitAll()
                 .anyRequest().authenticated()
                 .and()
-                .addFilter(new JwtAuthenticationFilter(authenticationConfiguration.getAuthenticationManager()))
-                .addFilter(new JwtValidationFilter(authenticationConfiguration.getAuthenticationManager()))
-                .csrf(config -> config.disable())
-                .sessionManagement(managment -> managment.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .build();
-
+                .addFilter(new JwtAuthenticationFilter(authenticationConfiguration.getAuthenticationManager())) // Filtro de autenticación JWT
+                .addFilter(new JwtValidationFilter(authenticationConfiguration.getAuthenticationManager())) // Filtro de validación JWT
+                .csrf().disable() // Deshabilitar CSRF
+                .sessionManagement()
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Estado sin sesión
+                .and()
+                .cors().configurationSource(corsConfigurationSource()); // Aplicar la configuración de CORS
+        return http.build(); // Llamada a build() para completar la configuración
     }
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
+        config.setAllowedOrigins(List.of("http://localhost:4200", "http://192.168.80.57:4200"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);
+        config.setMaxAge(3600L);  // Esto agrega una configuración de cacheo de pre-flight request
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
+        source.registerCorsConfiguration("/**", config);  // Asegúrate de que se aplique a todas las rutas
         return source;
     }
-
     @Bean
     FilterRegistrationBean<CorsFilter> corsFilter(){
         FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(corsConfigurationSource()));
-        bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        bean.setOrder(0);
         return bean;
     }
 }

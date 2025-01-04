@@ -99,12 +99,13 @@ public class EmailController {
        Map<String, Object> body = new HashMap<>();
        try {
            String correo = objectMapperNode.get("correo").asText();
-           String nombre = emailService.obtenerNombreUsuario(correo);
-           if (!nombre.equals("4") && !nombre.equals("1")) {
-               body.put("nombre", nombre);
+           HashMap usuario = (HashMap) emailService.obtenerDatosUsuario(correo);
+           if (usuario.get("Estado").equals(0)) {
+               body.put("nombre", usuario.get("nombre"));
+               body.put("idCliente", usuario.get("idCliente"));
                return ResponseEntity.ok().body(body);
            }
-           body.put("error", nombre);
+           body.put("Estado", 4);
            return ResponseEntity.badRequest().body(body);
        }catch (Exception e) {
            body.put("error", e.getMessage());
