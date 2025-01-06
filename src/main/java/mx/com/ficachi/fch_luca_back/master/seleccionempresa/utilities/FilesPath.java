@@ -1,6 +1,17 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.json.JSONObject;
+
+import javax.print.attribute.standard.Media;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 public enum FilesPath {
     ABSOLUTE_PATH(File.separator.concat("srv").concat(File.separator.concat("luca_files").concat(File.separator))); // carpeta srv del usuario, cualquier SO, a partir de la raiz.
@@ -15,4 +26,85 @@ public enum FilesPath {
     public String toString() {
         return text;
     }
+
+    /**
+     * Se encarga de darle formato a la cadena dada para que sea una ruta.
+     * @param args Cadenas para hacer una ruta.
+     * @return
+     */
+    public static String pathGenerator(String... args) {
+        StringBuilder generatedPath = new StringBuilder("");
+        for (String s : args)
+            if (generatedPath.toString().equals("")) {
+                generatedPath.append(s);
+            } else {
+                generatedPath.append(File.separator + s);
+            }
+        return generatedPath.toString();
+    }
+
+    /**
+     * Se encarga de subir a la BD y al servidor el archivo ingresado con la ruta dada.
+     * @param file Archivo a subir.
+     * @param ruta Ruta donde se va a almacenar el archivo.
+     * @throws IOException
+     */
+    public static JSONObject saveFile(InputStream file, String ruta) throws IOException {
+        JSONObject body = new JSONObject();
+
+        try {
+            // Construct the destination file path
+            File destinationFile = new File(FilesPath.ABSOLUTE_PATH + ruta);
+
+            // Ensure parent directories exist
+            if (!destinationFile.getParentFile().exists() && !destinationFile.getParentFile().mkdirs()) {
+                body.put("Estado", "5");
+                body.put("Mensaje", "Falló al crear la ruta contenedora.");
+                return body;
+            }
+
+            // Resolve file name conflict
+            destinationFile = handleFileConflict(destinationFile);
+
+            // Write the InputStream content to the file
+            try (FileOutputStream outputStream = new FileOutputStream(destinationFile);
+                 InputStream inStream = file) {
+                byte[] buffer = new byte[1024];
+                int bytesRead;
+                while ((bytesRead = inStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                }
+            }
+
+            // Populate the response
+            body.put("Ruta", destinationFile.getParent());
+            body.put("FileName", destinationFile.getName());
+            body.put("Estado", "0");
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            body.put("Estado", "5");
+            body.put("Mensaje", "Falla en la subida del archivo: " + e.getMessage());
+        }
+        return  body;
+    }
+
+    /**
+     * En caso de ya existir el archivo en el servidor, entonces modifica el nombre del mismo para que no haya
+     *  duplicidad.
+     */
+    private static File handleFileConflict(File file) {
+        int count = 0;
+        String baseName = FilenameUtils.getBaseName(file.getPath());
+        String extension = "." + FilenameUtils.getExtension(file.getPath());
+        File uniqueFile = file;
+
+        while (uniqueFile.exists()) {
+            count++;
+            uniqueFile = new File(file.getParent(), baseName + "_" + count + extension);
+        }
+
+        return uniqueFile;
+    }
+
 }
