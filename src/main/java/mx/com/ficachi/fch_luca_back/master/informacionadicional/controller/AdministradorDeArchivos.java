@@ -13,7 +13,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
 import java.net.MalformedURLException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.logging.Level;
@@ -74,10 +76,8 @@ public class AdministradorDeArchivos {
         String nombre = json.getString("nombre");
         String ruta = json.getString("ruta");
         try {
-            // Normalize and validate file path
             Path filePath = Paths.get(ruta.replace("\\", "/")).resolve(nombre).normalize();
 
-            // Load the file as a resource
             Resource resource = new UrlResource(filePath.toUri());
 
             if (resource.exists() && resource.isReadable()) {
@@ -97,6 +97,40 @@ public class AdministradorDeArchivos {
         } catch (MalformedURLException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error accediendo al archivo: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Permite eliminar el archivo en el servidor y en la BD.
+     * @param request Contiene el nombre y la ruta del archivo que será eliminado.
+     */
+    @DeleteMapping("/eliminar_archivo")
+    public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
+        JSONObject json = new JSONObject(request);
+        String nombre = json.getString("nombre");
+        String ruta = json.getString("ruta");
+        try {
+            // Normalize the file path
+            Path filePath = Paths.get(ruta.replace("\\", "/")).resolve(nombre).normalize();
+            File file = filePath.toFile();
+
+            if (file.exists() && file.isFile()) {
+                boolean deleted = Files.deleteIfExists(filePath);
+
+                if (deleted) {
+                    archivoServ.eliminarArchivo(nombre);
+                    return ResponseEntity.ok("0");
+                } else {
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                            .body("5");
+                }
+            } else {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("4");
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error borrando el archivo: " + e.getMessage());
         }
     }
 

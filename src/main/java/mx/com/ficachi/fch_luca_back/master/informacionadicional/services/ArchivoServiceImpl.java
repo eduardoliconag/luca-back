@@ -69,4 +69,13 @@ public class ArchivoServiceImpl implements ArchivoService{
         return body;
     }
 
+    /**
+     * Nos permite eliminar el archivo en la BD por medio de su nombre.
+     * @param name Nombre del archivo.
+     */
+    @Override
+    public void eliminarArchivo(String name) {
+        archivoRepo.eliminarArchivoByNombre(name);
+    }
+
 }

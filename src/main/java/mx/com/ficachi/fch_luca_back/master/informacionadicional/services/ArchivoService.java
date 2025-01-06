@@ -14,4 +14,6 @@ public interface ArchivoService {
     List<Map<String,Object>> obtenerArchivosByElementos(int elementos, int pagina);
 
     JSONObject subirArchivo(InputStream inputStream, String name) throws IOException;
+
+    void eliminarArchivo(String name);
 }
