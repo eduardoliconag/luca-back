@@ -17,7 +17,6 @@ public class TenantService {
     @Autowired
     private DataSourceConfig DSConfig;
 
-
     public void changeTenant(String url){
         DataSource existingDS =
                 ((TenantRoutingDataSource) DSConfig.dataSource())
@@ -29,8 +28,5 @@ public class TenantService {
 
         TenantContext.setTenantActual(url);
     }
-
-
-
 
 }

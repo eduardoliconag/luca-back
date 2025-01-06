@@ -103,6 +103,7 @@ public class EmailController {
            if (usuario.get("Estado").equals(0)) {
                body.put("nombre", usuario.get("nombre"));
                body.put("idCliente", usuario.get("idCliente"));
+
                return ResponseEntity.ok().body(body);
            }
            body.put("Estado", 4);

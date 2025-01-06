@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Domicilio;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PaisRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +17,12 @@ public class DomicilioServiceImpl implements DomicilioService{
     DomicilioRepository domicilioRepo;
     @Autowired
     PaisRepository paisRepo;
+    @Autowired
+    private final TenantService tenantService;
+
+    public DomicilioServiceImpl(TenantService tenantService) {
+        this.tenantService = tenantService;
+    }
 
     /**
      * Validamos que la cadena cumpla con la longitud adecuada.
@@ -96,7 +104,13 @@ public class DomicilioServiceImpl implements DomicilioService{
             case 1 -> cadena.matches("^[0123456789]{0,10}$") ? 0 : 2;
             case 2 -> cadena.matches("^[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890/\\-]{1,45}$") ? 0 : 2;
             case 3 -> cadena.length() <= 254 ? 0 : 2;
-            case 4 -> paisRepo.existsByNombre(cadena) ? 0 : 2;
+            case 4 -> {
+
+                tenantService.changeTenant(TenantContext.BDRECURSOS);
+                boolean exists = paisRepo.existsByNombre(cadena);
+                tenantService.changeTenant(TenantContext.getLastTenantId());
+                yield exists ? 0 : 2;
+            }
             default -> 2;
         };
     }

@@ -30,5 +30,4 @@ public interface PaisRepository extends JpaRepository<Pais, Long > {
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerListaPais(@Param("nombre")String nombre, Pageable pageable);
 
-
 }
