@@ -2,11 +2,20 @@ package mx.com.ficachi.fch_luca_back.master.informacionadicional.controller;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.informacionadicional.services.ArchivoService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.MalformedURLException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -51,6 +60,43 @@ public class AdministradorDeArchivos {
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    /**
+     * Permite extraer el archivo por medio de una ruta.
+     * @param request Contiene la ruta y el nombre del archivo a extraer.
+     * @return El archivo a visualizar.
+     */
+    @GetMapping("/visualizar_archivo")
+    public ResponseEntity<?> visualizarArchivo(@RequestBody String request) {
+        JSONObject json = new JSONObject(request);
+        String nombre = json.getString("nombre");
+        String ruta = json.getString("ruta");
+        try {
+            // Normalize and validate file path
+            Path filePath = Paths.get(ruta.replace("\\", "/")).resolve(nombre).normalize();
+
+            // Load the file as a resource
+            Resource resource = new UrlResource(filePath.toUri());
+
+            if (resource.exists() && resource.isReadable()) {
+                // Determine content type
+                String contentType = FilesPath.determineContentType(nombre);
+                if (contentType == null) {
+                    contentType = "application/octet-stream"; // Default binary content
+                }
+
+                // Return the file as a streamed response
+                return ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_TYPE, contentType)
+                        .body(resource);
+            } else {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(4);
+            }
+        } catch (MalformedURLException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error accediendo al archivo: " + e.getMessage());
         }
     }
 

@@ -107,4 +107,17 @@ public enum FilesPath {
         return uniqueFile;
     }
 
+    /**
+     * Revisamos el tipo de contenido de un archivo por medio de su nombre.
+     * @param fileName Nombre del archivo.
+     * @return Tipo de contenido.
+     */
+    public static String determineContentType(String fileName) {
+        if (fileName.endsWith(".pdf")) return "application/pdf";
+        if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) return "image/jpeg";
+        if (fileName.endsWith(".png")) return "image/png";
+        if (fileName.endsWith(".txt")) return "text/plain";
+        return "application/octet-stream"; // Default binary type
+    }
+
 }
