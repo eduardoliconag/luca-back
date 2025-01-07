@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenFiscalRepository;

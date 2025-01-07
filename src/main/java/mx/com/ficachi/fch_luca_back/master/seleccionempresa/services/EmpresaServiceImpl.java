@@ -59,8 +59,6 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Autowired
     private final UsuarioService usuarioService;
     @Autowired
-    private final CentroDeCostoService centroDeCostoService;
-    @Autowired
     private final SucursalService sucursalService;
     @Autowired
     private final MoralService moralService;
@@ -94,7 +92,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository,
                               TipoRegimenRepository tipoRegimenRepo, RegimenSocietarioRepository regimenSocietarioRepo,
                               PersonaService personaService, UsuarioService usuarioService,
-                              CentroDeCostoService centroDeCostoService, SucursalService sucursalService,
+                              SucursalService sucursalService,
                               MoralService moralService, FisicaService fisicaService,
                               GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService,
                               UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService,
@@ -108,7 +106,6 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.regimenSocietarioRepo = regimenSocietarioRepo;
         this.personaService = personaService;
         this.usuarioService = usuarioService;
-        this.centroDeCostoService = centroDeCostoService;
         this.sucursalService = sucursalService;
         this.moralService = moralService;
         this.fisicaService = fisicaService;
@@ -621,25 +618,6 @@ public class EmpresaServiceImpl implements EmpresaService{
                 cliente.getPersonaEncargada(), cliente.getIdCliente());
     }
 
-
-    @Override
-    public Map<String, Object> actualizarCentrosDeCosto(String json){
-        Map<String, Object> body = new HashMap<String, Object>();
-        try {
-            JSONObject jsonObject = new JSONObject(json);
-            ObjectMapper objectMapper = new ObjectMapper();
-            List<Sucursal> listaSucursalesagregados = new ArrayList<Sucursal>();
-            List<CentroDeCosto> listaCentrosDeCostosagregados = new ArrayList<CentroDeCosto>();
-            List<Sucursal> listaSucursaleseliminados = new ArrayList<Sucursal>();
-            List<CentroDeCosto> listaCentrosDeCostoseliminados = new ArrayList<CentroDeCosto>();
-            body.put("Estado",0);
-            return body;
-        }catch (Exception e){
-            logger.log(Level.SEVERE,e.getMessage(),e);
-            body.put("Estado",e.getMessage());
-            return Collections.emptyMap();
-        }
-    }
     @Override
     public void guardarEmpresa(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
                                Domicilio domicilio, RegimenFiscal regimenFiscal, String request){

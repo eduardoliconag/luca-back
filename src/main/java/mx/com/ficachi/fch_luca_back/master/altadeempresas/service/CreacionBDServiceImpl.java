@@ -1,20 +1,14 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 @Service
 public class CreacionBDServiceImpl implements CreacionBDService {
@@ -23,8 +17,6 @@ public class CreacionBDServiceImpl implements CreacionBDService {
     private JdbcTemplate jdbcTemplate;
     @Autowired
     TenantService tenantService;
-    @Autowired
-    CentroDeCostoService centroDeCostoService;
     @Autowired
     SucursalService sucursalService;
 

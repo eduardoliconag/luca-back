@@ -44,7 +44,6 @@ public interface EmpresaService {
     void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa);
     void actualizarDomicilio(Map<String, Object> entidadesEmpresa, Domicilio domicilio);
     void actualizarCliente(Map<String, Object> entidadesEmpresa, Cliente cliente);
-    Map<String, Object> actualizarCentrosDeCosto(String json);
     String comprobarEmpresa (Persona persona, Fisica fisica, Cliente cliente,
                                            Grupo grupo, Domicilio domicilio, Empresa empresa);
     String comprobarEmpresa (Persona persona, Moral moral, Cliente cliente,

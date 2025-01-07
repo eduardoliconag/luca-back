@@ -11,11 +11,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -42,7 +40,6 @@ public class ArchivoServiceImpl implements ArchivoService{
      *  haya duplicidad.
      * @param inputStream Archivo a subir.
      * @param name Nombre del archivo.
-     * @throws IOException
      */
     @Override
     public JSONObject subirArchivo(InputStream inputStream, String name) throws IOException {
