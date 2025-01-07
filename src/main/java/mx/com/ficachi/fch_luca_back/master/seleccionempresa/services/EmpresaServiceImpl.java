@@ -276,14 +276,16 @@ public class EmpresaServiceImpl implements EmpresaService{
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_empresa"))));
+                            new ArrayList<>(List.of("id_tipo_regimen", "id_usuario_empresa"))));
+                    altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
+                            new ArrayList<>(List.of("regimen_fiscal"))));
 
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_regimen_fiscal","id_usuario_empresa"))));
+                            new ArrayList<>(List.of("id_usuario_empresa"))));
                     return altaEmpresa;
                 }
             }
@@ -311,6 +313,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
             empresaJson.put( "grupo_empresa", grupoEmpresa);
             empresaJson.put( "id_usuario_general", jsonObject.get("id_usuario_general"));
+            empresaJson.put ( "regimen_fiscal",jsonObject.get("regimen_fiscal"));
             empresaJson.put( "id_tipo_regimen", jsonObject.get("id_tipo_regimen"));
             empresaJson.put( "persona", persona);
             empresaJson.put( "empresa", empresa);
@@ -320,6 +323,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                 empresaJson.put ( "fisica",fisica);
             }else if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("moral")){
                 empresaJson.put ( "moral",moral);
+                empresaJson.put ( "regimen_societario",jsonObject.get("nombre_regimen_societario"));
             }
             return empresaJson;
         } catch (Exception e) {

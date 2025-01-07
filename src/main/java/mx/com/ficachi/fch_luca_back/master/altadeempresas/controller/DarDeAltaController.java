@@ -468,7 +468,7 @@ public class DarDeAltaController {
         try{
             Map<String,Object> empresa = empresaService.obtenerAltaEmpresa(idEmpresa);
             if(!empresa.isEmpty()) {
-                return ResponseEntity.ok().body(empresaService.obtenerAltaEmpresa(idEmpresa));
+                return ResponseEntity.ok().body(empresa);
             }
             Map<String,Object> body = new HashMap<String,Object>();
             body.put("error",4);
