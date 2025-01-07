@@ -50,7 +50,6 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         }
     }
 
-
     @Override
     public int guardarArrayUsuarios(String json, Long idEmpresa) {
         try {
@@ -92,7 +91,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     @Override
     public void guardarListaUsuariosEmpresa(List<UsuarioEmpresa> usuarioEmpresa) {
         List<Long> ids = new ArrayList<>();
-        List<Long> idsExistentes = usuarioEmpresaRepository.obtenerIdsPorEmpresa(usuarioEmpresa.getFirst().
+        List<Long> idsExistentes = usuarioEmpresaRepository.obtenerIdsPorEmpresa(usuarioEmpresa.get(0).
                 getIdEmpresa());
         usuarioEmpresa.forEach(us -> {
             if (idsExistentes.contains(us.getIdUsuarioGeneral())) {
@@ -101,7 +100,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
                 usuarioEmpresaRepository.save(us);
             }
         });
-        usuarioEmpresaRepository.cambiarEstatusPorIds(1, usuarioEmpresa.getFirst().getIdEmpresa(), ids);
+        usuarioEmpresaRepository.cambiarEstatusPorIds(1, usuarioEmpresa.get(0).getIdEmpresa(), ids);
     }
 
     @Override
@@ -114,7 +113,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         List<Long> ids = new ArrayList<>();
 
         usuariosEmpresa.forEach(id -> ids.add(id.getIdUsuarioGeneral()));
-        usuarioEmpresaRepository.cambiarEstatusPorIds(0, usuariosEmpresa.getFirst().getIdEmpresa(), ids);
+        usuarioEmpresaRepository.cambiarEstatusPorIds(0, usuariosEmpresa.get(0).getIdEmpresa(), ids);
     }
 
     @Override

@@ -4,6 +4,11 @@ import java.util.*;
 
 public class Listas {
 
+    /**
+     * Con base a una cadena genera una lista de valores Integer.
+     * @param cadenaArray Cadena que contiene valores númericos enteros divididos por comas.
+     * @return Lista de valores Integer.
+     */
     public static List<Integer> devolverArrayInt(String cadenaArray){
 // Convierte la cadena en una lista de enteros
         List<Integer> listaDeArrayEnteros;
@@ -18,6 +23,11 @@ public class Listas {
         return listaDeArrayEnteros;
     }
 
+    /**
+     * Con base a una cadena genera una lista seccionando la cadena dada.
+     * @param cadenaArray Cadena que contiene cadenas independientes divididas por comas.
+     * @return Lista de cadenas.
+     */
     public static List<String> devolverArrayString(String cadenaArray){
         List<String> listaDeArrayCadenas;
         if (cadenaArray != null && !cadenaArray.equals("null") && !cadenaArray.isEmpty()) {
@@ -30,6 +40,12 @@ public class Listas {
         return listaDeArrayCadenas;
     }
 
+    /**
+     * Se encarga de mapear valores Integer de una cadena.
+     * @param datosEmpresa Mapeo de valores que incluyen los valores que se van a mapear independientemente.
+     * @param nombreKey Palabras clave para extraer los valores del mapeo dado.
+     * @return Un mapeo que solo contiene los valores numericos enteros pertenecientes a las palabras claves dadas.
+     */
     public static Map<String,Object> deStringAMap(Map<String,Object> datosEmpresa, List<String> nombreKey){
         Map<String, Object> busqueda = new HashMap<>(datosEmpresa);
         nombreKey.forEach(key -> {
@@ -39,6 +55,12 @@ public class Listas {
         return busqueda;
     }
 
+    /**
+     * Se encarga de mapear valores String de una cadena.
+     * @param datosEmpresa Mapeo de valores que incluyen los valores que se van a mapear independiemente.
+     * @param nombreKey Palabras clave para extraer los valores del mapeo dado.
+     * @return Un maéo que solo contiene las cadenas pertenecientes a las palabras claves dadas.
+     */
     public static Map<String,Object> deStringAMapConvString(Map<String,Object> datosEmpresa, List<String> nombreKey){
         Map<String, Object> busqueda = new HashMap<>(datosEmpresa);
         nombreKey.forEach(key -> {

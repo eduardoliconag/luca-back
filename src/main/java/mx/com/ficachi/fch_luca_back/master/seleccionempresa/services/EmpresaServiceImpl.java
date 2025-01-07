@@ -276,7 +276,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_tipo_regimen", "id_usuario_empresa"))));
+                            new ArrayList<>(List.of("id_tipo_regimen", "id_usuario_general"))));
                     altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
                             new ArrayList<>(List.of("regimen_fiscal"))));
 
@@ -285,7 +285,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_usuario_empresa"))));
+                            new ArrayList<>(List.of("id_usuario_general"))));
                     return altaEmpresa;
                 }
             }

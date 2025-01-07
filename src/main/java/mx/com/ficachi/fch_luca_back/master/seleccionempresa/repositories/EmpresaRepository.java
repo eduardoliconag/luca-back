@@ -297,6 +297,7 @@ WHERE
                     domicilios.estado,
                     domicilios.pais,
                     domicilios.referencia,
+                    GROUP_CONCAT( DISTINCT tipos_regimenes.nombre_tipo) AS regimen_fiscal,
                     GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
                     IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general,
             		clientes.id_cliente,
@@ -324,6 +325,8 @@ WHERE
             		clientes ON clientes.id_cliente = empresas.id_cliente
                     LEFT JOIN
                     domicilios ON domicilios.id_empresa = empresas.id_empresa
+                    LEFT JOIN
+                    tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
             		WHERE empresas.id_empresa = :idEmpresa
             
             		GROUP BY
@@ -378,6 +381,7 @@ WHERE
                         moral.id_persona,
                         moral.id_regimen_societario,
                         moral.razon_social,
+                        regimenes_societario.nombre_regimen_societario,
                         grupos_empresas.id_grupo_empresa,
                         grupos_empresas.id_grupo,
                         grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
@@ -395,7 +399,8 @@ WHERE
                         domicilios.estado,
                         domicilios.pais,
                         domicilios.referencia,
-                        GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+                        tipos_regimenes.nombre_tipo AS regimen_fiscal,
+                        regimenes_fiscales.id_tipo_regimen,
                         IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general,
                         clientes.id_cliente,
                         clientes.nombre_cliente,
@@ -422,7 +427,11 @@ WHERE
                         clientes ON clientes.id_cliente = empresas.id_cliente
                             LEFT JOIN
                         domicilios ON domicilios.id_empresa = empresas.id_empresa
-                      
+                            LEFT JOIN
+                        regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
+                            LEFT JOIN
+                        tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
+                        
                         WHERE empresas.id_empresa = :idEmpresa
             
                         GROUP BY
@@ -435,6 +444,9 @@ WHERE
             				moral.id_persona,
             				moral.id_regimen_societario,
             				moral.razon_social,
+            				regimenes_societario.nombre_regimen_societario,
+                            regimenes_fiscales.id_tipo_regimen,
+                            tipos_regimenes.nombre_tipo,
                             grupos_empresas.id_grupo_empresa,
                             grupos_empresas.id_grupo,
                             grupos_empresas.id_empresa,
