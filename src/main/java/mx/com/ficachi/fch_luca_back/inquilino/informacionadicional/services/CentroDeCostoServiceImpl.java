@@ -4,10 +4,20 @@ import mx.com.ficachi.fch_luca_back.master.informacionadicional.repositories.Cen
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
+
 @Service
-public class CentroDeCostoImpl {
+public class CentroDeCostoServiceImpl implements CentroDeCostoService{
 
     @Autowired
     CentroDeCostoRepository centroDeCostoRepo;
 
+    /**
+     * Obtenemos la lista completa de los centros de costos de la BD actual.
+     */
+    @Override
+    public List<Map<String, Object>> obtenerCentrosDeCostos() {
+        return centroDeCostoRepo.obtenerCentrosDeCostos();
+    }
 }

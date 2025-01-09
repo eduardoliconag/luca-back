@@ -21,6 +21,12 @@ public class ArchivoServiceImpl implements ArchivoService{
 
     @Autowired
     ArchivoRepository archivoRepo;
+    @Autowired
+    private TenantContext tenantContext;
+
+    public ArchivoServiceImpl(TenantContext tenantContext) {
+        this.tenantContext = tenantContext;
+    }
 
     /**
      * Obtenemos todos los archivos paginados en el número de elementos dados.
@@ -50,7 +56,7 @@ public class ArchivoServiceImpl implements ArchivoService{
         }
 
         String rutaCompleta = FilesPath.pathGenerator(
-                TenantContext.getTenantActual().substring(9).toUpperCase(),
+                tenantContext.getTenantActual().substring(9).toUpperCase(),
                 "M04", "M04-AD", "M05-AD01", "ARC"
         ) + File.separator;
 
