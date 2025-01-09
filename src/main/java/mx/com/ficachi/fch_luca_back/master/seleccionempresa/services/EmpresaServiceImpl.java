@@ -323,7 +323,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                 empresaJson.put ( "fisica",fisica);
             }else if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("moral")){
                 empresaJson.put ( "moral",moral);
-                empresaJson.put ( "regimen_societario",jsonObject.get("nombre_regimen_societario"));
+                empresaJson.put ( "regimen_societario",jsonObject.get("clave"));
             }
             return empresaJson;
         } catch (Exception e) {

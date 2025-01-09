@@ -106,9 +106,7 @@ public class DomicilioServiceImpl implements DomicilioService{
             case 3 -> cadena.length() <= 254 ? 0 : 2;
             case 4 -> {
 
-                tenantService.changeTenant(TenantContext.BDRECURSOS);
                 boolean exists = paisRepo.existsByNombre(cadena);
-                tenantService.changeTenant(TenantContext.getLastTenantId());
                 yield exists ? 0 : 2;
             }
             default -> 2;

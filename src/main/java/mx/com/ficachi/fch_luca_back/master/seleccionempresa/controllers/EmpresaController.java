@@ -1,23 +1,15 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
-import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
-import mx.com.ficachi.fch_luca_back.master.multitenant.config.DataSourceConfig;
-import mx.com.ficachi.fch_luca_back.master.multitenant.config.TenantRoutingDataSource;
-import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.UsuarioActual;
-import org.apache.coyote.Response;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.sql.DataSource;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 

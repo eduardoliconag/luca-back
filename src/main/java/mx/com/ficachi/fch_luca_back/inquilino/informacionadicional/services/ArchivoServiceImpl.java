@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.master.informacionadicional.services;
+package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import mx.com.ficachi.fch_luca_back.master.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.master.informacionadicional.repositories.ArchivoRepository;
@@ -21,12 +21,6 @@ public class ArchivoServiceImpl implements ArchivoService{
 
     @Autowired
     ArchivoRepository archivoRepo;
-    @Autowired
-    private TenantContext tenantContext;
-
-    public ArchivoServiceImpl(TenantContext tenantContext) {
-        this.tenantContext = tenantContext;
-    }
 
     /**
      * Obtenemos todos los archivos paginados en el número de elementos dados.
@@ -56,7 +50,7 @@ public class ArchivoServiceImpl implements ArchivoService{
         }
 
         String rutaCompleta = FilesPath.pathGenerator(
-                tenantContext.getTenantActual().substring(9).toUpperCase(),
+                TenantContext.getCurrentTenant().substring(9).toUpperCase(),
                 "M04", "M04-AD", "M05-AD01", "ARC"
         ) + File.separator;
 

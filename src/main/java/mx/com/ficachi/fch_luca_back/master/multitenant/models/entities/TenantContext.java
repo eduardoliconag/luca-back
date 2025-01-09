@@ -2,35 +2,17 @@ package mx.com.ficachi.fch_luca_back.master.multitenant.models.entities;
 
 
 public class TenantContext {
+    private static final ThreadLocal<String> currentTenant = new ThreadLocal<>();
 
-    //Almacena el identificador del tenant actual en el contexto del hilo
-    private static String tenantId;
-    private static String lastTenantId;
-
-    public static final String BDGENERAL = "fch_luca_general";
-    public static final String BDRECURSOS = "fch_recursos";
-
-    //Establece el tenat actual
-    public static void setTenantActual(String Id){
-        if(tenantId == null){
-            lastTenantId = BDGENERAL;
-        } else {
-            lastTenantId = tenantId;
-        }
-        tenantId = Id;
+    public static void setCurrentTenant(String tenant) {
+        currentTenant.set(tenant);
     }
 
-    //obtiene el tenant actual
-    public static String getTenantActual(){
-        return tenantId;
+    public static String getCurrentTenant() {
+        return currentTenant.get();
     }
 
-    //limpia el tenant actual
-    public static void clear(){
-        //session.remove();
-    }
-
-    public static String getLastTenantId() {
-        return lastTenantId;
+    public static void clear() {
+        currentTenant.remove();
     }
 }

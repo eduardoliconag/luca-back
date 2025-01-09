@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.master.multitenant.services;
 import mx.com.ficachi.fch_luca_back.master.multitenant.config.DataSourceConfig;
 import mx.com.ficachi.fch_luca_back.master.multitenant.config.TenantRoutingDataSource;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.apache.logging.log4j.spi.ObjectThreadContextMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -26,7 +25,7 @@ public class TenantService {
         DSConfig.getRoutingDataSource().addDataSource(url, DSConfig.createAndAddDataSource(url));
     }
 
-        TenantContext.setTenantActual(url);
+        TenantContext.setCurrentTenant(url);
     }
 
 }

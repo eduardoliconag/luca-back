@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.master.informacionadicional.services;
+package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import mx.com.ficachi.fch_luca_back.master.informacionadicional.repositories.CentroDeCostoRepository;
 import org.springframework.beans.factory.annotation.Autowired;

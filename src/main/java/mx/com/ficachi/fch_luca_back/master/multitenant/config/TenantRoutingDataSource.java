@@ -33,7 +33,7 @@ public class TenantRoutingDataSource extends AbstractRoutingDataSource {
      */
 	@Override
 	protected Object determineCurrentLookupKey() {
-	    return TenantContext.getTenantActual();
+	    return TenantContext.getCurrentTenant();
 	}
 
 }
