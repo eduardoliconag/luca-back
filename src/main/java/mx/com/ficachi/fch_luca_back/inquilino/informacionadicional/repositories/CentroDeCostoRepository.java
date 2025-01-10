@@ -1,6 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories;
 
-import mx.com.ficachi.fch_luca_back.master.informacionadicional.entities.CentroDeCosto;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;

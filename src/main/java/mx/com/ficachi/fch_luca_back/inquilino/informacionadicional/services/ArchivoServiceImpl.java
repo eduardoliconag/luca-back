@@ -1,7 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
-import mx.com.ficachi.fch_luca_back.master.informacionadicional.entities.Archivo;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
