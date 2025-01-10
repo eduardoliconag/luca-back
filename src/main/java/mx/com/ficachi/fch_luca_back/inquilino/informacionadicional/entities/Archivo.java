@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.master.informacionadicional.entities;
+package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
