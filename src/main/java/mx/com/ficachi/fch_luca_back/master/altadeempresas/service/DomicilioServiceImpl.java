@@ -106,8 +106,8 @@ public class DomicilioServiceImpl implements DomicilioService{
             case 3 -> cadena.length() <= 254 ? 0 : 2;
             case 4 -> {
 
-                boolean exists = paisRepo.existsByNombre(cadena);
-                yield exists ? 0 : 2;
+                int exists = paisRepo.existsNombrePais(cadena);
+                yield exists > 0 ? 0 : 2;
             }
             default -> 2;
         };

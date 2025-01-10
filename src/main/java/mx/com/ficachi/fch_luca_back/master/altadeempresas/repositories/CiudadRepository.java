@@ -14,8 +14,6 @@ import java.util.Map;
 @Repository
 public interface CiudadRepository extends JpaRepository<Ciudad, Long>{
 
-    public Ciudad findByIdCiudad( Long idCiudad);
-
     /**
      * Consulta para obtener las ciudades de la BD con 3 parametros de filtro.
      * @param idEst Filtro del identificador del estado al que pertenecen.

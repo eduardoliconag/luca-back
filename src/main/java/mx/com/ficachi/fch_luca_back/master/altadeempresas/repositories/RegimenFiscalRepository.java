@@ -13,17 +13,24 @@ import java.util.Optional;
 
 @Repository
 public interface RegimenFiscalRepository extends JpaRepository<RegimenFiscal, Long> {
-    public Optional<RegimenFiscal> findByIdRegimenFiscal(Long id);
+
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.regimenes_fiscales WHERE id_regimen_fiscal = :id
+            """,nativeQuery = true )
+    public Optional<RegimenFiscal> findPorIdRegimenFiscal(Long id);
+
     @Transactional(readOnly = true)
     @Query( value = """
-            SELECT * FROM regimenes_fiscales ue WHERE ue.id_regimen_fiscal IN :listaRegimenes;
+            SELECT * FROM fch_luca_general.regimenes_fiscales ue WHERE ue.id_regimen_fiscal IN :listaRegimenes;
             """, nativeQuery = true)
     List<RegimenFiscal> obtenerPorListaDeIds(@Param("listaRegimenes")List<Long> listaIdUsuario);
 
     @Transactional
     @Modifying
     @Query( value = """
-            DELETE FROM regimenes_fiscales WHERE id_persona = :idPersona AND id_tipo_regimen IN (:listaIdsTipoRegimen);
+            DELETE FROM fch_luca_general.regimenes_fiscales WHERE id_persona = :idPersona AND id_tipo_regimen IN 
+            (:listaIdsTipoRegimen);
             """, nativeQuery = true)
     public void eliminarListaDeRegimenes(@Param("listaIdsTipoRegimen")List<Long> listaIdsTipoRegimen,
                                @Param("idPersona") Long idPersona);

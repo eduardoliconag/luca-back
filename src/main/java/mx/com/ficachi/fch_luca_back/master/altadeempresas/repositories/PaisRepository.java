@@ -14,9 +14,10 @@ import java.util.Map;
 @Repository
 public interface PaisRepository extends JpaRepository<Pais, Long > {
 
-    public Pais findByIdPais( Long idPais);
-
-    boolean existsByNombre (String nombre);
+    @Query(value = """
+        SELECT COUNT(*) > 0 FROM fch_recursos.paises p WHERE p.nombre_pais = :nombre
+        """, nativeQuery = true)
+    int existsNombrePais(@Param("nombre") String nombre);
 
     /**
      * Consulta para obtener los paises de la BD con un parametro de filtro.

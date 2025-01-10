@@ -13,13 +13,16 @@ import java.util.Optional;
 public interface FisicaRepository extends JpaRepository <Fisica, Long> {
 
     @Transactional ( readOnly = true )
-    Optional<Fisica> findByIdFisica(Long idPersonaFisica );
+    @Query(value = """
+            SELECT * FROM fch_luca_general.fisica WHERE id_fisica = :idPersonaFisica
+            """,nativeQuery = true )
+    Optional<Fisica> findPorIdFisica(Long idPersonaFisica );
 
     @Transactional ( readOnly = true )
     @Query( value = """
             SELECT COUNT(CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido))
             FROM
-                fisica
+                fch_luca_general.fisica
             WHERE
                 CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) COLLATE utf8mb4_general_ci LIKE
 			    CONCAT_WS(' ', :nombre, :nombres, :primerApellido, :segundoApellido);

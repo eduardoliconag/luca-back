@@ -43,7 +43,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public String sendMailWithTemplate(String destinatario) throws MessagingException {
         Context context = new Context();
-        Optional <Usuario> usuario=usuarioRepository.findByCorreo(destinatario);
+        Optional <Usuario> usuario=usuarioRepository.findPorCorreo(destinatario);
         if(usuario.isPresent()) {
             try {
                 MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
@@ -77,7 +77,7 @@ public class EmailServiceImpl implements EmailService {
     //Verifica que el código que se ingresa es igual al que está en la base de datos
     @Override
     public Integer codigoAccesoValido( String correo, String codigoAcceso){
-        Optional <Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
+        Optional <Usuario> usuarioOptional = usuarioRepository.findPorCorreo(correo);
         if( usuarioOptional.isPresent() ) {
             if(usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
                 usuarioOptional.get().setCodigoAcceso(null);
@@ -91,7 +91,7 @@ public class EmailServiceImpl implements EmailService {
     //o si es que no coincide con el patro o si el usuario no existe
     @Override
     public Integer resetPassword(String correo, String password) { // Método de reseteo de contraseña
-        Optional<Usuario> usuarioOptional = usuarioRepository.findByCorreo(correo);
+        Optional<Usuario> usuarioOptional = usuarioRepository.findPorCorreo(correo);
         Matcher matcher = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$")
                 .matcher(password);
         if(usuarioOptional.isPresent()) {
@@ -116,7 +116,7 @@ public class EmailServiceImpl implements EmailService {
      */
     @Override
     public Object obtenerDatosUsuario(String correo){
-        Optional<Usuario> usuariotemp = usuarioRepository.findByCorreo( correo );
+        Optional<Usuario> usuariotemp = usuarioRepository.findPorCorreo( correo );
         Usuario usuario;
         Map<String, Object> body = new HashMap<>();
 

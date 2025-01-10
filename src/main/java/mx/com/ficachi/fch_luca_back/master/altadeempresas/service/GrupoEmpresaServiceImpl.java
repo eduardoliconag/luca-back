@@ -24,7 +24,7 @@ public class GrupoEmpresaServiceImpl implements GrupoEmpresaService{
 
     @Override
     public GrupoEmpresa buscarPorIdEmpresa(Long idEmpresa) {
-        return grupoEmpresaRepository.findByIdEmpresa(idEmpresa);
+        return grupoEmpresaRepository.findPorIdEmpresa(idEmpresa);
     }
 
     @Override

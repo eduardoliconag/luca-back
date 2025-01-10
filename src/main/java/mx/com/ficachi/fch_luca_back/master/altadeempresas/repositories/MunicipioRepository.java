@@ -14,8 +14,6 @@ import java.util.Map;
 @Repository
 public interface MunicipioRepository extends JpaRepository<Municipio, Long> {
 
-    public Municipio findByIdMunicipio( Long idMunicipio );
-
     /**
      * Consulta para obtener los municipios de la BD con 2 parametros de filtro.
      * @param id Filtro del identificador del estado al que pertenecen.

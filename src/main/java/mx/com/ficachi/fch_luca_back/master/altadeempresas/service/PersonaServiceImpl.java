@@ -66,14 +66,14 @@ public class PersonaServiceImpl implements PersonaService{
     //Busca una persona por su id
     @Override
     public Optional<Persona> buscarPorId(Long idPersona) {
-        return Optional.ofNullable(personaRepository.findByIdPersona(idPersona));
+        return Optional.ofNullable(personaRepository.findPorIdPersona(idPersona));
     }
 
 
     //Obtiene el id de una persona a partir de su nombre comercial
     @Override
     public Long obtenerIdPersona(String nombreComercial){
-        return personaRepository.findByNombreComercial( nombreComercial ).getIdPersona();
+        return personaRepository.findPorNombreComercial( nombreComercial ).getIdPersona();
     }
 
     /**
@@ -92,7 +92,7 @@ public class PersonaServiceImpl implements PersonaService{
             return 2;
         }//la cadena coincide con el patron
 
-        else if( personaRepository.existsByRfc(rfc)){
+        else if( personaRepository.existsPorRfc(rfc) > 0){
             return 3;//ya existe un RFC con este nombre
         }
         return 0;//la cadena paso correctamente

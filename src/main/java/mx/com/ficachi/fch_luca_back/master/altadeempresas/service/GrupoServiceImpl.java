@@ -29,13 +29,13 @@ public class GrupoServiceImpl implements GrupoService {
      */
     @Override
     public void buscarGrupo( Long idEmpresa ) {
-        grupoRepository.findByIdGrupo( idEmpresa );
+        grupoRepository.findPorIdGrupo( idEmpresa );
     }
     @Override
     public int comprobarCreacionGrupo(String nombreGrupo) {
         if (!nombreGrupo.isBlank()) {
             if (ComDatosGen.comprobarNombreGrupo(nombreGrupo)) {
-                if (!grupoRepository.existsByNombreGrupo(nombreGrupo)) {return 0; //paso con éxito
+                if (grupoRepository.existsPorNombreGrupo(nombreGrupo) == 0) {return 0; //paso con éxito
                 }return 3; // ya existe ese nombre
             }return 2; //el patron no coincide con el patron
         }return 1; //el nombre esta vacio o tiene solo espacios en blanco
@@ -71,7 +71,7 @@ public class GrupoServiceImpl implements GrupoService {
     //Obtiene un grupo mediante un match con el nombre del grupo
     @Override
     public Grupo buscarPorNombre(String nombreGrupo) {
-        return grupoRepository.findByNombreGrupo(nombreGrupo);
+        return grupoRepository.findPorNombreGrupo(nombreGrupo);
     }
 
     //Hace la comprobación de que el grupo no tiene un nombre vacio, y comprueba que existe.
@@ -84,7 +84,7 @@ public class GrupoServiceImpl implements GrupoService {
         }
         body.put(GRUPO,2);
 
-        Optional<Grupo> grupoOp = grupoRepository.findByIdGrupo(grupo.getIdGrupo());
+        Optional<Grupo> grupoOp = grupoRepository.findPorIdGrupo(grupo.getIdGrupo());
         if (!grupoOp.isPresent()) {
             body.replace(GRUPO,3);
             return body;
@@ -100,7 +100,7 @@ public class GrupoServiceImpl implements GrupoService {
     @Override
     public Object obtenerGrupo(Long idGrupo) {
         Map<String,Object> body = new HashMap<>();
-        Optional<Grupo> grupo = grupoRepository.findByIdGrupo(idGrupo);
+        Optional<Grupo> grupo = grupoRepository.findPorIdGrupo(idGrupo);
 
         if(grupo.isPresent()){
             body.put(GRUPO,grupo.get().getNombreGrupo());
@@ -129,13 +129,13 @@ public class GrupoServiceImpl implements GrupoService {
         }
 
         nombre = nombre.trim();
-        grupo = grupoRepository.findByIdGrupo(id);
+        grupo = grupoRepository.findPorIdGrupo(id);
 
-        if(!grupoRepository.existsByIdGrupo(id)){
+        if(grupoRepository.existsPorIdGrupo(id) == 0){
             body.put("Estado",4);
         } else if(!ComDatosGen.comprobarNombreGrupo(nombre)) {
             body.put("Estado", 2);
-        } else  if(grupoRepository.existsByNombreGrupo(nombre)){
+        } else  if(grupoRepository.existsPorNombreGrupo(nombre) > 0){
             body.put("Estado",3);
         } else {
             grupo.get().setNombreGrupo(nombre);
@@ -162,9 +162,9 @@ public class GrupoServiceImpl implements GrupoService {
             return body;
         }
 
-        grupo = grupoRepository.findByIdGrupo(id);
+        grupo = grupoRepository.findPorIdGrupo(id);
 
-        if(!grupoRepository.existsByIdGrupo(id)){
+        if(grupoRepository.existsPorIdGrupo(id) == 0){
             body.put("Estado",4);
         } else if(estatus != 1 && estatus != 0) {
             body.put("Estado", 2);

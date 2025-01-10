@@ -103,7 +103,7 @@ public class FisicaServiceImpl implements FisicaService {
 
     @Override
     public Optional<Fisica> buscarPorId(Long id) {
-        return fisicaRepository.findByIdFisica(id);
+        return fisicaRepository.findPorIdFisica(id);
     }
 
 }

@@ -14,8 +14,6 @@ import java.util.Map;
 @Repository
 public interface EstadoRepository extends JpaRepository<Estado, Long> {
 
-    public Estado findByIdEstado( Long idEstado );
-
     /**
      * Consulta para obtener lso estados de la BD con un parametro de filtro.
      * @param nombre - Filtro para nombre_estado.

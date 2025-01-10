@@ -24,7 +24,7 @@ public class JpaUsuarioDetailsService implements UserDetailsService { // UserDet
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
-    	Optional<mx.com.ficachi.fch_luca_back.master.login.entities.Usuario> o = repository.findByCorreo(correo); // Se realiza la busqueda de un usuario ingresado por el parametro
+    	Optional<mx.com.ficachi.fch_luca_back.master.login.entities.Usuario> o = repository.findPorCorreo(correo); // Se realiza la busqueda de un usuario ingresado por el parametro
         
         if (o.isEmpty()) {
             throw new UsernameNotFoundException("Correo %s no existe en el sistema!".formatted(correo)); // Mensaje si el usuario ingresado no es encontrado

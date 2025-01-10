@@ -18,12 +18,12 @@ public class RegimenSocietarioServiceImpl implements RegimenSocietarioService{
 
     @Override
     public boolean existeRegimenSocietario(Long idRegimenSocietario) {
-        return regimenSocietarioRepository.existsByIdRegimenSocietario(idRegimenSocietario);
+        return regimenSocietarioRepository.existsPorIdRegimenSocietario(idRegimenSocietario) > 0;
     }
 
     @Override
     public boolean existeRegimenClave(String clave) {
-        return regimenSocietarioRepository.existsByClave(clave);
+        return regimenSocietarioRepository.existsPorClave(clave) > 0;
     }
 
     @Override

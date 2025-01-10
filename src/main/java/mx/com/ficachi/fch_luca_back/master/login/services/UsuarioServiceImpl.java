@@ -108,7 +108,7 @@ public class UsuarioServiceImpl implements UsuarioService {
                 !ComDatosGen.comprobarCadena(usuario.getPrimerApellido()) ||
                 (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0
                 )) return 2;
-        if (usuarioRepository.existsByCorreo(usuario.getCorreo())) return 3;
+        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;
 
         usuario.setIdCliente(1L); //id que representa al cliente de fabrica
         String password = Generar.generarPassword();
@@ -136,7 +136,7 @@ public class UsuarioServiceImpl implements UsuarioService {
      */
     @Override
     public Object eliminarUsuario(Long idUsuario) {
-        if(usuarioRepository.existsByIdUsuario(idUsuario)){
+        if(usuarioRepository.existsPorIdUsuario(idUsuario) > 0){
             usuarioRepository.eliminarUsuarioPorId(idUsuario);
             return 0;
         }

@@ -51,7 +51,7 @@ public class ClienteServiceImpl implements ClienteService{
         Cliente cliente = new Cliente();
         Map<String,Object> resultado = new HashMap<String,Object>();
         if(idCliente != null){
-            cliente = clienteRepository.findByIdCliente(idCliente);
+            cliente = clienteRepository.findPorIdCliente(idCliente);
             nombreCliente = cliente.getNombreCliente();
         }
 
@@ -65,7 +65,7 @@ public class ClienteServiceImpl implements ClienteService{
             resultado.put(ESTADOTXT, 2);
             return resultado;//No cumple con el patron
         }
-        if(idCliente == null && clienteRepository.existsByNombreCliente(nombreCliente)) {
+        if(idCliente == null && clienteRepository.existsPorNombreCliente(nombreCliente) > 0) {
             resultado.put(CAMPOTXT, "NombreCliente");
             resultado.put(ESTADOTXT, 3);
             return resultado;
@@ -79,7 +79,7 @@ public class ClienteServiceImpl implements ClienteService{
             return resultado;
         }
 
-        if(clienteRepository.existsByCorreoElectronico(correo) && (idCliente == null ||
+        if(clienteRepository.existsPorCorreoElectronico(correo) > 0 && (idCliente == null ||
                 !cliente.getCorreoElectronico().equals(correo))) {
             resultado.put(CAMPOTXT, "CorreoElectronico");
             resultado.put(ESTADOTXT, 3);
@@ -128,7 +128,7 @@ public class ClienteServiceImpl implements ClienteService{
             return body;
         }
 
-        Cliente cliente = clienteRepository.findByIdCliente(idCliente);
+        Cliente cliente = clienteRepository.findPorIdCliente(idCliente);
         if(!cliente.getPersonaEncargada().equals(encargado)){
             if(encargado.isEmpty() || encargado == null){
                 body.put("NombreEncargado", 1);
@@ -142,7 +142,7 @@ public class ClienteServiceImpl implements ClienteService{
 
             if(codCorreo != 0){
                 body.put("CorreoElectronico", codCorreo);
-            } else if(clienteRepository.existsByCorreoElectronico(correo)) {
+            } else if(clienteRepository.existsPorCorreoElectronico(correo) > 0) {
                 body.put("CorreoElectronico", 3);
             }
         }
@@ -169,7 +169,7 @@ public class ClienteServiceImpl implements ClienteService{
         if(ComDatosGen.comprobarCadenas(nombreCliente) == 2) {
             resultado.put("NombreCliente", 2);
         }
-        if(clienteRepository.existsByNombreCliente(nombreCliente)) {
+        if(clienteRepository.existsPorNombreCliente(nombreCliente) > 0) {
             resultado.put("NombreCliente", 3);
         };
 
@@ -179,7 +179,7 @@ public class ClienteServiceImpl implements ClienteService{
             resultado.put("CorreoElectronico", codCorreo);
         }
 
-        if(clienteRepository.existsByCorreoElectronico(correo)) {
+        if(clienteRepository.existsPorCorreoElectronico(correo) > 0) {
             resultado.put("CorreoElectronico", 3);
         };
 
@@ -199,8 +199,8 @@ public class ClienteServiceImpl implements ClienteService{
      */
     @Override
     public Cliente extraerClientePorNombre(String nombre) {
-        if(clienteRepository.existsByNombreCliente(nombre)){
-            return clienteRepository.findByNombreCliente(nombre);
+        if(clienteRepository.existsPorNombreCliente(nombre) > 0){
+            return clienteRepository.findPorNombreCliente(nombre);
         }
         return null;
     }

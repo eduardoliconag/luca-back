@@ -144,7 +144,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public List<Map<String,Object>> obtenerEmpresas(String correo){
-        Optional<Usuario> usuario=usuarioRepository.findByCorreo(correo);
+        Optional<Usuario> usuario=usuarioRepository.findPorCorreo(correo);
         if(usuario.isPresent()){
             return empresaRepository.obtenerEmpresa(correo);
         }else{
@@ -155,7 +155,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     //Obtiene una lista de años, desde el año de operación hasta cuatro años después de la fecha actual
     @Override
     public List<Integer> obtenerOperacion(String url){
-        Optional<Empresa> empresa = empresaRepository.findByUrl( url );
+        Optional<Empresa> empresa = empresaRepository.findPorUrl( url );
         List<Integer> fechas=new ArrayList<>();
         if( empresa.isPresent() ) {
             int operacion = empresa.get().getFechaOperacion().getYear();
@@ -172,7 +172,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     //Obtiene una lista de meses, si es igual al año de inicio solo retorna los meses subsecuentes al de inicio
     @Override
     public List<String> obtenerPeriodo ( String urlEmpresa , int year){
-        Optional<Empresa> empresa = empresaRepository.findByUrl( urlEmpresa );
+        Optional<Empresa> empresa = empresaRepository.findPorUrl( urlEmpresa );
 
         if( empresa.isPresent() ) {
             int mesInicio = empresa.get().getFechaOperacion().getMonthValue();
@@ -245,7 +245,7 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public Empresa buscarPorUrl(String url) {
-        Optional<Empresa> empresa = empresaRepository.findByUrl(url);
+        Optional<Empresa> empresa = empresaRepository.findPorUrl(url);
         return (empresa.isPresent())? empresa.get():null;
     }
 
@@ -260,7 +260,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public Map<String, Object> obtenerAltaEmpresa(Long idEmpresa) throws JsonProcessingException {
 
-        Optional<Empresa> empresaOptional = empresaRepository.findByIdEmpresa(idEmpresa);
+        Optional<Empresa> empresaOptional = empresaRepository.findPorIdEmpresa(idEmpresa);
 
         if (empresaOptional.isPresent()) {
             Empresa empresa = empresaOptional.get();
@@ -412,7 +412,7 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa){
-        Optional<Empresa> empresa = empresaRepository.findByIdEmpresa(idEmpresa);
+        Optional<Empresa> empresa = empresaRepository.findPorIdEmpresa(idEmpresa);
         ObjectMapper objectMapper = new ObjectMapper();
         try{
             if(empresa.isPresent()) {
@@ -745,7 +745,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             return body;
         }
 
-        empresa = empresaRepository.findByIdEmpresa(id);
+        empresa = empresaRepository.findPorIdEmpresa(id);
 
         if(!empresa.isPresent()){
             body.put("Estado",4);
@@ -1114,7 +1114,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         StringBuilder regimenesBuilder = new StringBuilder();
 
         list.forEach(codigo -> {
-            String regimen = tipoRegimenRepo.findByRegimenFiscal(codigo).getIdTipoRegimen().toString();
+            String regimen = tipoRegimenRepo.findPorRegimenFiscal(codigo).getIdTipoRegimen().toString();
             regimenesBuilder.append(regimen).append(", ");
         });
         regimenesBuilder.setLength(regimenesBuilder.length() - 2);
@@ -1127,8 +1127,8 @@ public class EmpresaServiceImpl implements EmpresaService{
             request = "{\"id_tipo_regimen\":[" + regimenes + "]}";
             guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
         } else {
-            RegimenFiscal regimenFiscal = new RegimenFiscal(tipoRegimenRepo.findByRegimenFiscal(codigoRF).getIdTipoRegimen());
-            Long idRegimenS = regimenSocietarioRepo.findByClave(fila.getCell(7).getStringCellValue().trim()).getIdRegimenSocietario();
+            RegimenFiscal regimenFiscal = new RegimenFiscal(tipoRegimenRepo.findPorRegimenFiscal(codigoRF).getIdTipoRegimen());
+            Long idRegimenS = regimenSocietarioRepo.findPorClave(fila.getCell(7).getStringCellValue().trim()).getIdRegimenSocietario();
             Moral moral = new Moral(null, idRegimenS, fila.getCell(6).getStringCellValue().trim());
             guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal, "{}");
         }

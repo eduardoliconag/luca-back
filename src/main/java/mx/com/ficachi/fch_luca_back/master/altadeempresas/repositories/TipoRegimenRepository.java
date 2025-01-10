@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -14,15 +15,24 @@ import java.util.Map;
 @Repository
 public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long > {
 
-    public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen);
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.tipos_regimenes WHERE id_tipo_regimen = :idTipoRegimen
+            """,nativeQuery = true )
+    public TipoRegimen findPorIdTipoRegimen(Long idTipoRegimen);
 
-    public TipoRegimen findByRegimenFiscal(String regimenFiscal);
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.tipos_regimenes WHERE regimen_fiscal = :regimenFiscal
+            """,nativeQuery = true )
+    public TipoRegimen findPorRegimenFiscal(String regimenFiscal);
 
+    @Transactional( readOnly = true )
     @Query(value = """
             SELECT
                 id_tipo_regimen,nombre_tipo,regimen_fiscal
             FROM
-                tipos_regimenes
+                fch_luca_general.tipos_regimenes
             WHERE
                 tipo = 1 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
@@ -32,11 +42,12 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
             """, nativeQuery = true)
     Page<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda, Pageable pageable);
 
+    @Transactional( readOnly = true )
     @Query(value = """
                 SELECT
                 id_tipo_regimen,nombre_tipo,regimen_fiscal
             FROM
-                tipos_regimenes
+                fch_luca_general.tipos_regimenes
             WHERE
                 tipo = 2 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
@@ -47,9 +58,9 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
             nativeQuery = true)
     Page<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda, Pageable pageable);
 
-
+    @Transactional( readOnly = true )
     @Query(value = """
-        SELECT COUNT(id_tipo_regimen) AS regimenes_encontrados FROM tipos_regimenes WHERE id_tipo_regimen = :idTipoRegimen
+        SELECT COUNT(id_tipo_regimen) AS regimenes_encontrados FROM fch_luca_general.tipos_regimenes WHERE id_tipo_regimen = :idTipoRegimen
         """, nativeQuery = true)
     int existeTipoRegimen(@Param("idTipoRegimen") Long idTipoRegimen);
 

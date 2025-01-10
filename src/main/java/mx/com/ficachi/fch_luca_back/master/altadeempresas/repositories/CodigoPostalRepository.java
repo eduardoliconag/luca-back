@@ -7,6 +7,4 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface CodigoPostalRepository extends JpaRepository<CodigoPostal, Long> {
 
-    public CodigoPostal findByIdCodigoPostal( Long idCodigoPostal );
-
 }

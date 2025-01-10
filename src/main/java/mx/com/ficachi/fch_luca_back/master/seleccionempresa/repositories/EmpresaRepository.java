@@ -17,7 +17,12 @@ import java.util.Optional;
 @Repository
 public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
 
-    Optional<Empresa> findByIdEmpresa (Long idEmpresa );
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.empresas WHERE id_empresa = idEmpresa
+            """,nativeQuery = true )
+    Optional<Empresa> findPorIdEmpresa (Long idEmpresa );
+
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT
@@ -25,63 +30,30 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             FROM
                 fch_luca_general.moral
                     INNER JOIN
-                empresas ON empresas.id_persona = moral.id_persona
+                fch_luca_general.empresas ON empresas.id_persona = moral.id_persona
                     INNER JOIN
-                usuario_general ON usuario_general.id_cliente = empresas.id_cliente
+                fch_luca_general.usuario_general ON usuario_general.id_cliente = empresas.id_cliente
                 WHERE correo LIKE :correo;
             """,nativeQuery = true )
     List<Map<String, Object>> obtenerEmpresa(@Param( "correo" ) String correo);
 
     @Transactional
     @Query (value = """
-            SELECT id_empresa FROM empresas WHERE empresas.url= :url
+            SELECT id_empresa FROM fch_luca_general.empresas WHERE empresas.url= :url
             """, nativeQuery = true)
     public Long obtenerEmpresaPorUrl (@Param ("url")String url);
 
+    @Transactional ( readOnly = true )
     @Query (value = """
-            SELECT id_cliente FROM usuario_general WHERE correo LIKE :correo;
+            SELECT id_cliente FROM fch_luca_general.usuario_general WHERE correo LIKE :correo;
            """, nativeQuery = true)
     Long obtenerIdClientePorCorreo(@Param( "correo" ) String correo);
 
     @Transactional ( readOnly = true )
-    Optional<Empresa> findByIdCliente(Long id);
-
-    @Transactional ( readOnly = true )
-    Optional<Empresa> findByUrl (String nombre);
-
     @Query(value = """
-            SELECT estatus FROM empresas INNER JOIN (SELECT
-                        personas.id_persona,rfc,CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) AS nombre_completo
-            FROM
-               fisica
-                    INNER JOIN
-                personas ON fisica.id_persona = personas.id_persona
-            WHERE
-            	CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) LIKE
-                CONCAT_WS(' ', :nombre,:nombres,:primerApellido,:segundoApellido)) AS datosFisica ON empresas.id_persona = datosFisica.id_persona
-                WHERE empresas.url = CONCAT('fch_luca_',:rfc)
-                AND
-                estatus = 0;
-            """, nativeQuery = true)
-    Optional<Integer> estatusEmpresaFisica(@Param ("nombre") String nombre, @Param ("nombres")String nombres,
-                       @Param ("primerApellido")String primerApellido, @Param ("segundoApellido")String segundoApellido,
-                       @Param ("rfc")String rfc);
-
-
-    @Query(value = """
-SELECT estatus, url FROM empresas INNER JOIN (SELECT
-			personas.id_persona,rfc,razon_social AS nombre_completo
-FROM
-	moral
-		INNER JOIN
-	personas ON moral.id_persona = personas.id_persona
-WHERE
-	razon_social LIKE
-	:razonSocial) AS datosMoral ON empresas.id_persona = datosMoral.id_persona
-	WHERE empresas.url = CONCAT('fch_luca_',:rfc) AND empresas.estatus= 0;
-            """, nativeQuery = true)
-    Optional<Integer> estatusEmpresaMoral(@Param ("razonSocial") String razonSocial,
-                             @Param ("rfc")String rfc);
+            SELECT * FROM fch_luca_general.empresas WHERE url = :nombre
+            """,nativeQuery = true )
+    Optional<Empresa> findPorUrl (String nombre);
 
     @Transactional (readOnly = true)
     @Query (value = """
@@ -121,23 +93,23 @@ WHERE
             GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
             IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general
         FROM
-            empresas
+            fch_luca_general.empresas
                 LEFT JOIN
-            personas ON empresas.id_persona = personas.id_persona
+            fch_luca_general.personas ON empresas.id_persona = personas.id_persona
                 LEFT JOIN
-            fisica ON personas.id_persona = fisica.id_persona
+            fch_luca_general.fisica ON personas.id_persona = fisica.id_persona
                 LEFT JOIN
-            grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+            fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
                 LEFT JOIN
-            regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+            fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
                 LEFT JOIN
-            usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+            fch_luca_general.usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
                 LEFT JOIN
-            clientes ON clientes.id_cliente = empresas.id_cliente
+            fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
                 LEFT JOIN
-            domicilios ON domicilios.id_empresa = empresas.id_empresa
+            fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
                 LEFT JOIN 
-            tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
+            fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
            
             WHERE empresas.id_empresa = :idEmpresa
             GROUP BY
@@ -209,25 +181,25 @@ WHERE
                 regimenes_fiscales.id_tipo_regimen,
                 IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general
             FROM
-                empresas
+                fch_luca_general.empresas
                     LEFT JOIN
-                personas ON empresas.id_persona = personas.id_persona
+                fch_luca_general.personas ON empresas.id_persona = personas.id_persona
                     LEFT JOIN
-                moral ON personas.id_persona = moral.id_persona
+                fch_luca_general.moral ON personas.id_persona = moral.id_persona
                     LEFT JOIN
-                grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
                     LEFT JOIN
-                regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+                fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
                     LEFT JOIN
-                usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+                fch_luca_general.usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
                     LEFT JOIN
-                clientes ON clientes.id_cliente = empresas.id_cliente
+                fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
                     LEFT JOIN
-                domicilios ON domicilios.id_empresa = empresas.id_empresa
+                fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
                     LEFT JOIN
-                regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
+                fch_luca_general.regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
                     LEFT JOIN 
-                tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
+                fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
               
                 WHERE empresas.id_empresa = :idEmpresa
                
@@ -310,23 +282,23 @@ WHERE
             		personas.id_persona,
             		personas.nombre_comercial
             		FROM
-            		empresas
+            		fch_luca_general.empresas
             		LEFT JOIN
-            		personas ON empresas.id_persona = personas.id_persona
+            		fch_luca_general.personas ON empresas.id_persona = personas.id_persona
             		LEFT JOIN
-            		fisica ON personas.id_persona = fisica.id_persona
+            		fch_luca_general.fisica ON personas.id_persona = fisica.id_persona
             		LEFT JOIN
-            		grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+            		fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
             		LEFT JOIN
-            		regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+            		fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
             		LEFT JOIN
-            		usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+            		fch_luca_general.usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
             		LEFT JOIN
-            		clientes ON clientes.id_cliente = empresas.id_cliente
+            		fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
                     LEFT JOIN
-                    domicilios ON domicilios.id_empresa = empresas.id_empresa
+                    fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
                     LEFT JOIN
-                    tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
+                    fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
             		WHERE empresas.id_empresa = :idEmpresa
             
             		GROUP BY
@@ -412,25 +384,25 @@ WHERE
                         personas.id_persona,
                         personas.nombre_comercial
                     FROM
-                        empresas
+                        fch_luca_general.empresas
                             LEFT JOIN
-                        personas ON empresas.id_persona = personas.id_persona
+                        fch_luca_general.personas ON empresas.id_persona = personas.id_persona
                             LEFT JOIN
-                        moral ON personas.id_persona = moral.id_persona
+                        fch_luca_general.moral ON personas.id_persona = moral.id_persona
                             LEFT JOIN
-                        grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                        fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
                             LEFT JOIN
-                        regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+                        fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
                             LEFT JOIN
-                        usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+                        fch_luca_general.usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
                             LEFT JOIN
-                        clientes ON clientes.id_cliente = empresas.id_cliente
+                        fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
                             LEFT JOIN
-                        domicilios ON domicilios.id_empresa = empresas.id_empresa
+                        fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
                             LEFT JOIN
-                        regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
+                        fch_luca_general.regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
                             LEFT JOIN
-                        tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
+                        fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
                         
                         WHERE empresas.id_empresa = :idEmpresa
             
@@ -505,14 +477,14 @@ WHERE
                      empresas.estatus
                      
                  FROM
-                     empresas
-                     LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
-                     LEFT JOIN clientes ON clientes.id_cliente = empresas.id_cliente
-                     LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
-                     LEFT JOIN personas ON empresas.id_persona = personas.id_persona
-                     LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
-                     LEFT JOIN moral ON moral.id_persona = personas.id_persona
-                     LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+                     fch_luca_general.empresas
+                     LEFT JOIN fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                     LEFT JOIN fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
+                     LEFT JOIN fch_luca_general.grupos ON grupos_empresas.id_grupo = grupos.id_grupo
+                     LEFT JOIN fch_luca_general.personas ON empresas.id_persona = personas.id_persona
+                     LEFT JOIN fch_luca_general.fisica ON fisica.id_persona = personas.id_persona
+                     LEFT JOIN fch_luca_general.moral ON moral.id_persona = personas.id_persona
+                     LEFT JOIN fch_luca_general.regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
                  WHERE 
                      CLIENTES.id_cliente = :idCliente
              ) AS subquery
@@ -568,15 +540,15 @@ WHERE
                     clientes.correo_electronico
                 FROM
                     fch_luca_general.empresas
-                    LEFT JOIN grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
-                    LEFT JOIN grupos ON grupos_empresas.id_grupo = grupos.id_grupo
-                    LEFT JOIN personas ON empresas.id_persona = personas.id_persona
-                    LEFT JOIN fisica ON fisica.id_persona = personas.id_persona
-                    LEFT JOIN moral ON moral.id_persona = personas.id_persona
-                    LEFT JOIN regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
-                    LEFT JOIN regimenes_fiscales ON regimenes_fiscales.id_persona = personas.id_persona
-                    LEFT JOIN domicilios ON empresas.id_empresa = domicilios.id_empresa
-                    LEFT JOIN clientes ON empresas.id_cliente = clientes.id_cliente
+                    LEFT JOIN fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                    LEFT JOIN fch_luca_general.grupos ON grupos_empresas.id_grupo = grupos.id_grupo
+                    LEFT JOIN fch_luca_general.personas ON empresas.id_persona = personas.id_persona
+                    LEFT JOIN fch_luca_general.fisica ON fisica.id_persona = personas.id_persona
+                    LEFT JOIN fch_luca_general.moral ON moral.id_persona = personas.id_persona
+                    LEFT JOIN fch_luca_general.regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+                    LEFT JOIN fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = personas.id_persona
+                    LEFT JOIN fch_luca_general.domicilios ON empresas.id_empresa = domicilios.id_empresa
+                    LEFT JOIN fch_luca_general.clientes ON empresas.id_cliente = clientes.id_cliente
                 WHERE empresas.id_cliente = :idCliente
                 GROUP BY empresas.id_empresa, personas.tipo, nombre, nombres, primer_apellido, segundo_apellido,
                     moral.razon_social, regimenes_societario.clave, fisica.id_fisica, moral.id_moral,
@@ -594,10 +566,10 @@ WHERE
             SELECT
                 CASE
                     WHEN (SELECT COUNT(*)
-                          FROM empresas em
+                          FROM fch_luca_general.empresas em
                           WHERE em.url = CONCAT('fch_luca_',:rfc)) = 1
                     THEN (SELECT COUNT(*)+1
-                          FROM empresas p
+                          FROM fch_luca_general.empresas p
                           WHERE p.url LIKE CONCAT('fch_luca_', :rfc, '-%'))
                     ELSE 0
                 END AS c;

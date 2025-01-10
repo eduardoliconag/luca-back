@@ -13,7 +13,11 @@ import java.util.Optional;
 @Repository
 public interface GrupoEmpresaRepository extends JpaRepository<GrupoEmpresa,Long> {
 
-    public GrupoEmpresa findByIdEmpresa(Long idEmpresa);
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.grupos_empresas WHERE id_empresa = :idEmpresa
+            """,nativeQuery = true )
+    public GrupoEmpresa findPorIdEmpresa(Long idEmpresa);
 
     /**
      * Con ayuda del idEmpresa podemos ubicar y eliminar la relación que tiene con un grupo.
@@ -22,7 +26,7 @@ public interface GrupoEmpresaRepository extends JpaRepository<GrupoEmpresa,Long>
     @Transactional
     @Modifying
     @Query( value = """
-            DELETE FROM grupos_empresas WHERE id_empresa = :idEmpresa;
+            DELETE FROM fch_luca_general.grupos_empresas WHERE id_empresa = :idEmpresa;
             """, nativeQuery = true)
     public void deleteRelacion(@Param("idEmpresa")Long idEmpresa);
 }

@@ -7,6 +7,4 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface DomicilioRepository extends JpaRepository<Domicilio, Long> {
 
-    public Domicilio findByIdDomicilio( Long idDomicilio );
-
 }

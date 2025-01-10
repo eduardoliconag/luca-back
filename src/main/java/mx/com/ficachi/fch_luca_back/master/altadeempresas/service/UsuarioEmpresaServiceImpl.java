@@ -29,8 +29,8 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     public void insertarUsuarioEmpresa(String correo, String urlEmpresa) {
         Optional<Usuario>usuarioTemp;
         Optional<Empresa>empresaTemp;
-        empresaTemp = empresaRepository.findByIdEmpresa(empresaRepository.obtenerEmpresaPorUrl(urlEmpresa));
-        usuarioTemp = usuarioRepository.findByCorreo(correo);
+        empresaTemp = empresaRepository.findPorIdEmpresa(empresaRepository.obtenerEmpresaPorUrl(urlEmpresa));
+        usuarioTemp = usuarioRepository.findPorCorreo(correo);
         if(usuarioTemp.isPresent() && empresaTemp.isPresent()) {
             Empresa empresa = empresaTemp.get();
             Usuario usuario = usuarioTemp.get();
@@ -41,9 +41,9 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     @Override
     public void borrarEmpresaUsuario(String correo) {
         Optional<UsuarioEmpresa> usuarioEmpTemp;
-        Optional<Usuario> usuarioTemp = usuarioRepository.findByCorreo(correo);
+        Optional<Usuario> usuarioTemp = usuarioRepository.findPorCorreo(correo);
         if(usuarioTemp.isPresent()) {
-            usuarioEmpTemp= usuarioEmpresaRepository.findByIdUsuarioGeneral(usuarioTemp.get().getIdUsuario());
+            usuarioEmpTemp= usuarioEmpresaRepository.findPorIdUsuarioGeneral(usuarioTemp.get().getIdUsuario());
             if(usuarioEmpTemp.isPresent()) {
                 usuarioEmpresaRepository.delete(usuarioEmpTemp.get());
             }

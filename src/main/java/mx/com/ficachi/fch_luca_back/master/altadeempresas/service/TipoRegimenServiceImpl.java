@@ -30,7 +30,7 @@ public class TipoRegimenServiceImpl implements TipoRegimenService{
 
     @Override
     public TipoRegimen findByIdTipoRegimen(Long idTipoRegimen) {
-        return tipoRegimenRepository.findByIdTipoRegimen(idTipoRegimen);
+        return tipoRegimenRepository.findPorIdTipoRegimen(idTipoRegimen);
     }
 
     @Override

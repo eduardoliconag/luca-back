@@ -14,8 +14,6 @@ import java.util.Map;
 @Repository
 public interface AcentamientoRepository extends JpaRepository<Acentamiento, Long> {
 
-    public Acentamiento findByIdAcentamiento( Long idAcentamiento );
-
     /**
      * Consulta para obtener los acentamientos de la BD con 4 parametros de filtro.
      * @param idEst Filtro del identificador del estado al que pertenecen.

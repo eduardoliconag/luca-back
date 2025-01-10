@@ -15,23 +15,37 @@ import java.util.Map;
 @Repository
 public interface ClienteRepository extends JpaRepository<Cliente,Long> {
 
-    public Cliente findByIdCliente(Long idCliente );
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.clientes WHERE id_cliente = :idCliente
+            """,nativeQuery = true )
+    public Cliente findPorIdCliente(Long idCliente);
 
-    public Cliente findByNombreCliente(String nombreCliente );
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.clientes WHERE nombre_cliente = :nombreCliente
+            """,nativeQuery = true )
+    public Cliente findPorNombreCliente(String nombreCliente);
 
     /**
      * Comprueba la existencia del cliente por medio de un filtro.
      * @param nombreCliente Filtro para nombre_cliente.
      */
-    @Transactional(readOnly = true)
-    boolean existsByNombreCliente(String nombreCliente);
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT COUNT(*) > 0 FROM fch_luca_general.clientes WHERE nombre_cliente = :nombreCliente
+            """,nativeQuery = true )
+    int existsPorNombreCliente(String nombreCliente);
 
     /**
      * Comprueba la existencia del correo por medio de un filtro.
      * @param correoElectronico Filtro para nombre_cliente.
      */
-    @Transactional(readOnly = true)
-    boolean existsByCorreoElectronico(String correoElectronico);
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT COUNT(*) > 0 FROM fch_luca_general.clientes WHERE correo_electronico = :correoElectronico
+            """,nativeQuery = true )
+    int existsPorCorreoElectronico(String correoElectronico);
 
     /**
      * Consulta para obtener los clientes de la BD con 2 parametros de filtro.
@@ -42,7 +56,7 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
     @Query(value = """
             
             SELECT *
-            FROM clientes c
+            FROM fch_luca_general.clientes c
             WHERE CONCAT_WS(' ', c.nombre_cliente, c.correo_electronico, c.persona_encargada) LIKE 
             CONCAT('%', :nombre, '%') AND c.estatus = :estatus
             ORDER BY c.nombre_cliente

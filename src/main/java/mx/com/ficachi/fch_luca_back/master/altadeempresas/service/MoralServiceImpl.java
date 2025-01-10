@@ -76,6 +76,6 @@ public class MoralServiceImpl implements MoralService {
     //Busca una persona moral por el id
     @Override
     public Optional<Moral> buscarPersonaMoral(Long idMoral) {
-        return moralRepository.findByIdMoral(idMoral);
+        return moralRepository.findPorIdMoral(idMoral);
     }
 }

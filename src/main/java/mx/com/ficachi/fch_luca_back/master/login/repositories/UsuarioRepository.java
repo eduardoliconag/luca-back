@@ -18,15 +18,23 @@ import java.util.Optional;
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
-	@Transactional(readOnly = true)
-	Optional<Usuario> findByCorreo(String correo);
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT * FROM fch_luca_general.usuario_general WHERE correo = :correo
+            """,nativeQuery = true )
+	Optional<Usuario> findPorCorreo(String correo);
 
-	boolean existsByCorreo(String correo);
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT COUNT(*) > 0 FROM fch_luca_general.usuario_general WHERE correo = :correo
+            """,nativeQuery = true )
+	int existsPorCorreo(String correo);
 
-	boolean existsByIdUsuario(Long idUsuario);
-
-	@Transactional (readOnly = true)
-	List<Usuario> findByCorreoContaining(String name);
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT * FROM fch_luca_general.usuario_general WHERE id_usuario_general = :idUsuario
+            """,nativeQuery = true )
+	int existsPorIdUsuario(Long idUsuario);
 
 	@Transactional (readOnly = true)
 	@Query( value = """
@@ -39,7 +47,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 				correo,
 				tipo_usuario
 			FROM
-				usuario_general
+				fch_luca_general.usuario_general
 			WHERE
 				(    CONCAT(CONCAT(nombre,' '),
 			 IF(nombres IS NULL,'',CONCAT(nombres,' ')),
@@ -61,7 +69,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 				correo,
 			    tipo_usuario
 			FROM
-			    usuario_general
+			    fch_luca_general.usuario_general
 			    WHERE correo LIKE CONCAT('%',:correo,'%')
 			    ORDER BY nombre_completo
 			""", nativeQuery = true)
@@ -80,7 +88,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			    correo,
 			    tipo_usuario
 			FROM
-			    usuario_general
+			    fch_luca_general.usuario_general
 			WHERE
 			    id_cliente = :idCliente
 			    AND estatus = 1
@@ -112,7 +120,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Modifying
 	@Transactional
 	@Query (value = """
-			UPDATE usuario_general SET permisos = :permisos WHERE id_usuario_general = :idUsuario;
+			UPDATE fch_luca_general.usuario_general SET permisos = :permisos WHERE id_usuario_general = :idUsuario;
 			""", nativeQuery = true)
 	void asignarPermisos (@Param ("permisos")String permisos, @Param ("idUsuario") Long idUsuario);
 
@@ -130,7 +138,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 				correo,
 				tipo_usuario,
 				id_cliente
-				FROM usuario_general) tablaUsuario
+				FROM fch_luca_general.usuario_general) tablaUsuario
 				WHERE
 				(:correo IS NULL OR correo LIKE CONCAT('%',:correo,'%'))
 				AND (:nombre IS NULL OR nombre_completo  COLLATE utf8mB4_general_ci LIKE CONCAT('%',:nombre,'%'))
@@ -147,7 +155,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Modifying
 	@Transactional
 	@Query (value = """
-			DELETE FROM usuario_general WHERE id_usuario_general = :idUsuario;
+			DELETE FROM fch_luca_general.usuario_general WHERE id_usuario_general = :idUsuario;
 			""", nativeQuery = true)
 	void eliminarUsuarioPorId (@Param ("idUsuario") Long idUsuario);
 }

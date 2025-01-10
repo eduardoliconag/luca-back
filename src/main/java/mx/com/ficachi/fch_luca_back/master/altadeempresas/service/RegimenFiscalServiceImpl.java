@@ -79,7 +79,7 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
     //Busca un regimen fiscal por su id
     @Override
     public Optional<RegimenFiscal> buscarPorIdRegimenFiscal(Long idRegimenFiscal) {
-        return regimenFiscalRepository.findByIdRegimenFiscal(idRegimenFiscal);
+        return regimenFiscalRepository.findPorIdRegimenFiscal(idRegimenFiscal);
     }
 
     //Borra una entidad de regimen fiscal

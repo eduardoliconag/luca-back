@@ -18,24 +18,27 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
     @Modifying
     @Transactional
     @Query ( value = """
-            INSERT INTO usuarios_empresas (id_usuario_general,id_empresa) VALUES (:idUsuarioGeneral,:idEmpresa)
+            INSERT INTO fch_luca_general.usuarios_empresas (id_usuario_general,id_empresa) VALUES (:idUsuarioGeneral,:idEmpresa)
             """, nativeQuery = true)
     void insertarUsuarioEmpresa (@Param ("idUsuarioGeneral") Long idUsuario,@Param ("idEmpresa") Long idEmpresa);
 
-    Optional<UsuarioEmpresa> findByIdUsuarioGeneral (Long idUsuarioEmpresa);
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.usuarios_empresas WHERE id_usuario_general = :idUsuarioEmpresa
+            """,nativeQuery = true )
+    Optional<UsuarioEmpresa> findPorIdUsuarioGeneral (Long idUsuarioEmpresa);
+
     @Transactional (readOnly = true)
     @Query ( value = """
-            SELECT * FROM usuarios_empresas ue WHERE ue.id_usuario_empresa IN :listaUsuario;
+            SELECT * FROM fch_luca_general.usuarios_empresas ue WHERE ue.id_usuario_empresa IN :listaUsuario;
             """, nativeQuery = true)
     List<UsuarioEmpresa> obtenerPorListaDeIds(@Param ("listaUsuario")List<Long> listaIdUsuario);
 
     @Query ( value = """
-            SELECT * FROM usuarios_empresas ue WHERE ue.id_usuario_general IN :listaUsuario;
+            SELECT * FROM fch_luca_general.usuarios_empresas ue WHERE ue.id_usuario_general IN :listaUsuario;
             """, nativeQuery = true)
     List<UsuarioEmpresa> buscarListaPorIdUsuario
             (@Param ("listaUsuario")List<Long> listaIdUsuario);
-
-    boolean existsByIdUsuarioEmpresa(Long idUsuarioEmpresa);
 
     /**
      * Actualziamos todos los estatus de los usuarios con los ids dados.
@@ -46,7 +49,7 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
     @Modifying
     @Transactional
     @Query ( value = """
-            UPDATE usuarios_empresas SET estatus = :estatus WHERE id_empresa = :idEmp AND id_usuario_general IN (:idUsrs)
+            UPDATE fch_luca_general.usuarios_empresas SET estatus = :estatus WHERE id_empresa = :idEmp AND id_usuario_general IN (:idUsrs)
             """, nativeQuery = true)
     void cambiarEstatusPorIds (@Param ("estatus") int estatus,@Param ("idEmp") Long idEmp,
                                @Param("idUsrs") List<Long> idUsrs);
@@ -57,7 +60,7 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
      */
     @Transactional (readOnly = true)
     @Query ( value = """
-            SELECT ue.id_usuario_general FROM usuarios_empresas ue WHERE ue.id_empresa = :id;
+            SELECT ue.id_usuario_general FROM fch_luca_general.usuarios_empresas ue WHERE ue.id_empresa = :id;
             """, nativeQuery = true)
     List<Long> obtenerIdsPorEmpresa(@Param ("id")Long id);
 }
