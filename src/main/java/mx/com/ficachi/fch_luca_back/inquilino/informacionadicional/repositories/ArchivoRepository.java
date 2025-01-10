@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.master.informacionadicional.repositories;
+package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.informacionadicional.entities.Archivo;
 import org.springframework.data.domain.Page;
