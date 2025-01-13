@@ -44,7 +44,9 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
     //Guarda una lista de regimenes fiscales
     @Override
     public void guardarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal) {
+        TenantContext.regresarAGeneral();
         regimenFiscalRepository.saveAll(listaRegimenFiscal);
+        TenantContext.regresarALastTenant();
     }
     //guarda regimen fiscal, obteniendo tambien una persona para poder hacer la relación correctamente
     @Override

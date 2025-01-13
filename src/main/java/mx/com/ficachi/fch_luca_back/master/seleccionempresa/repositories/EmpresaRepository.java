@@ -19,7 +19,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
 
     @Transactional ( readOnly = true )
     @Query(value = """
-            SELECT * FROM fch_luca_general.empresas WHERE id_empresa = idEmpresa
+            SELECT * FROM fch_luca_general.empresas WHERE id_empresa = :idEmpresa
             """,nativeQuery = true )
     Optional<Empresa> findPorIdEmpresa (Long idEmpresa );
 
