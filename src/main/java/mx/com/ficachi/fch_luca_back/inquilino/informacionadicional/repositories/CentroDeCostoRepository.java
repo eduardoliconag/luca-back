@@ -18,7 +18,7 @@ public interface CentroDeCostoRepository  extends JpaRepository<CentroDeCosto, L
      */
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT * FROM centros_de_costos;
+            SELECT id_centro_de_costo AS id, categoria_superior AS superior, nombre, nivel FROM centros_de_costos;
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerCentrosDeCostos();
 

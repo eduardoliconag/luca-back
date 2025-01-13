@@ -8,13 +8,39 @@ import java.util.stream.Collectors;
 
 public class NodeTree {
 
+    /**
+     * Objeto con el formato necesario para ordenar los resultados de una lista en formato de un arbol.
+     */
     static class Node {
+        /**
+         * Identificador del objeto en la BD.
+         */
         int id;
-        Integer idPadre; // Nullable for root nodes
+        /**
+         * Identificador del padre u objeto superior del objeto actual (Puede almacenar 0 o 1 para indicar que no tiene).
+         */
+        Integer idPadre;
+        /**
+         * Nombre que posee el objeto en la BD.
+         */
         String nombre;
+        /**
+         * Nivel en el que se encuentra el objeto en la BD.
+         */
         int nivel;
+        /**
+         * Lista que almacena los hijos o nodos que tengan como superior o padre al objeto actual.
+         */
         List<Node> hijos = new ArrayList<>();
 
+        /**
+         * Constructor de un nodo de un arbol.
+         * @param id Identificador del objeto en la BD.
+         * @param idPadre Identificador del padre u objeto superior del objeto actual (Puede almacenar 0 o 1 para
+         *                indicar que no tiene).
+         * @param nombre Nombre que posee el objeto en la BD.
+         * @param nivel Nivel en el que se encuentra el objeto en la BD.
+         */
         public Node(int id, Integer idPadre, String nombre, int nivel) {
             this.id = id;
             this.idPadre = idPadre;
@@ -22,6 +48,9 @@ public class NodeTree {
             this.nivel = nivel;
         }
 
+        /**
+         * Se encarga de convertir los nodos a un formato mapeado de identificador con contenido.
+         */
         public Map<String, Object> toMap() {
             Map<String, Object> map = new HashMap<>();
             map.put("id", id);
@@ -32,6 +61,12 @@ public class NodeTree {
         }
     }
 
+    /**
+     *
+     * @param nodesBD Lista extraida de la BD de los objetos que adoptaran el formato de un nodo para dar como resultado
+     *                 un arbol.
+     * @return Lista de objetos mapeados en formato de arbol.
+     */
     public static List<Map<String, Object>> buildTree(List<Map<String, Object>> nodesBD) {
         Map<Integer, Node> nodeMap = new HashMap<>();
         List<Node> rootNodes = new ArrayList<>();
@@ -58,12 +93,17 @@ public class NodeTree {
         return rootNodes.stream().map(Node::toMap).collect(Collectors.toList());
     }
 
+    /**
+     * Encargado de convertir los objetos de la BD a nodos.
+     * @param bDNodes Lista de objetos mapeados extraidos de la BD.
+     * @return Lista de nodos.
+     */
     private static List<Node> convertirBDNodesANodes(List<Map<String, Object>> bDNodes) {
         List<Node> listaResultante = new ArrayList<>();
         bDNodes.forEach(original -> {
             Node nuevo = new Node(
-                    (int) original.get("id_centro_de_costo"),
-                    (Integer) original.get("categoria_superior"),
+                    (int) original.get("id"),
+                    (Integer) original.get("superior"),
                     (String) original.get("nombre"),
                     (int) original.get("nivel")
             );

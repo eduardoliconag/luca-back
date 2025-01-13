@@ -19,7 +19,7 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
     CentroDeCostoRepository centroDeCostoRepo;
 
     /**
-     * Obtenemos la lista completa de los centros de costos de la BD actual.
+     * Obtenemos la lista completa de los centros de costos de la BD actual en formato de arbol.
      */
     @Override
     public List<Map<String, Object>>  obtenerCentrosDeCostos() {
