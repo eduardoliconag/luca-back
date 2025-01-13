@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Sucursal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.SucursalRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
@@ -26,7 +27,9 @@ public class SucursalServiceImpl implements  SucursalService{
 
     @Override
     public void guardarListaSucursal(List<Sucursal> listaSucursal) {
+        TenantContext.regresarAGeneral();
         sucursalRepository.saveAll(listaSucursal);
+        TenantContext.regresarALastTenant();
     }
     @Override
     public void eliminarListaSucursal(List<Sucursal> listaSucursal) {
@@ -62,12 +65,19 @@ public class SucursalServiceImpl implements  SucursalService{
         guardarListaSucursal(obtenerListaSucursal(request));
     }
 
+    /**
+     * Estan comentadas las lineas porque necesitamos comprobar que sea necesario hacer el cambio.
+     *  (Se recomienda hacer uso de los metodos ya creados de TenantContext para cambiar de Tenant sin tener que
+     *  usar changeTenant).
+     * @param empresa
+     * @return
+     */
     @Override
     public List<Sucursal> obtenerSucursales(Empresa empresa) {
             String url = empresa.getUrl();
-            tenantService.changeTenant(url);
+            //tenantService.changeTenant(url);
             List<Sucursal> listaSucursales = sucursalRepository.findAll();
-            tenantService.changeTenant("fch_luca_general");
+            //tenantService.changeTenant("fch_luca_general");
             return ( listaSucursales == null )? Collections.emptyList() : listaSucursales;
 
     }

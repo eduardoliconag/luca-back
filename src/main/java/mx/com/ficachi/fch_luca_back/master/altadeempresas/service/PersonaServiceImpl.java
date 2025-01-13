@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PersonaRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -47,13 +48,17 @@ public class PersonaServiceImpl implements PersonaService{
         persona.setTipo(tipo);
         persona.setRfc(persona.getRfc().toUpperCase());
 
+        TenantContext.regresarAGeneral();
         personaRepository.save(persona);
+        TenantContext.regresarALastTenant();
     }
 
     //Guarda una persona
     @Override
     public void guardarPersona(Persona persona) {
+        TenantContext.regresarAGeneral();
         personaRepository.save(persona);
+        TenantContext.regresarALastTenant();
     }
 
     //Se encarga de hacer una relación entre una persona y un tipo regimen

@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         if(matcher.find()) { // Si la contraseña es validada
             String password = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt(14)); // Encriptación de contraseña
             user.setPassword(password.substring(7)); // Asignación de contraseña
-            return usuarioRepository.save(user);
+            TenantContext.regresarAGeneral();
+            Usuario resultado = usuarioRepository.save(user);
+            TenantContext.regresarALastTenant();
+            return resultado;
         }
         return null;
     }
@@ -113,7 +117,9 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setIdCliente(1L); //id que representa al cliente de fabrica
         String password = Generar.generarPassword();
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+        TenantContext.regresarAGeneral();
         usuarioRepository.save(usuario);
+        TenantContext.regresarALastTenant();
         return 0; //se guardo correctamente
     }
 

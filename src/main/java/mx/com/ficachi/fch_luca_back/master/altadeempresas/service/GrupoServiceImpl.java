@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Grupo;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.GrupoRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -44,7 +45,11 @@ public class GrupoServiceImpl implements GrupoService {
     // Obtiene el nombre del nuevo grupo y lo guarda
     @Override
     public void guardarGrupo ( Grupo grupo ) {
+        String lastTenant = TenantContext.getCurrentTenant();
+        TenantContext.regresarAGeneral();
         grupoRepository.save( grupo );
+        TenantContext.regresarALastTenant();
+
     }
 
     /**
@@ -139,7 +144,9 @@ public class GrupoServiceImpl implements GrupoService {
             body.put("Estado",3);
         } else {
             grupo.get().setNombreGrupo(nombre);
+            TenantContext.regresarAGeneral();
             grupoRepository.save(grupo.get());
+            TenantContext.regresarALastTenant();
             body.put("Estado",0);
         }
         return body;
@@ -170,7 +177,9 @@ public class GrupoServiceImpl implements GrupoService {
             body.put("Estado", 2);
         } else {
             grupo.get().setEstatus(estatus);
+            TenantContext.regresarAGeneral();
             grupoRepository.save(grupo.get());
+            TenantContext.regresarALastTenant();
             body.put("Estado",0);
         }
         return body;

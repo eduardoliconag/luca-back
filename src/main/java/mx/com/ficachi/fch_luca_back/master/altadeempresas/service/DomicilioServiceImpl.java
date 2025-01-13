@@ -74,7 +74,9 @@ public class DomicilioServiceImpl implements DomicilioService{
         domicilio.setMunicipioDelegacion(corregirCadenas(domicilio.getMunicipioDelegacion(), false));
         domicilio.setEstado(corregirCadenas(domicilio.getEstado(), false));
         domicilio.setPais(corregirCadenas(domicilio.getPais(), false));
+        TenantContext.regresarAGeneral();
         domicilioRepo.save(domicilio);
+        TenantContext.regresarALastTenant();
     }
 
     /**

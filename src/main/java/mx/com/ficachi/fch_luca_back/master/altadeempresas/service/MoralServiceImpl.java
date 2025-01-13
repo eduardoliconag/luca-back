@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.MoralRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +56,9 @@ public class MoralServiceImpl implements MoralService {
         moral.setIdPersona(persona.getIdPersona());
         String rS = ComDatosGen.capitalizeWords(moral.getRazonSocial().trim());
         moral.setRazonSocial(rS.isEmpty() ? null : rS);
+        TenantContext.regresarAGeneral();
         moralRepository.save(moral);
+        TenantContext.regresarALastTenant();
 
     }
 
@@ -64,7 +67,9 @@ public class MoralServiceImpl implements MoralService {
     public void guardarMoral(Moral moral) {
         String rS = ComDatosGen.capitalizeWords(moral.getRazonSocial().trim());
         moral.setRazonSocial(rS.isEmpty() ? null : rS);
+        TenantContext.regresarAGeneral();
         moralRepository.save(moral);
+        TenantContext.regresarALastTenant();
     }
 
     //Metodo independiente para comprobar que la razon social fue correctamente ingresada respecto al patron

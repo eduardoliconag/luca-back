@@ -138,7 +138,7 @@ public class DarDeAltaController {
             if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal,request);
                 body.put("Estado",0);
-                tenantService.changeTenant("fch_luca_general");
+                //tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body.toMap());
             }
             body.put("Estado", 5);
@@ -192,7 +192,7 @@ public class DarDeAltaController {
             if(empresaService.verificarCorrecto(body)) {
                 empresaService.guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
                 body.put("Estado", 0);
-                tenantService.changeTenant("fch_luca_general");
+                //tenantService.changeTenant("fch_luca_general");
                 return ResponseEntity.ok().body(body.toMap());
             }
                 body.put("Estado", 5);
@@ -305,9 +305,9 @@ public class DarDeAltaController {
         empresa.setFechaOperacion(fechaOperacion);
         empresa.setFechaUso(fechaUso);
 
-        Object res = empresaService.comprobarFechas(empresa);
+        HashMap res = (HashMap) empresaService.comprobarFechas(empresa);
 
-        if (res instanceof Number && (Integer) res == 0) {
+        if (res.get("fecha_uso").equals(0)) {
             return ResponseEntity.ok().body(res);
         } else {
             return ResponseEntity.badRequest().body(res);

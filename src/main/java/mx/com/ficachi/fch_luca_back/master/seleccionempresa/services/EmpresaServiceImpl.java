@@ -12,6 +12,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
@@ -134,7 +135,10 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public Empresa save(Empresa user) {
-        return empresaRepository.save(user);
+        TenantContext.regresarAGeneral();
+        Empresa resultado = empresaRepository.save(user);
+        TenantContext.regresarALastTenant();
+        return resultado;
     }
 
     @Override
@@ -226,7 +230,9 @@ public class EmpresaServiceImpl implements EmpresaService{
         empresa.setUrl("fch_luca_"+persona.getRfc()+((numeroRFC>0)?"-"+numeroRFC:""));
         empresa.setEjercicioActivo(LocalDate.now().getYear());
         empresa.setPeriodoActivo(LocalDate.now().getMonthValue());
+        TenantContext.regresarAGeneral();
         empresaRepository.save( empresa );
+        TenantContext.regresarALastTenant();
     }
     /**
      * Obtiene el idCliente por el correo
@@ -587,7 +593,9 @@ public class EmpresaServiceImpl implements EmpresaService{
             empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
             empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
             empresaTemp.setEstatus(1);
+            TenantContext.regresarAGeneral();
             empresaRepository.save(empresaTemp);
+            TenantContext.regresarALastTenant();
             return empresaTemp;
         });
     }
@@ -611,7 +619,9 @@ public class EmpresaServiceImpl implements EmpresaService{
                     getMunicipioDelegacion(), false));
             domicilioTemp.setEstado(domicilioService.corregirCadenas(domicilio.getEstado(), false));
             domicilioTemp.setPais(domicilioService.corregirCadenas(domicilio.getPais(), false));
+            TenantContext.regresarAGeneral();
             domicilioRepo.save(domicilioTemp);
+            TenantContext.regresarALastTenant();
             return domicilioTemp;
         });
     }
@@ -753,7 +763,9 @@ public class EmpresaServiceImpl implements EmpresaService{
             body.put("Estado", 2);
         } else {
             empresa.get().setEstatus(estatus);
+            TenantContext.regresarAGeneral();
             empresaRepository.save(empresa.get());
+            TenantContext.regresarALastTenant();
             body.put("Estado",0);
         }
         return body;
@@ -1132,7 +1144,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             Moral moral = new Moral(null, idRegimenS, fila.getCell(6).getStringCellValue().trim());
             guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal, "{}");
         }
-        tenantService.changeTenant("fch_luca_general");
+        //tenantService.changeTenant("fch_luca_general");
     }
 
     /**

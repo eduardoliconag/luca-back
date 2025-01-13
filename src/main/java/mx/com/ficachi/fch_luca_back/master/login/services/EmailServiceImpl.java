@@ -4,6 +4,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -63,7 +64,9 @@ public class EmailServiceImpl implements EmailService {
                 Usuario usuarioUpdate = usuario.get();
                 String codigoCadena = Integer.toString( codigo );
                 usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
+                TenantContext.regresarAGeneral();
                 usuarioRepository.save( usuarioUpdate );
+                TenantContext.regresarALastTenant();
                 javaMailSender.send( mailMessage ); // Envío de email
                 return codigoCadena;
 
@@ -81,7 +84,9 @@ public class EmailServiceImpl implements EmailService {
         if( usuarioOptional.isPresent() ) {
             if(usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
                 usuarioOptional.get().setCodigoAcceso(null);
+                TenantContext.regresarAGeneral();
                 usuarioRepository.save(usuarioOptional.get());
+                TenantContext.regresarALastTenant();
                 return 0; //El código paso con éxito
             }return 2;//El código de acceso no es igual al que esta en la base de datos
         }return 1; //El usuario no existe
@@ -100,7 +105,9 @@ public class EmailServiceImpl implements EmailService {
                 //2: Contraseña igual a la anterior
                 if (matcher.find()) {
                     usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+                    TenantContext.regresarAGeneral();
                     usuarioRepository.save(usuario);
+                    TenantContext.regresarALastTenant();
                     return 0; //usuario se guardo con éxito
                 }return 3; //contraseña no coincide con el patron
             }return 2; //contraseña es igual a la anterior

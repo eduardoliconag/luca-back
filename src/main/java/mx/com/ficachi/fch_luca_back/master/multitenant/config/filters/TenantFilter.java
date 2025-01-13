@@ -25,10 +25,15 @@ public class TenantFilter extends OncePerRequestFilter {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION);
         String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
         TenantContext.setCurrentUser(token);
-        TenantContext.setCurrentTenant(TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()).toString());
-
-        System.out.println("Usuario de la solicitud: " + TenantContext.getCurrentUser());
-        System.out.println("Tenant de la solicitud: " + TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()).toString());
+        System.out.println();
+        if(TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()) == null){
+            System.out.println("            Tenant Default (Solicitud)            ");
+            TenantContext.setCurrentTenant(TenantContext.GENERALDB);
+        } else {
+            System.out.println("            Tenant Listado (Solicitud)            ");
+            TenantContext.setCurrentTenant(TenantContext.getListaDeConexiones().get(
+                    TenantContext.getCurrentUser()).toString());
+        }
 
         try {
             filterChain.doFilter(request, response);

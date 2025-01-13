@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenFiscalRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,13 +28,17 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
     @Override
     public void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona) {
         regimenFiscal.setIdPersona(persona.getIdPersona());
+        TenantContext.regresarAGeneral();
         regimenFiscalRepository.save(regimenFiscal);
+        TenantContext.regresarALastTenant();
     }
 
     //Guarda un regimen fiscal
     @Override
     public void guardarRegimenFiscal(RegimenFiscal regimenFiscal) {
+        TenantContext.regresarAGeneral();
         regimenFiscalRepository.save(regimenFiscal);
+        TenantContext.regresarALastTenant();
     }
 
     //Guarda una lista de regimenes fiscales
@@ -56,7 +61,9 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
                 RegimenFiscal regimenFiscal = new RegimenFiscal();
                 regimenFiscal.setIdTipoRegimen(id);
                 regimenFiscal.setIdPersona(persona.getIdPersona());
+                TenantContext.regresarAGeneral();
                 regimenFiscalRepository.save(regimenFiscal);
+                TenantContext.regresarALastTenant();
             });
         }catch ( Exception e){
         }

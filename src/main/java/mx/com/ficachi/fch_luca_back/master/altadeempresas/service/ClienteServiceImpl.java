@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.ClienteRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -100,7 +101,9 @@ public class ClienteServiceImpl implements ClienteService{
         cliente.setNombreCliente(ComDatosGen.capitalizeWords(nombreCliente));
         cliente.setPersonaEncargada(ComDatosGen.capitalizeWords(encargado));
         cliente.setCorreoElectronico(correo);
+        TenantContext.regresarAGeneral();
         clienteRepository.save(cliente);
+        TenantContext.regresarALastTenant();
         resultado.put(ESTADOTXT, 0);
         resultado.put("id_cliente", cliente.getIdCliente());
         resultado.put("nombre",cliente.getNombreCliente());

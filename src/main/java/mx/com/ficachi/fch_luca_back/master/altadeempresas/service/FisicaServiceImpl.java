@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Fisica;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.FisicaRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -71,7 +72,9 @@ public class FisicaServiceImpl implements FisicaService {
         if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().trim().isEmpty()) {
             fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()));
         }
+        TenantContext.regresarAGeneral();
         fisicaRepository.save(fisica);
+        TenantContext.regresarALastTenant();
     }
 
     @Override
@@ -84,7 +87,9 @@ public class FisicaServiceImpl implements FisicaService {
         if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().trim().isEmpty()) {
             fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()));
         }
+        TenantContext.regresarAGeneral();
         fisicaRepository.save(fisica);
+        TenantContext.regresarALastTenant();
     }
 
     /**

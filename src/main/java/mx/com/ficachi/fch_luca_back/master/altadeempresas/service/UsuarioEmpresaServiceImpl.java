@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpres
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,7 +79,9 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
                         usuarioEmpresa.setIdEmpresa(idEmpresa);
 
                         // Guardar en la base de datos
+                        TenantContext.regresarAGeneral();
                         usuarioEmpresaRepository.save(usuarioEmpresa);
+                        TenantContext.regresarALastTenant();
                     });
 
             return 0; // Retorno exitoso
@@ -97,7 +100,9 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             if (idsExistentes.contains(us.getIdUsuarioGeneral())) {
                 ids.add(us.getIdUsuarioGeneral());
             } else {
+                TenantContext.regresarAGeneral();
                 usuarioEmpresaRepository.save(us);
+                TenantContext.regresarALastTenant();
             }
         });
         usuarioEmpresaRepository.cambiarEstatusPorIds(1, usuarioEmpresa.get(0).getIdEmpresa(), ids);
