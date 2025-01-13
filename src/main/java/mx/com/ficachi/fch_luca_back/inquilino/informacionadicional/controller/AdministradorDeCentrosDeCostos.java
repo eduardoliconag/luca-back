@@ -45,7 +45,7 @@ public class AdministradorDeCentrosDeCostos {
 
     /**
      * Permite editar el nombre del centro dado.
-     * @param datos Cadena que contiene el identificador del centro a actualizar.
+     * @param datos Cadena que contiene el identificador y nombre del centro a actualizar.
      */
     @PostMapping("/actualizar-centro-de-costo")
     public ResponseEntity<?> editarCentro(@RequestBody String datos) {
@@ -53,6 +53,22 @@ public class AdministradorDeCentrosDeCostos {
         int identificador = json.getInt("id");
         String nombre = json.getString("nombre");
         Map<String, Object> body = centroDeCostosServ.actualizarCentro(identificador, nombre.trim());
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite eliminar uno o más centros de costos dependiendo si el identificador pertenece a un centro con o sin
+     *  hijos.
+     *  @param request Cadena que contiene el identificador del centro a eliminar.
+     */
+    @DeleteMapping("/eliminar-centro-de-costo")
+    public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
+        JSONObject json = new JSONObject(request);
+        int id = json.getInt("id");
+        Map<String, Object> body = centroDeCostosServ.eliminarCentro(id);
         if(body.get("Estado").equals(0)){
             return ResponseEntity.ok(body);
         }

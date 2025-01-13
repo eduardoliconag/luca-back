@@ -14,4 +14,6 @@ public interface CentroDeCostoService {
     Map<String, Object> darDeAltaCentro(int sup, String nom);
 
     Map<String, Object> actualizarCentro(int id, String  nom);
+
+    Map<String, Object> eliminarCentro(int id);
 }

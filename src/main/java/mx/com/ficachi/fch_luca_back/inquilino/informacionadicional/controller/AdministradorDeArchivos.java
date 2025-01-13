@@ -70,7 +70,7 @@ public class AdministradorDeArchivos {
      * @param request Contiene la ruta y el nombre del archivo a extraer.
      * @return El archivo a visualizar.
      */
-    @GetMapping("/visualizar_archivo")
+    @GetMapping("/visualizar-archivo")
     public ResponseEntity<?> visualizarArchivo(@RequestBody String request) {
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");
@@ -104,7 +104,7 @@ public class AdministradorDeArchivos {
      * Permite eliminar el archivo en el servidor y en la BD.
      * @param request Contiene el nombre y la ruta del archivo que será eliminado.
      */
-    @DeleteMapping("/eliminar_archivo")
+    @DeleteMapping("/eliminar-archivo")
     public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");

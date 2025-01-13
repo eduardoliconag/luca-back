@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,7 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
     @Override
     public List<Map<String, Object>>  obtenerCentrosDeCostos() {
         List<Map<String, Object>> nodosBD = centroDeCostoRepo.obtenerCentrosDeCostos();
-        return NodeTree.buildTree(nodosBD);
+        return NodeTree.buildTree(nodosBD, null);
     }
 
     /**
@@ -75,6 +76,47 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
             resultado.put("Estado", 0);
         }
         return resultado;
+    }
+
+    /**
+     * Encargado de comprobar que el elemento exista y luego comprobar si cuenta con descendencia para finalmente
+     *  eliminarlo(s).
+     * @param id Identificador del objeto padre a eliminar.
+     */
+    @Override
+    public Map<String, Object> eliminarCentro(int id) {
+        Map<String, Object> resultado = new HashMap<>();
+        CentroDeCosto centro = centroDeCostoRepo.findPorId(id);
+
+        if(centro == null){
+            resultado.put("Estado", 4);
+            return resultado;
+        }
+
+        List<Map<String, Object>> nodosBD = NodeTree.buildTree(centroDeCostoRepo.obtenerCentrosDeCostos(), id);
+        List<Integer> eliminados = buscadorDeDescendencia(nodosBD);
+        eliminados.forEach(current -> centroDeCostoRepo.deleteById((long) current));
+        resultado.put("Estado", 0);
+        return resultado;
+    }
+
+    /**
+     * Buscamos los id de toda la descendencia del objeto padre a eliminar, esto se logra de manera recursiva.
+     * @param lista Contiene a los objetos a eliminar.
+     * @return Lista con los identifacdores.
+     */
+    private List<Integer> buscadorDeDescendencia(List<Map<String, Object>> lista){
+        List<Integer> familia = new ArrayList<>();
+
+        for(int i = 0; i < lista.size(); i++){
+            if(!((List) lista.get(i).get("hijos")).isEmpty()){
+                familia.addAll(buscadorDeDescendencia((List<Map<String, Object>>) lista.get(i).get("hijos")));
+                familia.add((int) lista.get(i).get("id"));
+            } else {
+                familia.add((int) lista.get(i).get("id"));
+            }
+        }
+        return familia;
     }
 
 }

@@ -62,12 +62,12 @@ public class NodeTree {
     }
 
     /**
-     *
+     * Encargado de dar formato a la lista que recibe para convertirla en un arbol.
      * @param nodesBD Lista extraida de la BD de los objetos que adoptaran el formato de un nodo para dar como resultado
      *                 un arbol.
      * @return Lista de objetos mapeados en formato de arbol.
      */
-    public static List<Map<String, Object>> buildTree(List<Map<String, Object>> nodesBD) {
+    public static List<Map<String, Object>> buildTree(List<Map<String, Object>> nodesBD, Integer ident) {
         Map<Integer, Node> nodeMap = new HashMap<>();
         List<Node> rootNodes = new ArrayList<>();
         List<Node> nodes = convertirBDNodesANodes(nodesBD);
@@ -77,9 +77,22 @@ public class NodeTree {
             nodeMap.put(node.id, node);
         }
 
-        // Build tree
+        darFormato(ident, nodes, rootNodes, nodeMap);
+
+        // Convert root nodes to a list of maps
+        return rootNodes.stream().map(Node::toMap).collect(Collectors.toList());
+    }
+
+    /**
+     * Arma el arbol.
+     * @param ident Identificador del nodo a eliminar.
+     * @param nodes Lista completa de los nodos.
+     * @param rootNodes Lista de los padres.
+     * @param nodeMap Lista completa de los nodos mapeados.
+     */
+    private static void darFormato(Integer ident, List<Node> nodes, List<Node> rootNodes, Map<Integer, Node> nodeMap) {
         for (Node node : nodes) {
-            if (node.idPadre == null || node.idPadre.equals(0)) {
+            if ((ident == null && (node.idPadre == null || node.idPadre.equals(0))) || (ident != null && node.id == ident)) {
                 rootNodes.add(node); // Root node
             } else {
                 Node parent = nodeMap.get(node.idPadre);
@@ -88,9 +101,6 @@ public class NodeTree {
                 }
             }
         }
-
-        // Convert root nodes to a list of maps
-        return rootNodes.stream().map(Node::toMap).collect(Collectors.toList());
     }
 
     /**
