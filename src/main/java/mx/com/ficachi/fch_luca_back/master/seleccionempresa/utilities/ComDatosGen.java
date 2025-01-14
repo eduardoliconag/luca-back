@@ -99,4 +99,18 @@ public class ComDatosGen {
 
     }
 
+    /**
+     * Valida que solo se contengan caracteres alfanuméricos y 20 signos.
+     * @param cadena Cadena a evaluar.
+     */
+    public static int comprobarCadenasAlfY20Simb(String cadena){
+        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789.;,'\"/:°_\\-+#()&*$%\\s]{1,255}$");
+        Matcher matcher=pattern.matcher(cadena);
+        if (!cadena.isEmpty()){
+            if (matcher.find()){
+                return 0;
+            }return 2;
+        }return 1;
+    }
+
 }

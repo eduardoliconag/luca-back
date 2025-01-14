@@ -1,0 +1,48 @@
+package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
+
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.BancoEmpresa;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.BancoEmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+public class BancoEmrpesaServiceImpl implements BancoEmpresaService{
+
+    @Autowired
+    BancoEmpresaRepository bancoEmpresaRepo;
+
+    /**
+     * Comprobamos que los datos recibidos sean consistentes con el formato de la BD y luego se suben a la misma.
+     * @param nom Nombre del banco que se quiere crear.
+     * @param rSocial Razón Social del banco que se quiere crear.
+     */
+    @Override
+    public Map<String, Object> darDeAltaBancoEmpresa(String nom, String rSocial) {
+        Map<String, Object> resultado = new HashMap<>();
+        resultado.put("Estado", 5);
+
+        resultado.put("Nombre", ComDatosGen.comprobarCadenasAlfY20Simb(nom));
+        int validacionRS = ComDatosGen.comprobarCadenasAlfY20Simb(rSocial);
+
+        resultado.put("RazonSocial", validacionRS == 2 ? validacionRS : 0);
+        if(resultado.get("Nombre").equals(0)){
+            if(bancoEmpresaRepo.existPorNombreBancoGeneral(nom) > 0 ||
+                    bancoEmpresaRepo.existPorNombreBancoEmpresa(nom) > 0){
+                resultado.put("Nombre", 3);
+            }
+        }
+        if(resultado.get("Nombre").equals(0) && resultado.get("RazonSocial").equals(0)){
+            BancoEmpresa nuevo = new BancoEmpresa();
+
+            nuevo.setNombre(nom);
+            nuevo.setRazonSocial(rSocial);
+            bancoEmpresaRepo.save(nuevo);
+            resultado.put("Estado", 0);
+        }
+        return resultado;
+    }
+}
