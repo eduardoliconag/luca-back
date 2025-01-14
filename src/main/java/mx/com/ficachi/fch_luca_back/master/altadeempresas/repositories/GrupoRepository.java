@@ -17,30 +17,51 @@ import java.util.Optional;
 @Repository
 public interface GrupoRepository extends JpaRepository<Grupo, Long> {
 
+    /**
+     * Verificamos por medio del nombre del grupo si ya existe.
+     * @param nombreGrupo Cadena que funciona como filtro.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT COUNT(*) > 0 FROM fch_luca_general.grupos WHERE nombre_grupo = :nombreGrupo
             """,nativeQuery = true )
     int existsPorNombreGrupo(String nombreGrupo);
 
+    /**
+     * Verificamos por medio del id del gurpo si ya existe.
+     * @param idGrupo Identificador que se usara como filtro.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
            SELECT COUNT(*) > 0 FROM fch_luca_general.grupos WHERE id_grupo = :idGrupo
             """,nativeQuery = true )
     int existsPorIdGrupo(Long idGrupo);
 
+    /**
+     * Extraemos un grupo por medio de su identificador.
+     * @param idGrupo Identificador del grupo a extraer.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT * FROM fch_luca_general.grupos WHERE id_grupo = :idGrupo
             """,nativeQuery = true )
     Optional<Grupo> findPorIdGrupo(Long idGrupo);
 
+    /**
+     * Extraemos un grupo por medio de su nombre.
+     * @param nombreGrupo Cadena que hará de nombre para extraerlo.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT * FROM fch_luca_general.grupos WHERE nombre_grupo = :nombreGrupo
             """,nativeQuery = true )
     Grupo findPorNombreGrupo(String nombreGrupo);
 
+    /**
+     * Extrae una lista de grupos que cumplan con los filtros asignados.
+     * @param busqueda Cadena que se usa de filtro para los nombres de los grupos.
+     * @param estatus Valor que sirve de filtro para los estatus de los grupos.
+     */
     @Transactional (readOnly = true)
     @Query(value = """
             SELECT *
@@ -52,6 +73,11 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
     Page<Map<String, Object>> obtenerGrupo(@Param ("busqueda")String busqueda, @Param("estatus") int estatus,
                                            Pageable pageable);
 
+    /**
+     * Permite asignarle a una empresa un grupo.
+     * @param idGrupo Identificador del grupo que será asignado.
+     * @param idempresa Identificador de la empresa a la que se le va asignar un grupo.
+     */
     @Modifying
     @Transactional
     @Query (value = """

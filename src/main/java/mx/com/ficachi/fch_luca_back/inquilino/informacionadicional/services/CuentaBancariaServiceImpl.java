@@ -5,9 +5,12 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CuentaBancariaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -55,6 +58,12 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         }
 
         return resultado;
+    }
+
+    @Override
+    public List<Map<String, Object>> obtenerCuentasBancarias(String fAlias, String fBanco, String fCuenta, int pagina, int elementos) {
+        Pageable pageable = PageRequest.of(pagina, elementos);
+        return cuentaBancariaRepo.obtenerCuentasBan(fAlias, fBanco, fCuenta, pageable).getContent();
     }
 
 }

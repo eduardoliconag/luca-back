@@ -72,4 +72,21 @@ public class AdministradorDeCuentaBancaria {
         }
         return ResponseEntity.badRequest().body(body);
     }
+
+    /**
+     * Permite obtener las cuentas bancarias de la BD actual plicando diferentes filtros.
+     * @param fAlias Cadena para filtrar los resultados por su alias.
+     * @param fBanco Cadena para filtrar los resultados por el nombre del banco asignado.
+     * @param fCuenta Cadena para filtrar los resultados por el número de cuenta.
+     * @param elementos Define la cantidad de elementos que contiene cada pagina.
+     * @return retorna una lista de cuentas bancarias.
+     */
+    @GetMapping ("/obtener-cuentas-bancarias")
+    public ResponseEntity <?> obtenerCuentasBancarias(@RequestParam String fAlias,
+                                            @RequestParam String fBanco, @RequestParam String fCuenta,
+                                            @RequestParam int pagina, @RequestParam int elementos) {
+        return ResponseEntity.ok().body(cuentaBancariaServ.obtenerCuentasBancarias(fAlias, fBanco, fCuenta, pagina,
+                elementos));
+    }
+
 }
