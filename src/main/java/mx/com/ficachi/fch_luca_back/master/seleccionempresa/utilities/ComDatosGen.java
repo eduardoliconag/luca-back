@@ -113,4 +113,34 @@ public class ComDatosGen {
         }return 1;
     }
 
+    /**
+     * Valida que solo se contengan caracteres alfanuméricos y 7 signos.
+     * @param cadena Cadena a evaluar.
+     */
+    public static int comprobarCadenasAlfY7Simb(String cadena){
+        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789&\\s]+" +
+                "[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789/_\\-&\\s]*" +
+                "[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789&\\s]+$");
+        Matcher matcher=pattern.matcher(cadena);
+        if (!cadena.isEmpty()){
+            if (matcher.find()){
+                return 0;
+            }return 2;
+        }return 1;
+    }
+
+    /**
+     * Valida que solo sean números y su tamaño vaya de 5 a 12 digitos.
+     * @param cadena Cadena a evaluar.
+     */
+    public static int comprobarCuentaBancaria(String cadena){
+        Pattern pattern=Pattern.compile("^[0123456789]{5,12}$");
+        Matcher matcher=pattern.matcher(cadena);
+        if (!cadena.isEmpty()){
+            if (matcher.find()){
+                return 0;
+            }return 2;
+        }return 1;
+    }
+
 }

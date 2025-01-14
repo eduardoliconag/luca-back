@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoEmpresaService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoService;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CuentaBancariaService;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -17,10 +18,14 @@ public class AdministradorDeCuentaBancaria {
     private final BancoService bancoServ;
     @Autowired
     private final BancoEmpresaService bancoEmpresaServ;
+    @Autowired
+    private final CuentaBancariaService cuentaBancariaServ;
 
-    public AdministradorDeCuentaBancaria(BancoService bancoServ, BancoEmpresaService bancoEmpresaServ) {
+    public AdministradorDeCuentaBancaria(BancoService bancoServ, BancoEmpresaService bancoEmpresaServ,
+                                         CuentaBancariaService cuentaBancariaServ) {
         this.bancoServ = bancoServ;
         this.bancoEmpresaServ = bancoEmpresaServ;
+        this.cuentaBancariaServ = cuentaBancariaServ;
     }
 
     /**
@@ -43,6 +48,25 @@ public class AdministradorDeCuentaBancaria {
         String nombre = json.getString("nombre");
         String razon = json.getString("razon");
         Map<String, Object> body = bancoEmpresaServ.darDeAltaBancoEmpresa(nombre.trim(), razon.trim());
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite crear una nueva Cuenta Bancaria.
+     * @param datos Cadena que contiene los datos necesarios para crear una Cuenta Bancaria.
+     */
+    @PostMapping("/alta-cuenta-bancaria")
+    public ResponseEntity<?> altaCuentaBancaria(@RequestBody String datos) {
+        JSONObject json = new JSONObject(datos);
+        String alias = json.getString("alias");
+        String cuenta = json.getString("cuenta");
+        Long id = json.getLong("idBanco");
+        boolean isEmpresa = json.getInt("custom") == 1;
+        Map<String, Object> body = cuentaBancariaServ.darDeAltaCuentaBancaria(alias.trim(), cuenta.trim(), id, isEmpresa);
+
         if(body.get("Estado").equals(0)){
             return ResponseEntity.ok(body);
         }

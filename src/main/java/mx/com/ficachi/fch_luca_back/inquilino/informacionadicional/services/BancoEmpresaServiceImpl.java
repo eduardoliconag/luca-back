@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Service
-public class BancoEmrpesaServiceImpl implements BancoEmpresaService{
+public class BancoEmpresaServiceImpl implements BancoEmpresaService{
 
     @Autowired
     BancoEmpresaRepository bancoEmpresaRepo;
