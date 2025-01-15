@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -90,4 +91,13 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
             SELECT * FROM cuentas_bancarias WHERE id_cuenta_bancaria = :idCuenta
             """,nativeQuery = true )
     Optional<CuentaBancaria> findPorIdCuenta(Long idCuenta);
+
+    /**
+     * Eliminar cuenta por medio de su id.
+     * @param id Identificador de la cuenta bancaria.
+     */
+    @Transactional
+    @Modifying
+    @Query(value = "DELETE FROM cuentas_bancarias WHERE id_cuenta_bancaria = :id", nativeQuery = true)
+    void eliminarCuentaBancariaPorId(Long id);
 }

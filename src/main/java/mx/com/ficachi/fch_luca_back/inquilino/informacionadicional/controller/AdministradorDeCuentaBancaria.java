@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoEmpresaService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CuentaBancariaService;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -131,6 +130,21 @@ public class AdministradorDeCuentaBancaria {
         String cuenta = json.getString("cuenta");
         Map<String, Object> body = cuentaBancariaServ.actualizarCuentaBancaria(id, alias.trim(),
                 cuenta.trim(), idBanco, isEmpresa);
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite eliminar una cuenta bancaria.
+     *  @param request Cadena que contiene el identificador de la cuenta bancaria a eliminar.
+     */
+    @DeleteMapping("/eliminar-cuenta-bancaria")
+    public ResponseEntity<?> eliminarCuentaBancaria(@RequestBody String request) {
+        JSONObject json = new JSONObject(request);
+        Long id = json.getLong("id");
+        Map<String, Object> body = cuentaBancariaServ.eliminarCuentaBancaria(id);
         if(body.get("Estado").equals(0)){
             return ResponseEntity.ok(body);
         }

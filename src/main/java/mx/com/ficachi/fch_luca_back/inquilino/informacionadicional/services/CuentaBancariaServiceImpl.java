@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CuentaBancaria;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.BancoEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CuentaBancariaRepository;
@@ -145,6 +144,25 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         resultado.put("Cuenta", cuentaBOptional.get().getCuenta().equals(cuenta) ? 0 :
                 cuentaBancariaRepo.existPorNCuenta(cuenta));
         altaCuentaBancaria(alias, cuenta, idBanco, isEmpresa, resultado, id);
+        return resultado;
+    }
+
+    /**
+     * Encargado de comprobar que la cuenta bancaria exista para luego eliminarla.
+     * @param id Identificador de la cuenta bancaria a eliminar.
+     */
+    @Override
+    public Map<String, Object> eliminarCuentaBancaria(Long id) {
+        Map<String, Object> resultado = new HashMap<>();
+        Optional<CuentaBancaria> cuentaBOptional = cuentaBancariaRepo.findPorIdCuenta(id);
+
+        if(!cuentaBOptional.isPresent()){
+            resultado.put("Estado", 4);
+            return resultado;
+        }
+
+        cuentaBancariaRepo.eliminarCuentaBancariaPorId(id);
+        resultado.put("Estado", 0);
         return resultado;
     }
 

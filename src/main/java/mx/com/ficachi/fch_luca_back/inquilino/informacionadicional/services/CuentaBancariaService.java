@@ -14,4 +14,6 @@ public interface CuentaBancariaService {
     Map<String, Object> obtenerCuentaBancaria(Long idCuenta) throws JsonProcessingException;
 
     Map<String, Object> actualizarCuentaBancaria(Long id, String trim, String trim1, Long idBanco, boolean isEmpresa);
+
+    Map<String, Object> eliminarCuentaBancaria(Long id);
 }
