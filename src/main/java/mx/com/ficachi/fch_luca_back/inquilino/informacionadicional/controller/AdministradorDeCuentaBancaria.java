@@ -3,12 +3,16 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoEmpresaService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CuentaBancariaService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @RestController
 @RequestMapping( "/fch-luca/cuenta-bancaria" )
@@ -20,6 +24,8 @@ public class AdministradorDeCuentaBancaria {
     private final BancoEmpresaService bancoEmpresaServ;
     @Autowired
     private final CuentaBancariaService cuentaBancariaServ;
+
+    Logger logger = Logger.getLogger(AdministradorDeCuentaBancaria.class.getName());
 
     public AdministradorDeCuentaBancaria(BancoService bancoServ, BancoEmpresaService bancoEmpresaServ,
                                          CuentaBancariaService cuentaBancariaServ) {
@@ -87,6 +93,48 @@ public class AdministradorDeCuentaBancaria {
                                             @RequestParam int pagina, @RequestParam int elementos) {
         return ResponseEntity.ok().body(cuentaBancariaServ.obtenerCuentasBancarias(fAlias, fBanco, fCuenta, pagina,
                 elementos));
+    }
+
+    /**
+     * Retorna la información de una cuenta bancaria por medio de su identificador.
+     * @param idCuenta Identificador de la cuenta a consultar.
+     */
+    @GetMapping ("/obtener-cuenta-bancaria")
+    public ResponseEntity<?> obtenerCuentaBancaria(@RequestParam Long idCuenta){
+        try{
+            Map<String,Object> cuentaB = cuentaBancariaServ.obtenerCuentaBancaria(idCuenta);
+
+            if(!cuentaB.isEmpty()) {
+                return ResponseEntity.ok().body(cuentaB);
+            }
+            Map<String,Object> body = new HashMap<String,Object>();
+
+            body.put("Estado",4);
+            return ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    /**
+     * Permite editar una cuenta bancaria.
+     * @param datos Información necesaria para hacer la actualización.
+     */
+    @PostMapping("/actualizar-cuenta-bancaria")
+    public ResponseEntity<?> editarCuentaBancaria(@RequestBody String datos) {
+        JSONObject json = new JSONObject(datos);
+        Long id = json.getLong("id");
+        Long idBanco = json.getLong("idBanco");
+        boolean isEmpresa = json.getInt("custom") == 1;
+        String alias = json.getString("alias");
+        String cuenta = json.getString("cuenta");
+        Map<String, Object> body = cuentaBancariaServ.actualizarCuentaBancaria(id, alias.trim(),
+                cuenta.trim(), idBanco, isEmpresa);
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
     }
 
 }

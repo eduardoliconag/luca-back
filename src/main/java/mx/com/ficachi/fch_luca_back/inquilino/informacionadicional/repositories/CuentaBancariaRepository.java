@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, Long> {
@@ -38,6 +39,13 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
             """, nativeQuery = true)
     int existPorNCuenta(@Param("cuenta") String cuenta);
 
+    /**
+     * Con ayuda de 2 subconsultas obtenermos toda la información necesaria para extraer las cuentas bancarias de
+     *  la BD actual.
+     * @param fAlias Filtro para alias.
+     * @param fBanco Filtro para nombre del banco.
+     * @param fCuenta Filtro para el número de cuenta.
+     */
     @Transactional(readOnly = true)
     @Query(value = """
             WITH bancosG AS (
@@ -72,4 +80,14 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
             ORDER BY c.alias
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerCuentasBan(String fAlias, String fBanco, String fCuenta, Pageable pageable);
+
+    /**
+     * Extrae una cuenta bancaria por medio de su id.
+     * @param idCuenta Identificador de la cuenta.
+     */
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM cuentas_bancarias WHERE id_cuenta_bancaria = :idCuenta
+            """,nativeQuery = true )
+    Optional<CuentaBancaria> findPorIdCuenta(Long idCuenta);
 }
