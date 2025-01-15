@@ -36,6 +36,9 @@ public class ComDatosGen {
     }
 
     public static String capitalizeWords(String input) {
+        if(input == null || input.isBlank()){
+            return null;
+        }
         // Divide la cadena en palabras usando espacios como delimitador
         return Arrays.stream(input.split("\\s+"))
                 .map(ComDatosGen::capitalizeWord)
@@ -52,13 +55,13 @@ public class ComDatosGen {
     }
 
     public static boolean comprobarCadena(String cadena){
-        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ]{1,50}$");
+        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚäëïöüÄËÏÖÜ]{1,50}$");
         Matcher matcher=pattern.matcher(cadena);
         return (matcher.find());
     }
 
     public static int comprobarRazonSocial (String razonSocial){
-        if(!razonSocial.isEmpty()) {
+        if(razonSocial != null && !razonSocial.isEmpty()) {
             Pattern pattern = Pattern.compile("^.{1,150}$");
             Matcher matcher = pattern.matcher(razonSocial);
             if(matcher.find()) {return 0;//la cadena paso correctamente

@@ -19,9 +19,9 @@ public class TenantContext {
     public static void setCurrentTenant(String tenant) {
         currentTenant.set(tenant);
         System.out.println("Usuario: " + getCurrentUser());
-        System.out.println("Tenant actual: " + listaDeConexiones.get(getCurrentUser()));
+        System.out.println("Tenant anterior: " + listaDeConexiones.get(getCurrentUser()));
         listaDeConexiones.put(getCurrentUser(), getCurrentTenant());
-        System.out.println("Tenant actualizado: " + listaDeConexiones.get(getCurrentUser()));
+        System.out.println("Tenant actual: " + listaDeConexiones.get(getCurrentUser()));
     }
 
     public static String getCurrentTenant() {

@@ -9,7 +9,7 @@ import java.util.Optional;
 @Service
 public interface PersonaService {
 
-    Object comprobarPersona( Persona persona );
+    Object comprobarPersona( Persona persona, boolean isFisica);
     Long obtenerIdPersona ( String nombreComercial );
     int comprobarRfc (String rfc );
     void guardarPersona(Persona persona, String tipo);

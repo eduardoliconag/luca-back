@@ -687,7 +687,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
         if(persona.getRfc() != null){
-            body.put("persona",personaService.comprobarPersona(persona));
+            body.put("persona",personaService.comprobarPersona(persona, true));
         }
         body.put("fisica",fisicaService.comprobarFisica(fisica));
         body.put("grupo",grupoService.comprobarGrupo(grupo));
@@ -776,7 +776,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                                                   Grupo grupo, Domicilio domicilio, Empresa empresa, Boolean sNCambio){
         JSONObject body = new JSONObject();
         if(persona.getRfc() != null){
-            body.put("persona",personaService.comprobarPersona(persona));
+            body.put("persona",personaService.comprobarPersona(persona, false));
         }
         body.put("moral", sNCambio ? 0 : moralService.comprobarMoral (moral));
         body.put("grupo",grupoService.comprobarGrupo(grupo));

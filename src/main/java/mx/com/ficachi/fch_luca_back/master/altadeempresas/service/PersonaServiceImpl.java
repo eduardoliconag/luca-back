@@ -21,15 +21,16 @@ public class PersonaServiceImpl implements PersonaService{
 
     //Comprueba que el rfc sea valido y devuelve el mensaje correspondiente
     @Override
-    public Object comprobarPersona( Persona persona ) {
+    public Object comprobarPersona( Persona persona, boolean isFisica) {
         Map<String, Object> body = new HashMap<>();
         body.put("rfc",2);
+        int largo = isFisica ? 13 : 12;
         try {
             if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
                 body.replace("rfc", 1);// el rfc es nulo
                 return body;
             }
-            if (!ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
+            if (persona.getRfc().trim().length() != largo || !ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
                 body.replace("rfc", 2);
                 return body;
             }

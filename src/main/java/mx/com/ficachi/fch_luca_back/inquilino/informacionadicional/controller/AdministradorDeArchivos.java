@@ -28,7 +28,7 @@ public class AdministradorDeArchivos {
     @Autowired
     private final ArchivoService archivoServ;
 
-    Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
+    Logger logger = Logger.getLogger(AdministradorDeArchivos.class.getName());
 
     public AdministradorDeArchivos(ArchivoService archivoServ) {
         this.archivoServ = archivoServ;
