@@ -4,9 +4,12 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Part
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ParteRelacionadaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -99,5 +102,17 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
             resultado.put("Estado", 0);
         }
         return resultado;
+    }
+
+    /**
+     * Extraemos todas las cuentas bancarias que cumplan con los filtro asignados.
+     * @param nombre Filtro para los nombres.
+     * @param rfc Filtro para los rfcs.
+     * @param elementos Número de elementos por pagina.
+     */
+    @Override
+    public List<Map<String, Object>> obtenerPartesRelacionadas(String nombre, String rfc, int pagina, int elementos) {
+        Pageable pageable = PageRequest.of(pagina, elementos);
+        return parteRelacionadaRepo.obtenerPartesRelacionadas(nombre, rfc, pageable).getContent();
     }
 }

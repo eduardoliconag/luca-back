@@ -1,10 +1,15 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.ParteRelacionada;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
 
 @Repository
 public interface ParteRelacionadaRepository extends JpaRepository<ParteRelacionada, Long> {
@@ -28,4 +33,29 @@ public interface ParteRelacionadaRepository extends JpaRepository<ParteRelaciona
             SELECT COUNT(*) FROM partes_relacionadas WHERE razon_social = :rSocial
             """,nativeQuery = true )
     int existsPorRS(String rSocial);
+
+    /**
+     * Obtenemos todas las partes relacioandas que coincidan con los filtros.
+     * @param nombre Filtro para nombre.
+     * @param rfc Filtro para rfc.
+     */
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT
+                id_parte_relacionada AS id,
+                CASE
+                    WHEN razon_social IS NOT NULL
+                        THEN razon_social
+                    ELSE CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido)
+                END AS nombre,
+                rfc
+            FROM partes_relacionadas
+            WHERE (
+                    (razon_social IS NOT NULL AND razon_social LIKE CONCAT('%', :nombre, '%'))
+                    OR (razon_social IS NULL AND CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) 
+                    LIKE CONCAT('%', :nombre, '%'))
+                )
+            AND rfc LIKE CONCAT('%', :rfc, '%')
+            """, nativeQuery = true)
+    Page<Map<String, Object>> obtenerPartesRelacionadas(String nombre, String rfc, Pageable pageable);
 }

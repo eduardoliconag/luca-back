@@ -5,10 +5,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -57,5 +54,17 @@ public class AdministradorDeParteRelacionada {
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite obtener una lista con las partes relacionadas pertenecientes a la empresa acutal.
+     * @param nombre Cadena que se compara con los nombres para filtrar los resultados.
+     * @param rfc Cadena que se compara con los rfc de las demás partes para filtrar los resultados.
+     * @param elementos Número de elementos por pagina.
+     */
+    @GetMapping("/obtener-partes-relacionadas")
+    public ResponseEntity<?> obtenerPartesRelacionadas(@RequestParam String nombre, @RequestParam String rfc,
+                                           @RequestParam int pagina, @RequestParam int elementos) {
+        return ResponseEntity.ok().body(parteRelacionadaServ.obtenerPartesRelacionadas(nombre, rfc, pagina, elementos));
     }
 }
