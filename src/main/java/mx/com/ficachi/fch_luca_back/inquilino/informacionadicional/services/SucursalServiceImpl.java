@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CuentaBancaria;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Sucursal;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.SucursalRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -110,6 +109,25 @@ public class SucursalServiceImpl implements SucursalService{
             sucursalRepo.save(actualizar);
             resultado.put("Estado", 0);
         }
+        return resultado;
+    }
+
+    /**
+     * Encargado de comprobar que la sucursal exista para luego eliminarla.
+     * @param id Identificador de la sucursal a eliminar.
+     */
+    @Override
+    public Map<String, Object> eliminarSucursal(Long id) {
+        Map<String, Object> resultado = new HashMap<>();
+        Optional<Sucursal> sucursalOptional = sucursalRepo.findPorIdSucursal(id);
+
+        if(!sucursalOptional.isPresent()){
+            resultado.put("Estado", 4);
+            return resultado;
+        }
+
+        sucursalRepo.eliminarSucursalPorId(id);
+        resultado.put("Estado", 0);
         return resultado;
     }
 

@@ -104,4 +104,19 @@ public class AdministradorDeSucursales {
         }
     }
 
+    /**
+     * Permite eliminar una sucursal.
+     *  @param request Cadena que contiene el identificador de la Sucursal a eliminar.
+     */
+    @DeleteMapping("/eliminar-sucursal")
+    public ResponseEntity<?> eliminarSucursal(@RequestBody String request) {
+        JSONObject json = new JSONObject(request);
+        Long id = json.getLong("id");
+        Map<String, Object> body = sucursalServ.eliminarSucursal(id);
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
 }

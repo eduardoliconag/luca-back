@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,4 +54,13 @@ public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
             SELECT * FROM sucursales WHERE id_sucursal = :idSucursal
             """,nativeQuery = true )
     Optional<Sucursal> findPorIdSucursal(Long idSucursal);
+
+    /**
+     * Eliminar sucursal por medio de su id.
+     * @param id Identificador de la sucursal.
+     */
+    @Transactional
+    @Modifying
+    @Query(value = "DELETE FROM sucursales WHERE id_sucursal = :id", nativeQuery = true)
+    void eliminarSucursalPorId(Long id);
 }

@@ -15,4 +15,6 @@ public interface SucursalService {
     Map<String, Object> obtenerSucursal(Long idSucursal) throws JsonProcessingException;
 
     Map<String, Object> actualizarSucursal(Long id, String trim, String trim1);
+
+    Map<String, Object> eliminarSucursal(Long id);
 }
