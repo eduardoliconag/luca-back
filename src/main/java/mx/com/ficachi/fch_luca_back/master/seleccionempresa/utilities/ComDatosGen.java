@@ -117,10 +117,10 @@ public class ComDatosGen {
     }
 
     /**
-     * Valida que solo se contengan caracteres alfanuméricos y 7 signos.
+     * Valida que solo se contengan caracteres alfanuméricos y 8 signos.
      * @param cadena Cadena a evaluar.
      */
-    public static int comprobarCadenasAlfY7Simb(String cadena){
+    public static int comprobarCadenasAlfY8Simb(String cadena){
         Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789&\\s]+" +
                 "[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789/_\\-&\\s]*" +
                 "[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789&\\s]+$");
@@ -140,6 +140,34 @@ public class ComDatosGen {
         Pattern pattern=Pattern.compile("^[0123456789]{5,12}$");
         Matcher matcher=pattern.matcher(cadena);
         if (!cadena.isEmpty()){
+            if (matcher.find()){
+                return 0;
+            }return 2;
+        }return 1;
+    }
+
+    /**
+     * Valida que solo se contengan caracteres alfanuméricos y 7 signos.
+     * @param cadena Cadena a evaluar.
+     */
+    public static int comprobarCadenasAlfY7Simb(String cadena){
+        Pattern pattern = Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789_\\-&\\s]{1,100}$");
+        Matcher matcher=pattern.matcher(cadena);
+        if (cadena != null && !cadena.isEmpty()){
+            if (matcher.find()){
+                return 0;
+            }return 2;
+        }return 1;
+    }
+
+    /**
+     * Valida que solo se contengan caracteres numéricos y 7 signos.
+     * @param cadena Cadena a evaluar.
+     */
+    public static int comprobarCadenasNum10Dig(String cadena){
+        Pattern pattern = Pattern.compile("^[0123456789]{1,10}$");
+        Matcher matcher=pattern.matcher(cadena);
+        if (cadena != null && !cadena.isEmpty()){
             if (matcher.find()){
                 return 0;
             }return 2;
