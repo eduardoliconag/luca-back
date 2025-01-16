@@ -5,10 +5,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 import java.util.logging.Level;
@@ -46,6 +43,20 @@ public class AdministradorDeSucursales {
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    /**
+     * Extraemos todas las sucursales que coincidan con los filtros.
+     * @param fNombre Cadena para filtrar por nombre.
+     * @param fCodigo Cadena para filtrar por codigo postal.
+     * @param elementos Número de elementos que debe haber por pagina.
+     * @return Lista de Sucursales.
+     */
+    @GetMapping("/obtener-sucursales")
+    public ResponseEntity<?> obtenerSucursales(@RequestParam String fNombre,
+                                               @RequestParam String fCodigo,
+                                               @RequestParam int pagina, @RequestParam int elementos) {
+        return ResponseEntity.ok().body(sucursalServ.obtenerSucursales(fNombre, fCodigo, pagina, elementos));
     }
 
 }

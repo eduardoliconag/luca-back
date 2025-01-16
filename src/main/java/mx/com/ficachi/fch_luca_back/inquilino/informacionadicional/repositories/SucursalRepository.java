@@ -1,10 +1,15 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Sucursal;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
 
 @Repository
 public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
@@ -24,4 +29,16 @@ public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
                 WHERE nombre_sucursal = :nombre
             """, nativeQuery = true)
     int existsPorNombre(String nombre);
+
+    /**
+     * Consulta la tabla de sucursales en busqueda de coincidencias.
+     * @param fNombre Filtro Nombre.
+     * @param fCodigo Filtro Codigo Postal.
+     */
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT * FROM sucursales WHERE nombre_sucursal LIKE CONCAT('%', :fNombre, '%') AND
+            	codigo_postal LIKE CONCAT('%', :fCodigo, '%')
+            """, nativeQuery = true)
+    Page<Map<String, Object>> obtenerSucursales(String fNombre, String fCodigo, Pageable pageable);
 }

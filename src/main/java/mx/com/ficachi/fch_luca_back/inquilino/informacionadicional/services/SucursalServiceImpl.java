@@ -4,9 +4,12 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Sucu
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.SucursalRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -42,4 +45,17 @@ public class SucursalServiceImpl implements SucursalService{
         }
         return resultado;
     }
+
+    /**
+     * Permite extraer las sucursales de la BD haciendo uso de algunos filtros.
+     * @param fNombre Filtro de Nombre.
+     * @param fCodigo Filtro de Codigo Postal.
+     * @param elementos Elementos por pagina.
+     */
+    @Override
+    public List<Map<String, Object>> obtenerSucursales(String fNombre, String fCodigo, int pagina, int elementos) {
+        Pageable pageable = PageRequest.of(pagina, elementos);
+        return sucursalRepo.obtenerSucursales(fNombre, fCodigo, pageable).getContent();
+    }
+
 }
