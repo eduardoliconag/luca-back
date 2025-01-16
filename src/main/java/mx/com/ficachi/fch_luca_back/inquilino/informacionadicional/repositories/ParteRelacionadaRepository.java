@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface ParteRelacionadaRepository extends JpaRepository<ParteRelacionada, Long> {
@@ -56,6 +57,21 @@ public interface ParteRelacionadaRepository extends JpaRepository<ParteRelaciona
                     LIKE CONCAT('%', :nombre, '%'))
                 )
             AND rfc LIKE CONCAT('%', :rfc, '%')
+            ORDER BY
+               CASE
+                   WHEN razon_social IS NOT NULL THEN razon_social
+                   ELSE CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido)
+               END
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerPartesRelacionadas(String nombre, String rfc, Pageable pageable);
+
+    /**
+     * Extrae una parte relacionada por medio de su id.
+     * @param id Identificador de la parte relacionada.
+     */
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM partes_relacionadas WHERE id_parte_relacionada = :id
+            """,nativeQuery = true )
+    Optional<ParteRelacionada> findPorId(Long id);
 }

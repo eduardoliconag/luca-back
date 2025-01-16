@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @RestController
 @RequestMapping( "/fch-luca/parte-relacionada" )
@@ -16,6 +18,8 @@ public class AdministradorDeParteRelacionada {
 
     @Autowired
     private final ParteRelacionadaService parteRelacionadaServ;
+
+    Logger logger = Logger.getLogger(AdministradorDeParteRelacionada.class.getName());
 
     public AdministradorDeParteRelacionada(ParteRelacionadaService parteRelacionadaServ) {
         this.parteRelacionadaServ = parteRelacionadaServ;
@@ -67,4 +71,42 @@ public class AdministradorDeParteRelacionada {
                                            @RequestParam int pagina, @RequestParam int elementos) {
         return ResponseEntity.ok().body(parteRelacionadaServ.obtenerPartesRelacionadas(nombre, rfc, pagina, elementos));
     }
+
+    /**
+     * Retorna la información de una parte relacionada por medio de su identificador.
+     * @param id Identificador de la parte relacionada a consultar.
+     */
+    @GetMapping ("/obtener-parte-relacionada")
+    public ResponseEntity<?> obtenerParteRelacionada(@RequestParam Long id){
+        try{
+            Map<String,Object> parteR = parteRelacionadaServ.obtenerParteRelacionada(id);
+
+            if(!parteR.isEmpty()) {
+                return ResponseEntity.ok().body(parteR);
+            }
+            Map<String,Object> body = new HashMap<String,Object>();
+
+            body.put("Estado",4);
+            return ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    /**
+     * Permite editar una parte relacionada.
+     * @param datos Información necesaria para hacer la actualización.
+     */
+    @PostMapping("/actualizar-parte-relacionada")
+    public ResponseEntity<?> editarParteRelacionada(@RequestBody String datos) {
+        JSONObject json = new JSONObject(datos);
+
+        Map<String, Object> body = parteRelacionadaServ.actualizarParteRelacionada(json);
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
 }
