@@ -272,4 +272,23 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
             resultado.put("Estado", 0);
         }
     }
+
+    /**
+     * Encargado de comprobar que la Parte Relacionada exista para luego eliminarla.
+     * @param id Identificador de la Parte Relacionada a eliminar.
+     */
+    @Override
+    public Map<String, Object> eliminarParteRelacionada(Long id) {
+        Map<String, Object> resultado = new HashMap<>();
+        Optional<ParteRelacionada> parteROptional = parteRelacionadaRepo.findPorId(id);
+
+        if(!parteROptional.isPresent()){
+            resultado.put("Estado", 4);
+            return resultado;
+        }
+
+        parteRelacionadaRepo.eliminarParteRelacionadaPorId(id);
+        resultado.put("Estado", 0);
+        return resultado;
+    }
 }

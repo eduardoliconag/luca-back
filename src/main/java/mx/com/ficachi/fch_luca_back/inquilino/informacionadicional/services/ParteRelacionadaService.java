@@ -19,4 +19,6 @@ public interface ParteRelacionadaService {
     Map<String, Object> obtenerParteRelacionada(Long id) throws JsonProcessingException;
 
     Map<String, Object> actualizarParteRelacionada(JSONObject json);
+
+    Map<String, Object> eliminarParteRelacionada(Long id);
 }

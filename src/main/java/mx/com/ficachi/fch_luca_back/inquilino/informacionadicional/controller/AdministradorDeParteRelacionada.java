@@ -109,4 +109,19 @@ public class AdministradorDeParteRelacionada {
         return ResponseEntity.badRequest().body(body);
     }
 
+    /**
+     * Permite eliminar una parte relacionada.
+     *  @param request Cadena que contiene el identificador de la parte relacionada a eliminar.
+     */
+    @DeleteMapping("/eliminar-parte-relacionada")
+    public ResponseEntity<?> eliminarParteRelacionada(@RequestBody String request) {
+        JSONObject json = new JSONObject(request);
+        Long id = json.getLong("id");
+        Map<String, Object> body = parteRelacionadaServ.eliminarParteRelacionada(id);
+        if(body.get("Estado").equals(0)){
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
 }
