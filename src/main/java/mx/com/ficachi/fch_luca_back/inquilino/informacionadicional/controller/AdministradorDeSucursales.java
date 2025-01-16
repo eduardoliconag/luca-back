@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -57,6 +58,50 @@ public class AdministradorDeSucursales {
                                                @RequestParam String fCodigo,
                                                @RequestParam int pagina, @RequestParam int elementos) {
         return ResponseEntity.ok().body(sucursalServ.obtenerSucursales(fNombre, fCodigo, pagina, elementos));
+    }
+
+    /**
+     * Retorna la información de una sucursal por medio de su identificador.
+     * @param idSucursal Identificador de la sucursal a consultar.
+     */
+    @GetMapping ("/obtener-sucursal")
+    public ResponseEntity<?> obtenerSucursal(@RequestParam Long idSucursal){
+        try{
+            Map<String,Object> sucursal = sucursalServ.obtenerSucursal(idSucursal);
+
+            if(!sucursal.isEmpty()) {
+                return ResponseEntity.ok().body(sucursal);
+            }
+            Map<String,Object> body = new HashMap<String,Object>();
+
+            body.put("Estado",4);
+            return ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    /**
+     * Permite editar una sucursal.
+     * @param datos Información necesaria para hacer la actualización.
+     */
+    @PostMapping("/actualizar-sucursal")
+    public ResponseEntity<?> editarSucursal(@RequestBody String datos) {
+        try{
+            JSONObject json = new JSONObject(datos);
+            Long id = json.getLong("id");
+            String nombre = json.isNull("nombre") ? "" : json.getString("nombre");
+            String codigo = json.isNull("codigo") ? "" : json.getString("codigo");
+            Map<String, Object> body = sucursalServ.actualizarSucursal(id, nombre.trim(), codigo.trim());
+            if(body.get("Estado").equals(0)){
+                return ResponseEntity.ok(body);
+            }
+            return ResponseEntity.badRequest().body(body);
+        }catch (JSONException e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
 }

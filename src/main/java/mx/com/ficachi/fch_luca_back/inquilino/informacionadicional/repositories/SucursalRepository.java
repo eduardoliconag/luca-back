@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
@@ -39,6 +40,17 @@ public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
     @Query(value = """
             SELECT * FROM sucursales WHERE nombre_sucursal LIKE CONCAT('%', :fNombre, '%') AND
             	codigo_postal LIKE CONCAT('%', :fCodigo, '%')
+            	ORDER BY nombre_sucursal
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerSucursales(String fNombre, String fCodigo, Pageable pageable);
+
+    /**
+     * Extrae una Sucursal por medio de su id.
+     * @param idSucursal Identificador de la sucursal.
+     */
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT * FROM sucursales WHERE id_sucursal = :idSucursal
+            """,nativeQuery = true )
+    Optional<Sucursal> findPorIdSucursal(Long idSucursal);
 }
