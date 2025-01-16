@@ -14,14 +14,14 @@ import java.util.logging.Logger;
 
 @RestController
 @RequestMapping( "/fch-luca/parte-relacionada" )
-public class AdministradorDeParteRelacionada {
+public class AdministradorDePartesRelacionadas {
 
     @Autowired
     private final ParteRelacionadaService parteRelacionadaServ;
 
-    Logger logger = Logger.getLogger(AdministradorDeParteRelacionada.class.getName());
+    Logger logger = Logger.getLogger(AdministradorDePartesRelacionadas.class.getName());
 
-    public AdministradorDeParteRelacionada(ParteRelacionadaService parteRelacionadaServ) {
+    public AdministradorDePartesRelacionadas(ParteRelacionadaService parteRelacionadaServ) {
         this.parteRelacionadaServ = parteRelacionadaServ;
     }
 

@@ -17,8 +17,6 @@ public class CreacionBDServiceImpl implements CreacionBDService {
     private JdbcTemplate jdbcTemplate;
     @Autowired
     TenantService tenantService;
-    @Autowired
-    SucursalService sucursalService;
 
     Logger logger = Logger.getLogger(CreacionBDServiceImpl.class.getName());
 

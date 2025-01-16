@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CuentaBancaria;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.ParteRelacionada;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ParteRelacionadaRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;

@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
-
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,7 +27,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Service;
 
 import java.io.FileInputStream;
@@ -36,14 +34,11 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
@@ -59,8 +54,6 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final PersonaService personaService;
     @Autowired
     private final UsuarioService usuarioService;
-    @Autowired
-    private final SucursalService sucursalService;
     @Autowired
     private final MoralService moralService;
     @Autowired
@@ -93,7 +86,6 @@ public class EmpresaServiceImpl implements EmpresaService{
     public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository,
                               TipoRegimenRepository tipoRegimenRepo, RegimenSocietarioRepository regimenSocietarioRepo,
                               PersonaService personaService, UsuarioService usuarioService,
-                              SucursalService sucursalService,
                               MoralService moralService, FisicaService fisicaService,
                               GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService,
                               UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService,
@@ -107,7 +99,6 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.regimenSocietarioRepo = regimenSocietarioRepo;
         this.personaService = personaService;
         this.usuarioService = usuarioService;
-        this.sucursalService = sucursalService;
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.grupoEmpresaService = grupoEmpresaService;

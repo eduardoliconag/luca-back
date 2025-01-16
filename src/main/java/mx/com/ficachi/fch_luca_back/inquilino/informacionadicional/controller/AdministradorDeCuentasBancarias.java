@@ -15,7 +15,7 @@ import java.util.logging.Logger;
 
 @RestController
 @RequestMapping( "/fch-luca/cuenta-bancaria" )
-public class AdministradorDeCuentaBancaria {
+public class AdministradorDeCuentasBancarias {
 
     @Autowired
     private final BancoService bancoServ;
@@ -24,10 +24,10 @@ public class AdministradorDeCuentaBancaria {
     @Autowired
     private final CuentaBancariaService cuentaBancariaServ;
 
-    Logger logger = Logger.getLogger(AdministradorDeCuentaBancaria.class.getName());
+    Logger logger = Logger.getLogger(AdministradorDeCuentasBancarias.class.getName());
 
-    public AdministradorDeCuentaBancaria(BancoService bancoServ, BancoEmpresaService bancoEmpresaServ,
-                                         CuentaBancariaService cuentaBancariaServ) {
+    public AdministradorDeCuentasBancarias(BancoService bancoServ, BancoEmpresaService bancoEmpresaServ,
+                                           CuentaBancariaService cuentaBancariaServ) {
         this.bancoServ = bancoServ;
         this.bancoEmpresaServ = bancoEmpresaServ;
         this.cuentaBancariaServ = cuentaBancariaServ;
