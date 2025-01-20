@@ -19,7 +19,7 @@ public interface EmpresaService {
     Optional<Empresa> findById(Long id);
     Empresa save(Empresa user);
     void remove(Long id);
-    List<Map<String,Object>> obtenerEmpresas(String correo);
+    List<Map<String,Object>> obtenerEmpresas(String filtro, String correo, int pagina);
     List<Integer> obtenerOperacion(String urlEmpresa);
     List<String> obtenerPeriodo ( String urlEmpresa, int year );
     Object comprobarFechas( Empresa empresa);

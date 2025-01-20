@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.UsuarioActual;
@@ -33,14 +34,13 @@ public class EmpresaController {
 
     /**
      * Regresa una lista de empresas
-     * @param correo el correo del usuario del cuál planea buscarse las empresas
+     * @param filtro Cadena para filtrar los resultados.
      * @return retorna una lista con el nombre y la url relacionadas al correo  si es encuentra el usuario sino,un manda un BAD_REQUEST
      */
     @GetMapping ("/obtener-empresas")
-    ResponseEntity<?> obtenerEmpresas(@RequestParam String correo ){
-        List<Map<String,Object>> status = empresaService.obtenerEmpresas(correo);
-        return(!status.isEmpty() ) ? ResponseEntity.ok().body(status)
-            : ResponseEntity.badRequest().body("No se encuentra el usuario");
+    ResponseEntity<?> obtenerEmpresas(@RequestParam String filtro, @RequestParam int pagina){
+        String correo =  TenantContext.getCurrentUser();
+        return ResponseEntity.ok().body(empresaService.obtenerEmpresas(filtro, correo, pagina));
     }
 
     /**

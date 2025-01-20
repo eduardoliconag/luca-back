@@ -138,12 +138,16 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     @Override
-    public List<Map<String,Object>> obtenerEmpresas(String correo){
-        Optional<Usuario> usuario=usuarioRepository.findPorCorreo(correo);
-        if(usuario.isPresent()){
-            return empresaRepository.obtenerEmpresa(correo);
-        }else{
+    public List<Map<String,Object>> obtenerEmpresas(String filtro, String correo, int pagina){
+        Pageable pageable = PageRequest.of(pagina, 10);
+        Optional<Usuario> usuario = usuarioRepository.findPorCorreo(correo);
+        if(!usuario.isPresent()){
             return Collections.emptyList();
+        }
+        if(usuario.get().getTipoUsuario().equals("Fábrica")){
+            return empresaRepository.obtenerEmpresasSNValidar(filtro, pageable).getContent();
+        } else {
+            return empresaRepository.obtenerEmpresasValidar(filtro, usuario.get().getIdUsuario(), pageable).getContent();
         }
     }
 

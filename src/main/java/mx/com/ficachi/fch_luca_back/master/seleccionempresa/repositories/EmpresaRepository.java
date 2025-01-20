@@ -23,19 +23,61 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             """,nativeQuery = true )
     Optional<Empresa> findPorIdEmpresa (Long idEmpresa );
 
+    /**
+     * Devuelve una lista paginada con todas las empresas activas que coincidan con el filtro.
+     * @param filtro Cadena para filtrar los resultados.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
-            SELECT
-                razon_social as nombre_empresa, url
+            SELECT e.url, CASE
+            	WHEN f.id_fisica IS NOT NULL
+            		THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
+                    ELSE m.razon_social
+            	END AS nombre_empresa
             FROM
-                fch_luca_general.moral
-                    INNER JOIN
-                fch_luca_general.empresas ON empresas.id_persona = moral.id_persona
-                    INNER JOIN
-                fch_luca_general.usuario_general ON usuario_general.id_cliente = empresas.id_cliente
-                WHERE correo LIKE :correo;
+                fch_luca_general.empresas e
+                LEFT JOIN fch_luca_general.moral m ON m.id_persona = e.id_persona
+                LEFT JOIN fch_luca_general.fisica f ON f.id_persona = e.id_persona
+            WHERE e.estatus = 1 AND CASE
+                WHEN f.id_fisica IS NOT NULL
+                    THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido) LIKE 
+                    CONCAT('%', :filtro, '%')
+                    ELSE m.razon_social LIKE CONCAT('%', :filtro, '%')
+                END
+            ORDER BY nombre_empresa
             """,nativeQuery = true )
-    List<Map<String, Object>> obtenerEmpresa(@Param( "correo" ) String correo);
+    Page<Map<String, Object>> obtenerEmpresasSNValidar(@Param( "filtro" ) String filtro, Pageable pageable);
+
+    /**
+     * Extrae todas las empresas que estén relacionadas al identificador del usuario y además coincidan con el filtro,
+     *  del mismo modo solo retorna empresas activas.
+     * @param filtro Cadena para filtrar el resultado.
+     * @param id Identificador del usuario que quiere obtener sus empresas.
+     */
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT e.url, CASE
+            		WHEN f.id_fisica IS NOT NULL
+            			THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
+                        ELSE m.razon_social
+            		END AS nombre_empresa
+            	FROM
+            		fch_luca_general.usuarios_empresas uE
+            		LEFT JOIN fch_luca_general.empresas e ON e.id_empresa = uE.id_empresa
+            		LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
+            		LEFT JOIN fch_luca_general.moral m ON m.id_persona = e.id_persona
+            		LEFT JOIN fch_luca_general.fisica f ON f.id_persona = e.id_persona
+                WHERE e.estatus = 1 AND uE.id_usuario_general = :id
+            		AND CASE
+            			WHEN f.id_fisica IS NOT NULL
+            				THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido) LIKE 
+            				CONCAT('%', :filtro, '%')
+            				ELSE m.razon_social LIKE CONCAT('%', :filtro, '%')
+            			END
+            	ORDER BY nombre_empresa
+            """,nativeQuery = true )
+    Page<Map<String, Object>> obtenerEmpresasValidar(@Param( "filtro" ) String filtro, @Param( "id" ) Long id,
+                                                     Pageable pageable);
 
     @Transactional
     @Query (value = """
