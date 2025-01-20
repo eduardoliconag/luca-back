@@ -57,4 +57,5 @@ public interface EmpresaService {
 
     Map<String, Object> actualizarEstatusEmpresa(String request);
 
+    Map<String, Object> validarUrl(String url);
 }

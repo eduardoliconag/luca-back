@@ -79,10 +79,13 @@ public class EmpresaController {
 
         try {
             JSONObject urltemp = new JSONObject(url);
-            Map<String, Object> body = new HashMap<>();
-            tenantService.changeTenant(urltemp.getString("url"));
-            body.put("Estado",0);
-            return ResponseEntity.ok(body);
+            Map<String, Object> body = empresaService.validarUrl(urltemp.getString("url"));
+
+            if(body.get("Estado").equals(0)){
+                tenantService.changeTenant(urltemp.getString("url"));
+                return ResponseEntity.ok(body);
+            }
+            return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             return ResponseEntity.badRequest().body("5");
         }

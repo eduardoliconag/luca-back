@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
@@ -80,6 +81,8 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final TenantService tenantService;
     @Autowired
     private final DomicilioRepository domicilioRepo;
+    @Autowired
+    private final UsuarioEmpresaRepository usuarioEmpresaRepo;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
@@ -92,7 +95,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                               CreacionBDService creacionBDService, DomicilioService domicilioService,
                               ClienteService clienteServ, RegimenSocietarioService regimenSocServ,
                               TipoRegimenService tipoRegimenServ, TenantService tenantService,
-                              DomicilioRepository domicilioRepo){
+                              DomicilioRepository domicilioRepo, UsuarioEmpresaRepository usuarioEmpresaRepo){
         this.empresaRepository = empresaRepository;
         this.usuarioRepository=usuarioRepository;
         this.tipoRegimenRepo = tipoRegimenRepo;
@@ -112,6 +115,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.tipoRegimenServ = tipoRegimenServ;
         this.tenantService = tenantService;
         this.domicilioRepo = domicilioRepo;
+        this.usuarioEmpresaRepo = usuarioEmpresaRepo;
     }
 
     @Override
@@ -764,6 +768,29 @@ public class EmpresaServiceImpl implements EmpresaService{
             body.put("Estado",0);
         }
         return body;
+    }
+
+    /**
+     * Revisamos que exista la url de la BD antes de movernos de tenant.
+     * @param url Cadena perteneciente al nombre de una BD.
+     */
+    @Override
+    public Map<String, Object> validarUrl(String url) {
+        Map<String, Object> resultado = new HashMap<>();
+        Optional<Empresa> empresa = empresaRepository.findPorUrl(url);
+        Usuario current = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser()).get();
+
+        if(empresa.isPresent()){
+            if(!current.getTipoUsuario().equals("Fábrica") &&
+                    usuarioEmpresaRepo.existeRelacion(empresa.get().getIdEmpresa(), current.getIdUsuario()) == 0){
+                resultado.put("Estado", 5);
+            } else {
+                resultado.put("Estado", 0);
+            }
+        } else {
+            resultado.put("Estado", 4);
+        }
+        return resultado;
     }
 
     @Override

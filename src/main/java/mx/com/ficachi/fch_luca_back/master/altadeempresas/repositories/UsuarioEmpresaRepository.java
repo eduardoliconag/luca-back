@@ -63,4 +63,16 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
             SELECT ue.id_usuario_general FROM fch_luca_general.usuarios_empresas ue WHERE ue.id_empresa = :id;
             """, nativeQuery = true)
     List<Long> obtenerIdsPorEmpresa(@Param ("id")Long id);
+
+    /**
+     * Obtenemos el número de veces que existe la relación entre ambos identificadores.
+     * @param idEmpresa Identificador de la empresa.
+     * @param idUsuario Identificador del usuario.
+     */
+    @Transactional(readOnly = true)
+    @Query( value = """
+            SELECT COUNT(*) FROM fch_luca_general.usuarios_empresas WHERE id_empresa = :idEmpresa AND 
+                id_usuario_general = :idUsuario AND estatus = 1
+            """, nativeQuery = true)
+    int existeRelacion(Long idEmpresa, Long idUsuario);
 }
