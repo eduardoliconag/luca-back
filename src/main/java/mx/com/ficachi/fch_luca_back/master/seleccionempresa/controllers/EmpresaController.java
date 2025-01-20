@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -77,11 +78,13 @@ public class EmpresaController {
     ResponseEntity<?> seleecionarEmpresa ( @RequestBody String url){
 
         try {
-            JSONObject urltemp=new JSONObject(url);
+            JSONObject urltemp = new JSONObject(url);
+            Map<String, Object> body = new HashMap<>();
             tenantService.changeTenant(urltemp.getString("url"));
-            return ResponseEntity.ok().body("url a la que se va a conectar "+url);
+            body.put("Estado",0);
+            return ResponseEntity.ok(body);
         }catch (Exception e){
-            return ResponseEntity.badRequest().body("No se pudo conectar");
+            return ResponseEntity.badRequest().body("5");
         }
     }
 
