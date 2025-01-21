@@ -23,12 +23,13 @@ public interface UsuarioService {
 
     List<Map<String,Object>> buscarUsuariosPorNombre(String nombre);
     List<Map<String,Object>> buscarUsuariosPorCorreo(String correo);
-    List<Map<String,Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente, int numeroPagina);
+    List<Map<String,Object>> buscarPorNombreOPorCorreo(String nombre, String correo, int numeroPagina, int elementos,
+                                                       Long idEmpresa);
     boolean validacionCorreo (String correo);
     List<String> getTiposDeUsuario();
     public Object guardarUsuario(Usuario usuario);
     void guardarListaUsuarios(List<Usuario> usuarios);
-    Page<Map<String, Object>> obtenerUsuario(String nombre, String correo, Long idCliente, int pagina);
+    Page<Map<String, Object>> obtenerUsuario(String filtro, int pagina);
 
     public Object  eliminarUsuario(Long idUsuario);
 

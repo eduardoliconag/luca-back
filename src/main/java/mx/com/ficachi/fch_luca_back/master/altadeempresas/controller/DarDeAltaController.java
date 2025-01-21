@@ -315,15 +315,15 @@ public class DarDeAltaController {
     }
 
     /**
-     * Permite obtener una lista de usuarios
-     * @param busqueda lo que se ingrese se buscara por correo o por nombre
-     * @return regresa una lista de usuarios con: id_usuario_general, nombre_completo, correo y tipo_usuario
+     * Obtiene todos los usuarios relacionados a una empresa y permite filtrarlos.
      */
     @GetMapping("/obtener-usuarios")
-    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda, @RequestParam Long idCliente,
-                                             @RequestParam int pagina){
+    public ResponseEntity<?> obtenerUsuarios(@RequestParam String nombre, @RequestParam String correo,
+                                             @RequestParam int pagina, @RequestParam int elementos,
+                                             @RequestParam Long idEmpresa){
         try{
-            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda, idCliente, pagina));
+            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(nombre, correo,
+                    pagina, elementos, idEmpresa));
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -395,11 +395,14 @@ public class DarDeAltaController {
         Object respuesta;
         Map <String, Object> body;
         ObjectMapper objectMapper = new ObjectMapper();
+        Long idCliente;
         JSONObject jsonObject = new JSONObject(datos);
         try {
             jsonObjectTemp = jsonObject.getJSONObject("usuario").getJSONArray("permisos");
+            idCliente = jsonObject.getLong("idCliente");
             jsonObject.getJSONObject("usuario").remove("permisos");
             usuario=objectMapper.readValue(jsonObject.get("usuario").toString(), Usuario.class);
+            usuario.setIdCliente(idCliente);
             permisosObject = new JSONObject();
             permisosObject.put("permisos", jsonObjectTemp);
             usuario.setPermisos(permisosObject.toString());
@@ -491,17 +494,12 @@ public class DarDeAltaController {
     }
 
     /**
-     * Obtiene usuarios relacionados a la información ingresada
-     * @param nombre el nombre por el cual se desea buscar
-     * @param correo el correo por el cual se desea buscar
-     * @param idCliente la empresa a la que pertenece el usuario
-     * @param pagina pagina la busqueda
-     * @return retorna una lista de usuarios paginada
+     * Encargado de obtener una lista de usuarios para rellenar una lista desplegable.
      */
     @GetMapping ("/obtener-usuario")
     public ResponseEntity<?> obtenerUsuario(
-            @RequestParam String nombre, @RequestParam String correo,Long idCliente, @RequestParam int pagina){
-        return ResponseEntity.ok().body(usuarioService.obtenerUsuario(nombre, correo,idCliente, pagina).getContent());
+            @RequestParam String filtro, @RequestParam int pagina){
+        return ResponseEntity.ok().body(usuarioService.obtenerUsuario(filtro, pagina).getContent());
     }
 
     /**
