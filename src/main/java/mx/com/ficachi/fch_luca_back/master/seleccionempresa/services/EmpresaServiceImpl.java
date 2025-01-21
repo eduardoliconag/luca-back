@@ -376,6 +376,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             Domicilio domicilio = objectMapper.readValue(jsonObject.getJSONObject("domicilio").toString(),
                     Domicilio.class);
             Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class);
+            cliente.setIdCliente(empresaRepository.findPorIdEmpresa(empresa.getIdEmpresa()).get().getIdCliente());
             List<Long> regimenesRegistrados = objectMapper.readValue(
                     jsonObject.getJSONArray("id_tipo_regimen").toString(), new TypeReference<List<Long>>() {});
 

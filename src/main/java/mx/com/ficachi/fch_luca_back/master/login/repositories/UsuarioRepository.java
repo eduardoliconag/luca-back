@@ -87,7 +87,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 					uG.correo, uG.id_usuario_general, uE.id_usuario_empresa, uG.tipo_usuario
 				FROM fch_luca_general.usuarios_empresas uE
 					LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
-				WHERE uG.estatus = 1 AND uE.id_empresa = :idEmpresa AND CONCAT_WS(' ', uG.nombre, uG.nombres, 
+				WHERE uE.estatus = 1 AND uE.id_empresa = :idEmpresa AND CONCAT_WS(' ', uG.nombre, uG.nombres, 
 					uG.primer_apellido, uG.segundo_apellido) LIKE CONCAT('%', :nombre, '%') AND uG.correo LIKE 
 					CONCAT('%', :correo, '%') ORDER BY nombre_completo
 			""", nativeQuery = true)
@@ -132,4 +132,5 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			DELETE FROM fch_luca_general.usuario_general WHERE id_usuario_general = :idUsuario;
 			""", nativeQuery = true)
 	void eliminarUsuarioPorId (@Param ("idUsuario") Long idUsuario);
+
 }
