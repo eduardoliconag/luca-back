@@ -70,4 +70,15 @@ public interface RegimenSocietarioRepository extends JpaRepository<RegimenSociet
             id_regimen_societario = :id
             """,nativeQuery = true )
     String findNombrePorId(Long id);
+
+    /**
+     * Obtenemos un regimen societario por medio de su id.
+     * @param id Identificador del regimen societario.
+     */
+    @Transactional( readOnly = true )
+    @Query(value = """
+            SELECT * FROM fch_luca_general.regimenes_societario WHERE id_regimen_societario = :id
+            """,nativeQuery = true )
+    RegimenSocietario findPorId(Long id);
+
 }

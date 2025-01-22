@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.ParteRelacionada;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ParteRelacionadaRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenSocietario;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONObject;
@@ -161,7 +162,9 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
         if(original.getRazonSocial() != null){
             resultado.put("RazonSocial", original.getRazonSocial());
             resultado.put("IdRegimenS", original.getIdRegimenSocietario());
-            resultado.put("RegimenSocietario", regimenSocietarioRepo.findNombrePorId(original.getIdRegimenSocietario()));
+            RegimenSocietario extraccion = regimenSocietarioRepo.findPorId(original.getIdRegimenSocietario());
+            resultado.put("RegimenSocietario", extraccion.getNombreRegimenSocietario());
+            resultado.put("ClaveRegimenS", extraccion.getClave());
         } else {
             resultado.put("Nombre", original.getNombre());
             resultado.put("Nombre(s)", original.getNombres());
