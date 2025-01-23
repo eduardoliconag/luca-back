@@ -153,6 +153,81 @@ public class CreacionBDServiceImpl implements CreacionBDService {
                 UNLOCK TABLES;
                 
                 --
+                -- Table structure for table `datos_cfdi_xml`
+                --
+                
+                DROP TABLE IF EXISTS %s.`datos_cfdi_xml`;
+                /*!40101 SET @saved_cs_client     = @@character_set_client */;
+                /*!50503 SET character_set_client = utf8mb4 */;
+                CREATE TABLE %s.`datos_cfdi_xml` (
+                  `id_dato_cfdi_xml` char(36) NOT NULL,
+                  `id_usuario_general` int NOT NULL,
+                  `id_moneda` char(5) NOT NULL,
+                  `id_forma_pago` char(5) DEFAULT NULL,
+                  `id_archivo` int NOT NULL,
+                  `fecha_timbrado` datetime NOT NULL,
+                  `fecha_alta` datetime NOT NULL COMMENT 'fecha de alta de datos para el cfdi',
+                  `RFC_emisor` char(13) NOT NULL,
+                  `RFC_receptor` char(13) NOT NULL,
+                  `total` decimal(24,6) NOT NULL,
+                  `estatus_sat` tinyint NOT NULL COMMENT 'Estatus Oficial del SAT donde:1= Vigente, 0=Cancelado',
+                  `estatus` tinyint NOT NULL DEFAULT '0' COMMENT 'Estatus que tiene el XML en el ERP donde: 0=Cancelado, 1=Vigente',
+                  `serie` char(25) DEFAULT NULL,
+                  `folio` char(40) DEFAULT NULL,
+                  `tipo_comprobante` enum('I','E','P','N','T') DEFAULT NULL,
+                  `metodo_pago` enum('PUE','PPD') DEFAULT NULL,
+                  `subtotal` decimal(24,6) DEFAULT NULL,
+                  `impuestos_retenido` decimal(24,6) DEFAULT NULL,
+                  `impuestos_trasladado` decimal(24,6) DEFAULT NULL,
+                  `impuestos_trasladado_local` decimal(24,6) DEFAULT NULL,
+                  `impuestos_retenido_local` decimal(24,6) DEFAULT NULL,
+                  `descuento` decimal(24,6) DEFAULT NULL,
+                  PRIMARY KEY (`id_dato_cfdi_xml`),
+                  UNIQUE KEY `id_dato_cfdi_xml_UNIQUE` (`id_dato_cfdi_xml`),
+                  KEY `fk_datos_cfdi_xml_archivos1_idx` (`id_archivo`),
+                  CONSTRAINT `fk_datos_cfdi_xml_archivos1` FOREIGN KEY (`id_archivo`) REFERENCES `archivos` (`id_archivo`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tabla donde se guardan los datos completos del XML';
+                /*!40101 SET character_set_client = @saved_cs_client */;
+                
+                --
+                -- Dumping data for table `datos_cfdi_xml`
+                --
+                
+                LOCK TABLES %s.`datos_cfdi_xml` WRITE;
+                /*!40000 ALTER TABLE %s.`datos_cfdi_xml` DISABLE KEYS */;
+                /*!40000 ALTER TABLE %s.`datos_cfdi_xml` ENABLE KEYS */;
+                UNLOCK TABLES;
+                
+                --
+                -- Table structure for table `jerarquia_cfdi`
+                --
+                
+                DROP TABLE IF EXISTS %s.`jerarquia_cfdi`;
+                /*!40101 SET @saved_cs_client     = @@character_set_client */;
+                /*!50503 SET character_set_client = utf8mb4 */;
+                CREATE TABLE %s.`jerarquia_cfdi` (
+                  `id_jerarquia_cfdi` int NOT NULL AUTO_INCREMENT,
+                  `id_dato_cfdi_xml` char(36) NOT NULL COMMENT 'uuid : Identificador Universalmente Unico',
+                  `id_dato_cfdi_xml_superior` char(36) NOT NULL COMMENT 'uuid : Identificador Universalmente Unico',
+                  `id_tipo_relacion_cfdi` char(11) NOT NULL,
+                  PRIMARY KEY (`id_jerarquia_cfdi`),
+                  KEY `fk_datos_cfdi_xml_datos_cdfi_xml_idx` (`id_dato_cfdi_xml`),
+                  KEY `fk_datos_cfdi_xml_datos_cdfi_xml1_idx` (`id_dato_cfdi_xml_superior`),
+                  CONSTRAINT `fk_datos_cfdi_xml_datos_cdfi_xml` FOREIGN KEY (`id_dato_cfdi_xml`) REFERENCES `datos_cfdi_xml` (`id_dato_cfdi_xml`),
+                  CONSTRAINT `fk_datos_cfdi_xml_datos_cdfi_xml1` FOREIGN KEY (`id_dato_cfdi_xml_superior`) REFERENCES `datos_cfdi_xml` (`id_dato_cfdi_xml`)
+                ) ENGINE=InnoDB AUTO_INCREMENT=183 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+                /*!40101 SET character_set_client = @saved_cs_client */;
+                
+                --
+                -- Dumping data for table `jerarquia_cfdi`
+                --
+                
+                LOCK TABLES %s.`jerarquia_cfdi` WRITE;
+                /*!40000 ALTER TABLE %s.`jerarquia_cfdi` DISABLE KEYS */;
+                /*!40000 ALTER TABLE %s.`jerarquia_cfdi` ENABLE KEYS */;
+                UNLOCK TABLES;
+                
+                --
                 -- Table structure for table `partes_relacionadas`
                 --
                 
@@ -215,35 +290,11 @@ public class CreacionBDServiceImpl implements CreacionBDService {
                 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
                 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
                 
-                -- Dump completed on 2025-01-04  9:23:30
+                -- Dump completed on 2025-01-23 11:12:12
 
-                    """, bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd);
+                    """, bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,bd,
+                    bd,bd,bd,bd,bd,bd,bd,bd,bd);
             ejecutarSentenciasSql(sentencia1);
-           /** tenantService.changeTenant(dbName.toLowerCase());
-            centroDeCostoService.guardarJsonCentroDeCostos(json);
-            sucursalService.guardarJsonSucursal(json);
-            tenantService.changeTenant("fch_luca_general");**/
-
-
-
-//           List<String> nombreCentros = objectMapper.readValue(
-//                   jsonObject.getJSONArray("centro_de_costo").toString(),
-//                   new TypeReference<List<String>>(){});
-//            String centrosValues = nombreCentros.stream()
-//                    .map(value -> String.format("('%s')", value.replace("'", "''"))) // Escapa comillas simples
-//                    .collect(Collectors.joining(", "));
-//            String insertarCentros = String.format("INSERT INTO %s.centros_de_costos (nombre_centro_costo) VALUES %s;", bd,centrosValues);
-//            jdbcTemplate.execute(insertarCentros);
-//            //-----------------------------------------------------------------
-//            List<String> nombreSucursales = objectMapper.readValue(
-//                    jsonObject.getJSONArray("sucursal").toString(),
-//                    new TypeReference<List<String>>(){});
-//            String sucursalesValues = nombreSucursales.stream()
-//                    .map(value -> String.format("('%s')", value.replace("'", "''"))) // Escapa comillas simples
-//                    .collect(Collectors.joining(", "));
-//            String insertarSucursales = String.format(" INSERT INTO %s.`sucursales` (nombre_sucursal) VALUES %s", bd,sucursalesValues);
-//            jdbcTemplate.execute(insertarSucursales);
-
         }catch (Exception e){
             tenantService.changeTenant("fch_luca_general");
             logger.log(Level.SEVERE,e.getMessage(),e);

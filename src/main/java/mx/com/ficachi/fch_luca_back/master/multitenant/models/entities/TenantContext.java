@@ -28,6 +28,10 @@ public class TenantContext {
         return currentTenant.get();
     }
 
+    public static String getCurrentRfc(){
+        return currentTenant.get().substring(9).toUpperCase();
+    }
+
     public static void clear() {
         currentTenant.remove();
     }

@@ -50,7 +50,7 @@ public class ArchivoServiceImpl implements ArchivoService{
         }
 
         String rutaCompleta = FilesPath.pathGenerator(
-                TenantContext.getCurrentTenant().substring(9).toUpperCase(),
+                TenantContext.getCurrentRfc(),
                 "M04", "M04-AD", "M05-AD01", "ARC"
         ) + File.separator;
 
