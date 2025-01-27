@@ -9,6 +9,6 @@ import java.util.Map;
 @Service
 public interface CFDIService {
 
-    Map<String, Object> subirCFDI(InputStream inputStream, String name) throws IOException;
+    String subirCFDI(InputStream inputStream, String name) throws IOException;
 
 }

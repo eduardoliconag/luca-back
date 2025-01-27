@@ -1,10 +1,12 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JacksonXmlRootElement(localName = "Comprobante")
@@ -24,6 +26,10 @@ public class CFDI {
 
     @JacksonXmlProperty(localName = "Receptor")
     private Receptor receptor;
+
+    @JacksonXmlElementWrapper(useWrapping = false)
+    @JacksonXmlProperty(localName = "CfdiRelacionados")
+    private List<CfdiRelacionados> cfdiRelacionados;
 
     @JacksonXmlProperty(isAttribute = true, localName = "Folio")
     private String folio;
@@ -142,9 +148,18 @@ public class CFDI {
         this.metodoPago = metodoPago;
     }
 
+    public List<CfdiRelacionados> getCfdiRelacionados() {
+        return cfdiRelacionados;
+    }
+
+    public void setCfdiRelacionados(List<CfdiRelacionados> cfdiRelacionados) {
+        this.cfdiRelacionados = cfdiRelacionados;
+    }
+
     @Override
     public String toString() {
-        return "CFDI{\n" +
+        StringBuilder resultado = new StringBuilder();
+        resultado.append("CFDI{\n" +
                 "   Version = '" + version + "'\n" +
                 "   Tipo de Comprobante = '" + tipoDeComprobante + "'\n" +
                 "   UUID = '" + complemento.getTimbreFiscalDigital().getUuid() + "'\n" +
@@ -157,7 +172,15 @@ public class CFDI {
                 "   Moneda = '" + moneda + "'\n" +
                 "   Forma de Pago = '" + formaPago + "'\n" +
                 "   Total = '" + total + "'\n" +
-                "   Metodo de Pago = '" + metodoPago + "'\n" +
-                '}';
+                "   Metodo de Pago = '" + metodoPago + "'\n");
+        if(cfdiRelacionados != null){
+            resultado.append("   RELACIONES [\n");
+            cfdiRelacionados.forEach(relacion ->
+                    resultado.append("      Tipo Relación = '" + relacion.getTipoRelacion() + "'\n" +
+                            "      UUID = '" + relacion.getRelacionado().getUuid() + "'\n"));
+            resultado.append("   ] \n");
+        }
+        resultado.append("}");
+        return resultado.toString();
     }
 }
