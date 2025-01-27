@@ -70,7 +70,7 @@ public class AdministradorDeArchivos {
      * @param request Contiene la ruta y el nombre del archivo a extraer.
      * @return El archivo a visualizar.
      */
-    @GetMapping("/visualizar-archivo")
+    @PostMapping("/visualizar-archivo")
     public ResponseEntity<?> visualizarArchivo(@RequestBody String request) {
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");
