@@ -9,13 +9,30 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class TenantContext {
+    /**
+     * Almacena en un hilo independiente el nombre de la BD que se esta usando actualmente.
+     */
     private static final ThreadLocal<String> currentTenant = new ThreadLocal<>();
+    /**
+     * Almacena en un hilo independiente el correo del usuario que esta loggeado actualmente.
+     */
     private static final ThreadLocal<String> currentUser = new ThreadLocal<>();
+    /**
+     * Almacena una lista donde se relaciona por correo a la ulitma BD donde estubo loggeado el usuario antes de la
+     *  actual.
+     */
     private static final Map<String, Object> lastCurrentTenantList = new HashMap<>();
+    /**
+     * Almacena una lista donde se relaciona por correo la BD actual donde esta cada usuario.
+     */
     private static Map<String, Object> listaDeConexiones = new HashMap<>();
     public static final String GENERALDB = "fch_luca_general";
 
 
+    /**
+     * Se encarga de actualizar todos los datos cuando hay un cambio de BD.
+     * @param tenant Nombre de la bd a la cual se va a cambiar.
+     */
     public static void setCurrentTenant(String tenant) {
         currentTenant.set(tenant);
         System.out.println("Usuario: " + getCurrentUser());
@@ -24,10 +41,16 @@ public class TenantContext {
         System.out.println("Tenant actual: " + listaDeConexiones.get(getCurrentUser()));
     }
 
+    /**
+     * Devuelve el nombre de la BD actual.
+     */
     public static String getCurrentTenant() {
         return currentTenant.get();
     }
 
+    /**
+     * Devuelve el RFC de la empresa actual.
+     */
     public static String getCurrentRfc(){
         return currentTenant.get().substring(9).toUpperCase();
     }
@@ -36,10 +59,16 @@ public class TenantContext {
         currentTenant.remove();
     }
 
+    /**
+     * Devuelve el correo del usuario actual.
+     */
     public static String getCurrentUser() {
         return currentUser.get();
     }
 
+    /**
+     * Asigna el correo del usuario actual.
+     */
     public static void setCurrentUser(String user) {
         Claims claims = Jwts.parser()
                 .verifyWith(TokenJwtConfig.SECRET_KEY)
@@ -61,12 +90,18 @@ public class TenantContext {
         return lastCurrentTenantList;
     }
 
+    /**
+     * Hace el proceso de cambio de la BD de la emrpesa actual a la BD General.
+     */
     public static void regresarAGeneral(){
         setLastCurrentTenant();
         System.out.println("            Regresar a General            ");
         setCurrentTenant(TenantContext.GENERALDB);
     }
 
+    /**
+     * Se usa para cuando estamos en la BD General nos retorne a la BD de la empresa.
+     */
     public static void regresarALastTenant(){
         System.out.println("            Regresar al Tenant anterior            ");
         setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()).toString());

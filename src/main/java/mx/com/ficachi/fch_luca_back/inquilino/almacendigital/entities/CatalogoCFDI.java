@@ -11,7 +11,6 @@ import jakarta.validation.constraints.NotNull;
 public class CatalogoCFDI {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_catalogo_cfdi")
     @JsonProperty( "id_catalogo_cfdi")
     private String idCatalogoCfdi;

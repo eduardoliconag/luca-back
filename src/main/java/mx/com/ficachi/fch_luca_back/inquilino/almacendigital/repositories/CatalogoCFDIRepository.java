@@ -20,4 +20,17 @@ public interface CatalogoCFDIRepository extends JpaRepository<CatalogoCFDI, Long
             """, nativeQuery = true)
     int existPorUUID(@Param("uuid") String uuid);
 
+    /**
+     * Compara el UUID con todos los registros de la tabla catalogo_cfdi para buscar coincidencias, siendo que si encuentra
+     *  que ya existe la uuid entonces quiere decir que algun CFDI hijo/relacionado a esté lo creo pero no le creo sus
+     *  datos en datos_cfdi_xml, por ende cuando encuentre coincidencias devuelve un 1 (indicando que ahora mismo se le
+     *  crearan sus datos).
+     * @param uuid Es el identificador que se usa en la tabla.
+     */
+    @Transactional(readOnly = true)
+    @Query( value = """
+            SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END AS resultado FROM catalogo_cfdi WHERE id_catalogo_cfdi = :uuid
+            """, nativeQuery = true)
+    int getEstatusPorExistencia(@Param("uuid") String uuid);
+
 }

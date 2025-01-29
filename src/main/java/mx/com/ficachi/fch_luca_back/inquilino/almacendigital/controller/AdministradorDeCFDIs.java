@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +26,9 @@ public class AdministradorDeCFDIs {
     @Autowired
     private final CFDIService cfdiServ;
 
+    @Autowired
+    UsuarioRepository usuarioRepo;
+
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
     public AdministradorDeCFDIs(CFDIService cfdiServ) {
@@ -40,6 +45,7 @@ public class AdministradorDeCFDIs {
             Map<String,Object> body = new HashMap<String,Object>();
             List<String> archInva = new ArrayList<>();
             List<String> archVali = new ArrayList<>();
+            Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
 
             if (files == null || files.length == 0) {
                 body.put("Estatus", 1);
@@ -48,7 +54,7 @@ public class AdministradorDeCFDIs {
             }
 
             for (MultipartFile file : files) {
-                if (validacionesDeCFDI(file, archInva, archVali)) continue;
+                if (validacionesDeCFDI(file, archInva, archVali, idUsuario)) continue;
             }
 
             body.put("Validos", archVali);
@@ -61,7 +67,16 @@ public class AdministradorDeCFDIs {
         }
     }
 
-    private boolean validacionesDeCFDI(MultipartFile file, List<String> archInva, List<String> archVali) throws IOException {
+    /**
+     * Se hacen las validaciones iniciales que nos permiten asegurar que el archivo subido sea valido para luego
+     *  revisarlo como un CFDI.
+     * @param file Archivo a revisar.
+     * @param archInva Lista que almacena cadenas referentes a archivos invalidos.
+     * @param archVali Lista que almacena cadenas referentes a archivos validos.
+     * @param id Identificador del usuario general que subio el archivo.
+     * @return <li>True - No es valido.</li> <li>False - Es valido.</li>
+     */
+    private boolean validacionesDeCFDI(MultipartFile file, List<String> archInva, List<String> archVali, Long id) throws IOException {
         String fileName = file.getOriginalFilename();
         if (fileName == null || fileName.isBlank()) {
             archInva.add("No se recibío el archivo.");
@@ -71,7 +86,7 @@ public class AdministradorDeCFDIs {
             archInva.add("El archivo " + fileName + " no es de tipo 'XML'.");
             return true;
         }
-        String resultado = cfdiServ.subirCFDI(file.getInputStream(), fileName);
+        String resultado = cfdiServ.subirCFDI(file, fileName, id);
 
         if(resultado == null){
             archVali.add("El archivo " + fileName + " se subió correctamente.");

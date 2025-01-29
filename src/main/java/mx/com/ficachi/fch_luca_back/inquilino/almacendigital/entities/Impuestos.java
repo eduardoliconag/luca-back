@@ -1,0 +1,32 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+
+import java.math.BigDecimal;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class Impuestos {
+
+    @JacksonXmlProperty(isAttribute = true, localName = "TotalImpuestosTrasladados")
+    private BigDecimal totalImpuestosTrasladados;
+
+    @JacksonXmlProperty(isAttribute = true, localName = "TotalImpuestosRetenidos")
+    private BigDecimal totalImpuestosRetenidos;
+
+    public BigDecimal getTotalImpuestosRetenidos() {
+        return totalImpuestosRetenidos;
+    }
+
+    public void setTotalImpuestosRetenidos(BigDecimal totalImpuestosRetenidos) {
+        this.totalImpuestosRetenidos = totalImpuestosRetenidos;
+    }
+
+    public BigDecimal getTotalImpuestosTrasladados() {
+        return totalImpuestosTrasladados;
+    }
+
+    public void setTotalImpuestosTrasladados(BigDecimal totalImpuestosTrasladados) {
+        this.totalImpuestosTrasladados = totalImpuestosTrasladados;
+    }
+}

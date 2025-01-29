@@ -66,7 +66,7 @@ public class DatosCFDIXML {
     @NotNull
     @Column(name = "total")
     @JsonProperty ( "total")
-    private BigDecimal total;
+    private BigDecimal total = BigDecimal.ZERO;
 
     @NotNull
     @Column(name = "estatus_sat")
@@ -96,27 +96,27 @@ public class DatosCFDIXML {
 
     @Column(name = "subtotal")
     @JsonProperty ( "subtotal")
-    private BigDecimal subtotal;
+    private BigDecimal subtotal = BigDecimal.ZERO;
 
     @Column(name = "impuestos_retenido")
     @JsonProperty ( "impuestos_retenido")
-    private BigDecimal impuestosRetenido;
+    private BigDecimal impuestosRetenido = BigDecimal.ZERO;
 
     @Column(name = "impuestos_trasladado")
     @JsonProperty ( "impuestos_trasladado")
-    private BigDecimal impuestosTrasladado;
+    private BigDecimal impuestosTrasladado = BigDecimal.ZERO;
 
     @Column(name = "impuestos_trasladado_local")
     @JsonProperty ( "impuestos_trasladado_local")
-    private BigDecimal impuestosTrasladadoLocal;
+    private BigDecimal impuestosTrasladadoLocal = BigDecimal.ZERO;
 
     @Column(name = "impuestos_retenido_local")
     @JsonProperty ( "impuestos_retenido_local")
-    private BigDecimal impuestosRetenidoLocal;
+    private BigDecimal impuestosRetenidoLocal = BigDecimal.ZERO;
 
     @Column(name = "descuento")
     @JsonProperty ( "descuento")
-    private BigDecimal descuento;
+    private BigDecimal descuento = BigDecimal.ZERO;
 
     public String getIdCatalogoCfdi() {
         return idCatalogoCfdi;

@@ -133,4 +133,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""", nativeQuery = true)
 	void eliminarUsuarioPorId (@Param ("idUsuario") Long idUsuario);
 
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT id_usuario_general FROM fch_luca_general.usuario_general WHERE correo = :correo
+            """,nativeQuery = true )
+	Long findIDPorCorreo(String correo);
+
 }

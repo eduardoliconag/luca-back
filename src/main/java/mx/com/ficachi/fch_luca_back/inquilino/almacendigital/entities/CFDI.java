@@ -52,6 +52,16 @@ public class CFDI {
     @JacksonXmlProperty(isAttribute = true, localName = "MetodoPago")
     private String metodoPago;
 
+    @JacksonXmlProperty(localName = "Impuestos")
+    private Impuestos impuestos;
+
+    @JacksonXmlProperty(isAttribute = true, localName = "Descuento")
+    private BigDecimal descuento;
+
+    private Long idArchivo;
+
+    private Long idUsuarioGeneral;
+
     public String getVersion() {
         return version;
     }
@@ -156,6 +166,38 @@ public class CFDI {
         this.cfdiRelacionados = cfdiRelacionados;
     }
 
+    public Impuestos getImpuestos() {
+        return impuestos;
+    }
+
+    public void setImpuestos(Impuestos impuestos) {
+        this.impuestos = impuestos;
+    }
+
+    public BigDecimal getDescuento() {
+        return descuento;
+    }
+
+    public void setDescuento(BigDecimal descuento) {
+        this.descuento = descuento;
+    }
+
+    public Long getIdArchivo() {
+        return idArchivo;
+    }
+
+    public void setIdArchivo(Long idArchivo) {
+        this.idArchivo = idArchivo;
+    }
+
+    public Long getIdUsuarioGeneral() {
+        return idUsuarioGeneral;
+    }
+
+    public void setIdUsuarioGeneral(Long idUsuarioGeneral) {
+        this.idUsuarioGeneral = idUsuarioGeneral;
+    }
+
     @Override
     public String toString() {
         StringBuilder resultado = new StringBuilder();
@@ -172,13 +214,43 @@ public class CFDI {
                 "   Moneda = '" + moneda + "'\n" +
                 "   Forma de Pago = '" + formaPago + "'\n" +
                 "   Total = '" + total + "'\n" +
-                "   Metodo de Pago = '" + metodoPago + "'\n");
+                "   Metodo de Pago = '" + metodoPago + "'\n" +
+                "   Descuento = '" + descuento + "'\n");
         if(cfdiRelacionados != null){
             resultado.append("   RELACIONES [\n");
             cfdiRelacionados.forEach(relacion ->
                     resultado.append("      Tipo Relación = '" + relacion.getTipoRelacion() + "'\n" +
                             "      UUID = '" + relacion.getRelacionado().getUuid() + "'\n"));
             resultado.append("   ] \n");
+        }
+        if(complemento.getPagos() != null){
+            resultado.append("   RELACIONES PAGOS [\n");
+            complemento.getPagos().getPago().getDoctoRelacionado().forEach(relacion ->
+                    resultado.append("      Tipo Relación = 'P01'\n" +
+                            "      UUID = '" + relacion.getIdDocumento() + "'\n"));
+            resultado.append("   ] \n");
+        }
+        if(impuestos != null){
+            if(impuestos.getTotalImpuestosRetenidos() != null){
+                resultado.append(
+                        "   TotalImpuestosRetenidos = '" + impuestos.getTotalImpuestosRetenidos() + "'\n");
+            }
+            if(impuestos.getTotalImpuestosTrasladados() != null){
+                resultado.append(
+                        "   TotalImpuestosTrasladados = '" + impuestos.getTotalImpuestosTrasladados() + "'\n");
+            }
+        }
+        ImpuestosLocales impLoc = complemento.getImpuestosLocales();
+
+        if(impLoc != null){
+            if(impLoc.getTotaldeRetenciones() != null){
+                resultado.append(
+                        "   TotalImpuestosLocalesRetenidos = '" + impLoc.getTotaldeRetenciones() + "'\n");
+            }
+            if(impLoc.getTotaldeTraslados() != null){
+                resultado.append(
+                        "   TotalImpuestosLocalesTrasladados = '" + impLoc.getTotaldeTraslados() + "'\n");
+            }
         }
         resultado.append("}");
         return resultado.toString();
