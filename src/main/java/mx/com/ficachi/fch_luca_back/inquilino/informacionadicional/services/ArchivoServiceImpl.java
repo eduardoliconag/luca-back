@@ -51,11 +51,10 @@ public class ArchivoServiceImpl implements ArchivoService{
 
         String rutaCompleta = FilesPath.pathGenerator(
                 TenantContext.getCurrentRfc(),
-                "M04", "M04-AD", "M05-AD01", "ARC"
-        ) + File.separator;
+                "M04", "M04-AD", "M05-AD01", "ARC", name);
 
 
-        body = FilesPath.saveFile(inputStream, rutaCompleta + name);
+        body = FilesPath.saveFile(inputStream, rutaCompleta);
         if(body.getString("Estado").equals("0")){
             Archivo nuevoArchivo = new Archivo();
 

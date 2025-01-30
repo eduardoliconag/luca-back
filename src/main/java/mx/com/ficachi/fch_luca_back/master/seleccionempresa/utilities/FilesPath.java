@@ -77,7 +77,7 @@ public enum FilesPath {
             }
 
             // Populate the response
-            body.put("Ruta", destinationFile.getParent());
+            body.put("Ruta", destinationFile.getParent()  + File.separator);
             body.put("FileName", destinationFile.getName());
             body.put("Estado", "0");
 

@@ -134,8 +134,8 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private Long guardarArchivoCFDI(InputStream inputStream, String name) throws IOException {
         String rutaCom = FilesPath.pathGenerator(TenantContext.getCurrentRfc(),
-                "M01", "M01-AL", "M01-AL01") + File.separator;
-        JSONObject body = FilesPath.saveFile(inputStream, rutaCom + name);
+                "M01", "M01-AL", "M01-AL01", name);
+        JSONObject body = FilesPath.saveFile(inputStream, rutaCom);
         Archivo nuevo = new Archivo();
 
         nuevo.setNombre(body.getString("FileName"));
