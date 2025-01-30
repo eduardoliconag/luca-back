@@ -810,15 +810,16 @@ public class EmpresaServiceImpl implements EmpresaService{
         return body.toString();
     }
 
+    /**
+     * Retorna una lista con todas las empresas registradas que cumplan con los filtros.
+     */
     @Override
     public Page<Map<String, Object>> obtenerEmpresasRegistradas(
-            String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,
-            int estatus, int numeroPagina) {
+            String nombre, String nombreComercial, String rfc, String nombreGrupo, int estatus, int numeroPagina) {
         int tamanopagina = (numeroPagina == 0 )? 50: 15;
         Pageable pageable = PageRequest.of(numeroPagina, tamanopagina);
 
-        return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo,idCliente,
-                estatus, pageable);
+        return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo, estatus, pageable);
     }
 
     public void exportarAExcel(String newFilePath, Long idCliente) {

@@ -490,6 +490,14 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaMoral(@Param ("idEmpresa")Long idEmpresa);
 
+    /**
+     * Extraemos todas las empresas que cumplan con los siguientes filtros.
+     * @param nombre Nombre de la empresa.
+     * @param nombreComercial Nombre comercial de la empresa.
+     * @param rfc RFC de la empresa.
+     * @param nombreGrupo Nombre del grupo de la empresa.
+     * @param estatus Estatus de la empresa.
+     */
     @Transactional(readOnly = true)
     @Query(value = """
           SELECT *
@@ -527,8 +535,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                      LEFT JOIN fch_luca_general.fisica ON fisica.id_persona = personas.id_persona
                      LEFT JOIN fch_luca_general.moral ON moral.id_persona = personas.id_persona
                      LEFT JOIN fch_luca_general.regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
-                 WHERE 
-                     CLIENTES.id_cliente = :idCliente
              ) AS subquery
              WHERE estatus = :estatus
              AND (nombre_razon LIKE CONCAT('%', :nombre, '%'))
@@ -542,7 +548,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             @Param("nombreComercial") String nombreComercial,
             @Param("rfc") String rfc,
             @Param("nombreGrupo") String nombreGrupo,
-            @Param("idCliente") Long idCliente,
             @Param("estatus") int estatus,
             Pageable pageable
     );

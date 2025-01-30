@@ -49,7 +49,7 @@ public interface EmpresaService {
     String comprobarEmpresa (Persona persona, Moral moral, Cliente cliente,
                                            Grupo grupo, Domicilio domicilio, Empresa empresa, Boolean sNCambi);
     Page<Map<String, Object>> obtenerEmpresasRegistradas(
-            String nombre, String nombreComercial, String rfc, String nombreGrupo,Long idCliente,int estatus, int numeroPagina);
+            String nombre, String nombreComercial, String rfc, String nombreGrupo,int estatus, int numeroPagina);
     void exportarAExcel(String newFilePath, Long idCliente);
     JSONObject leerDeExcel(InputStream inputStream);
     boolean verificarCorrecto(JSONObject jsonObject);

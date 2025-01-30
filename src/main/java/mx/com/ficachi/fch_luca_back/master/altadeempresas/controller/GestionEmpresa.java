@@ -45,12 +45,11 @@ public class GestionEmpresa {
     @GetMapping ("/obtener-empresas")
     public ResponseEntity<?> obtenerEmpresasRegistradas(
             @RequestParam String nombre, @RequestParam String nombreComercial, @RequestParam String rfc,
-            @RequestParam String nombreGrupo,@RequestParam Long idCliente,
-            @RequestParam int estatus, @RequestParam int numeroPagina){
+            @RequestParam String nombreGrupo, @RequestParam int estatus, @RequestParam int numeroPagina){
         try {
             return ResponseEntity.ok().body(
                     empresaService.obtenerEmpresasRegistradas(
-                            nombre, nombreComercial, rfc, nombreGrupo,idCliente,estatus, numeroPagina).getContent());
+                            nombre, nombreComercial, rfc, nombreGrupo,estatus, numeroPagina).getContent());
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(e.getMessage());
