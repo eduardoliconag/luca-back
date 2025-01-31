@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -48,20 +49,21 @@ public class CFDIServiceImpl implements CFDIService{
     /**
      * Se hacen validaciones especificas para un archivo XML que contenga un CFDI, donde en caso que sea valido se subiran
      *  sus datos en las tablas archivos -> catalogo_cfdi -> jerarquia_cfdi -> datos_cfdi_xml.
-     * @param file Archivo a comprobar y extraer su información.
+     * @param fileRead Archivo a comprobar y extraer su información.
+     * @param fileSave Archivo que se sube al servidor.
      * @param name Nombre original del archivo.
      * @param id Identificador del usuario general que subio el archivo.
      * @return <li>null - Se subío correctamente.</li> <li>Otro mensaje - Indica el problema que hice que le archivo fuera
      *  invalido.</li>
      */
     @Override
-    public String subirCFDI(MultipartFile file, String name, Long id) throws IOException {
+    public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id) throws IOException {
         String resultado = null;
         XmlMapper mapeoDeXML = new XmlMapper();
         mapeoDeXML.registerModule(new JavaTimeModule());
         Set<String> tiposValidos = Set.of("I", "E", "P");
         try {
-            CFDI cfdi = mapeoDeXML.readValue(file.getInputStream(), CFDI.class);
+            CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
             System.out.println();
             System.out.println(cfdi.toString());
@@ -89,7 +91,7 @@ public class CFDIServiceImpl implements CFDIService{
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
             guardarCatalogodeCFDI(uuidOriginal, false);
-            cfdi.setIdArchivo(guardarArchivoCFDI(file.getInputStream(), uuidOriginal + ".xml"));
+            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + ".xml"));
             cfdi.setIdUsuarioGeneral(id);
             guardarDatosCFDI(cfdi);
             guardarRelaciones(cfdi, uuidOriginal);
