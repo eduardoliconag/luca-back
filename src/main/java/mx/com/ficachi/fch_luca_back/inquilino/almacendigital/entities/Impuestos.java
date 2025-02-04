@@ -14,6 +14,12 @@ public class Impuestos {
     @JacksonXmlProperty(isAttribute = true, localName = "TotalImpuestosRetenidos")
     private BigDecimal totalImpuestosRetenidos;
 
+    @JacksonXmlProperty(localName = "Retenciones")
+    private Retencion retencion;
+
+    @JacksonXmlProperty(localName = "Traslados")
+    private Traslado trasladado;
+
     public BigDecimal getTotalImpuestosRetenidos() {
         return totalImpuestosRetenidos;
     }
@@ -28,5 +34,21 @@ public class Impuestos {
 
     public void setTotalImpuestosTrasladados(BigDecimal totalImpuestosTrasladados) {
         this.totalImpuestosTrasladados = totalImpuestosTrasladados;
+    }
+
+    public Retencion getRetencion() {
+        return retencion;
+    }
+
+    public void setRetencion(Retencion retencion) {
+        this.retencion = retencion;
+    }
+
+    public Traslado getTrasladado() {
+        return trasladado;
+    }
+
+    public void setTrasladado(Traslado trasladado) {
+        this.trasladado = trasladado;
     }
 }

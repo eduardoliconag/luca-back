@@ -17,7 +17,7 @@ public class DatosCFDIXML {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_dato_cfdi_xml")
     @JsonProperty( "id_dato_cfdi_xml")
-    private String idDatoCfdiXml;
+    private Long idDatoCfdiXml;
 
     @NotNull
     @Column(name = "id_catalogo_cfdi")
@@ -98,21 +98,33 @@ public class DatosCFDIXML {
     @JsonProperty ( "subtotal")
     private BigDecimal subtotal = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_retenido")
-    @JsonProperty ( "impuestos_retenido")
-    private BigDecimal impuestosRetenido = BigDecimal.ZERO;
+    @Column(name = "impuestos_retenido_iva")
+    @JsonProperty ( "impuestos_retenido_iva")
+    private BigDecimal impuestosRetenidoIva = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_trasladado")
-    @JsonProperty ( "impuestos_trasladado")
-    private BigDecimal impuestosTrasladado = BigDecimal.ZERO;
+    @Column(name = "impuesto_retenido_isr")
+    @JsonProperty ( "impuesto_retenido_isr")
+    private BigDecimal impuestoRetenidoIsr = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_trasladado_local")
-    @JsonProperty ( "impuestos_trasladado_local")
-    private BigDecimal impuestosTrasladadoLocal = BigDecimal.ZERO;
+    @Column(name = "impuesto_retenido_ieps")
+    @JsonProperty ( "impuesto_retenido_ieps")
+    private BigDecimal impuestoRetenidoIeps = BigDecimal.ZERO;
 
     @Column(name = "impuestos_retenido_local")
     @JsonProperty ( "impuestos_retenido_local")
     private BigDecimal impuestosRetenidoLocal = BigDecimal.ZERO;
+
+    @Column(name = "impuestos_trasladado_iva")
+    @JsonProperty ( "impuestos_trasladado_iva")
+    private BigDecimal impuestosTrasladadoIva = BigDecimal.ZERO;
+
+    @Column(name = "impuesto_trasladado_ieps")
+    @JsonProperty ( "impuesto_trasladado_ieps")
+    private BigDecimal impuestoTrasladadoIeps = BigDecimal.ZERO;
+
+    @Column(name = "impuestos_trasladado_local")
+    @JsonProperty ( "impuestos_trasladado_local")
+    private BigDecimal impuestosTrasladadoLocal = BigDecimal.ZERO;
 
     @Column(name = "descuento")
     @JsonProperty ( "descuento")
@@ -190,12 +202,44 @@ public class DatosCFDIXML {
         this.impuestosTrasladadoLocal = impuestosTrasladadoLocal;
     }
 
-    public BigDecimal getImpuestosTrasladado() {
-        return impuestosTrasladado;
+    public BigDecimal getImpuestoTrasladadoIeps() {
+        return impuestoTrasladadoIeps;
     }
 
-    public void setImpuestosTrasladado(BigDecimal impuestosTrasladado) {
-        this.impuestosTrasladado = impuestosTrasladado;
+    public void setImpuestoTrasladadoIeps(BigDecimal impuestoTrasladadoIeps) {
+        this.impuestoTrasladadoIeps = impuestoTrasladadoIeps;
+    }
+
+    public BigDecimal getImpuestosTrasladadoIva() {
+        return impuestosTrasladadoIva;
+    }
+
+    public void setImpuestosTrasladadoIva(BigDecimal impuestosTrasladadoIva) {
+        this.impuestosTrasladadoIva = impuestosTrasladadoIva;
+    }
+
+    public BigDecimal getImpuestosRetenidoIva() {
+        return impuestosRetenidoIva;
+    }
+
+    public void setImpuestosRetenidoIva(BigDecimal impuestosRetenidoIva) {
+        this.impuestosRetenidoIva = impuestosRetenidoIva;
+    }
+
+    public BigDecimal getImpuestoRetenidoIsr() {
+        return impuestoRetenidoIsr;
+    }
+
+    public void setImpuestoRetenidoIsr(BigDecimal impuestoRetenidoIsr) {
+        this.impuestoRetenidoIsr = impuestoRetenidoIsr;
+    }
+
+    public BigDecimal getImpuestoRetenidoIeps() {
+        return impuestoRetenidoIeps;
+    }
+
+    public void setImpuestoRetenidoIeps(BigDecimal impuestoRetenidoIeps) {
+        this.impuestoRetenidoIeps = impuestoRetenidoIeps;
     }
 
     public BigDecimal getImpuestosRetenidoLocal() {
@@ -204,14 +248,6 @@ public class DatosCFDIXML {
 
     public void setImpuestosRetenidoLocal(BigDecimal impuestosRetenidoLocal) {
         this.impuestosRetenidoLocal = impuestosRetenidoLocal;
-    }
-
-    public BigDecimal getImpuestosRetenido() {
-        return impuestosRetenido;
-    }
-
-    public void setImpuestosRetenido(BigDecimal impuestosRetenido) {
-        this.impuestosRetenido = impuestosRetenido;
     }
 
     public Long getIdUsuarioGeneral() {
@@ -238,11 +274,11 @@ public class DatosCFDIXML {
         this.idFormaPago = idFormaPago;
     }
 
-    public String getIdDatoCfdiXml() {
+    public Long getIdDatoCfdiXml() {
         return idDatoCfdiXml;
     }
 
-    public void setIdDatoCfdiXml(String idDatoCfdiXml) {
+    public void setIdDatoCfdiXml(Long idDatoCfdiXml) {
         this.idDatoCfdiXml = idDatoCfdiXml;
     }
 

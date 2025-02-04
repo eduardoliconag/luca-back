@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.CatalogoCFDIRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.JerarquiaCFDIRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -43,6 +45,9 @@ public class CFDIServiceImpl implements CFDIService{
 
     @Autowired
     ArchivoRepository archivoRepo;
+
+    @Autowired
+    DetallesXMLRepository detallesXMLRepo;
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
@@ -148,7 +153,7 @@ public class CFDIServiceImpl implements CFDIService{
 
     /**
      * Se encarga de extraer todos los datos necesarios del CFDI para subirlo a la tabla datos_cfdi_xml.
-     * @param cfdi Objeto que extrajo tada la información del CFDI.
+     * @param cfdi Objeto que extrajo toda la información del CFDI.
      */
     private void guardarDatosCFDI(CFDI cfdi) {
         DatosCFDIXML nuevo = new DatosCFDIXML();
@@ -174,17 +179,23 @@ public class CFDIServiceImpl implements CFDIService{
         Impuestos imps = cfdi.getImpuestos();
 
         if(imps != null){
-            BigDecimal ret = imps.getTotalImpuestosRetenidos();
-            BigDecimal tras = imps.getTotalImpuestosTrasladados();
+            BigDecimal retTot = imps.getTotalImpuestosRetenidos();
+            BigDecimal trasTot = imps.getTotalImpuestosTrasladados();
+            Retencion reten = imps.getRetencion();
+            Traslado trasl = imps.getTrasladado();
 
-            if(ret != null){
-                nuevo.setImpuestosRetenido(ret);
+            if(reten != null){
+                nuevo.setImpuestoRetenidoIsr(reten.getIsr());
+                nuevo.setImpuestosRetenidoIva(reten.getIva());
+                nuevo.setImpuestoRetenidoIeps(reten.getIeps());
             }
-            if(tras != null){
-                nuevo.setImpuestosTrasladado(tras);
+            if(trasl != null){
+                nuevo.setImpuestosTrasladadoIva(trasl.getIva());
+                nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
             }
         }
         ImpuestosLocales impsLoc = cfdi.getComplemento().getImpuestosLocales();
+
         if(impsLoc != null){
             BigDecimal retLoc = impsLoc.getTotaldeRetenciones();
             BigDecimal trasLoc = impsLoc.getTotaldeTraslados();
@@ -201,6 +212,48 @@ public class CFDIServiceImpl implements CFDIService{
             nuevo.setDescuento(cfdi.getDescuento());
         }
         datosCFDIXMLRepo.save(nuevo);
+        guardarDetallesXML(cfdi, nuevo.getIdDatoCfdiXml());
+    }
+
+    /**
+     * Se encarga de extraer todos los datos necesarios del CFDI para subirlo a la tabla detalles_xml.
+     * @param cfdi Objeto que extrajo toda la información del CFDI.
+     * @param id Identificador del objeto DatosCFDIXML.
+     */
+    private void guardarDetallesXML(CFDI cfdi, Long id) {
+        cfdi.getConcepto().getConceptos().forEach(ccpt -> {
+            DetallesXML nuevo = new DetallesXML();
+
+            nuevo.setIdDatoCfdiXml(id);
+            nuevo.setProducto(ccpt.getDescripcion());
+            nuevo.setIdUnidadMedida(ccpt.getClaveUnidad());
+            nuevo.setIdClaveProductoServicio(ccpt.getClaveProdServ());
+            nuevo.setCantidad(ccpt.getCantidad());
+            nuevo.setPrecioUnitario(ccpt.getValorUnitario());
+            nuevo.setSubtotal(ccpt.getSubTotal());
+            if(ccpt.getDescuento() != null){
+                nuevo.setDescuento(ccpt.getDescuento());
+            }
+            Impuestos imps = ccpt.getImpuestos();
+
+            if(imps != null){
+                Retencion reten = imps.getRetencion();
+                Traslado trasl = imps.getTrasladado();
+
+                if(trasl != null){
+                    nuevo.setImpuestoTrasladadoIva(trasl.getIva());
+                    nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
+                }
+                if(reten != null){
+                    nuevo.setImpuestoTrasladadoIva(reten.getIva());
+                    nuevo.setImpuestoRetenidoIsr(reten.getIsr());
+                    nuevo.setImpuestoTrasladadoIeps(reten.getIeps());
+                }
+            }
+            nuevo.setTotal(ccpt.getTotal());
+            detallesXMLRepo.save(nuevo);
+        });
+
     }
 
     /**
