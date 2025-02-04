@@ -195,7 +195,7 @@ public class ComDatosGen {
         if(psw.isBlank()){
             return 1;
         }
-        if(matcher.find()){
+        if(!matcher.find()){
             return 2;
         }
 
