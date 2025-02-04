@@ -1,12 +1,20 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCrypt;
+
 import java.text.Normalizer;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class ComDatosGen {
+
     private static final String[] ARTICLES = {"del","de","la","las","lo","los","el","al",
             "y","en","para","como","con","por","tu"};
 
@@ -172,6 +180,26 @@ public class ComDatosGen {
                 return 0;
             }return 2;
         }return 1;
+    }
+
+    /**
+     * Hacemos las validaciones basicas para comprobar la contraseña recibida.
+     * @param psw Cadena que contiene la contraseña a validar.
+     * @return <li>0 - Cadena valida.</li>
+     * <li>1 - Cadena vacia.</li>
+     * <li>2 - Cadena con el formato incorrecto.</li>
+     */
+    public static int comprobarCadenaPassword(String psw){
+        Pattern pattern = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$");
+        Matcher matcher = pattern.matcher(psw);
+        if(psw.isBlank()){
+            return 1;
+        }
+        if(matcher.find()){
+            return 2;
+        }
+
+        return 0;
     }
 
 }

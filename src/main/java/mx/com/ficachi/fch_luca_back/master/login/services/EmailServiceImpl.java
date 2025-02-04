@@ -5,6 +5,7 @@ import jakarta.mail.internet.MimeMessage;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -30,7 +31,7 @@ public class EmailServiceImpl implements EmailService {
     private TemplateEngine templateEngine; // Para utilizar el template
 
     @Autowired
-    private UsuarioRepository usuarioRepository;
+    private UsuarioRepository usuarioRepo;
     
     @Value("${spring.mail.username}") // Asignación de remitente
     private String sender;
@@ -44,7 +45,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public String sendMailWithTemplate(String destinatario) throws MessagingException {
         Context context = new Context();
-        Optional <Usuario> usuario=usuarioRepository.findPorCorreo(destinatario);
+        Optional <Usuario> usuario=usuarioRepo.findPorCorreo(destinatario);
         if(usuario.isPresent()) {
             try {
                 MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
@@ -65,7 +66,7 @@ public class EmailServiceImpl implements EmailService {
                 String codigoCadena = Integer.toString( codigo );
                 usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
                 TenantContext.regresarAGeneral();
-                usuarioRepository.save( usuarioUpdate );
+                usuarioRepo.save( usuarioUpdate );
                 TenantContext.regresarALastTenant();
                 javaMailSender.send( mailMessage ); // Envío de email
                 return codigoCadena;
@@ -80,12 +81,12 @@ public class EmailServiceImpl implements EmailService {
     //Verifica que el código que se ingresa es igual al que está en la base de datos
     @Override
     public Integer codigoAccesoValido( String correo, String codigoAcceso){
-        Optional <Usuario> usuarioOptional = usuarioRepository.findPorCorreo(correo);
+        Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
         if( usuarioOptional.isPresent() ) {
             if(usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
                 usuarioOptional.get().setCodigoAcceso(null);
                 TenantContext.regresarAGeneral();
-                usuarioRepository.save(usuarioOptional.get());
+                usuarioRepo.save(usuarioOptional.get());
                 TenantContext.regresarALastTenant();
                 return 0; //El código paso con éxito
             }return 2;//El código de acceso no es igual al que esta en la base de datos
@@ -96,7 +97,7 @@ public class EmailServiceImpl implements EmailService {
     //o si es que no coincide con el patro o si el usuario no existe
     @Override
     public Integer resetPassword(String correo, String password) { // Método de reseteo de contraseña
-        Optional<Usuario> usuarioOptional = usuarioRepository.findPorCorreo(correo);
+        Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
         Matcher matcher = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$")
                 .matcher(password);
         if(usuarioOptional.isPresent()) {
@@ -106,7 +107,7 @@ public class EmailServiceImpl implements EmailService {
                 if (matcher.find()) {
                     usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
                     TenantContext.regresarAGeneral();
-                    usuarioRepository.save(usuario);
+                    usuarioRepo.save(usuario);
                     TenantContext.regresarALastTenant();
                     return 0; //usuario se guardo con éxito
                 }return 3; //contraseña no coincide con el patron
@@ -118,12 +119,11 @@ public class EmailServiceImpl implements EmailService {
      * Metodo para obtener el nombre de usuario
      *
      * @param correo correo del usuario del cuál se pretende obtener el nombre de usuario
-     * @param token  token del usuario del cuál se pretende obtener el nombre de usuario
      * @return regresa el nombre o regresa nulo
      */
     @Override
     public Object obtenerDatosUsuario(String correo){
-        Optional<Usuario> usuariotemp = usuarioRepository.findPorCorreo( correo );
+        Optional<Usuario> usuariotemp = usuarioRepo.findPorCorreo( correo );
         Usuario usuario;
         Map<String, Object> body = new HashMap<>();
 
@@ -139,7 +139,57 @@ public class EmailServiceImpl implements EmailService {
         return body;
     }
 
+    /**
+     * Validamos las 3 cadenas recibidas, donde en caso que todas cumplan con lo requerido se realizara la actualización
+     *  de la contraseña en la BD.
+     * @param currentPsw Contraseña actual del usuario.
+     * @param newPsw Contraseña nueva que reemplazara a la actual.
+     * @param confPsw Contraseña que debe ser igual a la nueva para confirmar que es la que el usuario quiere.
+     * @return <li>0 - Cumplio con las validaciones.</li>
+     * <li>1 - La cadena se encuentra vacia.</li>
+     * <li>2 - La cadena no cumple con el formato necesario.</li>
+     * <li>3 - La contraseña nueva es la misma que la actual.</li>
+     * <li>4 - La contraseña actual no coincide con la de la BD.</li>
+     */
+    @Override
+    public Map<String, Object> cambiarContrasena(String currentPsw, String newPsw, String confPsw) {
+        Usuario usuario = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser()).orElse(null);
+        Map<String, Object> resultado = new HashMap<>();
+        resultado.put("Estado", 5);
 
+        int validCurrent = ComDatosGen.comprobarCadenaPassword(currentPsw);
+        int validNew = ComDatosGen.comprobarCadenaPassword(newPsw);
+        int validConfirm = ComDatosGen.comprobarCadenaPassword(confPsw);
+
+        resultado.put("Actual", validCurrent);
+        resultado.put("Nueva", validNew);
+        resultado.put("Confirmacion", validConfirm);
+
+        if (usuario == null || validCurrent != 0 || validNew != 0 || validConfirm != 0) {
+            return resultado;
+        }
+
+        if (!BCrypt.checkpw(currentPsw, usuario.getPassword())) {
+            resultado.put("Actual", 4);
+            return resultado;
+        }
+
+        if (currentPsw.equals(newPsw)) {
+            resultado.put("Nueva", 3);
+            return resultado;
+        }
+
+        if (!newPsw.equals(confPsw)) {
+            resultado.put("Confirmacion", 4);
+            return resultado;
+        }
+        usuario.setPassword(BCrypt.hashpw(confPsw, BCrypt.gensalt(14)));
+        TenantContext.regresarAGeneral();
+        usuarioRepo.save(usuario);
+        TenantContext.regresarALastTenant();
+        resultado.put("Estado", 0);
+        return resultado;
+    }
 
 
 }
