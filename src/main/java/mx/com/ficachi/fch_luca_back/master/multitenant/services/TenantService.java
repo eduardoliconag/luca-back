@@ -24,7 +24,7 @@ public class TenantService {
     if(existingDS == null){
         DSConfig.getRoutingDataSource().addDataSource(url, DSConfig.createAndAddDataSource(url));
     }
-        System.out.println("            Cambiar Tenant a "+ url +"            ");
+        System.out.print(" INTERACCIÓN DEL USUARIO 'Cambiar Tenant a "+ url +"' ");
         TenantContext.setCurrentTenant(url);
     }
 

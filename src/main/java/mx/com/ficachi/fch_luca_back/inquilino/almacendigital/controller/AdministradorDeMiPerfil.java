@@ -1,13 +1,13 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -18,11 +18,14 @@ public class AdministradorDeMiPerfil {
 
     @Autowired
     private final EmailService emailServ;
+    @Autowired
+    private final SessionService sessionServ;
 
     Logger logger = Logger.getLogger(AdministradorDeMiPerfil.class.getName());
 
-    public AdministradorDeMiPerfil(EmailService emailServ) {
+    public AdministradorDeMiPerfil(EmailService emailServ, SessionService sessionServ) {
         this.emailServ = emailServ;
+        this.sessionServ = sessionServ;
     }
 
     /**
@@ -51,6 +54,27 @@ public class AdministradorDeMiPerfil {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
 
+    }
+
+    /**
+     * Permite cerrar la sesión del usuario que mando la solicitud.
+     * @return
+     */
+    @PostMapping("/cerrarSesion")
+    public ResponseEntity<?> cerrarSesionDelUsuario() {
+        try {
+            String correo = TenantContext.getCurrentUser();
+
+            if(!sessionServ.isFusionLoggedIn(correo)){
+                return ResponseEntity.badRequest().body("El usuario no se encuentra loggeado.");
+            }
+            sessionServ.logoutUser(correo);
+            TenantContext.limpiarListasPorLogOut();
+            return ResponseEntity.ok("Sesión cerrada correctamente.");
+        } catch (Exception e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
 }

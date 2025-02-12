@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
@@ -89,16 +90,14 @@ public class EmailController {
 
     /**
      * Permite obtener el nombre en base a un correo
-     * @param request recibe el correo del cual se pretende obtener el nombre
      * @return Sí existe el usuario retorna su nombre, sino retorna un número de error.
      */
    @PostMapping( "/obtenerNombre" )
-    public ResponseEntity <?> obtenerNombre ( @RequestBody String request ) throws JsonProcessingException {
-       ObjectMapper objectMapper = new ObjectMapper();
-       JsonNode objectMapperNode = objectMapper.readTree(request);
+    public ResponseEntity <?> obtenerNombre () throws JsonProcessingException {
        Map<String, Object> body = new HashMap<>();
+
        try {
-           String correo = objectMapperNode.get("correo").asText();
+           String correo = TenantContext.getCurrentUser();
            HashMap usuario = (HashMap) emailService.obtenerDatosUsuario(correo);
            if (usuario.get("Estado").equals(0)) {
                body.put("nombre", usuario.get("nombre"));

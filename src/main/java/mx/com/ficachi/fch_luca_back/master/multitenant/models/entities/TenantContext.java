@@ -2,12 +2,14 @@ package mx.com.ficachi.fch_luca_back.master.multitenant.models.entities;
 
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Clase que contiene información del usuario actual.
+ */
 public class TenantContext {
     /**
      * Almacena en un hilo independiente el nombre de la BD que se esta usando actualmente.
@@ -18,6 +20,12 @@ public class TenantContext {
      */
     private static final ThreadLocal<String> currentUser = new ThreadLocal<>();
     /**
+     * Almacena en un hilo independiente TRUE si la ultima interacción fue por parte del usuario y FALSE
+     *  si la ultima interacción fue generada por la autenticación del token temporal para el usuario que esta loggeado
+     *  actualmente.
+     */
+    private static final Map<String, Boolean> currentInteractionList = new HashMap<>();
+    /**
      * Almacena una lista donde se relaciona por correo a la ulitma BD donde estubo loggeado el usuario antes de la
      *  actual.
      */
@@ -26,6 +34,8 @@ public class TenantContext {
      * Almacena una lista donde se relaciona por correo la BD actual donde esta cada usuario.
      */
     private static Map<String, Object> listaDeConexiones = new HashMap<>();
+
+
     public static final String GENERALDB = "fch_luca_general";
 
 
@@ -34,11 +44,14 @@ public class TenantContext {
      * @param tenant Nombre de la bd a la cual se va a cambiar.
      */
     public static void setCurrentTenant(String tenant) {
+        StringBuilder seguimiento = new StringBuilder();
+
         currentTenant.set(tenant);
-        System.out.println("Usuario: " + getCurrentUser());
-        System.out.println("Tenant anterior: " + listaDeConexiones.get(getCurrentUser()));
+        seguimiento.append("Usuario: " + getCurrentUser() + " / ");
+        seguimiento.append("Tenant anterior: " + listaDeConexiones.get(getCurrentUser()) + " / ");
         listaDeConexiones.put(getCurrentUser(), getCurrentTenant());
-        System.out.println("Tenant actual: " + listaDeConexiones.get(getCurrentUser()));
+        seguimiento.append("Tenant actual: " + listaDeConexiones.get(getCurrentUser()));
+        System.out.println(seguimiento.toString()+"\n");
     }
 
     /**
@@ -69,13 +82,16 @@ public class TenantContext {
     /**
      * Asigna el correo del usuario actual.
      */
-    public static void setCurrentUser(String user) {
-        Claims claims = Jwts.parser()
-                .verifyWith(TokenJwtConfig.SECRET_KEY)
-                .build()
-                .parseSignedClaims(user)
-                .getPayload();
+    public static void setCurrentUser(String token) {
+        Claims claims = TokenJwtConfig.parseToken(token);
         currentUser.set(claims.getSubject());
+    }
+
+    /**
+     * Asigna el correo del usuario actual por medio de su correo.
+     */
+    public static void setCurrentUserByCorreo(String correo) {
+        currentUser.set(correo);
     }
 
     public static Map<String, Object> getListaDeConexiones() {
@@ -107,4 +123,29 @@ public class TenantContext {
         setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()).toString());
         getLastCurrentTenantList().remove(getCurrentUser());
     }
+
+    /**
+     * Obtiene la validación de la ultima interacción.
+     * <li>TRUE - La ultimá interacción fue por el usuario.</li>
+     * <li>FALSE - La ultimá interacción fue por actualización de token temporal.</li>
+     */
+    public static Boolean getCurrentInteraction() {
+        return currentInteractionList.get(currentUser.get());
+    }
+
+    /**
+     * Asigna quien fue el que ocasiono la ultima interacción del usuario actual.
+     * <li>TRUE - La ultimá interacción fue por el usuario.</li>
+     * <li>FALSE - La ultimá interacción fue por actualización de token temporal.</li>
+     */
+    public static void setCurrentInteraction(Boolean interaction) {
+        currentInteractionList.put(currentUser.get(), interaction);
+    }
+
+    public static void limpiarListasPorLogOut(){
+        listaDeConexiones.remove(currentUser.get());
+        lastCurrentTenantList.remove(currentUser.get());
+        currentInteractionList.remove(currentUser.get());
+    }
+
 }
