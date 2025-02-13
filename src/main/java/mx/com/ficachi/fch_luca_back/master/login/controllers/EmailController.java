@@ -92,7 +92,7 @@ public class EmailController {
      * Permite obtener el nombre en base a un correo
      * @return Sí existe el usuario retorna su nombre, sino retorna un número de error.
      */
-   @PostMapping( "/obtenerNombre" )
+   @GetMapping( "/obtenerNombre" )
     public ResponseEntity <?> obtenerNombre () throws JsonProcessingException {
        Map<String, Object> body = new HashMap<>();
 

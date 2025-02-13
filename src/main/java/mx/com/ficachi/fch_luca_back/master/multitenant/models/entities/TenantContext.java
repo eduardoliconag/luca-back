@@ -111,7 +111,7 @@ public class TenantContext {
      */
     public static void regresarAGeneral(){
         setLastCurrentTenant();
-        System.out.println("            Regresar a General            ");
+        System.out.print(" INTERACCIÓN AUTOMATICA 'Regresar a General' ");
         setCurrentTenant(TenantContext.GENERALDB);
     }
 
@@ -119,7 +119,7 @@ public class TenantContext {
      * Se usa para cuando estamos en la BD General nos retorne a la BD de la empresa.
      */
     public static void regresarALastTenant(){
-        System.out.println("            Regresar al Tenant anterior            ");
+        System.out.print(" INTERACCIÓN AUTOMATICA 'Regresar al Tenant anterior' ");
         setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()).toString());
         getLastCurrentTenantList().remove(getCurrentUser());
     }

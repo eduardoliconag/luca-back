@@ -60,7 +60,7 @@ public class AdministradorDeMiPerfil {
      * Permite cerrar la sesión del usuario que mando la solicitud.
      * @return
      */
-    @PostMapping("/cerrarSesion")
+    @GetMapping("/cerrarSesion")
     public ResponseEntity<?> cerrarSesionDelUsuario() {
         try {
             String correo = TenantContext.getCurrentUser();
