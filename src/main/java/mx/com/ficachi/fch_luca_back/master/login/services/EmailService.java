@@ -8,11 +8,11 @@ import java.util.Map;
 @Service
 public interface EmailService {
 
-    Integer codigoAccesoValido (String correo, String codigoAcceso);
+    String codigoAccesoValido (String correo, String codigoAcceso);
 
     String sendMailWithTemplate(String destinatario) throws MessagingException;
 
-    Integer resetPassword(String correo, String password);
+    Integer resetPassword(String password);
 
     public Object obtenerDatosUsuario(String correo);
 

@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -32,22 +33,40 @@ public class EmailServiceImpl implements EmailService {
 
     @Autowired
     private UsuarioRepository usuarioRepo;
+
+    @Autowired
+    private SessionService sessionServ;
     
     @Value("${spring.mail.username}") // Asignación de remitente
     private String sender;
     
     SecureRandom rnd = new SecureRandom(); // Objeto para la generacion de codigo de recuperacion
 
-   
-    
+    /**
+     * Se encarga de generar un codigo de verificación para recuperar una cuenta y este mismo se le envia al asignado
+     *  como destinatario por medio de un correo, siempre y cuando pase todas las validaciones.
+     * @param destinatario Correo del usuario que intenta recuperar su cuenta.
+     * @return <li>0 - Se genero y envio correctamente el codigo de verificación al destinatario.</li>
+     * <li>1 - El parametro 'destinatario' esta vacío.</li>
+     * <li>3 - La cuenta del destinatario esta en uso.</li>
+     * <li>4 - No existe un usuario con el correo recibido.</li>
+     * <li>5 - Ocurrio un error al generar el código y correo.</li>
+     */
     @SuppressWarnings("null")
-    //Envia un correo con el código de Verficación
     @Override
     public String sendMailWithTemplate(String destinatario) throws MessagingException {
+        if(destinatario.isBlank()){
+            return "1";
+        }
         Context context = new Context();
-        Optional <Usuario> usuario=usuarioRepo.findPorCorreo(destinatario);
+        Optional <Usuario> usuario = usuarioRepo.findPorCorreo(destinatario);
+
         if(usuario.isPresent()) {
+            if(sessionServ.isUserLoggedIn(destinatario, false)){
+                return "3";
+            }
             try {
+                TenantContext.setCurrentUserByCorreo(destinatario);
                 MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
                 MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
                 // Generacion de codigo de recuperacion
@@ -65,54 +84,88 @@ public class EmailServiceImpl implements EmailService {
                 Usuario usuarioUpdate = usuario.get();
                 String codigoCadena = Integer.toString( codigo );
                 usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
-                TenantContext.regresarAGeneral();
+                System.out.print(" INTERACCIÓN AUTOMATICA 'Generación de código de acceso' ");
+                TenantContext.setCurrentTenant(TenantContext.GENERALDB);
                 usuarioRepo.save( usuarioUpdate );
-                TenantContext.regresarALastTenant();
                 javaMailSender.send( mailMessage ); // Envío de email
-                return codigoCadena;
+                sessionServ.registerSessionRecp(destinatario, usuarioUpdate.getNombre()); // Activamos o Actualizamos en redis el tokenRecuperacion.
+                return "0";
 
             } catch (Exception e) {
-                return null;
+                return "5";
             }
         }
-        return null;
+        return "4";
     }
 
-    //Verifica que el código que se ingresa es igual al que está en la base de datos
+
+    /**
+     * Se encarga de generar el tokenRecuperacion que solicita el cambio de contraseña siempre y cuando pase los filtros.
+     * @param correo Correo del usuario que solicito la recuperación.
+     * @param codigoAcceso Código que le llego al usuario por medio de correo.
+     * @return <li>2 - El código no coincide con la BD.</li>
+     * <li>4 - El usuario con el correo proporcionado no existe.</li>
+     * <li>6 - Ya expiro el tiempo del codigo de acceso.</li>
+     * <li>tkn - Se genero correctamente el tokenRecuperación.</li>
+     */
     @Override
-    public Integer codigoAccesoValido( String correo, String codigoAcceso){
+    public String codigoAccesoValido( String correo, String codigoAcceso){
         Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
-        if( usuarioOptional.isPresent() ) {
-            if(usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
-                usuarioOptional.get().setCodigoAcceso(null);
-                TenantContext.regresarAGeneral();
-                usuarioRepo.save(usuarioOptional.get());
-                TenantContext.regresarALastTenant();
-                return 0; //El código paso con éxito
-            }return 2;//El código de acceso no es igual al que esta en la base de datos
-        }return 1; //El usuario no existe
+        if(!usuarioOptional.isPresent() ) {
+            return "4";
+        }
+        if(!sessionServ.isRecuperacionLoggedIn(correo)){
+            return "6";
+        }
+        if(!usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)){
+            return "2";
+        }
+
+        TenantContext.setCurrentUserByCorreo(correo);
+        usuarioOptional.get().setCodigoAcceso(null);
+        System.out.print(" INTERACCIÓN AUTOMATICA 'Validación de código de acceso' ");
+        TenantContext.setCurrentTenant(TenantContext.GENERALDB);
+        usuarioRepo.save(usuarioOptional.get());
+        String tkn = TokenJwtConfig.generateRecpToken(correo);
+
+        sessionServ.registerSessionRecp(correo, tkn);
+        return tkn; //El código paso con éxito
     }
 
-    //Recibe una contraseña y entraga un valor dependiendo de si la contraseña se parece a la que esta en la base de
-    //o si es que no coincide con el patro o si el usuario no existe
+    /**
+     * Se encarga de cambiar la contraseña de un usuario existente siempre y cuando sea valida.
+     * @param password Nueva contraseña.
+     * @return <li>0 - La contraseña ha sido cambiada con exito.</li>
+     * <li>1 - El parametro recibido es nulo o vacío.</li>
+     * <li>2 - El parametro recibido no cumple con la estructura de una contraseña.</li>
+     * <li>3 - La nueva contraseña es igual a la actual.</li>
+     * <li>4 - El usuario con el correo proporcionado no existe.</li>
+     */
     @Override
-    public Integer resetPassword(String correo, String password) { // Método de reseteo de contraseña
-        Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
-        Matcher matcher = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$")
-                .matcher(password);
-        if(usuarioOptional.isPresent()) {
-            Usuario usuario = usuarioOptional.get();
-            if (!BCrypt.checkpw(password, usuario.getPassword())) {
-                //2: Contraseña igual a la anterior
-                if (matcher.find()) {
-                    usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
-                    TenantContext.regresarAGeneral();
-                    usuarioRepo.save(usuario);
-                    TenantContext.regresarALastTenant();
-                    return 0; //usuario se guardo con éxito
-                }return 3; //contraseña no coincide con el patron
-            }return 2; //contraseña es igual a la anterior
-        }return 1; //usuario no se ecuentra
+    public Integer resetPassword(String password) { // Método de reseteo de contraseña
+        Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser());
+        int validCurrent = ComDatosGen.comprobarCadenaPassword(password);
+
+        if(!usuarioOptional.isPresent()){
+            return 4;
+        }
+
+        if(validCurrent != 0){
+            return validCurrent;
+        }
+        Usuario usuario = usuarioOptional.get();
+
+        if (BCrypt.checkpw(password, usuario.getPassword())) {
+            return 3;
+        }
+
+        usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+        System.out.print(" INTERACCIÓN AUTOMATICA 'Cambio de contraseña' ");
+        TenantContext.setCurrentTenant(TenantContext.GENERALDB);
+        usuarioRepo.save(usuario);
+        sessionServ.logoutUser(TenantContext.getCurrentUser());
+        TenantContext.limpiarListasPorLogOut();
+        return 0; //usuario se guardo con éxito
     }
 
     /**

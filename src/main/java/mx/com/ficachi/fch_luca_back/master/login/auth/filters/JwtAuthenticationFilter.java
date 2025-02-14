@@ -90,6 +90,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         Map<String, Object> body = new HashMap<>();
 
         sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo);
+        sessionServ.eliminarTknRecp(correo);
         body.put("TokenTemporal", tokenTemp);
         body.put("TokenPrincipal", tokenMn);
         body.put("Correo", correo);

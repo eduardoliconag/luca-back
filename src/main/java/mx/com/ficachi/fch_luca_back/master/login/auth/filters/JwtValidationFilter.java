@@ -19,7 +19,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
- 
 public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private final SessionService sessionServ;
@@ -40,8 +39,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
         String reqUri = request.getRequestURI(); // Dirección del EndPoint al que se dirige la solicitud.
 
+        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")) { // Si la solicitud es de recuperación y paso los filtros.
+            sinBearer(request, response, chain, header);
+            return;
+        }
+
         if(header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)){ // Si el token es invalido.
-            chain.doFilter(request, response);
+            mensajeDeError(response, "El token de autenticación no puede estar vació.");
             return;
         }
 
@@ -75,13 +79,23 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             chain.doFilter(request, response);
         } catch(JwtException e) {
-            Map<String, String> body = new HashMap<>();
-            body.put("error", e.getMessage());
-            body.put("message", "El token JWT no es valido");
-            response.getWriter().write(new ObjectMapper().writeValueAsString(body));
-            response.setStatus(401);
-            response.setContentType("application/json");
+            mensajeDeError(response, e.getMessage());
         }
+    }
+
+    /**
+     * Se encarga de facilitarle a todos los métodos un mensaje de error con código de no autorizado.
+     * @param response Respues a regresar.
+     * @param error Cadena de texto que contiene un error especifico.
+     */
+    private static void mensajeDeError(HttpServletResponse response, String error) throws IOException {
+        Map<String, String> body = new HashMap<>();
+
+        body.put("ErrorJwt", error);
+        body.put("message", "El token JWT no es valido");
+        response.getWriter().write(new ObjectMapper().writeValueAsString(body));
+        response.setStatus(401);
+        response.setContentType("application/json");
     }
 
     /**
@@ -125,6 +139,36 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
 
         return false;
+    }
+
+    /**
+     * Funcionara solo si el token de autenticacion es de Recuperación o esta vació pero cumple con las validaciones,
+     *  nos permite hacer todo el proceso de recuperación de una cuenta cambiando la contraseña del solicitante sin
+     *  forzarlo a que tenga el tokenTemporal, tokenMain y tokenFusion.
+     */
+    private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
+        String endP = request.getRequestURI();
+
+        if(header == null && (endP.contains("/forgot-password") || endP.contains("/validation-code"))){ // Son los unicos endPoints que no necesitan TokenBearer.
+            chain.doFilter(request, response);
+            return;
+        } else if(header != null && endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
+            try {
+                String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
+                Claims claims = TokenJwtConfig.parseToken(token);
+                String correo = claims.getSubject();
+
+                if(sessionServ.isRecuperacionLoggedIn(correo) && sessionServ.getRecuperacionToken(correo).equals(token)){ // Verificar que el tokenRecuperacion este habilitado.
+                    chain.doFilter(request, response);
+                    return;
+                }
+                mensajeDeError(response, "No existe un codigo de validación activo.");
+            } catch(JwtException e) {
+                mensajeDeError(response, "El token recibido para el cambio de contraseña es invalido.");
+            }
+            return;
+        }
+        mensajeDeError(response, "No cumple con los requisitos para la recuperación.");
     }
 
 }

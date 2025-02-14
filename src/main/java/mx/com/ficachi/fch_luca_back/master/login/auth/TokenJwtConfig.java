@@ -26,6 +26,10 @@ public class TokenJwtConfig {
      * Tiempo de vida que tendrán los tokens main en segundos.
      */
     public static final long MAIN_TOKEN_EXPIRATION = 3600;//3600;
+    /**
+     * Tiempo de vida que tendrán los tokens recuperacion en segundos.
+     */
+    public static final long RECUPERACION_TOKEN_EXPIRATION = 300;
 
     public static final String PREFIX_TOKEN = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
@@ -52,6 +56,19 @@ public class TokenJwtConfig {
                 .setSubject(email)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + ((MAIN_TOKEN_EXPIRATION + 60) * 1000)))
+                .signWith(SECRET_KEY)
+                .compact();
+    }
+
+    /**
+     * Generar un token denominado recuperacion el cual caduca cada 5 minutos.
+     * @param email Correo de usuario.
+     */
+    public static String generateRecpToken(String email) {
+        return Jwts.builder()
+                .setSubject(email)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + (RECUPERACION_TOKEN_EXPIRATION * 1000)))
                 .signWith(SECRET_KEY)
                 .compact();
     }

@@ -27,18 +27,12 @@ public class TenantFilter extends OncePerRequestFilter {
         try {
             String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autentación de la solicitud.
 
-            if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) { // Validamos que exista y que sea de tipo bearer.
-                sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Token no proporcionado o inválido.");
+            if (header == null) {
+                filterChain.doFilter(request, response);
                 return;
             }
 
             String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
-
-
-            if (token.trim().isEmpty()) { // Validamos que el token no este vacio.
-                sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Token vacío o inválido.");
-                return;
-            }
 
             asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
 

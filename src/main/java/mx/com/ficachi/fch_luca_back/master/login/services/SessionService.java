@@ -20,6 +20,7 @@ public class SessionService {
     private static final String MAIN = ":main";
     private static final String TEMPORAL = ":temporal";
     private static final String FUSION = ":fusion";
+    private static final String RECUPERACION = ":recuperacion";
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -66,6 +67,14 @@ public class SessionService {
     }
 
     /**
+     * Revisa en redis si el token Recuperacion existe.
+     * @param correo Correo a validar.
+     */
+    public boolean isRecuperacionLoggedIn(String correo) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION);
+    }
+
+    /**
      * Registra en redis el correo del usuario que se esta loggeando con 2 diferentes token.
      * @param email Correo del usuario que se loggea.
      * @param tempToken Token temporal que se va a guardar en redis.
@@ -99,6 +108,16 @@ public class SessionService {
     }
 
     /**
+     * Actualizar en redis el token recuperacion.
+     * @param email Correo del usuario.
+     * @param token Nuevo token a guardar.
+     */
+    public void registerSessionRecp(String email, String token) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + RECUPERACION, token,
+                TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /**
      * Actualiza en redis el token fusion.
      * @param mn Token main.
      * @param tmp Token temporal.
@@ -124,6 +143,15 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + TEMPORAL);
         redisTemplate.delete(USER_SESSION_PREFIX + email + MAIN);
         redisTemplate.delete(USER_SESSION_PREFIX + email + FUSION);
+        eliminarTknRecp(email);
+    }
+
+    /**
+     * Se encarga de eliminar el token de Recuperacion que tiene el usuario en el servidor de Redis.
+     * @param email Correo del usuario que solicito cerra su sesión.
+     */
+    public void eliminarTknRecp(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + RECUPERACION);
     }
 
     public String getTempToken(String email) {
@@ -136,6 +164,10 @@ public class SessionService {
 
     public String getFusionToken(String usuario) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + FUSION);
+    }
+
+    public String getRecuperacionToken(String usuario) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + RECUPERACION);
     }
 
     /**
