@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activación de cuenta en Luca</title>
+    <style>
+        body {
+            background-color: white;
+            color: black;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+
+        .header-table {
+            width: 100%;
+            background-color: #5681a7;
+            border-collapse: collapse;
+        }
+
+        .header-table td {
+            padding: 0;
+            vertical-align: middle;
+        }
+
+        .header-table td img {
+            padding: 7px;
+            width: 30px;
+            height: 30px;
+            display: block;
+        }
+
+        .header-table td h3 {
+            font-size: 12px;
+            color: white;
+            margin: 0;
+            display: inline-block;
+        }
+
+        .blueBlock {
+            font-size: 10px;
+            font-weight: bold;
+            text-align: left;
+            width: fit-content;
+            padding: 4px;
+            background-color: #477DAF;
+            color: white;
+            border-radius: 5px;
+            margin: 15px 0 5px 0;
+        }
+
+        .code {
+            font-size: 10px;
+            text-align: center;
+            color: black;
+            margin-top: 0;
+        }
+
+        .blackText {
+            font-size: 10px;
+            color: black;
+            font-family: Open Sans, sans-serif;
+        }
+
+        .blueText {
+            color: #234A59;
+            font-size: 10px;
+            font-family: Open Sans, sans-serif;
+        }
+
+        .footer {
+            font-family: Arial, sans-serif;
+            font-size: 8px;
+            color: #1F497D;
+            text-align: justify;
+            font-style: italic;
+        }
+
+        .footer .greenText {
+            color: #008000;
+        }
+
+        .img-container {
+            display: flex;
+            justify-content: left; /* Center horizontally */
+            align-items: center; /* Center vertically */
+            gap: 10px; /* Adds space between images */
+            margin: 5px;
+        }
+
+        ol {
+             list-style: none;
+        }
+
+        ol li {
+            margin-bottom: 4px;
+        }
+
+        a {
+            color: #477DAF;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .header-table td h3 {
+                font-size: 16px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .blueBlock {
+                font-size: 14px;
+            }
+
+            .code {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <table class="header-table">
+        <tr>
+            <td style="padding: 0; width: 35px;">
+                <img src="cid:logo_id" alt="FCH Luca Logo">
+            </td>
+            <td style="padding: 0;">
+                <h3 style="display: inline;">Luca</h3>
+            </td>
+        </tr>
+    </table>
+
+    <p class="blackText"><b>Estimado Usuario:</b></p>
+
+    <p class="blackText">
+        Nos complace informarle que ha sido dado/a de alta en nuestra aplicación <b style="color: #477DAF;">Luca</b>.
+        A partir de ahora, podrá disfrutar de todas las funcionalidades y beneficios que ofrecemos.
+    </p>
+
+    <div class="blueBlock">DATOS DE ACCESO</div>
+    <li class="blackText" style="padding-left: 20px;">
+        <b>Usuario:</b> <span class="code" th:text="${user}">admin</span>
+    </li>
+    <li class="blackText" style="padding-left: 20px;">
+        <b>Contraseña Temporal:</b> <span class="code" th:text="${password}">1234</span>
+    </li>
+
+
+
+    <p class="blackText">
+        Le recomendamos cambiar su contraseña temporal la primera vez que inicie sesión para garantizar la seguridad de su cuenta.
+    </p>
+
+    <div class="blueBlock">INSTRUCCIONES PARA EL PRIMER INICIO DE SESIÓN</div>
+
+    <ol class="blackText">
+        <li><b>1)</b> Visite nuestra página de inicio: <a href="https://luca.fch.mx/fch_luca/login.zul ">https://luca.fch.mx/fch_luca/login.zul</a></li>
+        <li><b>2)</b> Ingrese su usuario y la contraseña temporal.</li>
+        <li><b>3)</b> Para cambiar su contraseña, haga clic en su nombre ubicado en la parte superior derecha de la página.</li>
+        <li><b>4)</b> Haga clic en la opción “Cambiar Contraseña”.</li>
+        <li>
+            <img src="cid:fch_change_psw" alt="Imagen" style="height: 180px; display: block; margin: auto;">
+        </li>
+        <li><b>5)</b> Llene los campos correspondientes.</li>
+        <li><b>6)</b> Al terminar, haga clic en el icono <b style="font-style: italic;">“Finalizar”</b>.</li>
+    </ol>
+
+    <div class="blueBlock">SOPORTE Y AYUDA</div>
+
+    <p class="blackText">
+        Si tiene alguna duda o necesita asistencia, no dude en contactarnos a través del correo
+        <a href="">soporte@ficachisoluciones.mx</a>.
+    </p>
+
+    <p class="blackText">
+        Saludos cordiales.
+    </p>
+
+    <div class="img-container">
+        <img src="cid:fch_id" alt="Imagen" style="height: 88.8px; margin-right: 10px;">
+        <img src="cid:fch_qr" alt="Imagen" style="width: 88.8px; height: 88.8px;">
+    </div>
+
+    <p class="blueText">
+        <b style="color: #477DAF;">Soporte</b><br>
+        <b>FCH Soluciones SC</b><br>
+        Pizarro No. 41 Fracc. Reforma <br>
+        Veracruz, Ver. CP 91919 <br>
+        Tel 01 229 9 23 57 00 Ext. 5212
+    </p>
+
+    <div class="footer">
+        <p class="greenText"><b style="font-family: Webdings;"></b> Antes de imprimir este correo, piense si es necesario hacerlo.</p>
+        <p>
+            Este mensaje se dirige exclusivamente al destinatario referenciado. Si usted no
+            lo es y lo ha recibido por error, proceda a borrarlo, y que en todo caso se abstenga de utilizar,
+            reproducir, alterar, archivar o comunicar a terceros el presente mensaje y ficheros anexos. <br>
+            <b>AVISO DE PRIVACIDAD.- </b> FCH Soluciones, S.C., con domicilio en  Pizarro No. 41 Fraccionamiento Reforma
+            en la ciudad de Veracruz, Ver., C.P. 91919 es el responsable del tratamiento de sus datos personales,
+            datos financieros o patrimoniales, que en su caso le sean proporcionados. <br>
+            Para mayor información en relación con el aviso de privacidad aquí mencionado,
+            sus derechos de acceso, rectificación, cancelación, oposición y limitación del uso o divulgación de los
+            datos, la revocación de su consentimiento, así como para conocer las posibles transferencias de información
+            que se podrán llevar a cabo y cambios a dicho aviso, puede acceder a nuestro aviso de privacidad integral a
+            través de la página de internet: https://ficachisoluciones.mx/
+        </p>
+    </div>
+</div>
+</body>
+</html>

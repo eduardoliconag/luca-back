@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperación de contraseña en Luca – Código de verificación</title>
+    <style>
+        body {
+            background-color: white;
+            color: black;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+
+        .header-table {
+            width: 100%;
+            background-color: #5681a7;
+            border-collapse: collapse;
+        }
+
+        .header-table td {
+            padding: 0;
+            vertical-align: middle;
+        }
+
+        .header-table td img {
+            padding: 7px;
+            width: 30px;
+            height: 30px;
+            display: block;
+        }
+
+        .header-table td h3 {
+            font-size: 12px;
+            color: white;
+            margin: 0;
+            display: inline-block;
+        }
+        .blueBlock {
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+            width: 150px;
+            padding: 8px;
+            background-color: #477DAF;
+            color: white;
+            border-radius: 5px;
+            margin: 15px auto 5px auto;
+        }
+
+        .code {
+            font-size: 10px;
+            text-align: center;
+            font-weight: bold;
+            color: black;
+            margin-top: 0;
+        }
+
+        .blackText {
+            font-size: 10px;
+            color: black;
+            font-family: Open Sans, sans-serif;
+        }
+
+        .blueText {
+            color: #234A59;
+            font-size: 10px;
+            font-family: Open Sans, sans-serif;
+        }
+
+        .footer {
+            font-family: Arial, sans-serif;
+            font-size: 8px;
+            color: #1F497D;
+            text-align: justify;
+            font-style: italic;
+        }
+
+        .footer .greenText {
+            color: #008000;
+        }
+
+        .img-container {
+            display: flex;
+            justify-content: left; /* Center horizontally */
+            align-items: center; /* Center vertically */
+            gap: 10px; /* Adds space between images */
+            margin: 5px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .header-table td h3 {
+                font-size: 16px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .blueBlock {
+                font-size: 14px;
+            }
+
+            .code {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <table class="header-table">
+        <tr>
+            <td style="padding: 0; width: 35px;">
+                <img src="cid:logo_id" alt="FCH Luca Logo">
+            </td>
+            <td style="padding: 0;">
+                <h3 style="display: inline;">Luca</h3>
+            </td>
+        </tr>
+    </table>
+
+    <p class="blackText"><b>Estimado Usuario:</b></p>
+
+    <p class="blackText">
+        Recibimos la solicitud para recuperar su contraseña del Sistema <b style="color: #477DAF;">Luca</b>.
+        Para proceder con la recuperación, por favor ingrese el siguiente código en el formulario:
+    </p>
+
+    <div class="blueBlock">CÓDIGO DE VERIFICACIÓN:</div>
+    <p class="code" th:text="${codigo}" style="margin-top: 0;">1234567</p>
+
+    <p class="blackText">
+        Este código tiene una vigencia de <b style="color: #477DAF;">5 minutos</b>.
+        Si el tiempo ha expirado, deberá generar un nuevo código de verificación.
+    </p>
+    <p class="blackText">
+        Si no solicitó esta recuperación, por favor ignore este mensaje. <br>
+        Saludos cordiales.
+    </p>
+
+    <div class="img-container">
+        <img src="cid:fch_id" alt="Imagen" style="height: 88.8px; margin-right: 10px;">
+        <img src="cid:fch_qr" alt="Imagen" style="width: 88.8px; height: 88.8px;">
+    </div>
+
+    <p class="blueText">
+        <b style="color: #477DAF;">Soporte</b><br>
+        <b>FCH Soluciones SC</b><br>
+        Pizarro No. 41 Fracc. Reforma <br>
+        Veracruz, Ver. CP 91919 <br>
+        Tel 01 229 9 23 57 00 Ext. 5212
+    </p>
+
+    <div class="footer">
+        <p class="greenText"><b style="font-family: Webdings;"></b> Antes de imprimir este correo, piense si es necesario hacerlo.</p>
+        <p>
+            Este mensaje se dirige exclusivamente al destinatario referenciado. Si usted no
+            lo es y lo ha recibido por error, proceda a borrarlo, y que en todo caso se abstenga de utilizar,
+            reproducir, alterar, archivar o comunicar a terceros el presente mensaje y ficheros anexos. <br>
+            <b>AVISO DE PRIVACIDAD.- </b> FCH Soluciones, S.C., con domicilio en  Pizarro No. 41 Fraccionamiento Reforma
+            en la ciudad de Veracruz, Ver., C.P. 91919 es el responsable del tratamiento de sus datos personales,
+            datos financieros o patrimoniales, que en su caso le sean proporcionados. <br>
+            Para mayor información en relación con el aviso de privacidad aquí mencionado,
+            sus derechos de acceso, rectificación, cancelación, oposición y limitación del uso o divulgación de los
+            datos, la revocación de su consentimiento, así como para conocer las posibles transferencias de información
+            que se podrán llevar a cabo y cambios a dicho aviso, puede acceder a nuestro aviso de privacidad integral a
+            través de la página de internet: https://ficachisoluciones.mx/
+        </p>
+    </div>
+</div>
+</body>
+</html>

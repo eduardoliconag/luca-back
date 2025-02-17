@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
+import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,7 @@ public interface UsuarioService {
                                                        Long idEmpresa);
     boolean validacionCorreo (String correo);
     List<String> getTiposDeUsuario();
-    public Object guardarUsuario(Usuario usuario);
+    public Object guardarUsuario(Usuario usuario) throws MessagingException;
     void guardarListaUsuarios(List<Usuario> usuarios);
     Page<Map<String, Object>> obtenerUsuario(String filtro, int pagina);
 

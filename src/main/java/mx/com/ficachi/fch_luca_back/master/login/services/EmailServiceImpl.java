@@ -19,8 +19,7 @@ import org.thymeleaf.context.Context;
 
 import java.security.SecureRandom;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -67,26 +66,30 @@ public class EmailServiceImpl implements EmailService {
             }
             try {
                 TenantContext.setCurrentUserByCorreo(destinatario);
+
                 MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
                 MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
                 // Generacion de codigo de recuperacion
-                int codigo = 1000000 + rnd.nextInt( 9000000 );
-                context.setVariable( "codigo", "" + codigo );
+                int codigo = ThreadLocalRandom.current().nextInt(1000000, 9999999);
+                context.setVariable("codigo", String.valueOf(codigo));
+
                 helper.setFrom( sender ); // Remitente
                 helper.setTo( destinatario ); // Destinatario
                 mailMessage.setSubject( "Cambio de contraseña – FCH Luca" ); // Asunto
-                String htmlContent = templateEngine.process( "correo.html", context ); // Uso de template
+
+                String htmlContent = templateEngine.process( "correoRecuperacion.html", context ); // Uso de template
                 helper.setText( htmlContent, true );
-                List<ClassPathResource> recursos = new ArrayList<>(Arrays.asList(
-                        new ClassPathResource( "images/logo_fch.png" ), new ClassPathResource( "images/gif_fch.gif" )));
-                helper.addInline( "logo_id", recursos.get( 0 ) );
-                helper.addInline( "fch_id", recursos.get( 1 ) );
+
+                attachInlineImages(helper);
+
                 Usuario usuarioUpdate = usuario.get();
                 String codigoCadena = Integer.toString( codigo );
                 usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
+
                 System.out.print(" INTERACCIÓN AUTOMATICA 'Generación de código de acceso' ");
                 TenantContext.setCurrentTenant(TenantContext.GENERALDB);
                 usuarioRepo.save( usuarioUpdate );
+
                 javaMailSender.send( mailMessage ); // Envío de email
                 sessionServ.registerSessionRecp(destinatario, usuarioUpdate.getNombre()); // Activamos o Actualizamos en redis el tokenRecuperacion.
                 return "0";
@@ -96,6 +99,60 @@ public class EmailServiceImpl implements EmailService {
             }
         }
         return "4";
+    }
+
+    /**
+     * Se encarga de generar un correo que le indique al nuevo usuario que puede hacer uso del sistema Luca.
+     * @param destinatario Correo del nuevo usuario.
+     * @return <li>0 - Se envio correctamente el codigo de verificación al destinatario.</li>
+     * <li>1 - El parametro 'destinatario' esta vacío.</li>
+     * <li>5 - Ocurrio un error al generar el código y correo.</li>
+     */
+    @SuppressWarnings("null")
+    @Override
+    public String sendMailNewUser(String destinatario, String psw) throws MessagingException {
+        if(destinatario.isBlank()){
+            return "1";
+        }
+        Context context = new Context();
+
+        try {
+            MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
+            MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
+
+            context.setVariable("user", destinatario);
+            context.setVariable("password", psw);
+
+            helper.setFrom( sender ); // Remitente
+            helper.setTo( destinatario ); // Destinatario
+            mailMessage.setSubject( "Activación de cuenta en Luca" ); // Asunto
+
+            String htmlContent = templateEngine.process( "correoNuevoUsuario.html", context ); // Uso de template
+            helper.setText( htmlContent, true );
+
+            attachInlineImages(helper);
+            javaMailSender.send( mailMessage ); // Envío de email
+            return "0";
+
+        } catch (Exception e) {
+            return "5";
+        }
+    }
+
+    /**
+     * Se encarga de cargar las imagenes en el email.
+     * @param helper Email al que se le implementaran las imagenes.
+     */
+    private void attachInlineImages(MimeMessageHelper helper) throws MessagingException {
+        Map<String, String> images = Map.of(
+                "logo_id", "images/logo_fch.png",
+                "fch_change_psw", "images/cambiar_psw_luca.png",
+                "fch_id", "images/logo_fch_soluciones.png",
+                "fch_qr", "images/qr_fch_soluciones.png"
+        );
+        for (Map.Entry<String, String> entry : images.entrySet()) {
+            helper.addInline(entry.getKey(), new ClassPathResource(entry.getValue()));
+        }
     }
 
 

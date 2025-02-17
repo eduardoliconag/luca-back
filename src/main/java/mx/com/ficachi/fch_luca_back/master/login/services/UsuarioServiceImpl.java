@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
+import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
@@ -26,6 +27,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private UsuarioEmpresaRepository usuarioEmpresaRepo;
+    @Autowired
+    private EmailService emailServ;
 
     @Override
     @Transactional(readOnly = true)
@@ -108,7 +111,7 @@ public class UsuarioServiceImpl implements UsuarioService {
      * <li>2 - Algún valor no cumple con el formato.</li>
      * <li>3 - El correo ya existe.</li>
      */
-    public Object guardarUsuario(Usuario usuario) {
+    public Object guardarUsuario(Usuario usuario)  throws MessagingException{
         if (usuario == null ||  usuario.getCorreo() == null || usuario.getNombre() == null ||
                 usuario.getPrimerApellido() == null) return 1;
         if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 ||
@@ -123,6 +126,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         TenantContext.regresarAGeneral();
         usuarioRepository.save(usuario);
         TenantContext.regresarALastTenant();
+        emailServ.sendMailNewUser(usuario.getCorreo(), password);
         return 0; //se guardo correctamente
     }
 

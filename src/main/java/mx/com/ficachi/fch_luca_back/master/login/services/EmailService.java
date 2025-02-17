@@ -12,6 +12,8 @@ public interface EmailService {
 
     String sendMailWithTemplate(String destinatario) throws MessagingException;
 
+    String sendMailNewUser(String destinatario, String psw) throws MessagingException;
+
     Integer resetPassword(String password);
 
     public Object obtenerDatosUsuario(String correo);
