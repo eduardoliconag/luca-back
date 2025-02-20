@@ -1,6 +1,9 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
@@ -160,4 +163,33 @@ public class UsuarioServiceImpl implements UsuarioService {
         return 4;
     }
 
+    /**
+     * Con ayuda del usuario actual consultamos la BD para obtener los permisos que se le han asignado y les damos formato.
+     */
+    @Override
+    public Map<String, Object> obtenerPermisosByCorreo() throws JsonProcessingException {
+        Map<String, Object> resultado = new HashMap<>();
+        resultado.put("Estado", 4);
+        resultado.put("Permisos", Collections.emptyMap());
+
+        try {
+            Optional<Usuario> userOpt = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser());
+
+            if (userOpt.isPresent()) {
+                Usuario usuario = userOpt.get();
+                if (usuario.getPermisos() != null) {
+                    ObjectMapper objectMapper = new ObjectMapper();
+                    JsonNode permisosJson = objectMapper.readTree(usuario.getPermisos());
+
+                    resultado.put("Estado", 0);
+                    resultado.put("Permisos", permisosJson);
+                }
+            }
+        } catch (Exception e) {
+            resultado.put("Estado", 5);
+            resultado.put("Error", "Error al obtener los permisos: " + e.getMessage());
+        }
+
+        return resultado;
+    }
 }

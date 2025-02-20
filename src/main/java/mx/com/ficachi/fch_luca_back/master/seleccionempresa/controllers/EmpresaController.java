@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @RestController
 @RequestMapping( "/fch-luca")
@@ -23,6 +27,9 @@ public class EmpresaController {
     EmpresaService empresaService;
 
     @Autowired
+    UsuarioService usuarioServ;
+
+    @Autowired
     private TenantService tenantService;
 
     @Autowired
@@ -30,6 +37,8 @@ public class EmpresaController {
 
     @Autowired
     private UsuarioActual usuarioActual;
+
+    Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
 
     /**
@@ -88,6 +97,23 @@ public class EmpresaController {
             return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             return ResponseEntity.badRequest().body("5");
+        }
+    }
+
+    /**
+     * Encargado de obtener los permisos de un usuario por medio de su id_usuario_general.
+     */
+    @GetMapping ("/obtener-permisos")
+    public ResponseEntity<?> obtenerPermisos(){
+        try{
+            Map<String,Object> body = usuarioServ.obtenerPermisosByCorreo();
+            if(body.get("Estado").equals(0)) {
+                return ResponseEntity.ok().body(body);
+            }
+            return ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 

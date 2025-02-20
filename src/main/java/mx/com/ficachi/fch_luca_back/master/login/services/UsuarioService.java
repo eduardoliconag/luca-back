@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.mail.MessagingException;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.springframework.data.domain.Page;
@@ -33,5 +34,7 @@ public interface UsuarioService {
     Page<Map<String, Object>> obtenerUsuario(String filtro, int pagina);
 
     public Object  eliminarUsuario(Long idUsuario);
+
+    Map<String,Object> obtenerPermisosByCorreo () throws JsonProcessingException;
 
 }
