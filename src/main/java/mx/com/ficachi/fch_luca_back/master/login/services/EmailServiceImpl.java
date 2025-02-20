@@ -80,7 +80,7 @@ public class EmailServiceImpl implements EmailService {
                 String htmlContent = templateEngine.process( "correoRecuperacion.html", context ); // Uso de template
                 helper.setText( htmlContent, true );
 
-                attachInlineImages(helper);
+                attachInlineImages(helper, false);
 
                 Usuario usuarioUpdate = usuario.get();
                 String codigoCadena = Integer.toString( codigo );
@@ -130,7 +130,7 @@ public class EmailServiceImpl implements EmailService {
             String htmlContent = templateEngine.process( "correoNuevoUsuario.html", context ); // Uso de template
             helper.setText( htmlContent, true );
 
-            attachInlineImages(helper);
+            attachInlineImages(helper, true);
             javaMailSender.send( mailMessage ); // Envío de email
             return "0";
 
@@ -143,13 +143,15 @@ public class EmailServiceImpl implements EmailService {
      * Se encarga de cargar las imagenes en el email.
      * @param helper Email al que se le implementaran las imagenes.
      */
-    private void attachInlineImages(MimeMessageHelper helper) throws MessagingException {
+    private void attachInlineImages(MimeMessageHelper helper, Boolean changeFromLuca) throws MessagingException {
         Map<String, String> images = Map.of(
                 "logo_id", "images/logo_fch.png",
-                "fch_change_psw", "images/cambiar_psw_luca.png",
                 "fch_id", "images/logo_fch_soluciones.png",
                 "fch_qr", "images/qr_fch_soluciones.png"
         );
+        if(changeFromLuca){
+            images.put("fch_change_psw", "images/cambiar_psw_luca.png");
+        }
         for (Map.Entry<String, String> entry : images.entrySet()) {
             helper.addInline(entry.getKey(), new ClassPathResource(entry.getValue()));
         }
