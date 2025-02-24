@@ -45,7 +45,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
 
         if(header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)){ // Si el token es invalido.
-            mensajeDeError(response, "El token de autenticación no puede estar vació.");
+            mensajeDeError(response, "El token de autenticación no puede estar vació.", 401);
             return;
         }
 
@@ -61,15 +61,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             String username = claims.getSubject(); // Correo de quien manda la solicitud.
 
             if (!sessionServ.isUserLoggedIn(username, false)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of("error", "Token Temporal" +
-                        " Caducado, inicie sesion nuevamente.")));
+                mensajeDeError(response, "Token Temporal Caducado, inicie sesion nuevamente.", 500);
                 return;
             }
 
             if (!token.equals(sessionServ.getTempToken(username))) { // Si el token del usuario que se tiene en Redis no es el mismo que el que se recibio.
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of("error", "Token Temporal Invalido.")));
+                mensajeDeError(response, "Token Temporal Invalido.", 500);
                 return;
             }
 
@@ -79,7 +76,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             chain.doFilter(request, response);
         } catch(JwtException e) {
-            mensajeDeError(response, e.getMessage());
+            mensajeDeError(response, e.getMessage(), 500);
         }
     }
 
@@ -88,13 +85,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * @param response Respues a regresar.
      * @param error Cadena de texto que contiene un error especifico.
      */
-    private static void mensajeDeError(HttpServletResponse response, String error) throws IOException {
+    private static void mensajeDeError(HttpServletResponse response, String error, int clvError) throws IOException {
         Map<String, String> body = new HashMap<>();
 
         body.put("ErrorJwt", error);
         body.put("message", "El token JWT no es valido");
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
-        response.setStatus(401);
+        response.setStatus(clvError);
         response.setContentType("application/json");
     }
 
@@ -162,13 +159,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     chain.doFilter(request, response);
                     return;
                 }
-                mensajeDeError(response, "No existe un codigo de validación activo.");
+                mensajeDeError(response, "No existe un codigo de validación activo.", 401);
             } catch(JwtException e) {
-                mensajeDeError(response, "El token recibido para el cambio de contraseña es invalido.");
+                mensajeDeError(response, "El token recibido para el cambio de contraseña es invalido.", 401);
             }
             return;
         }
-        mensajeDeError(response, "No cumple con los requisitos para la recuperación.");
+        mensajeDeError(response, "No cumple con los requisitos para la recuperación.", 401);
     }
 
 }
