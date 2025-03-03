@@ -7,6 +7,7 @@ import jakarta.xml.ws.handler.Handler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Main;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,14 +35,17 @@ public class AdministradorDeCFDIs {
 
     @Autowired
     private final CFDIService cfdiServ;
+    @Autowired
+    private final ConexionSAT conexionSATServ;
 
     @Autowired
     UsuarioRepository usuarioRepo;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
-    public AdministradorDeCFDIs(CFDIService cfdiServ) {
+    public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ) {
         this.cfdiServ = cfdiServ;
+        this.conexionSATServ = conexionSATServ;
     }
 
     /**
@@ -197,48 +201,24 @@ public class AdministradorDeCFDIs {
                                          @RequestParam("password") String password) {
         try {
             Map<String, Object> body = new HashMap<>();
-            String token;
 
             borrarActivarDebuggers();
 
             borrarSinStubs(certificado);
+
             // Cargar el archivo PFX en el KeyStore
             KeyStore keyStore = KeyStore.getInstance("PKCS12");
-            try (InputStream pfxInputStream = certificado.getInputStream()) {
-                keyStore.load(pfxInputStream, password.toCharArray());
-            }
-
-            // Obtener alias correcto del certificado
-            String alias = null;
-            for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
-                String currentAlias = e.nextElement();
-                if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
-                    alias = currentAlias;
-                    break;
-                }
-            }
-            if (alias == null) {
-                throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
-            }
+            String alias = obtenerAliasDelPFX(certificado, password, keyStore);
 
             // Extraer clave privada y certificado
             PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, password.toCharArray());
             X509Certificate certificate = (X509Certificate) keyStore.getCertificate(alias);
             String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
 
-            // Configurar autenticación en el WS del SAT
-            Autenticacion service = new Autenticacion();
-            IAutenticacion port = service.getBasicHttpBindingIAutenticacion();
-            BindingProvider bindingProvider = (BindingProvider) port;
-            List<Handler> handlerChain = new ArrayList<>();
-            handlerChain.add(new WSSecurityHandler(certBase64, privateKey));
-            bindingProvider.getBinding().setHandlerChain(handlerChain);
+            String token = conexionSATServ.obtenerToken(certBase64, privateKey);
 
-            // Llamar al WS del SAT
-            token = port.autentica();
             System.out.println("Token recibido: " + token);
 
-            // Respuesta exitosa
             body.put("Estatus", 0);
             body.put("Token", token);
             return ResponseEntity.ok(body);
@@ -247,6 +227,32 @@ public class AdministradorDeCFDIs {
             logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
             return ResponseEntity.status(500).body(Collections.singletonMap("error", e.getMessage()));
         }
+    }
+
+    /**
+     * Se encarga de descifrar el archivo PFX para obtener el Alias.
+     * @param certificado Archivo pfx.
+     * @param password Contraseña para poder manipular el archivo.
+     * @param keyStore Objeto para desencriptar el archivo.
+     */
+    private static String obtenerAliasDelPFX(MultipartFile certificado, String password, KeyStore keyStore) throws IOException, NoSuchAlgorithmException, CertificateException, KeyStoreException {
+        try (InputStream pfxInputStream = certificado.getInputStream()) {
+            keyStore.load(pfxInputStream, password.toCharArray());
+        }
+
+        // Obtener alias correcto del certificado
+        String alias = null;
+        for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
+            String currentAlias = e.nextElement();
+            if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
+                alias = currentAlias;
+                break;
+            }
+        }
+        if (alias == null) {
+            throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
+        }
+        return alias;
     }
 
     private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {

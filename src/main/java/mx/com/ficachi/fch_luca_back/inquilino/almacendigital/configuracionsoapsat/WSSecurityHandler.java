@@ -15,11 +15,19 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     private final String certBase64;
     private final PrivateKey privateKey;
 
+    /** Asignación de los archivos para crear las solicitudes SOAP.
+     * @param certBase64 Certificado con base 64.
+     * @param privateKey Llave privada con formato Java Security.
+     */
     public WSSecurityHandler(String certBase64, PrivateKey privateKey) {
         this.certBase64 = certBase64;
         this.privateKey = privateKey;
     }
 
+    /**
+     * Se encarga de darle la estructura apropiada a la solicitud SOAP.
+     * @param context Solicitud a agregarle la seguridad.
+     */
     @Override
     public boolean handleMessage(SOAPMessageContext context) {
         Boolean isOutbound = (Boolean) context.get(MessageContext.MESSAGE_OUTBOUND_PROPERTY);
@@ -96,7 +104,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
 
                 // Guardar cambios
                 soapMessage.saveChanges();
-                soapMessage.writeTo(System.out);
+                // soapMessage.writeTo(System.out); Imprime la solicitud SOAP para revisarla.
             } catch (Exception e) {
                 throw new RuntimeException("Error al agregar WS-Security al SOAP Header", e);
             }
@@ -104,6 +112,12 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
         return true;
     }
 
+    /**
+     * En este método nos encargamos de añadirle el tiempo de vida que tendrá el token para efecturar las demás
+     * solicitudes, siendo que implementamos las etiquetas necesarias y regresamos solo el formato en cadena para
+     * su digestión.
+     * @param security Elemento (Etiqueta) a la que agregaremos el tiempo de vida.
+     */
     private static String timeStampPart(SOAPElement security) throws SOAPException {
         // Crear espacio de nombres para Timestamp
         SOAPElement timestamp = security.addChildElement("Timestamp", "u");
@@ -131,6 +145,10 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 "</u:Timestamp>";
     }
 
+    /**
+     * Convertimos la cadena recibida a un cifrado SHA-1 y luego lo convertimos a una cadena Base 64.
+     * @param input - Cadena a modificar.
+     */
     private String sha1Digest(String input) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-1");
         digest.reset();
@@ -138,6 +156,12 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
         return Base64.getEncoder().encodeToString(digest.digest());
     }
 
+    /**
+     * Se encarga de crear una firma SHA1WithRSA haciendo uso de las etiquetas dentro de SignedInfo para validar que el
+     * contenido que recibe SAT es correcto y no sufrio cambios.
+     * @param sourceData Cadena que contiene las etiquesta SignedInfo.
+     * @param privateKey LLave Privada para autenticar la cadena.
+     */
     private String firm(String sourceData, PrivateKey privateKey) throws
             NoSuchAlgorithmException,
             InvalidKeyException,
@@ -149,6 +173,9 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
         return Base64.getEncoder().encodeToString(sig.sign());
     }
 
+    /**
+     * Manejo del fallo de autenticación.
+     */
     @Override
     public boolean handleFault(SOAPMessageContext context) {
         return true;
@@ -158,6 +185,9 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     public void close(MessageContext context) {
     }
 
+    /**
+     *  Encargado de que el cliente WS entendiera y aceptara el header de seguridad WS-Security que el servicio del SAT espera.
+     */
     @Override
     public Set<QName> getHeaders() {
         QName securityHeader = new QName("http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd",
