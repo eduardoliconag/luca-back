@@ -1,5 +1,11 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import com.sat.ws.Autenticacion;
+import com.sat.ws.IAutenticacion;
+import jakarta.xml.ws.BindingProvider;
+import jakarta.xml.ws.handler.Handler;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Main;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -13,10 +19,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.security.*;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.zip.ZipEntry;
@@ -184,6 +190,86 @@ public class AdministradorDeCFDIs {
      */
     public static InputStream convertirFileAInputStream(File file) throws IOException {
         return Files.newInputStream(file.toPath());
+    }
+
+    @PostMapping("/cliente-soap-sat")
+    public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
+                                         @RequestParam("password") String password) {
+        try {
+            Map<String, Object> body = new HashMap<>();
+            String token;
+
+            borrarActivarDebuggers();
+
+            borrarSinStubs(certificado);
+            // Cargar el archivo PFX en el KeyStore
+            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+            try (InputStream pfxInputStream = certificado.getInputStream()) {
+                keyStore.load(pfxInputStream, password.toCharArray());
+            }
+
+            // Obtener alias correcto del certificado
+            String alias = null;
+            for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
+                String currentAlias = e.nextElement();
+                if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
+                    alias = currentAlias;
+                    break;
+                }
+            }
+            if (alias == null) {
+                throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
+            }
+
+            // Extraer clave privada y certificado
+            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, password.toCharArray());
+            X509Certificate certificate = (X509Certificate) keyStore.getCertificate(alias);
+            String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
+
+            // Configurar autenticación en el WS del SAT
+            Autenticacion service = new Autenticacion();
+            IAutenticacion port = service.getBasicHttpBindingIAutenticacion();
+            BindingProvider bindingProvider = (BindingProvider) port;
+            List<Handler> handlerChain = new ArrayList<>();
+            handlerChain.add(new WSSecurityHandler(certBase64, privateKey));
+            bindingProvider.getBinding().setHandlerChain(handlerChain);
+
+            // Llamar al WS del SAT
+            token = port.autentica();
+            System.out.println("Token recibido: " + token);
+
+            // Respuesta exitosa
+            body.put("Estatus", 0);
+            body.put("Token", token);
+            return ResponseEntity.ok(body);
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
+            return ResponseEntity.status(500).body(Collections.singletonMap("error", e.getMessage()));
+        }
+    }
+
+    private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {
+        String token;
+        Main mn = new Main();
+        mn.setCertificate(mn.getCertificate(certificado.getInputStream()));
+        mn.setPrivateKey(mn.getPrivateKey(certificado.getInputStream()));
+
+        // Get Token
+        token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
+
+        System.out.println(token);
+    }
+
+    private static void borrarActivarDebuggers() {
+        // Activar logs para depuración
+        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dumpThreshold", "9999999");
+        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.dump", "true");
+        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.dump", "true");
+        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dump", "true");
+        System.setProperty("com.sun.xml.internal.ws.transport.http.HttpAdapter.dump", "true");
+        System.setProperty("com.sun.xml.ws.handler.dump", "true");
+        System.setProperty("com.sun.xml.internal.ws.handler.dump", "true");
     }
 
 }
