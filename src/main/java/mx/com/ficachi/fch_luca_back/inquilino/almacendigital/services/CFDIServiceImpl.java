@@ -67,6 +67,7 @@ public class CFDIServiceImpl implements CFDIService{
         XmlMapper mapeoDeXML = new XmlMapper();
         mapeoDeXML.registerModule(new JavaTimeModule());
         Set<String> tiposValidos = Set.of("I", "E", "P");
+        String nameNegrita = "<strong>" + name + "</strong>";
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
@@ -74,22 +75,22 @@ public class CFDIServiceImpl implements CFDIService{
             System.out.println(cfdi.toString());
 
             if(!cfdi.getVersion().equals("4.0")){
-                resultado = name + " : El CFDI no es versión 4.0.";
+                resultado = nameNegrita + " : El CFDI no es versión 4.0.";
                 return resultado;
             }
 
             if(!cfdi.getReceptor().getRfc().equals(TenantContext.getCurrentRfc())){
-                resultado = name + " : El RFC del receptor no coincide con la empresa actual.";
+                resultado = nameNegrita + " : El RFC del receptor no coincide con la empresa actual.";
                 return resultado;
             }
 
             if(datosCFDIXMLRepo.existPorUUID(cfdi.getComplemento().getTimbreFiscalDigital().getUuid()) != 0){
-                resultado = name + " : El CFDI ya existe en la BD.";
+                resultado = nameNegrita + " : El CFDI ya existe en la BD.";
                 return resultado;
             }
 
             if(!tiposValidos.contains(cfdi.getTipoDeComprobante())){
-                resultado = name + " : El tipo de comprobante del CFDI ingresado no es admitido.";
+                resultado = nameNegrita + " : El tipo de comprobante del CFDI ingresado no es admitido.";
                 return resultado;
             }
 
@@ -103,7 +104,7 @@ public class CFDIServiceImpl implements CFDIService{
             return resultado;
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return name + " : No es un archivo XML valido.";
+            return nameNegrita + " : No es un archivo XML valido.";
         }
     }
 

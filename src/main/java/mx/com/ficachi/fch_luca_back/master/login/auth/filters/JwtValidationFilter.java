@@ -90,7 +90,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         Map<String, String> body = new HashMap<>();
 
         body.put("ErrorJwt", error);
-        body.put("message", "El token JWT no es valido");
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(clvError);
         response.setContentType("application/json");
@@ -102,7 +101,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      */
     private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
         if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) { // Si la cabecera recibida no es valida.
-            mensajeDeError(response, "2", 401);
+            mensajeDeError(response, "1", 401);
             return;
         }
         String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
@@ -124,6 +123,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String tokenValido = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
 
         if (sessionServ.isUserLoggedIn(usuario, false)) { // Si el usuario tiene un Token Temporal activo en Redis.
+            mensajeDeError(response, "3", 200);
             return;
         }
 
