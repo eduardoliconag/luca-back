@@ -71,7 +71,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
         if (sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false)) { // Si el usuario tiene el token Main y Temporal activos en Redis.
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of("error", "La sesion ya se encuentra activa.")));
+            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of("error", "3")));
             return;
         } else if(!sessionServ.isUserLoggedIn(correo, true)) { // Si el usuario no tiene el token Main activo en Redis.
             tokenTemp = TokenJwtConfig.generateTemporalToken(correo);

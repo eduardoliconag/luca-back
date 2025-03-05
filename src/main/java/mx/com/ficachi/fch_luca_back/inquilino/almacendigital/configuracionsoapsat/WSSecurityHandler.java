@@ -12,8 +12,9 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
-    private final String certBase64;
-    private final PrivateKey privateKey;
+    private String certBase64;
+    private PrivateKey privateKey;
+    private String token;
 
     /** Asignación de los archivos para crear las solicitudes SOAP.
      * @param certBase64 Certificado con base 64.
@@ -22,6 +23,13 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     public WSSecurityHandler(String certBase64, PrivateKey privateKey) {
         this.certBase64 = certBase64;
         this.privateKey = privateKey;
+    }
+
+    /** Asignación del token para autenticar la solicitud.
+     * @param token Token generado por la solicitud de autenticación.
+     */
+    public WSSecurityHandler(String token) {
+        this.token = token;
     }
 
     /**
@@ -38,6 +46,14 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 SOAPHeader header = envelope.getHeader();
                 if (header == null) {
                     header = envelope.addHeader();
+                }
+
+                if(token != null){
+                    context.put("Authorization", token);
+                    soapMessage.getSOAPHeader().addHeaderElement(new QName("token",
+                            "Authorization"));
+                    soapMessage.saveChanges();
+                    return true;
                 }
 
                 // Agregar namespace de WS-Security si no está presente

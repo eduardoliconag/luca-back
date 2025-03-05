@@ -24,7 +24,7 @@ public class Main {
 
     final static char[] pwdPFX = "12345678a".toCharArray(); // PFX's password
     final static String rfc = "CACX7605101P8";
-    final static String dateStart = "2020-08-24"; // yyyy-MM-dd
+    final static String dateStart = "2023-08-24"; // yyyy-MM-dd
     final static String dateEnd = "2025-02-24"; // yyyy-MM-dd
 
     static X509Certificate certificate = null;

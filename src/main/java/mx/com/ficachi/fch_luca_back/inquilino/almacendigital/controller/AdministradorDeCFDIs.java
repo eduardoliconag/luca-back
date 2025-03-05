@@ -1,7 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
-import com.sat.ws.Autenticacion;
-import com.sat.ws.IAutenticacion;
+import com.sat.ws.auth.Autenticacion;
+import com.sat.ws.auth.IAutenticacion;
 import jakarta.xml.ws.BindingProvider;
 import jakarta.xml.ws.handler.Handler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Main;
@@ -98,7 +98,7 @@ public class AdministradorDeCFDIs {
             return true;
         }
         if (!fileName.endsWith(".xml")) {
-            archInva.add("El archivo " + fileName + " no es de tipo 'XML'.");
+            archInva.add("El archivo <strong>" + fileName + "</strong> no es de tipo '<strong>XML</strong>'.");
             return true;
         }
 
@@ -111,7 +111,7 @@ public class AdministradorDeCFDIs {
 
         if(resultado == null){
 
-            archVali.add("El archivo " + fileName + " se subió correctamente.");
+            archVali.add("El archivo <strong>" + fileName + "</strong> se subió correctamente.");
         } else {
             archInva.add(resultado);
         }
@@ -135,7 +135,7 @@ public class AdministradorDeCFDIs {
             }
             if (!name.endsWith(".zip")) {
                 body.put("Estatus", 2);
-                body.put("Detalle", "El archivo " + name + " no es de tipo 'zip'.");
+                body.put("Detalle", "El archivo <strong>" + name + "</strong> no es de tipo '<strong>ZIP</strong>'.");
                 return ResponseEntity.badRequest().body(body);
             }
 
@@ -198,13 +198,13 @@ public class AdministradorDeCFDIs {
 
     @PostMapping("/cliente-soap-sat")
     public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
-                                         @RequestParam("password") String password) {
+                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc) {
         try {
             Map<String, Object> body = new HashMap<>();
 
             borrarActivarDebuggers();
 
-            borrarSinStubs(certificado);
+            //borrarSinStubs(certificado);
 
             // Cargar el archivo PFX en el KeyStore
             KeyStore keyStore = KeyStore.getInstance("PKCS12");
@@ -216,11 +216,9 @@ public class AdministradorDeCFDIs {
             String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
 
             String token = conexionSATServ.obtenerToken(certBase64, privateKey);
+            body = conexionSATServ.hacerSolicitud(certBase64, privateKey, token, rfc);
 
             System.out.println("Token recibido: " + token);
-
-            body.put("Estatus", 0);
-            body.put("Token", token);
             return ResponseEntity.ok(body);
 
         } catch (Exception e) {
@@ -264,7 +262,9 @@ public class AdministradorDeCFDIs {
         // Get Token
         token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
 
-        System.out.println(token);
+        System.out.println("Token: " + token);
+        String idRequest = mn.getRequest(token);
+        System.out.println("Id_Solicitud" + idRequest);
     }
 
     private static void borrarActivarDebuggers() {

@@ -215,19 +215,44 @@
 				<artifactId>jaxws-maven-plugin</artifactId>
 				<version>2.6</version>
 				<executions>
+					<!-- Ejecución para el servicio de solicitudes -->
 					<execution>
+						<id>solicitud-wsimport</id>
 						<goals>
 							<goal>wsimport</goal>
 						</goals>
+						<configuration>
+							<wsdlUrls>
+								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc?singleWsdl</wsdlUrl>
+							</wsdlUrls>
+							<packageName>com.sat.ws.request</packageName>
+							<encoding>UTF-8</encoding>
+							<keep>true</keep>
+							<extension>true</extension>
+							<xnocompile>true</xnocompile>
+						</configuration>
+					</execution>
+
+					<!-- Ejecución para el servicio de autenticación -->
+					<execution>
+						<id>autenticacion-wsimport</id>
+						<goals>
+							<goal>wsimport</goal>
+						</goals>
+						<configuration>
+							<wsdlUrls>
+								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc?singleWsdl</wsdlUrl>
+							</wsdlUrls>
+							<packageName>com.sat.ws.auth</packageName>
+							<encoding>UTF-8</encoding>
+							<keep>true</keep>
+							<extension>true</extension>
+							<xnocompile>true</xnocompile>
+						</configuration>
 					</execution>
 				</executions>
-				<configuration>
-					<wsdlUrls>
-						<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc?singleWsdl</wsdlUrl>
-					</wsdlUrls>
-					<packageName>com.sat.ws</packageName>
-				</configuration>
 			</plugin>
+
 
 			<!-- Reemplazar las librerias obsoletas de Javax por Jakarta -->
 			<plugin>

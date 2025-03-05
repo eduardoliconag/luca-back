@@ -50,7 +50,7 @@ public class ControlDeTokens {
             if (body.containsKey("TokenTemp") || body.containsKey("TokenMain")) {
                 return ResponseEntity.ok(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(401).body(body);
 
         } catch (JSONException e) {
             logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
@@ -82,7 +82,7 @@ public class ControlDeTokens {
             if (body.containsKey("TokenTemp") || body.containsKey("TokenMain")) {
                 return ResponseEntity.ok(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(401).body(body);
 
         } catch (JSONException e) {
             logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);

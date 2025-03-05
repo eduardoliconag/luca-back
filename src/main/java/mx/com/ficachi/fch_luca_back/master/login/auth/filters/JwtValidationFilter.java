@@ -49,7 +49,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         }
 
-        if (reqUri.contains("reconexion") && reconexionMain(request, response, chain, header)) { // Si la solicitud es una reconexión y paso los filtros.
+        if (reqUri.contains("reconexion")) { // Si la solicitud es una reconexión y paso los filtros.
+            reconexionMain(request, response, chain, header);
             return;
         }
 
@@ -61,12 +62,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             String username = claims.getSubject(); // Correo de quien manda la solicitud.
 
             if (!sessionServ.isUserLoggedIn(username, false)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
-                mensajeDeError(response, "Token Temporal Caducado, inicie sesion nuevamente.", 500);
+                mensajeDeError(response, "Token Temporal Caducado, inicie sesion nuevamente.", 401);
                 return;
             }
 
             if (!token.equals(sessionServ.getTempToken(username))) { // Si el token del usuario que se tiene en Redis no es el mismo que el que se recibio.
-                mensajeDeError(response, "Token Temporal Invalido.", 500);
+                mensajeDeError(response, "Token Temporal Invalido.", 401);
                 return;
             }
 
@@ -76,7 +77,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             chain.doFilter(request, response);
         } catch(JwtException e) {
-            mensajeDeError(response, e.getMessage(), 500);
+            mensajeDeError(response, e.getMessage(), 401);
         }
     }
 
@@ -99,14 +100,16 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * Funcionara solo si el token de autenticacion es main y no un temporal, nos permite recuperar nuevos token main y
      *  temporal despues de validar varios datos.
      */
-    private Boolean reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
+    private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
         if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) { // Si la cabecera recibida no es valida.
-            return false;
+            mensajeDeError(response, "2", 401);
+            return;
         }
         String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
 
         if(token.isEmpty()){
-            return false;
+            mensajeDeError(response, "1", 401);
+            return;
         }
 
         int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
@@ -114,13 +117,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
 
         if (firstAt == -1 || secondAt == -1) { // Si el token recibido no tiene 2 @.
-            return false;
+            mensajeDeError(response, "2", 401);
+            return;
         }
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
         String tokenValido = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
 
         if (sessionServ.isUserLoggedIn(usuario, false)) { // Si el usuario tiene un Token Temporal activo en Redis.
-            return false;
+            return;
         }
 
         String fusionTokenStored = sessionServ.getFusionToken(usuario); // Obtención del Token Fusiin proveniente de Redis.
@@ -132,10 +136,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             SecurityContextHolder.getContext().setAuthentication(authToken);
             chain.doFilter(request, response);
-            return true;
+            return;
         }
 
-        return false;
+        mensajeDeError(response, "4", 401);
+        return;
     }
 
     /**
