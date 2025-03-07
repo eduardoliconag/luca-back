@@ -1,11 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
-import com.sat.ws.auth.Autenticacion;
-import com.sat.ws.auth.IAutenticacion;
-import jakarta.xml.ws.BindingProvider;
-import jakarta.xml.ws.handler.Handler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Main;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
@@ -218,7 +213,6 @@ public class AdministradorDeCFDIs {
             String token = conexionSATServ.obtenerToken(certBase64, privateKey);
             body = conexionSATServ.hacerSolicitud(certBase64, privateKey, token, rfc);
 
-            System.out.println("Token recibido: " + token);
             return ResponseEntity.ok(body);
 
         } catch (Exception e) {
@@ -276,6 +270,10 @@ public class AdministradorDeCFDIs {
         System.setProperty("com.sun.xml.internal.ws.transport.http.HttpAdapter.dump", "true");
         System.setProperty("com.sun.xml.ws.handler.dump", "true");
         System.setProperty("com.sun.xml.internal.ws.handler.dump", "true");
+        System.setProperty("java.util.logging.ConsoleHandler.level", "ALL");
+        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.level", "ALL");
+        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
+
     }
 
 }

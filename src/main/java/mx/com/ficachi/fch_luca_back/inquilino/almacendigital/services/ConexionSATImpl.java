@@ -5,6 +5,7 @@ import com.sat.ws.auth.IAutenticacion;
 import com.sat.ws.request.*;
 import jakarta.xml.ws.BindingProvider;
 import jakarta.xml.ws.handler.Handler;
+import jakarta.xml.ws.handler.MessageContext;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
 import org.springframework.stereotype.Service;
 
@@ -12,11 +13,7 @@ import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.XMLGregorianCalendar;
 import java.security.PrivateKey;
-import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.GregorianCalendar;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.logging.Logger;
 
 @Service
@@ -64,9 +61,24 @@ public class ConexionSATImpl implements ConexionSAT{
         ISolicitaDescargaService port = service.getBasicHttpBindingISolicitaDescargaService();
 
         BindingProvider bindingProvider = (BindingProvider) port;
-        List<Handler> handlerChain = new ArrayList<>();
-        handlerChain.add(new WSSecurityHandler(token));
-        bindingProvider.getBinding().setHandlerChain(handlerChain);
+
+        // Crear mapa para headers HTTP personalizados
+        Map<String, List<String>> httpHeaders = new HashMap<>();
+        httpHeaders.put("Authorization", Collections.singletonList(token));  // Agregar el token
+        httpHeaders.put("User-Agent", Collections.singletonList("MiClienteSOAP/1.0"));  // Cambiar el User-Agent
+        httpHeaders.put("Host", Collections.singletonList("cfdidescargamasivasolicitud.clouda.sat.gob.mx"));
+        httpHeaders.put("Connection", Collections.singletonList("keep-alive"));
+        httpHeaders.put("Accept-Encoding", Collections.singletonList("gzip, deflate"));
+
+// Asignar los headers al contexto de la solicitud
+        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
+
+// Mostrar la solicitud para debug
+        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.dump", "true");
+
+// Enviar solicitud
+// Aquí va tu lógica para enviar la solicitud...
+
 
         ArrayOfString arrayOfRfcReceptores = new ArrayOfString();
         arrayOfRfcReceptores.getRfcReceptor().add(rfc);

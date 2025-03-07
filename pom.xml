@@ -92,21 +92,11 @@
 			<scope>runtime</scope>
 			<optional>true</optional>
 		</dependency>
-		<dependency>
-			<groupId>com.googlecode.json-simple</groupId>
-			<artifactId>json-simple</artifactId>
-			<version>1.1</version>
-		</dependency>
 		<!-- https://mvnrepository.com/artifact/org.json/json -->
 		<dependency>
 			<groupId>org.json</groupId>
 			<artifactId>json</artifactId>
 			<version>20240303</version>
-		</dependency>
-		<dependency>
-			<groupId>com.fasterxml.jackson.core</groupId>
-			<artifactId>jackson-databind</artifactId>
-			<version>2.17.2</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -180,12 +170,12 @@
 		<dependency>
 			<groupId>org.apache.wss4j</groupId>
 			<artifactId>wss4j-ws-security-common</artifactId>
-			<version>2.4.0</version>
+			<version>4.0.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.cxf</groupId>
 			<artifactId>cxf-rt-ws-security</artifactId>
-			<version>3.4.5</version>
+			<version>4.1.0</version>
 		</dependency>
 
 		<!-- Dependencia para la conversión de llaves y certificados del SAT -->
@@ -250,6 +240,27 @@
 							<xnocompile>true</xnocompile>
 						</configuration>
 					</execution>
+
+					<!-- Ejecución para el servicio de verifiacion -->
+					<execution>
+						<id>verificacion-wsimport</id>
+						<goals>
+							<goal>wsimport</goal>
+						</goals>
+						<configuration>
+							<wsdlUrls>
+								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc?singleWsdl</wsdlUrl>
+							</wsdlUrls>
+							<packageName>com.sat.ws.check</packageName>
+							<encoding>UTF-8</encoding>
+							<keep>true</keep>
+							<extension>true</extension>
+							<xnocompile>true</xnocompile>
+						</configuration>
+					</execution>
+
+					<!-- Ejecución para el servicio de descarga -->
+
 				</executions>
 			</plugin>
 

@@ -20,6 +20,8 @@ import org.thymeleaf.context.Context;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -38,6 +40,8 @@ public class EmailServiceImpl implements EmailService {
     
     @Value("${spring.mail.username}") // Asignación de remitente
     private String sender;
+
+    Logger logger = Logger.getLogger(EmailServiceImpl.class.getName());
     
     SecureRandom rnd = new SecureRandom(); // Objeto para la generacion de codigo de recuperacion
 
@@ -95,6 +99,7 @@ public class EmailServiceImpl implements EmailService {
                 return "0";
 
             } catch (Exception e) {
+                logger.log(Level.SEVERE, "Error al enviar el 'Cambio de contraseña – FCH Luca' a " + destinatario + ": " + e.getMessage(), e);
                 return "5";
             }
         }
@@ -135,6 +140,7 @@ public class EmailServiceImpl implements EmailService {
             return "0";
 
         } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al enviar la 'Activación de cuenta en Luca' a " + destinatario + ": " + e.getMessage(), e);
             return "5";
         }
     }
