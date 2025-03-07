@@ -5,12 +5,10 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServic
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
@@ -18,6 +16,7 @@ import java.nio.file.Files;
 import java.security.*;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -193,9 +192,16 @@ public class AdministradorDeCFDIs {
 
     @PostMapping("/cliente-soap-sat")
     public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
-                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc) {
+                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc,
+                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin) {
         try {
             Map<String, Object> body = new HashMap<>();
+//            JSONObject json = new JSONObject(datos);
+//
+//            String password = json.getString("psw");
+//            String rfc = json.getString("rfc");
+//            LocalDate inicio = LocalDate.parse(json.getString("inicio"));
+//            LocalDate fin = LocalDate.parse(json.getString("fin"));
 
             borrarActivarDebuggers();
 
@@ -211,7 +217,13 @@ public class AdministradorDeCFDIs {
             String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
 
             String token = conexionSATServ.obtenerToken(certBase64, privateKey);
-            body = conexionSATServ.hacerSolicitud(certBase64, privateKey, token, rfc);
+            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
+                    LocalDate.parse(fin), token, rfc);
+
+            body.put("Token: ", token);
+            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
+            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
+            body.put("Mensaje: ", respuestaSolicitud.get("Mensaje"));
 
             return ResponseEntity.ok(body);
 

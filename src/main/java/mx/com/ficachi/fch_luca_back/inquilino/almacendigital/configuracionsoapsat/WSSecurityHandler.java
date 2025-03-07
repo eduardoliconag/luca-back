@@ -77,7 +77,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 ditMet.setAttribute("Algorithm", "http://www.w3.org/2000/09/xmldsig#sha1");
                 ditMet.addTextNode("");
                 SOAPElement digVal = ref.addChildElement("DigestValue");
-                String digestBase64 = sha1Digest(timeStampXML);
+                String digestBase64 = Base64.getEncoder().encodeToString(FormatearEFirma.sha1Digest(timeStampXML));
                 digVal.addTextNode(digestBase64);
 
                 String canonicalSignedInfo = "<SignedInfo xmlns=\"http://www.w3.org/2000/09/xmldsig#\">" +
@@ -92,7 +92,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                         "</Reference>" +
                         "</SignedInfo>";
 
-                String sigre = firm(canonicalSignedInfo, privateKey);
+                String sigre = Base64.getEncoder().encodeToString(FormatearEFirma.firm(canonicalSignedInfo, privateKey));
                 SOAPElement sigVal = signature.addChildElement("SignatureValue");
                 sigVal.addTextNode(sigre);
 
@@ -143,34 +143,6 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 "<u:Created>" + createdTime + "</u:Created>" +
                 "<u:Expires>" + expiresTime + "</u:Expires>" +
                 "</u:Timestamp>";
-    }
-
-    /**
-     * Convertimos la cadena recibida a un cifrado SHA-1 y luego lo convertimos a una cadena Base 64.
-     * @param input - Cadena a modificar.
-     */
-    private String sha1Digest(String input) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-1");
-        digest.reset();
-        digest.update(input.getBytes());
-        return Base64.getEncoder().encodeToString(digest.digest());
-    }
-
-    /**
-     * Se encarga de crear una firma SHA1WithRSA haciendo uso de las etiquetas dentro de SignedInfo para validar que el
-     * contenido que recibe SAT es correcto y no sufrio cambios.
-     * @param sourceData Cadena que contiene las etiquesta SignedInfo.
-     * @param privateKey LLave Privada para autenticar la cadena.
-     */
-    private String firm(String sourceData, PrivateKey privateKey) throws
-            NoSuchAlgorithmException,
-            InvalidKeyException,
-            SignatureException {
-        Signature sig = Signature.getInstance("SHA1WithRSA");
-        sig.initSign(privateKey);
-        sig.update(sourceData.getBytes());
-
-        return Base64.getEncoder().encodeToString(sig.sign());
     }
 
     /**

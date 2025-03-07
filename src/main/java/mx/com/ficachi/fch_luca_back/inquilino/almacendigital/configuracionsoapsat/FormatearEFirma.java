@@ -1,14 +1,9 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat;
 
 import java.io.ByteArrayInputStream;
-import java.io.FileInputStream;
-import java.io.InputStream;
-import java.security.KeyFactory;
-import java.security.KeyStore;
-import java.security.PrivateKey;
+import java.security.*;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
-import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 
@@ -37,6 +32,34 @@ public class FormatearEFirma {
         KeyFactory keyFactory = KeyFactory.getInstance("RSA");
 
         return keyFactory.generatePrivate(keySpec);
+    }
+
+    /**
+     * Convertimos la cadena recibida a un cifrado SHA-1 (Debe convertirse a una cadena Base 64 para usarlo correctamente).
+     * @param input - Cadena a modificar.
+     */
+    public static byte[] sha1Digest(String input) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-1");
+        digest.reset();
+        digest.update(input.getBytes());
+        return digest.digest();
+    }
+
+    /**
+     * Se encarga de crear una firma SHA1WithRSA haciendo uso de las etiquetas dentro de SignedInfo para validar que el
+     * contenido que recibe SAT es correcto y no sufrio cambios.
+     * @param sourceData Cadena que contiene las etiquesta SignedInfo.
+     * @param privateKey LLave Privada para autenticar la cadena.
+     */
+    public static byte[] firm(String sourceData, PrivateKey privateKey) throws
+            NoSuchAlgorithmException,
+            InvalidKeyException,
+            SignatureException {
+        Signature sig = Signature.getInstance("SHA1WithRSA");
+        sig.initSign(privateKey);
+        sig.update(sourceData.getBytes());
+
+        return sig.sign();
     }
 
 }

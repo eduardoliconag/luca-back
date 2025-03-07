@@ -4,6 +4,8 @@ import org.springframework.stereotype.Service;
 
 import javax.xml.datatype.DatatypeConfigurationException;
 import java.security.*;
+import java.security.cert.X509Certificate;
+import java.time.LocalDate;
 import java.util.Map;
 
 @Service
@@ -11,6 +13,6 @@ public interface ConexionSAT {
 
     String obtenerToken(String certificado, PrivateKey llave);
 
-    Map<String, Object> hacerSolicitud(String certificado, PrivateKey llave, String token, String rfc) throws DatatypeConfigurationException;
+    Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio, LocalDate fin, String token, String rfc) throws Exception;
 
 }
