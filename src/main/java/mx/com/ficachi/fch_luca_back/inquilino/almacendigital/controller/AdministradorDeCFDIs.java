@@ -193,7 +193,8 @@ public class AdministradorDeCFDIs {
     @PostMapping("/cliente-soap-sat")
     public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
                                          @RequestParam("password") String password, @RequestParam("rfc") String rfc,
-                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin) {
+                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin,
+                                         @RequestParam("idSolicitud") String idSolicitud) {
         try {
             Map<String, Object> body = new HashMap<>();
 //            JSONObject json = new JSONObject(datos);
@@ -217,13 +218,22 @@ public class AdministradorDeCFDIs {
             String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
 
             String token = conexionSATServ.obtenerToken(certBase64, privateKey);
-            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
-                    LocalDate.parse(fin), token, rfc);
+//            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
+//                    LocalDate.parse(fin), token, rfc);
 
             body.put("Token: ", token);
-            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
-            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
-            body.put("Mensaje: ", respuestaSolicitud.get("Mensaje"));
+//            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
+//            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
+//            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
+
+            Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
+                    idSolicitud, token, rfc);
+
+            body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
+            body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
+            body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
+            body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
+            body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
 
             return ResponseEntity.ok(body);
 

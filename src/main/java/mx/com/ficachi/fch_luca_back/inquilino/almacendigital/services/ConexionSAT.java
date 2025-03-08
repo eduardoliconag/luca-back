@@ -15,4 +15,5 @@ public interface ConexionSAT {
 
     Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio, LocalDate fin, String token, String rfc) throws Exception;
 
+    Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud, String token, String rfc) throws Exception;
 }
