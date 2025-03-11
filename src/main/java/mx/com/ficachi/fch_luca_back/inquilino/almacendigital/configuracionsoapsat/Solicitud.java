@@ -28,7 +28,6 @@ public class Solicitud {
         ArrayOfString arrayOfRfcReceptores = new ArrayOfString();
         arrayOfRfcReceptores.getRfcReceptor().add(rfc);
         solicitud.setRfcSolicitante(rfc);
-        solicitud.setRfcEmisor("");
         solicitud.setRfcReceptores(arrayOfRfcReceptores);
         solicitud.setTipoSolicitud(TipoDescargaMasivaTerceros.CFDI);
         solicitud.setTipoComprobante(null);

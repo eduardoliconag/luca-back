@@ -6,6 +6,7 @@ import com.sat.ws.request.*;
 import jakarta.xml.ws.BindingProvider;
 import jakarta.xml.ws.handler.Handler;
 import jakarta.xml.ws.handler.MessageContext;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Descarga;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Solicitud;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Verificacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
@@ -19,18 +20,6 @@ import java.util.logging.Logger;
 
 @Service
 public class ConexionSATImpl implements ConexionSAT{
-
-    private final static String urlAutentica = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
-    private final static String urlAutenticaAction = "http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica";
-
-    private final static String urlSolicitud = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
-    private final static String urlSolicitudAction = "http://DescargaMasivaTerceros.sat.gob.mx/ISolicitaDescargaService/SolicitaDescarga";
-
-    private final static String urlVerificarSolicitud = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
-    private final static String urlVerificarSolicitudAction = "http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga";
-
-    private final static String urlDescargarSolicitud = "https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
-    private final static String urlDescargarSolicitudAction = "http://DescargaMasivaTerceros.sat.gob.mx/IDescargaMasivaTercerosService/Descargar";
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
 
@@ -119,8 +108,16 @@ public class ConexionSATImpl implements ConexionSAT{
                 "Estado", response.getEstadoSolicitud(),
                 "CodigoEstado", response.getCodigoEstadoSolicitud() == null ? "null" : response.getCodigoEstadoSolicitud(),
                 "NumCFDIs", response.getNumeroCFDIs(),
-                "Mensaje", response.getMensaje() == null ? "null" : response.getMensaje()
+                "Mensaje", response.getMensaje() == null ? "null" : response.getMensaje(),
+                "IdsPaquetes", response.getIdsPaquetes()
         );
+    }
+
+    @Override
+    public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
+        Descarga descarga = new Descarga();
+
+        return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
     }
 
 }

@@ -194,9 +194,10 @@ public class AdministradorDeCFDIs {
     public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
                                          @RequestParam("password") String password, @RequestParam("rfc") String rfc,
                                          @RequestParam("inicio") String inicio, @RequestParam("fin") String fin,
-                                         @RequestParam("idSolicitud") String idSolicitud) {
+                                         @RequestParam("idSolicitud") String idSolicitud, @RequestParam("idPaquete") String idPaquete,
+                                         @RequestParam("tokenAux") String tokenAux) {
+        Map<String, Object> body = new HashMap<>();
         try {
-            Map<String, Object> body = new HashMap<>();
 //            JSONObject json = new JSONObject(datos);
 //
 //            String password = json.getString("psw");
@@ -206,7 +207,7 @@ public class AdministradorDeCFDIs {
 
             borrarActivarDebuggers();
 
-            //borrarSinStubs(certificado);
+//            borrarSinStubs(certificado);
 
             // Cargar el archivo PFX en el KeyStore
             KeyStore keyStore = KeyStore.getInstance("PKCS12");
@@ -218,28 +219,44 @@ public class AdministradorDeCFDIs {
             String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
 
             String token = conexionSATServ.obtenerToken(certBase64, privateKey);
-//            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
-//                    LocalDate.parse(fin), token, rfc);
-
             body.put("Token: ", token);
-//            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
-//            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
-//            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
 
-            Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
-                    idSolicitud, token, rfc);
+            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
+                    LocalDate.parse(fin), token, rfc);
 
-            body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
-            body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
-            body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
-            body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
-            body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
+            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
+            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
+            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
+
+            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
+                Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
+                        respuestaSolicitud.get("IdSolicitud").toString(), token, rfc);
+
+                body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
+                body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
+                body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
+                body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
+                body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
+                body.put("Verificacion.IdsPaquetes: ", respuestaVerificacion.get("IdsPaquetes"));
+
+                List<String> idsPaquetes = (List<String>) respuestaVerificacion.get("IdsPaquetes");
+
+            if(idsPaquetes.size() > 0) {
+                Map<String, Object> respuestaDescarga = conexionSATServ.hacerDescarga(certificate, privateKey,
+                        idsPaquetes.get(0), token, rfc);
+
+                body.put("Descarga.Estatus: ", respuestaDescarga.get("Estatus"));
+                body.put("Descarga.CodigoEstado: ", respuestaDescarga.get("CodigoEstado"));
+                body.put("Descarga.Mensaje: ", respuestaDescarga.get("Mensaje"));
+            }
+            }
 
             return ResponseEntity.ok(body);
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
-            return ResponseEntity.status(500).body(Collections.singletonMap("error", e.getMessage()));
+            body.put("Error en autenticación SAT: ", e.getMessage());
+            return ResponseEntity.status(500).body(body);
         }
     }
 
@@ -277,10 +294,12 @@ public class AdministradorDeCFDIs {
 
         // Get Token
         token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
-
         System.out.println("Token: " + token);
-        String idRequest = mn.getRequest(token);
-        System.out.println("Id_Solicitud" + idRequest);
+        String id = mn.getRequest(token);
+        System.out.println("ID: " + id);
+        String idP = mn.getVerifyRequest(token, id);
+        System.out.println("ID Pack: " + idP);
+        System.out.println("Descarga: " + mn.getDownload(token, idP));
     }
 
     private static void borrarActivarDebuggers() {
