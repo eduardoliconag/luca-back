@@ -5,18 +5,20 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServic
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.*;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
-import java.time.LocalDate;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -221,16 +223,16 @@ public class AdministradorDeCFDIs {
             String token = conexionSATServ.obtenerToken(certBase64, privateKey);
             body.put("Token: ", token);
 
-            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
-                    LocalDate.parse(fin), token, rfc);
-
-            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
-            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
-            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
-
-            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
+//            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
+//                    LocalDate.parse(fin), token, rfc);
+//
+//            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
+//            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
+//            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
+//
+//            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
                 Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
-                        respuestaSolicitud.get("IdSolicitud").toString(), token, rfc);
+                        idSolicitud, token, rfc);
 
                 body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
                 body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
@@ -249,7 +251,7 @@ public class AdministradorDeCFDIs {
                 body.put("Descarga.CodigoEstado: ", respuestaDescarga.get("CodigoEstado"));
                 body.put("Descarga.Mensaje: ", respuestaDescarga.get("Mensaje"));
             }
-            }
+//            }
 
             return ResponseEntity.ok(body);
 
@@ -315,6 +317,108 @@ public class AdministradorDeCFDIs {
         System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.level", "ALL");
         System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
 
+    }
+
+    @PostMapping("/usar-bot")
+    public ResponseEntity<?> activarBot(@RequestBody String request) {
+        JSONObject jsonObject = new JSONObject(request);
+        Map<String, Object> respuesta = new HashMap<>();
+
+        try (InputStream inputStream = AdministradorDeCFDIs.class.getClassLoader()
+                .getResourceAsStream("jsBot/Descarga_CFDIs_PortalSAT.js")) {
+
+            if (inputStream == null) {
+                throw new FileNotFoundException("⚠️ No se encontró el archivo Descarga_CFDIs_PortalSAT.js en resources");
+            }
+
+            // Crear archivo temporal para el script
+            File tempScript = File.createTempFile("Descarga_CFDIs_PortalSAT", ".js");
+            Files.copy(inputStream, tempScript.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            tempScript.deleteOnExit();  // Marcar para eliminación automática
+
+            // Extraer valores del JSON
+            String rutaCert = jsonObject.getString("rtCrt");
+            String rutaKey = jsonObject.getString("rtKy");
+            String passwordFiel = jsonObject.getString("psw");
+            String selectedYear = jsonObject.getString("year");
+            String selectedMonth = jsonObject.getString("month");
+            String diaInicio = jsonObject.getString("dStart");
+            String diaFin = jsonObject.getString("dEnd");
+            String rfc = jsonObject.getString("rfc");
+
+            // Ruta de trabajo
+            String rutaCom = FilesPath.pathGenerator(
+                    String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, "DescargaMasivaTemp"
+            );
+
+            // Verificar que Node.js está instalado
+            if (!verificarNodeInstalado()) {
+                throw new RuntimeException("⚠️ Node.js no está en el PATH del sistema.");
+            }
+
+            // Construcción del proceso
+            ProcessBuilder processBuilder = new ProcessBuilder(
+                    "node", tempScript.getAbsolutePath(),
+                    rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth, diaInicio, diaFin, rutaCom
+            );
+
+            processBuilder.environment().put("NODE_PATH", "C:\\git\\fch-luca-back\\node_modules");
+            processBuilder.directory(new File("C:\\git\\fch-luca-back")); // Ruta base
+
+            // Iniciar proceso y capturar salida
+            Process process = processBuilder.start();
+
+            // Leer salida estándar
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                 BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
+
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    try {
+                        JSONObject jsnObj = new JSONObject(line);
+                        respuesta.putAll(jsnObj.toMap());
+                    } catch (Exception e) {
+                        System.out.println(" Mensaje de consola (" + rfc.toUpperCase() +  "): " + line);
+                    }
+                }
+
+                // Capturar errores del proceso
+                StringBuilder errorOutput = new StringBuilder();
+                while ((line = errorReader.readLine()) != null) {
+                    errorOutput.append(line).append("\n");
+                }
+
+                int exitCode = process.waitFor();
+                if (exitCode != 0) {
+                    throw new RuntimeException("Error en el proceso Node.js: " + errorOutput);
+                }
+
+                if(respuesta.get("lastDate").toString().isBlank()){
+                    respuesta.put("Error:", "Ocurrio un error antes de poder descargar algún CFDI.");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+                }
+
+            }
+
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error en el bot: " + e.getMessage(), e);
+            respuesta.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+    }
+
+    /**
+     * Verifica si Node.js está instalado y accesible en el sistema.
+     */
+    private boolean verificarNodeInstalado() {
+        try {
+            ProcessBuilder checkNode = new ProcessBuilder("node", "--version");
+            Process process = checkNode.start();
+            return process.waitFor() == 0;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
 }
