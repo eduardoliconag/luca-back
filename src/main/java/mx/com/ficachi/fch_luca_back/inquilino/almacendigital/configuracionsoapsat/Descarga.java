@@ -19,6 +19,14 @@ import java.util.Map;
 
 public class Descarga {
 
+    /**
+     * Este método se encarga del formato de la solicitud SOAP para descargar un paquete de CFDIs.
+     * @param certificate Certificado del interesado.
+     * @param privateKey Llave privada del interesado.
+     * @param rfcSolicitante RFC del interesado.
+     * @param idPackage Identificador del paquete a descargar (Se obtiene por medio de la verificación).
+     * @param token Cadena para autenticarnos ante el SAT (Se obtiene por medio de la Autenticación).
+     */
     public Map<String, Object> generarSolicitudDescarga(X509Certificate certificate, PrivateKey privateKey, String rfcSolicitante,
                                                         String idPackage, String token)
             throws Exception {
@@ -79,6 +87,14 @@ public class Descarga {
         return usarCliente(solicitud, token, idPackage + ".zip");
     }
 
+    /**
+     * Debido a que la pagina wsdl para descargar los stubs de la descarga masiva no se encuentra funcional a día de hoy,
+     *  me vi en la necesidad de crear mi propio cliente que sonsumiera este servicio y eso a grandes razgos es lo que
+     *  es este método.
+     * @param xml Estructura de la solicitud completa.
+     * @param authorization Token de autenticación.
+     * @param nombre Nombre del archivo zip que contiene los CFDIs.
+     */
     private Map<String, Object> usarCliente(String xml, String authorization, String nombre) throws IOException {
         URL url = new URL("https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc");
 

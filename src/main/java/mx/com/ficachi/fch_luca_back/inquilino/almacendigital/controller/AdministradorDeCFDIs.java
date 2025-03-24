@@ -256,6 +256,24 @@ public class AdministradorDeCFDIs {
         return Files.newInputStream(file.toPath());
     }
 
+    /**
+     * Este método es el que hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
+     *  sin embargo, solo es la estructura base, así que le hace falta darle un formato más modular para que se adapte al
+     *  sistema, del mismo modo solicita muchos parametros ya que esta desarrollado para hacer pruebas, actualmente hay
+     *  partes comentadas para evitar hacer solicitudes y solo deje la autenticación, verificación y descarga.
+     *  NOTA: Recomiendo que antes de mover algo te informes sobre todo este manejo de solicitudes ya que si se hace un uso
+     *  incorrecto podría causar penitencias por parte del SAT, así que se debe interactuar con precaución.
+     * @param certificado Archivo .pfx que es la combinación de los archivos .cer y .key.
+     * @param password Contraseña asignada al .pfx para decifrarlo.
+     * @param rfc RFC del interesado.
+     * @param inicio Fecha desde la que se consultaran los CFDIs.
+     * @param fin Fechas final la cual limitara la consulta de los CFDIs.
+     * @param idSolicitud Identificador de una solicitud hecha anteriormente, para saltarnos ese paso y testear la
+     *                    verificación.
+     * @param idPaquete Identificador de un paquete proveniente de una verificación ya hecha, para testear la descarga.
+     * @param tokenAux Token de autenticación previamente solicitado para reutilizarlo y no estar generando uno sin
+     *                 necesidad.
+     */
     @PostMapping("/cliente-soap-sat")
     public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
                                          @RequestParam("password") String password, @RequestParam("rfc") String rfc,
@@ -352,6 +370,11 @@ public class AdministradorDeCFDIs {
         return alias;
     }
 
+    /**
+     * Hacemos uso de un proyecto de git adaptado aqui para probar que los métodos desarrollados funcionen como se espera,
+     *  lo ideal sería cuando la implementación propia este finalizada se elimine este método.
+     * @param certificado Archivo .pfx.
+     */
     private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {
         String token;
         Main mn = new Main();
@@ -368,6 +391,10 @@ public class AdministradorDeCFDIs {
         System.out.println("Descarga: " + mn.getDownload(token, idP));
     }
 
+    /**
+     * Nos ayuda a visualizar las solicitudes y despuestas SOAP, para darles seguimiento, sin embargo cuando ya este
+     *  finalizada la implementación podría borrarse.
+     */
     private static void borrarActivarDebuggers() {
         // Activar logs para depuración
         System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dumpThreshold", "9999999");
@@ -383,6 +410,10 @@ public class AdministradorDeCFDIs {
 
     }
 
+    /**
+     * Método que crea un bot por medio de JS y de esa manera agiliza la descarga de CFDIs desde el Portal del SAT.
+     * @param request Incluye los parametros necesarios para usar el BOT.
+     */
     @PostMapping("/usar-bot")
     public ResponseEntity<?> activarBot(@RequestBody String request) {
         Map<String, Object> respuesta = new HashMap<>();
@@ -426,6 +457,10 @@ public class AdministradorDeCFDIs {
         }
     }
 
+    /**
+     * Método que puede detener un bot activo, debido a que solo se puede tener un bot por empresa no es necesario
+     *  indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
+     */
     @PostMapping("/detener-bot")
     public ResponseEntity<?> detenerBot() {
         Map<String, Object> respuesta = new HashMap<>();

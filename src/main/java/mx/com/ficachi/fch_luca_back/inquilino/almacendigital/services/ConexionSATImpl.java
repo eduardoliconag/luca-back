@@ -224,6 +224,14 @@ public class ConexionSATImpl implements ConexionSAT{
         );
     }
 
+    /**
+     * Se encarga de mandar la solicitud de verificación al SAT.
+     * @param certificado Certificado del solicitante.
+     * @param llave Llave Privada del solicitante.
+     * @param idSolicitud Identificadir de la solicitud a verificar.
+     * @param token Token generado.
+     * @param rfc RFC del solicitante.
+     */
     @Override
     public Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud,
                                                  String token, String rfc) throws Exception {
@@ -249,6 +257,16 @@ public class ConexionSATImpl implements ConexionSAT{
         );
     }
 
+    /**
+     * Se encarga de descargar los CFDIs por medio de una solicitud SOAP de descarga hacía el SAT.
+     * @param certificado Certificado del solicitante.
+     * @param llave Llave Privada del solicitante.
+     * @param idPaquete Identificador del paquete a descargar.
+     * @param token Token generado.
+     * @param rfc RFC del solicitante.
+     * @return
+     * @throws Exception
+     */
     @Override
     public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
         Descarga descarga = new Descarga();
@@ -256,6 +274,18 @@ public class ConexionSATImpl implements ConexionSAT{
         return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
     }
 
+    /**
+     * Se encarga de crear el BOT que se conecta al Portal del SAT y descarga en automatico CFDIs que cumplan los
+     *  parametros dados.
+     * @param rutaCert Ubicación del archivo .cer del solicitante en el servidor.
+     * @param rutaKey Ubicación del archivo .key del solicitante en el servidor.
+     * @param passwordFiel Contraseña para decifrar la llave privada del solicitante.
+     * @param selectedYear Año donde se ubican los CFDIs que se buscan descargar.
+     * @param selectedMonth Mes donde se ubican los CFDIs que se buscan descargar.
+     * @param diaInicio Día desde el que se buscaran y descargaran los CFDIs.
+     * @param diaFin Día donde se terminara de buscar y descargar los CFDIs.
+     * @param rfc RFC del solicitante.
+     */
     @Override
     public Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, String passwordFiel, String selectedYear,
                                             String selectedMonth, String diaInicio, String diaFin, String rfc) {

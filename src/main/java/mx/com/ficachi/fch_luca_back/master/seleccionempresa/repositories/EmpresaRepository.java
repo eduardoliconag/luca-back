@@ -18,6 +18,9 @@ import java.util.Optional;
 @Repository
 public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
 
+    /**
+     * Nos ayuda a buscar un objeto empresa por medio de su identificador.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT * FROM fch_luca_general.empresas WHERE id_empresa = :idEmpresa
@@ -80,18 +83,28 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     Page<Map<String, Object>> obtenerEmpresasValidar(@Param( "filtro" ) String filtro, @Param( "id" ) Long id,
                                                      Pageable pageable);
 
+    /**
+     * Nos ayuda a buscar un objeto empresa por medio de su url.
+     */
     @Transactional
     @Query (value = """
             SELECT id_empresa FROM fch_luca_general.empresas WHERE empresas.url= :url
             """, nativeQuery = true)
     public Long obtenerEmpresaPorUrl (@Param ("url")String url);
 
+    /**
+     * Nos ayuda a buscar el idCliente de un usuario general por medio de su correo.
+     */
     @Transactional ( readOnly = true )
     @Query (value = """
             SELECT id_cliente FROM fch_luca_general.usuario_general WHERE correo LIKE :correo;
            """, nativeQuery = true)
     Long obtenerIdClientePorCorreo(@Param( "correo" ) String correo);
 
+
+    /**
+     * Nos ayuda a buscar una empresa por medio de su url.
+     */
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT * FROM fch_luca_general.empresas WHERE url = :nombre
