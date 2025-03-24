@@ -13,8 +13,11 @@ const selectedMonth = args[4];
 const diaInicio = parseInt(args[5]);
 const diaFin = parseInt(args[6]);
 const downloadPath = path.resolve(args[7]);
+const botId = args[8];
+const todoElMes = args[9];
 
-const resultados = {descargados: 0, lastDate: ""};
+const resultados = {descargados: 0, busquedaCompleta: false, conexion: false};
+const limiteDePaginas = 20;
 
 async function main() {
     const { browser, page } = await iniciarNavegador();
@@ -27,27 +30,25 @@ async function main() {
         const rutaLlave = path.resolve(rutaKey);
         await subirArchivo(page, '#filePrivateKey', rutaLlave);
         await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
-        await elementoClick(page, '#submit', 25000, 5000, '#ctl00_MainContent_UpnlBusqueda');
+        await elementoClick(page, '#submit', 25000, 1000, '#ctl00_MainContent_UpnlBusqueda');
         await elementoClick(page, 'a[title="Facturas Recibidas"]', 5000);
         await elementoClick(page, '#ctl00_MainContent_RdoFechas', 5000);
-        await seleccionarOpcion(page, '#DdlAnio', selectedYear, 1000);
-        await seleccionarOpcion(page, '#ctl00_MainContent_CldFecha_DdlMes', selectedMonth, 1000);
-        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 10000);
+        resultados.conexion = true;
+        await seleccionarOpcion(page, '#DdlAnio', selectedYear, 1000, 1000);
+        await seleccionarOpcion(page, '#ctl00_MainContent_CldFecha_DdlMes', selectedMonth, 1000, 1000);
+        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
         await seleccionarDia(page, '#ctl00_MainContent_CldFecha_DdlDia', diaInicio, diaFin);
-
     } catch (error) {
-        console.error("❌ Error en la ejecución:", error);
+        console.error(`(${botId}) ❌ Error en la ejecución:`, error);
     } finally {
         if (page.url().includes("ConsultaReceptor.aspx")) {
-            await elementoClick(page, '#anchorClose', 10000, 2000);
+            await elementoClick(page, '#anchorClose', 5000, 500);
         }
 
+        // console.log(JSON.stringify(resultados));
+        // console.log(`(${botId}) --- Navegador cerrado ---`);
         console.log(JSON.stringify(resultados));
-        console.log("--- Navegador cerrado ---");
-
-        if (browser && browser.process() !== null) {
-            await browser.close();
-        }
+        await browser.close();
     }
 }
 
@@ -91,7 +92,7 @@ async function iniciarNavegador() {
     // Verifica si la carpeta de descargas existe; si no, la crea automáticamente
     if (!fs.existsSync(downloadPath)) {
         fs.mkdirSync(downloadPath, { recursive: true }); // Crea la carpeta y sus directorios padres si no existen
-        console.log(`Carpeta creada: ${downloadPath}`);
+        // console.log(`(${botId}) Carpeta creada: ${downloadPath}`);
     }
 
     // Retorna el navegador y la pestaña para su uso en otras funciones
@@ -109,7 +110,7 @@ async function iniciarNavegador() {
  *
  * 📌 Estrategia 'networkidle2': Espera hasta que no haya más de 2 conexiones de red activas antes de continuar.
  */
-async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle2', timeout = 20000) {
+async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle2', timeout = 10000) {
     const intentosMax = 3; // Número máximo de intentos permitidos
 
     for (let intento = 1; intento <= intentosMax; intento++) {
@@ -120,17 +121,15 @@ async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle
 
             // Si la URL cargada es la esperada, se finaliza la función exitosamente
             if (urlActual === url || url === paginaPrincipal) {
-                console.log(`✅ Se accedió correctamente a ${url} (Intento ${intento}/${intentosMax})`);
+                // console.log(`(${botId}) ✅ Se accedió correctamente a ${url} (Intento ${intento}/${intentosMax})`);
                 return;
             }
         } catch (error) {
-            console.error(`❌ Error al acceder a ${url} (Intento ${intento}/${intentosMax}).`);
+            // console.error(`(${botId}) ❌ Error al acceder a ${url} (Intento ${intento}/${intentosMax}).`);
         }
 
         // Si no se logró el acceso, intenta nuevamente (hasta el máximo permitido)
-        if (intento < intentosMax) {
-            await new Promise(r => setTimeout(r, 2000)); // Espera 2 segundos para mayor estabilidad
-        } else {
+        if (intento === intentosMax) {
             throw new Error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
         }
     }
@@ -154,20 +153,19 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
         // Espera a que el elemento esté disponible en la página
         const elemento = await page.waitForSelector(selector, { timeout });
         await elemento.click(); // Realiza la acción de clic
-        console.log(`✅ Se interactuó con el elemento ${selector}.`);
+        // console.log(`(${botId}) ✅ Se interactuó con el elemento ${selector}.`);
 
         // Si hay un selector auxiliar, verificamos su aparición
         if (selectorAux) {
             try {
                 await page.waitForSelector(selectorAux, { timeout }); // Espera a que aparezca el elemento auxiliar
-                console.log(`✅ Se detectó ${selectorAux}, confirmando que la acción fue exitosa.`);
+                // console.log(`(${botId}) ✅ Se detectó ${selectorAux}, confirmando que la acción fue exitosa.`);
             } catch {
-                // Si el selector auxiliar no aparece, se aplica la espera definida
-                await new Promise(r => setTimeout(r, espera));
+                throw new Error(`No se encontró el elemento ${selectorAux}, confirmando que la acción no fue exitosa.`);
             }
         } else {
             // Si no hay selector auxiliar, espera un tiempo predeterminado (2s)
-            await new Promise(r => setTimeout(r, 2000));
+            await new Promise(r => setTimeout(r, espera));
         }
         return true; // Indica que la interacción fue exitosa
     } catch (error) {
@@ -188,7 +186,7 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
         const inputFile = await page.waitForSelector(selector, { timeout });
         await inputFile.uploadFile(rutaArchivo);
 
-        console.log(`✅ Archivo subido exitosamente: ${rutaArchivo}`);
+        // console.log(`(${botId}) ✅ Archivo subido exitosamente: ${rutaArchivo}`);
         return true;
     } catch (error) {
         throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
@@ -196,21 +194,29 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
 }
 
 /**
- * Verifica si un elemento existe en la página y escribe en él.
+ * Verifica si un elemento existe en la página y escribe en él con un tiempo total fijo.
  *
  * @param {import('puppeteer').Page} page - Página de Puppeteer.
  * @param {string} selector - Selector del elemento a buscar.
  * @param {string} texto - Texto a ingresar en el campo.
  * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos.
- * @param {number} [delayEscritura=100] - Tiempo entre cada pulsación de tecla en milisegundos.
+ * @param {number} [tiempoTotal=1000] - Tiempo total para escribir el texto en milisegundos.
  * @returns {boolean} - Retorna `true` si la escritura fue exitosa, `false` si falló.
  */
-async function escribirEnElemento(page, selector, texto, timeout = 5000, delayEscritura = 100) {
+async function escribirEnElemento(page, selector, texto, timeout = 5000, tiempoTotal = 1500) {
     try {
         await page.waitForSelector(selector, { timeout });
+
+        // Calcular el tiempo entre cada tecla
+        const longitudTexto = texto.length;
+        const delayEscritura = longitudTexto > 0 ? tiempoTotal / longitudTexto : 0;
+
+        // Borrar y escribir el texto con el tiempo calculado
+        await page.focus(selector);
+        await page.evaluate(selector => document.querySelector(selector).value = '', selector); // Limpiar campo
         await page.type(selector, texto, { delay: delayEscritura });
 
-        console.log(`✅ Se escribió correctamente en ${selector}.`);
+        // console.log(`(${botId}) ✅ Se escribió correctamente en ${selector}.`);
         return true;
     } catch (error) {
         throw new Error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
@@ -232,6 +238,12 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
     try {
         // Esperar a que el elemento `<select>` esté disponible en la página
         await page.waitForSelector(selector, { timeout });
+        await page.evaluate(selector => {
+            const element = document.querySelector(selector);
+            if (element) {
+                element.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        }, selector);
 
         // Verificar si el valor existe dentro de las opciones del `<select>`
         const existeOpcion = await page.evaluate((selector, valor) => {
@@ -246,7 +258,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 
         // Seleccionar la opción dentro del `<select>`
         await page.select(selector, valor);
-        console.log(`✅ Se seleccionó "${valor}" en ${selector}.`);
+        // console.log(`(${botId}) ✅ Se seleccionó "${valor}" en ${selector}.`);
 
         // Disparar manualmente un evento de cambio para asegurar la actualización en la página
         await page.evaluate(selector => {
@@ -272,61 +284,77 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
  * @param {number} fin - Día final del rango.
  */
 async function seleccionarDia(page, selector, inicio, fin) {
-    for (let actual = inicio; actual <= fin; actual++) {
-        let valor = String(actual).padStart(2, '0'); // Formatear el día a dos dígitos (01, 02, ..., 31)
+    try {
+        let paginas = await page.$$('li.pg-normal a');
+        let numPaginas = paginas.length;
 
-        // Esperar antes de interactuar (para evitar detección o bloqueos)
-        await new Promise(r => setTimeout(r, 1500));
-
-        // Seleccionar el día en el `<select>`
-        await seleccionarOpcion(page, selector, valor);
-
-        // Hacer clic en el botón de búsqueda después de seleccionar el día
-        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 10000, 3000);
-
-        // Buscar y descargar archivos correspondientes a ese día
-        await buscarbotonesDeDescarga(page, actual);
-
-        // Esperar un poco antes de verificar la paginación
-        await new Promise(r => setTimeout(r, 2000));
-
-        try {
-            // Obtener todas las páginas disponibles en la paginación
-            const paginas = await page.$$('li.pg-normal a');
-
-            if (paginas.length > 0) {
-                for (const pagina of paginas) {
-                    // Hacer clic en cada página de resultados
-                    await pagina.click();
-
-                    // Esperar para evitar sobrecarga en la página
-                    await new Promise(r => setTimeout(r, 1000));
-
-                    // Buscar botones de descarga en la nueva página
-                    await buscarbotonesDeDescarga(page, actual);
-
-                    // Esperar antes de cambiar de página
-                    await new Promise(r => setTimeout(r, 1000));
-                }
+        if(todoElMes){
+            if (numPaginas > limiteDePaginas) {
+                await seleccionarDiasConPaginacion(page, selector, inicio, fin);
+            } else {
+                await seleccionarDiasSinPaginacion(page);
             }
-
-        } catch (error) {
-            console.warn(`No se encontraron más páginas para el día ${valor}.`);
+        } else {
+            await seleccionarDiasConPaginacion(page, selector, inicio, fin);
         }
-
-        // Guardar la última fecha procesada en el objeto `resultados`
-        resultados.lastDate = `${selectedYear}-${selectedMonth.padStart(2, '0')}-${valor}`;
+        resultados.busquedaCompleta = true;
+    } catch (error) {
+        throw new Error(`Error al seleccionar ${selector}.`);
     }
 }
+
+/**
+ * Maneja la selección de días cuando hay más de 20 páginas de resultados.
+ */
+async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
+    for (let actual = inicio; actual <= fin; actual++) {
+        let valor = String(actual).padStart(2, '0');
+
+        await seleccionarOpcion(page, selector, valor);
+        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
+        await buscarbotonesDeDescarga(page, `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}`);
+        console.log(JSON.stringify(resultados));
+
+        let paginas = await page.$$('li.pg-normal a');
+        for (const pagina of paginas) {
+            await pagina.click();
+            await new Promise(r => setTimeout(r, 1000));
+            await buscarbotonesDeDescarga(page, `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}`);
+            console.log(JSON.stringify(resultados));
+        }
+    }
+}
+
+/**
+ * Maneja la selección de días cuando hay 20 páginas o menos.
+ */
+async function seleccionarDiasSinPaginacion(page) {
+    let paginas = await page.$$('li.pg-normal a');
+    let numPaginas = paginas.length;
+
+    await buscarbotonesDeDescarga(page, `Página 1 de ${numPaginas + 1}`);
+    console.log(JSON.stringify(resultados));
+
+    for (let actual = 0; actual < numPaginas; actual++) {
+        paginas = await page.$$('li.pg-normal a');
+        if (paginas[actual]) {
+            await paginas[actual].click();
+            await new Promise(r => setTimeout(r, 1000));
+            await buscarbotonesDeDescarga(page, `Página ${actual + 2} de ${numPaginas + 1}`);
+            console.log(JSON.stringify(resultados));
+        }
+    }
+}
+
 
 /**
  * Busca los botones de descarga de CFDIs en la página y los activa si están disponibles.
  *
  * @param {import('puppeteer').Page} page - Página de Puppeteer.
- * @param {string} dia - Día actual en formato "DD".
+ * @param {string} cadena - Texto que identifica donde se encontraron los CFDIs;
  * @returns {Promise<number>} - Número de CFDIs encontrados y procesados.
  */
-async function buscarbotonesDeDescarga(page, dia) {
+async function buscarbotonesDeDescarga(page, cadena) {
     // Obtener todas las filas principales de la tabla (excluyendo sub-filas anidadas)
     const filasPadre = await page.$$('tr:not(tr tr)');
     let botones = [];
@@ -352,9 +380,9 @@ async function buscarbotonesDeDescarga(page, dia) {
             await esperarDescarga(downloadPath);
 
             // Pequeño retraso entre descargas para evitar saturación
-            await new Promise(r => setTimeout(r, 1000));
+            await new Promise(r => setTimeout(r, 100));
         }
-        console.log(` ✅ Se encontraron ${botones.length} CFDIs en la fecha: ${dia}/${selectedMonth.padStart(2, '0')}/${selectedYear}.`);
+        // console.log(`(${botId})  ✅ Se encontraron ${botones.length} CFDIs en la ${cadena}.`);
     }
 
     return botones.length;

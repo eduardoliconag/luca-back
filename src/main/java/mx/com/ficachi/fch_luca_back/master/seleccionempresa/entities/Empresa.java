@@ -60,6 +60,14 @@ public class Empresa {
     @JsonProperty ( "estatus_empresa")
     private int estatus = 1;
 
+    @Column(name = "clave_privada")
+    @JsonProperty ( "clave_privada")
+    private String clavePrivada;
+
+    @Column(name = "certificado_digital")
+    @JsonProperty ( "certificado_digital")
+    private String certificadoDigital;
+
     public  Empresa(){}
 
     public Empresa(LocalDate fechaOperacion, LocalDate fechaUso){
@@ -145,5 +153,21 @@ public class Empresa {
 
     public void setEstatus(int estatus) {
         this.estatus = estatus;
+    }
+
+    public String getCertificadoDigital() {
+        return certificadoDigital;
+    }
+
+    public void setCertificadoDigital(String certificadoDigital) {
+        this.certificadoDigital = certificadoDigital;
+    }
+
+    public String getClavePrivada() {
+        return clavePrivada;
+    }
+
+    public void setClavePrivada(String clavePrivada) {
+        this.clavePrivada = clavePrivada;
     }
 }

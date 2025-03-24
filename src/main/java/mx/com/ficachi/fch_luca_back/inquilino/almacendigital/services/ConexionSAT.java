@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import org.springframework.stereotype.Service;
 
 import javax.xml.datatype.DatatypeConfigurationException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.security.*;
 import java.security.cert.X509Certificate;
 import java.time.LocalDate;
@@ -19,4 +21,12 @@ public interface ConexionSAT {
 
     Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception;
 
+    Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, String passwordFiel, String selectedYear, String selectedMonth,
+                                     String diaInicio, String diaFin, String rfc);
+
+    Map<String, Object> detenerBot();
+
+    Map<String, Object> buscarCredenciales();
+
+    Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado) throws IOException;
 }

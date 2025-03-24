@@ -137,13 +137,13 @@ public class CFDIServiceImpl implements CFDIService{
     /**
      * Se encarga de subir el archivo al servidor cambiandole el nombre para darle el formato correcto.
      * @param inputStream Archivo a subir al servidor.
-     * @param name Nombre que se el va a asignar al documento ('UUID' + .xml).
+     * @param name Nombre que se le va a asignar al documento ('UUID' + .xml).
      * @return Identificaodr de la tabla archivos que ahora tiene el archivo subido.
      */
     private Long guardarArchivoCFDI(InputStream inputStream, String name) throws IOException {
         String rutaCom = FilesPath.pathGenerator(TenantContext.getCurrentRfc(),
                 "M01", "M01-AL", "M01-AL01", name);
-        JSONObject body = FilesPath.saveFile(inputStream, rutaCom);
+        JSONObject body = FilesPath.saveFile(inputStream, rutaCom, false);
         Archivo nuevo = new Archivo();
 
         nuevo.setNombre(body.getString("FileName"));

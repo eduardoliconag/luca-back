@@ -47,9 +47,11 @@ public enum FilesPath {
      * Se encarga de subir a la BD y al servidor el archivo ingresado con la ruta dada.
      * @param file Archivo a subir.
      * @param ruta Ruta donde se va a almacenar el archivo.
+     * @param conservarOriginal Indica si en caso de ya existir el archivo que se quiere subir debe conservar el nuevo
+     *                          y el original o debe ser sobreescrito.
      * @throws IOException
      */
-    public static JSONObject saveFile(InputStream file, String ruta) throws IOException {
+    public static JSONObject saveFile(InputStream file, String ruta, boolean conservarOriginal) throws IOException {
         JSONObject body = new JSONObject();
 
         try {
@@ -63,8 +65,10 @@ public enum FilesPath {
                 return body;
             }
 
-            // Resolve file name conflict
-            destinationFile = handleFileConflict(destinationFile);
+            // Si se quiere conservar el original, evitar sobreescribir y generar un nombre único
+            if (conservarOriginal) {
+                destinationFile = handleFileConflict(destinationFile);
+            }
 
             // Write the InputStream content to the file
             try (FileOutputStream outputStream = new FileOutputStream(destinationFile);

@@ -53,7 +53,7 @@ public class ArchivoServiceImpl implements ArchivoService{
                 "M04", "M04-AD", "M05-AD01", "ARC", name);
 
 
-        body = FilesPath.saveFile(inputStream, rutaCompleta);
+        body = FilesPath.saveFile(inputStream, rutaCompleta, true);
         if(body.getString("Estado").equals("0")){
             Archivo nuevoArchivo = new Archivo();
 

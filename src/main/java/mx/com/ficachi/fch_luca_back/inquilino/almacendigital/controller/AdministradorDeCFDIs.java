@@ -4,8 +4,8 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsa
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -15,13 +15,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.security.*;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -33,6 +33,8 @@ public class AdministradorDeCFDIs {
     private final CFDIService cfdiServ;
     @Autowired
     private final ConexionSAT conexionSATServ;
+    @Autowired
+    private SessionService sessionServ;
 
     @Autowired
     UsuarioRepository usuarioRepo;
@@ -43,6 +45,68 @@ public class AdministradorDeCFDIs {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
     }
+
+    /**
+     * Verificamos que existan las credenciales del SAT del usuario actual (.cer y .key).
+     */
+    @GetMapping("/validar-credenciales")
+    public ResponseEntity<?> existenCredencialesSAT() {
+        try {
+            Map<String,Object> body = new HashMap<String,Object>();
+
+            body = conexionSATServ.buscarCredenciales();
+
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    /**
+     * Endpoint para subir credenciales del SAT (.key y .cer).
+     */
+    @PostMapping("/subir-credenciales")
+    public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
+        try {
+            // Validar que se reciban exactamente dos archivos
+            if (credenciales == null || credenciales.length != 2) {
+                return ResponseEntity.badRequest().body(Map.of("Estatus", 1, "Mensaje",
+                        "Se requieren exactamente dos archivos (.key y .cer)."));
+            }
+
+            // Mapear archivos a sus respectivas variables
+            Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
+                    .filter(cred -> cred.getOriginalFilename().endsWith(".key") ||
+                            cred.getOriginalFilename().endsWith(".cer"))
+                    .collect(Collectors.toMap(
+                            cred -> cred.getOriginalFilename().endsWith(".key") ? "llave" : "certificado",
+                            cred -> cred
+                    ));
+
+            // Validar que ambos archivos hayan sido proporcionados
+            if (!archivos.containsKey("llave") || !archivos.containsKey("certificado")) {
+                return ResponseEntity.badRequest().body(Map.of("Estatus", 2, "Mensaje",
+                        "Se requieren archivos con extensión .key y .cer."));
+            }
+
+            // Procesar credenciales con el servicio de conexión SAT
+            Map<String, Object> response = conexionSATServ.subirCredenciales(
+                    archivos.get("llave").getInputStream(),
+                    archivos.get("certificado").getInputStream()
+            );
+
+            if(!response.get("Estado").equals("0")){
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
 
     /**
      * Permite leer los archivos y filtrarlos para solo dejar los XML de CFDIs validos.
@@ -321,104 +385,57 @@ public class AdministradorDeCFDIs {
 
     @PostMapping("/usar-bot")
     public ResponseEntity<?> activarBot(@RequestBody String request) {
-        JSONObject jsonObject = new JSONObject(request);
         Map<String, Object> respuesta = new HashMap<>();
+        JSONObject jsonObject = new JSONObject(request);
+        String rfc = TenantContext.getCurrentRfc();
 
-        try (InputStream inputStream = AdministradorDeCFDIs.class.getClassLoader()
-                .getResourceAsStream("jsBot/Descarga_CFDIs_PortalSAT.js")) {
+        if(sessionServ.isBotLoggedIn(rfc) || rfc.equals("GENERAL")){
+            respuesta.put("Error:", "Ya existe un bot asociado a su rfc.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
 
-            if (inputStream == null) {
-                throw new FileNotFoundException("⚠️ No se encontró el archivo Descarga_CFDIs_PortalSAT.js en resources");
-            }
-
-            // Crear archivo temporal para el script
-            File tempScript = File.createTempFile("Descarga_CFDIs_PortalSAT", ".js");
-            Files.copy(inputStream, tempScript.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            tempScript.deleteOnExit();  // Marcar para eliminación automática
-
+        try {
             // Extraer valores del JSON
             String rutaCert = jsonObject.getString("rtCrt");
             String rutaKey = jsonObject.getString("rtKy");
+
             String passwordFiel = jsonObject.getString("psw");
             String selectedYear = jsonObject.getString("year");
             String selectedMonth = jsonObject.getString("month");
             String diaInicio = jsonObject.getString("dStart");
             String diaFin = jsonObject.getString("dEnd");
-            String rfc = jsonObject.getString("rfc");
 
-            // Ruta de trabajo
-            String rutaCom = FilesPath.pathGenerator(
-                    String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, "DescargaMasivaTemp"
-            );
+            respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth,
+                    diaInicio, diaFin, rfc);
 
-            // Verificar que Node.js está instalado
-            if (!verificarNodeInstalado()) {
-                throw new RuntimeException("⚠️ Node.js no está en el PATH del sistema.");
+            if(respuesta.get("busquedaCompleta") == null){
+                respuesta.put("Error:", "El bot ha sido detenido de manera manual.");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
             }
 
-            // Construcción del proceso
-            ProcessBuilder processBuilder = new ProcessBuilder(
-                    "node", tempScript.getAbsolutePath(),
-                    rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth, diaInicio, diaFin, rutaCom
-            );
-
-            processBuilder.environment().put("NODE_PATH", "C:\\git\\fch-luca-back\\node_modules");
-            processBuilder.directory(new File("C:\\git\\fch-luca-back")); // Ruta base
-
-            // Iniciar proceso y capturar salida
-            Process process = processBuilder.start();
-
-            // Leer salida estándar
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                 BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
-
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    try {
-                        JSONObject jsnObj = new JSONObject(line);
-                        respuesta.putAll(jsnObj.toMap());
-                    } catch (Exception e) {
-                        System.out.println(" Mensaje de consola (" + rfc.toUpperCase() +  "): " + line);
-                    }
-                }
-
-                // Capturar errores del proceso
-                StringBuilder errorOutput = new StringBuilder();
-                while ((line = errorReader.readLine()) != null) {
-                    errorOutput.append(line).append("\n");
-                }
-
-                int exitCode = process.waitFor();
-                if (exitCode != 0) {
-                    throw new RuntimeException("Error en el proceso Node.js: " + errorOutput);
-                }
-
-                if(respuesta.get("lastDate").toString().isBlank()){
-                    respuesta.put("Error:", "Ocurrio un error antes de poder descargar algún CFDI.");
-                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-                }
-
+            if(respuesta.get("busquedaCompleta").toString().equals("false")){
+                respuesta.put("Error:", "No se pudo establecer conexión con el SAT, intentalo de nuevo.");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
             }
 
             return ResponseEntity.ok(respuesta);
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en el bot: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, "Error al cargar datos al bot: " + e.getMessage(), e);
             respuesta.put("error", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
     }
 
-    /**
-     * Verifica si Node.js está instalado y accesible en el sistema.
-     */
-    private boolean verificarNodeInstalado() {
-        try {
-            ProcessBuilder checkNode = new ProcessBuilder("node", "--version");
-            Process process = checkNode.start();
-            return process.waitFor() == 0;
-        } catch (Exception e) {
-            return false;
+    @PostMapping("/detener-bot")
+    public ResponseEntity<?> detenerBot() {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        respuesta = conexionSATServ.detenerBot();
+
+        if(!respuesta.get("Estatus").equals("0")){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
+        return ResponseEntity.ok(respuesta);
     }
 
 }

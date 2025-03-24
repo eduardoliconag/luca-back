@@ -21,6 +21,7 @@ public class SessionService {
     private static final String TEMPORAL = ":temporal";
     private static final String FUSION = ":fusion";
     private static final String RECUPERACION = ":recuperacion";
+    private static final String BOT = ":bot";
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -32,11 +33,18 @@ public class SessionService {
      *  basura que se mantenga en el sistema sin que los esten usando.
      */
     public static final long TIME_FOR_NEW_MNTKN = 600;
+
     /**
      * Limite de tiempo que debe cumplir un token Temporal para poder generar uno nuevo, y de esta manera no generar
      *  tokens basura que se mantenga en el sistema sin que los esten usando.
      */
     public static final long TIME_FOR_NEW_TMPTKN = 20;
+
+    /**
+     * Tiempo limite en minutos de vida de un bot desde su ultima interacción registrada, se usa para que en caso de
+     * que falle la comunicación con el bot este tenga un limite de tiempo antes de destruirse en automatico.
+     */
+    public static final long BOT_TIMEOUT = 2;
 
     /**
      * Contiene todos los valores de redis.
@@ -72,6 +80,14 @@ public class SessionService {
      */
     public boolean isRecuperacionLoggedIn(String correo) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION);
+    }
+
+    /**
+     * Revisa en redis si el RFC ingresado tiene un bot vivo.
+     * @param rfc RFC del propietario del bot a validar.
+     */
+    public boolean isBotLoggedIn(String rfc) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
     }
 
     /**
@@ -136,6 +152,16 @@ public class SessionService {
     }
 
     /**
+     * Actualizar/Crea en redis un registro de un bot asociado al RFC del propietario.
+     * @param rfc RFC del propietario.
+     * @param id Identificador asociado al bot.
+     */
+    public void registerBot(String rfc, String id) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, id,
+                BOT_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
      * Se encarga de eliminar los 3 tokens que tiene el usuario en el servidor de Redis.
      * @param email Correo del usuario que solicito cerra su sesión.
      */
@@ -154,6 +180,13 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + RECUPERACION);
     }
 
+    /**
+     * Se encarga de eliminar el registro del Bot asociado al RFC dado.
+     */
+    public void eliminarBot(String rfc) {
+        redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+    }
+
     public String getTempToken(String email) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
     }
@@ -168,6 +201,10 @@ public class SessionService {
 
     public String getRecuperacionToken(String usuario) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + RECUPERACION);
+    }
+
+    public String getIdBot(String rfc) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
     }
 
     /**

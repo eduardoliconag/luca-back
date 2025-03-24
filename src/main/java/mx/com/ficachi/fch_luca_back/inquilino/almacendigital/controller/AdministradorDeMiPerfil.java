@@ -35,7 +35,7 @@ public class AdministradorDeMiPerfil {
      * <li>Estado - 5 Hubo un problema con los valores ingresados.</li>
      * <li>Mensaje - Define el error que ocurrio durante el proceso.</li>
      */
-    @PutMapping("/cambiar-contrasena")
+    @PostMapping("/cambiar-contrasena")
     public ResponseEntity<?> cambiarContrasena(@RequestBody String datos){
         try{
             JSONObject json = new JSONObject(datos);

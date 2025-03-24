@@ -5,6 +5,7 @@ import org.json.JSONObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -622,4 +623,38 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 END AS c;
             """, nativeQuery = true)
     int repetidos(@Param ("rfc") String rfc );
+
+    /**
+     * Extraemos la ruta de la llave que esta relacionada al tenant dado.
+     */
+    @Transactional ( readOnly = true )
+    @Query (value = """
+            SELECT clave_privada FROM fch_luca_general.empresas WHERE url = :tenantActual;
+           """, nativeQuery = true)
+    String obtenerRutaLlave(@Param ("tenantActual") String tenantActual);
+
+    /**
+     * Extraemos la ruta del certificado que esta relacionada al tenant dado.
+     */
+    @Transactional ( readOnly = true )
+    @Query (value = """
+            SELECT certificado_digital FROM fch_luca_general.empresas WHERE url = :tenantActual;
+           """, nativeQuery = true)
+    String obtenerRutaCertificado(@Param ("tenantActual") String tenantActual);
+
+
+    /**
+     * Seteamos la ubicación de las credenciales del SAT asociadas al tenant actual.
+     * @param rtCert Ubicación del archivo .cer.
+     * @param rtLlave Ubicación del archivo .key.
+     * @param tenantActual Tenant del propietario de las credenciales.
+     */
+    @Modifying
+    @Transactional
+    @Query ( value = """
+            UPDATE fch_luca_general.empresas SET certificado_digital = :rtCert, clave_privada = :rtLlave WHERE 
+                url = :tenantActual;
+            """, nativeQuery = true)
+    void asignarRutaDeCredenciales(@Param ("rtCert") String rtCert, @Param ("rtLlave") String rtLlave,
+                                @Param ("tenantActual") String tenantActual);
 }

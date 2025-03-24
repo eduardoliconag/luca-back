@@ -144,7 +144,7 @@ public class Descarga {
             InputStream archivoComprimido = new ByteArrayInputStream(bytesPaquete);
             String rutaCompleta = FilesPath.pathGenerator(
                     TenantContext.getCurrentRfc(), nombre);
-            FilesPath.saveFile(archivoComprimido, rutaCompleta);
+            FilesPath.saveFile(archivoComprimido, rutaCompleta, true);
             return Map.of(
                     "Estatus", paqueteBase64 == null ? "5" : "0",
                     "CodigoEstado", codigo,

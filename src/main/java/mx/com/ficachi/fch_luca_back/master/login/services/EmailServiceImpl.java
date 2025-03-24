@@ -150,11 +150,10 @@ public class EmailServiceImpl implements EmailService {
      * @param helper Email al que se le implementaran las imagenes.
      */
     private void attachInlineImages(MimeMessageHelper helper, Boolean changeFromLuca) throws MessagingException {
-        Map<String, String> images = Map.of(
-                "logo_id", "images/logo_fch.png",
-                "fch_id", "images/logo_fch_soluciones.png",
-                "fch_qr", "images/qr_fch_soluciones.png"
-        );
+        Map<String, String> images = new HashMap<>();
+        images.put("logo_id", "images/logo_fch.png");
+        images.put("fch_id", "images/logo_fch_soluciones.png");
+        images.put("fch_qr", "images/qr_fch_soluciones.png");
         if(changeFromLuca){
             images.put("fch_change_psw", "images/cambiar_psw_luca.png");
         }

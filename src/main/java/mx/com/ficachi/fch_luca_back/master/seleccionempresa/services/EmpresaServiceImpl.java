@@ -272,6 +272,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             ObjectMapper objectMapper = new ObjectMapper();
             Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
             Map<String,Object> altaEmpresa = new HashMap<String,Object>();
+            String url = empresaOptional.get().getUrl().toLowerCase();
 
             // Verifica que personaOptional esté presente antes de continuar
             if (personaOptional.isPresent()) {
@@ -284,13 +285,16 @@ public class EmpresaServiceImpl implements EmpresaService{
                             new ArrayList<>(List.of("id_tipo_regimen", "id_usuario_general"))));
                     altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
                             new ArrayList<>(List.of("regimen_fiscal"))));
-
+                    System.out.print(" CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ");
+                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase("moral")) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
                             new ArrayList<>(List.of("id_usuario_general"))));
+                    System.out.print(" CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ");
+                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 }
             }
@@ -645,8 +649,11 @@ public class EmpresaServiceImpl implements EmpresaService{
             regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);//guarda en la tabla de regimenes_fiscales
             domicilio.setIdEmpresa(empresa.getIdEmpresa().toString());
             domicilioService.guardarDomicilio(domicilio);
-            usuarioEmpresaService.guardarArrayUsuarios(request, buscarPorUrl(empresa.getUrl()).getIdEmpresa());
-            creacionBDService.createDatabase(empresa.getUrl(), request);
+            String url = empresa.getUrl().toLowerCase();
+            usuarioEmpresaService.guardarArrayUsuarios(request, buscarPorUrl(url).getIdEmpresa());
+            creacionBDService.createDatabase(url, request);
+            System.out.print(" CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ");
+            TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder subir correctamente las credenciales del SAT.
         }catch (Exception e){
             logger.log(Level.SEVERE, e.getMessage(), e);
         }
@@ -665,9 +672,12 @@ public class EmpresaServiceImpl implements EmpresaService{
             regimenFiscalService.guardarListaRegimenFiscal(request, persona);
             domicilio.setIdEmpresa(empresa.getIdEmpresa().toString());
             domicilioService.guardarDomicilio(domicilio);
+            String url = empresa.getUrl().toLowerCase();
             usuarioEmpresaService.guardarArrayUsuarios(request,
-                    buscarPorUrl(empresa.getUrl()).getIdEmpresa());
-            creacionBDService.createDatabase(empresa.getUrl(), request);
+                    buscarPorUrl(url).getIdEmpresa());
+            creacionBDService.createDatabase(url, request);
+            System.out.print(" CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ");
+            TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder subir correctamente las credenciales del SAT.
         }catch (Exception e){
             logger.log(Level.SEVERE, e.getMessage(), e);
         }
