@@ -47,6 +47,38 @@ public class AdministradorDeCFDIs {
     }
 
     /**
+     * Endpoint para validar credenciales del SAT (.key y .cer) antes de subirlas.
+     */
+    @PostMapping("/validar-archivos-credenciales")
+    public ResponseEntity<?> validarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
+        try {
+            // Mapear archivos a sus respectivas variables
+            Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
+                    .filter(cred -> cred.getOriginalFilename().endsWith(".key") ||
+                            cred.getOriginalFilename().endsWith(".cer"))
+                    .collect(Collectors.toMap(
+                            cred -> cred.getOriginalFilename().endsWith(".key") ? "llave" : "certificado",
+                            cred -> cred
+                    ));
+
+            // Llamar al método de validación
+            Map<String, Object> response = validarArchivosDeCredencialesSAT(credenciales, archivos);
+
+            // Si hay errores en la validación, devolver Bad Request
+            if (!response.isEmpty()) {
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            // Si la validación es exitosa
+            return ResponseEntity.ok(Map.of("Estado", 0, "Mensaje", "Los archivos son válidos."));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al validar credenciales SAT", e);
+            return ResponseEntity.status(500).body(Map.of("Estado", 3, "Mensaje", "Error interno en la validación."));
+        }
+    }
+
+
+    /**
      * Verificamos que existan las credenciales del SAT del usuario actual (.cer y .key).
      */
     @GetMapping("/validar-credenciales")
@@ -69,11 +101,7 @@ public class AdministradorDeCFDIs {
     @PostMapping("/subir-credenciales")
     public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
         try {
-            // Validar que se reciban exactamente dos archivos
-            if (credenciales == null || credenciales.length != 2) {
-                return ResponseEntity.badRequest().body(Map.of("Estatus", 1, "Mensaje",
-                        "Se requieren exactamente dos archivos (.key y .cer)."));
-            }
+            Map<String, Object> response = new HashMap<>();
 
             // Mapear archivos a sus respectivas variables
             Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
@@ -84,14 +112,15 @@ public class AdministradorDeCFDIs {
                             cred -> cred
                     ));
 
-            // Validar que ambos archivos hayan sido proporcionados
-            if (!archivos.containsKey("llave") || !archivos.containsKey("certificado")) {
-                return ResponseEntity.badRequest().body(Map.of("Estatus", 2, "Mensaje",
-                        "Se requieren archivos con extensión .key y .cer."));
+            // Validaciones para que se conserve la integridad.
+            response = validarArchivosDeCredencialesSAT(credenciales, archivos);
+
+            if(!response.isEmpty()){
+                ResponseEntity.badRequest().body(response);
             }
 
             // Procesar credenciales con el servicio de conexión SAT
-            Map<String, Object> response = conexionSATServ.subirCredenciales(
+            response = conexionSATServ.subirCredenciales(
                     archivos.get("llave").getInputStream(),
                     archivos.get("certificado").getInputStream()
             );
@@ -105,6 +134,26 @@ public class AdministradorDeCFDIs {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.status(500).body(e.getMessage());
         }
+    }
+
+    /**
+     * Se encarga de revisar los archivos para saber si son los correctos  y avanzar en el proceso.
+     * @param credenciales Lista de archivos.
+     * @param archivos Lista filtrada de archivos.
+     */
+    private Map<String, Object> validarArchivosDeCredencialesSAT(MultipartFile[] credenciales,
+                                                                 Map<String, MultipartFile> archivos) {
+        // Validar que se reciban exactamente dos archivos
+        if (credenciales == null || credenciales.length != 2) {
+            return Map.of("Estatus", 1, "Mensaje",
+                    "Se requieren exactamente dos archivos (.key y .cer).");
+        }
+
+        // Validar que ambos archivos hayan sido proporcionados
+        if (!archivos.containsKey("llave") || !archivos.containsKey("certificado")) {
+            return Map.of("Estatus", 2, "Mensaje", "Se requieren archivos con extensión .key y .cer.");
+        }
+        return Map.of();
     }
 
 

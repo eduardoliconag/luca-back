@@ -4,5 +4,5 @@ import org.springframework.stereotype.Service;
 
 @Service
 public interface CreacionBDService {
-    void createDatabase(String dbName , String jsonCentroDeCostos);
+    void createDatabase(String dbName);
 }

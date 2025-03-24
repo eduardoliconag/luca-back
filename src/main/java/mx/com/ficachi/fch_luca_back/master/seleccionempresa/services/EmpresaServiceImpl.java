@@ -651,7 +651,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             domicilioService.guardarDomicilio(domicilio);
             String url = empresa.getUrl().toLowerCase();
             usuarioEmpresaService.guardarArrayUsuarios(request, buscarPorUrl(url).getIdEmpresa());
-            creacionBDService.createDatabase(url, request);
+            creacionBDService.createDatabase(url);
             System.out.print(" CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ");
             TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder subir correctamente las credenciales del SAT.
         }catch (Exception e){
@@ -675,7 +675,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             String url = empresa.getUrl().toLowerCase();
             usuarioEmpresaService.guardarArrayUsuarios(request,
                     buscarPorUrl(url).getIdEmpresa());
-            creacionBDService.createDatabase(url, request);
+            creacionBDService.createDatabase(url);
             System.out.print(" CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ");
             TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder subir correctamente las credenciales del SAT.
         }catch (Exception e){
