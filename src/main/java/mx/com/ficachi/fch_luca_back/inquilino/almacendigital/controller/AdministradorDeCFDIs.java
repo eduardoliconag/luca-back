@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -47,33 +48,44 @@ public class AdministradorDeCFDIs {
     }
 
     /**
-     * Endpoint para validar credenciales del SAT (.key y .cer) antes de subirlas.
+     * Endpoint para validar un certificado (.cer) antes de subirlo.
      */
-    @PostMapping("/validar-archivos-credenciales")
-    public ResponseEntity<?> validarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
+    @PostMapping("/validar-certificado")
+    public ResponseEntity<?> validarCertificado(@RequestParam("certificado") MultipartFile certificado) {
         try {
-            // Mapear archivos a sus respectivas variables
-            Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
-                    .filter(cred -> cred.getOriginalFilename().endsWith(".key") ||
-                            cred.getOriginalFilename().endsWith(".cer"))
-                    .collect(Collectors.toMap(
-                            cred -> cred.getOriginalFilename().endsWith(".key") ? "llave" : "certificado",
-                            cred -> cred
-                    ));
-
-            // Llamar al método de validación
-            Map<String, Object> response = validarArchivosDeCredencialesSAT(credenciales, archivos);
-
-            // Si hay errores en la validación, devolver Bad Request
-            if (!response.isEmpty()) {
-                return ResponseEntity.badRequest().body(response);
+            if (certificado == null || !StringUtils.hasText(certificado.getOriginalFilename())){
+                return ResponseEntity.badRequest().body(Map.of("Estado", 1, "Mensaje",
+                        "Debe seleccionar el archivo .cer para continuar."));
             }
-
-            // Si la validación es exitosa
-            return ResponseEntity.ok(Map.of("Estado", 0, "Mensaje", "Los archivos son válidos."));
+            if(!certificado.getOriginalFilename().endsWith(".cer")){
+                return ResponseEntity.badRequest().body(Map.of("Estado", 2, "Mensaje",
+                        "Cargue un archivo con extensión .cer"));
+            }
+            return ResponseEntity.ok(Map.of("Estado", 0, "Mensaje", "Archivo Valido."));
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al validar credenciales SAT", e);
-            return ResponseEntity.status(500).body(Map.of("Estado", 3, "Mensaje", "Error interno en la validación."));
+            logger.log(Level.SEVERE, "Error al validar certificado", e);
+            return ResponseEntity.status(500).body(Map.of("Estado", 5, "Mensaje", "Error interno en la validación."));
+        }
+    }
+
+    /**
+     * Endpoint para validar una llave (.key) antes de subirlo.
+     */
+    @PostMapping("/validar-key")
+    public ResponseEntity<?> validarLlave(@RequestParam("llave") MultipartFile llave) {
+        try {
+            if (llave == null || !StringUtils.hasText(llave.getOriginalFilename())){
+                return ResponseEntity.badRequest().body(Map.of("Estado", 1, "Mensaje",
+                        "Debe seleccionar el archivo .key para continuar."));
+            }
+            if(!llave.getOriginalFilename().endsWith(".key")){
+                return ResponseEntity.badRequest().body(Map.of("Estado", 2, "Mensaje",
+                        "Cargue un archivo con extensión .key"));
+            }
+            return ResponseEntity.ok(Map.of("Estado", 0, "Mensaje", "Archivo Valido."));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al validar llave", e);
+            return ResponseEntity.status(500).body(Map.of("Estado", 5, "Mensaje", "Error interno en la validación."));
         }
     }
 
