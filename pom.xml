@@ -197,6 +197,13 @@
 			<scope>test</scope>
 		</dependency>
 
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>1.18.30</version> <!-- O la última versión estable -->
+			<scope>provided</scope>
+		</dependency>
+
 	</dependencies>
 
 	<build>

@@ -1,7 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
-import jakarta.annotation.Resource;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
+import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.ModificacionesBDService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +19,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Map;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -29,6 +31,9 @@ import java.util.logging.Logger;
 public class GestionEmpresa {
     @Autowired
     EmpresaService empresaService;
+    @Autowired
+    ModificacionesBDService modificacionesBDServ;
+
 
     Logger logger = Logger.getLogger(GestionEmpresa.class.getName());
 
@@ -83,7 +88,6 @@ public class GestionEmpresa {
                     .body(resource);
         } catch (IOException e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            e.printStackTrace(); // Depuración de la excepción
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
     }
@@ -95,7 +99,7 @@ public class GestionEmpresa {
     @GetMapping ("/exportar-empresas")
     public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
         // Llama al método exportarAExcel para crear el archivo
-        String newFilePath = FilesPath.ABSOLUTE_PATH.toString() + "Formato_importar_Empresas_modificado.xlsx";
+        String newFilePath = FilesPath.ABSOLUTE_PATH + "Formato_importar_Empresas_modificado.xlsx";
         empresaService.exportarAExcel(newFilePath, idCliente);
 
         // Prepara el archivo para la descarga
@@ -134,7 +138,6 @@ public class GestionEmpresa {
     /**
      * Método para actualizar una empresa por medio de su id.
      * @param request Contiene el idEmpresa y estatus que se usan para buscar y actualizar una empresa.
-     * @return
      */
     @PutMapping ("/actualizar-estatus-empresa")
     public ResponseEntity<?> actualizarEstatusEmpresa(@RequestBody String request){
@@ -145,5 +148,79 @@ public class GestionEmpresa {
         }
         return ResponseEntity.badRequest().body(body);
     }
+
+    /**
+     * Método para saber si existe algún registo respecto al archivo SQL para crear BD y en caso de ser así cual es su
+     *  nombre.
+     */
+    @GetMapping ("/obtener-ultimo-registro-sql")
+    public ResponseEntity<?> obtenerNombreArchivoSQL(){
+        Map<String, Object> body = modificacionesBDServ.existeAlgunRegistro();
+
+        if(body.get("Estado").equals("0")){
+            return ResponseEntity.ok().body(body);
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Se encarga de validar el archivo sql que se usa para generar las BD de las empresas y subirlo al servidor.
+     * @param sql Archivo a subir.
+     */
+    @PostMapping("/subir-sql")
+    public ResponseEntity<?> ingresarArchivoSQL(@RequestParam("sql") MultipartFile sql, HttpServletRequest request) {
+        try {
+            Map<String, Object> response = new HashMap<>();
+            // Obtener la IP del cliente
+            String clientIp = request.getRemoteAddr();
+
+            if (sql == null || sql.getOriginalFilename().isEmpty()){
+                response = Map.of("Estado", "1");
+            } else if(!sql.getOriginalFilename().endsWith(".sql")) {
+                response = Map.of("Estado", "2");
+            } else {
+                response = modificacionesBDServ.subirNuevoArchivoSQL(sql.getInputStream(), clientIp);
+            }
+
+            if(!response.get("Estado").equals("0")){
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    /**
+     * Permite obtener los registros de las modificaciones que ha sufrido el archivo SQL.
+     * @param elementos Define la cantidad de elementos que contiene cada pagina.
+     * @param filtroInicio Indica la fecha de inicio de la consulta.
+     * @param filtroFinal Indica la fecha final de la consulta.
+     * @param pagina Pagina que se desea consultar.
+     */
+    @GetMapping("/obtener-registros")
+    public ResponseEntity<?> obtenerRegisros(@RequestParam int elementos, @RequestParam String filtroInicio,
+                                             @RequestParam String filtroFinal, @RequestParam int pagina) {
+        try {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+
+            // Convertimos los strings a LocalDate
+            LocalDate lDInicio = LocalDate.parse(filtroInicio, formatter);
+            LocalDate lDFinal = LocalDate.parse(filtroFinal, formatter);
+
+            // Convertimos LocalDate a Date con la zona horaria de México
+            ZoneId zonaMexico = ZoneId.of("America/Mexico_City");
+            Date inicio = Date.from(lDInicio.atStartOfDay(zonaMexico).toInstant());
+            Date fin = Date.from(lDFinal.atTime(23, 59, 59).atZone(zonaMexico).toInstant());
+
+            return ResponseEntity.ok().body(modificacionesBDServ.obtenerListadoDeModificaciones(elementos, inicio, fin, pagina));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
 
 }

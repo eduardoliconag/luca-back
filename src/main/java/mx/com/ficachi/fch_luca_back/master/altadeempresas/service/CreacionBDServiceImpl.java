@@ -39,7 +39,10 @@ public class CreacionBDServiceImpl implements CreacionBDService {
             String sql = leerArchivoSQL();
 
             // Reemplazar el nombre de la BD en el script
-            sql = sql.replaceAll("fch_luca_mofj940409t30", dbName);
+            sql = sql.replaceAll("DROP TABLE IF EXISTS ", "DROP TABLE IF EXISTS " + bd + ".");
+            sql = sql.replaceAll("CREATE TABLE ", "CREATE TABLE " + bd + ".");
+            sql = sql.replaceAll("LOCK TABLES ", "LOCK TABLES " + bd + ".");
+            sql = sql.replaceAll("ALTER TABLE ", "ALTER TABLE " + bd + ".");
 
             // Ejecutar sentencias SQL
             ejecutarSentenciasSql(sql);
