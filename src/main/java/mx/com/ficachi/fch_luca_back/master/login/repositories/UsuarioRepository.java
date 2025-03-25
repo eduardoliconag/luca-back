@@ -139,4 +139,18 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
             """,nativeQuery = true )
 	Long findIDPorCorreo(String correo);
 
+	/**
+	 * Actualiza la última conexión del usuario con el correo dado.
+	 * @param correo - Correo del usuario a modificar.
+	 * @param fecha - Nueva fecha de última conexión.
+	 */
+	@Modifying
+	@Transactional
+	@Query(value = """
+        UPDATE fch_luca_general.usuario_general 
+        SET ultima_conexion = :fecha 
+        WHERE correo = :correo
+        """, nativeQuery = true)
+	void cambiarUltimaConexion(@Param("correo") String correo, @Param("fecha") String fecha);
+
 }

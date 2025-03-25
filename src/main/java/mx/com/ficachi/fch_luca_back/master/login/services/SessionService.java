@@ -1,10 +1,15 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -15,6 +20,9 @@ import java.util.concurrent.TimeUnit;
  */
 @Service
 public class SessionService {
+
+    @Autowired
+    UsuarioRepository usuarioRepo;
 
     private static final String USER_SESSION_PREFIX = "user_session:";
     private static final String MAIN = ":main";
@@ -324,6 +332,12 @@ public class SessionService {
             newTokenTmp = tmp;
         }
         body.put("TokenTemp", newTokenTmp);
+    }
+
+    public void actualizarUltimaConexión(String correo){
+        String fechaFormateada = LocalDate.now(ZoneId.of("America/Mexico_City"))
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);
     }
 
 }

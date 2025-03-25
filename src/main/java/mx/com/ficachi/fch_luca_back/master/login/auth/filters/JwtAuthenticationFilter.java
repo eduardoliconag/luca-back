@@ -91,6 +91,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
         sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo);
         sessionServ.eliminarTknRecp(correo);
+        sessionServ.actualizarUltimaConexión(correo);
         body.put("TokenTemporal", tokenTemp);
         body.put("TokenPrincipal", tokenMn);
         body.put("Correo", correo);
