@@ -27,9 +27,13 @@ import java.nio.file.StandardCopyOption;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -42,7 +46,10 @@ public class ConexionSATImpl implements ConexionSAT{
     EmpresaRepository empresaRepo;
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
+    private static final Map<String, String> procesosErrores = new ConcurrentHashMap<>();
     private static final int limiteBots = 5;
+
+    private final ExecutorService executorService = Executors.newCachedThreadPool();
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
 
@@ -58,14 +65,12 @@ public class ConexionSATImpl implements ConexionSAT{
         String cert = "";
         int est;
 
-        // Obtiene el tenant actual (empresa o usuario en contexto)
-        String tenantActual = TenantContext.getCurrentTenant();
         String rfc = TenantContext.getCurrentRfc();
 
         try {
             // Obtiene las rutas de la llave y el certificado desde la base de datos
-            String rutaLlave = empresaRepo.obtenerRutaLlave(tenantActual);
-            String rutaCert = empresaRepo.obtenerRutaCertificado(tenantActual);
+            String rutaLlave = empresaRepo.obtenerRutaLlave(rfc);
+            String rutaCert = empresaRepo.obtenerRutaCertificado(rfc);
 
             // Si cualquiera de las rutas es null, devuelve un estado de error (4)
             if (rutaLlave == null || rutaCert == null) {
@@ -73,8 +78,8 @@ public class ConexionSATImpl implements ConexionSAT{
             }
 
             // Convierte las rutas a objetos Path
-            Path keyPath = Paths.get(rutaLlave + rfc + ".key");
-            Path cerPath = Paths.get(rutaCert + rfc + ".cer");
+            Path keyPath = Paths.get(rutaLlave);
+            Path cerPath = Paths.get(rutaCert);
 
             // Verifica si los archivos existen en el sistema de archivos
             boolean keyExists = Files.exists(keyPath);
@@ -157,6 +162,48 @@ public class ConexionSATImpl implements ConexionSAT{
                 Map.entry("EstadoLlave", estadoKey),
                 Map.entry("EstadoCertificado", estadoCer)
         );
+    }
+
+    /**
+     * Se encarga por medio del RFC de la empresa actual revisar si hay algún mensaje de error relacionado al uso
+     *  de un bot con anterioridad.
+     */
+    @Override
+    public Map<String, Object> existeMensajeErrorBot() {
+        String rfc = TenantContext.getCurrentRfc();
+        String mensaje = procesosErrores.get(rfc);
+
+        if(mensaje == null){
+            return Map.of("Estatus", "4");
+        }
+
+        sessionServ.eliminarBot(rfc);
+        return Map.of("Estatus", "0", "Mensaje", mensaje);
+    }
+
+    /**
+     * Se encarga de darle seguimiento a los procesos de descarga o subida en redis dependiendo lo que se necesite.
+     * @param isDescarga <li>True - Consultar Descarga</li>
+     *                   <li>False - Consultar Subida</li>
+     */
+    @Override
+    public Map<String, Object> seguirProceso(Boolean isDescarga) {
+        String rfc = TenantContext.getCurrentRfc();
+
+        if(!sessionServ.isBotLoggedIn(rfc)){
+            return Map.of("Estatus", "4", "Mensaje", "No existe un bot activo de tu empresa.");
+        }
+
+        String idBot = sessionServ.getIdBot(rfc);
+
+        Long avance = isDescarga ? sessionServ.getAvanceDescargaBot(idBot) : sessionServ.getAvanceSubidaBot(idBot);
+
+        if(avance == null){
+            return Map.of("Estatus", "6", "Mensaje", "El bot no se encuentra " +
+                    (isDescarga ? "descargando" : "subiendo") + " nada.");
+        }
+
+        return Map.of("Estatus", "0", "Porcentaje", avance);
     }
 
     /**
@@ -264,14 +311,31 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param idPaquete Identificador del paquete a descargar.
      * @param token Token generado.
      * @param rfc RFC del solicitante.
-     * @return
-     * @throws Exception
      */
     @Override
     public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
         Descarga descarga = new Descarga();
 
         return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
+    }
+
+    @Override
+    public Map<String, Object> validacionesBot() {
+        Map<String, Object> respuesta = new HashMap<>();
+        String rfc = TenantContext.getCurrentRfc();
+        respuesta.put("Estatus", "0");
+
+        if(rfc.equals("GENERAL")){
+            respuesta.put("Error", "Debes seleccionar una empresa valida.");
+            respuesta.put("Estatus", "2");
+        } else if(sessionServ.isBotLoggedIn(rfc)){
+            respuesta.put("Error", "Su empresa ya se encuentra usando un bot.");
+            respuesta.put("Estatus", "3");
+        } else if(procesosActivos.size() >= limiteBots){
+            respuesta.put("Error", "Se ha alcanzado el limite de bots activos.");
+            respuesta.put("Estatus", "1");
+        }
+        return respuesta;
     }
 
     /**
@@ -292,15 +356,10 @@ public class ConexionSATImpl implements ConexionSAT{
         Map<String, Object> body = new HashMap<>();
         String botId = UUID.randomUUID().toString();
 
-        if(procesosActivos.size() >= limiteBots){
-            throw new RuntimeException("Se alcanzó el limite de bots en uso, intentenlo nuevamente más tarde.");
-        }
+        String isMesCompleto = verificarRango(selectedYear, selectedMonth, diaInicio, diaFin);
+
         try (InputStream inputStream = ConexionSATImpl.class.getClassLoader()
                 .getResourceAsStream("jsBot/Descarga_CFDIs_PortalSAT.js")) {
-
-            if (inputStream == null) {
-                throw new FileNotFoundException("⚠️ No se encontró el archivo Descarga_CFDIs_PortalSAT.js en resources");
-            }
 
             // Crear archivo temporal para el script
             File tempScript = File.createTempFile("Descarga_CFDIs_PortalSAT", ".js");
@@ -308,19 +367,12 @@ public class ConexionSATImpl implements ConexionSAT{
             tempScript.deleteOnExit();  // Marcar para eliminación automática
 
             // Ruta de trabajo
-            String rutaCom = FilesPath.pathGenerator(
-                    String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, "DescargaMasivaTemp"
-            );
-
-            // Verificar que Node.js está instalado
-            if (!verificarNodeInstalado()) {
-                throw new RuntimeException("⚠️ Node.js no está en el PATH del sistema.");
-            }
+            String rutaCom = controlDeCarpetaDescargaMasiva(rfc);
 
             // Construcción del proceso
             ProcessBuilder processBuilder = new ProcessBuilder(
                     "node", tempScript.getAbsolutePath(),
-                    rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth, diaInicio, diaFin, rutaCom, botId, "false"
+                    rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth, diaInicio, diaFin, rutaCom, botId, isMesCompleto
             );
 
             processBuilder.environment().put("NODE_PATH", "C:\\git\\fch-luca-back\\node_modules");
@@ -328,58 +380,165 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Iniciar proceso y capturar salida
             sessionServ.registerBot(rfc, botId);
+            procesosErrores.remove(rfc);
             Process process = processBuilder.start();
             procesosActivos.put(botId, process); // Guardar el proceso con su ID
 
-            // Leer salida estándar
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                 BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
-
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    try {
-                        JSONObject jsnObj = new JSONObject(line);
-                        body.putAll(jsnObj.toMap());
-                        System.out.println(" Actualización Bot (" + rfc.toUpperCase() +  "): " + line);
-                        sessionServ.registerBot(rfc, botId);
-                    } catch (Exception e) {
-                        System.out.println(" Mensaje de consola Bot (" + rfc.toUpperCase() +  "): " + line);
-                        sessionServ.registerBot(rfc, botId);
-                    }
-                }
-
-                // Capturar errores del proceso
-                StringBuilder errorOutput = new StringBuilder();
-                while ((line = errorReader.readLine()) != null) {
-                    errorOutput.append(line).append("\n");
-                }
-                sessionServ.eliminarBot(rfc);
-
-                int exitCode = process.waitFor();
-                if (exitCode != 0) {
-                    throw new RuntimeException("Error en el proceso Node.js: " + errorOutput);
-                }
-
-            }
+            crearHiloAsincrono(diaInicio, diaFin, rfc, process, botId);
+            body.put("Estatus", "0");
         } catch (Exception e) {
             sessionServ.eliminarBot(rfc);
             logger.log(Level.SEVERE, "Error en el bot: " + e.getMessage(), e);
-            body.put("error", e.getMessage());
+            body.put("Estatus", "5");
+            body.put("Error", e.getMessage());
         }
         return body;
     }
 
     /**
-     * Verifica si Node.js está instalado y accesible en el sistema.
+     * Se encarga de crear un hilo para el manejo del proceso del bot de manera asincrona a la solicitud inicial.
+     * @param diaInicio Día desde el que se buscaran y descargaran los CFDIs.
+     * @param diaFin Día donde se terminara de buscar y descargar los CFDIs.
+     * @param rfc RFC del solicitante.
+     * @param process Proceso donde se esta ejecutando el bot en cuestión.
+     * @param botId Identificador del bot dueño del proceso.
      */
-    private boolean verificarNodeInstalado() {
-        try {
-            ProcessBuilder checkNode = new ProcessBuilder("node", "--version");
-            Process process = checkNode.start();
-            return process.waitFor() == 0;
-        } catch (Exception e) {
-            return false;
+    private void crearHiloAsincrono(String diaInicio, String diaFin, String rfc, Process process, String botId) {
+        executorService.submit(() -> {
+            try {
+                manejarProceso(diaInicio, diaFin, rfc, process, botId);
+            } catch (IOException e) {
+                logger.log(Level.SEVERE, "Error de IO en el proceso: " + e.getMessage(), e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                logger.log(Level.SEVERE, "Proceso interrumpido: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    /**
+     * Como su nombre lo indica se encarga de llevar el control del proceso, del mismo modo crea los lectores de las
+     *  respuestas que recibimos del bot.
+     */
+    private void manejarProceso(String diaInicio, String diaFin, String rfc, Process process, String botId) throws
+            IOException, InterruptedException {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+             BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
+
+            sessionServ.registerDescargaBot(3, botId);
+
+            leerSalidaProceso(reader, diaInicio, diaFin, rfc, botId);
+            leerErroresProceso(errorReader, rfc, botId);
+
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                throw new RuntimeException("Error en el proceso Node.js.");
+            }
         }
+    }
+
+    /**
+     * Se encarga de revisar las respuestas que recibimos del bot para poder llevar un control del avance del proceso.
+     */
+    private void leerSalidaProceso(BufferedReader reader, String diaInicio, String diaFin, String rfc, String botId)
+            throws IOException {
+        String line;
+        int totalElementos = 1;
+        int nLinea = 1;
+        int porcentaje = 0;
+        int porcentajePorNotificacion = 3;
+
+        while ((line = reader.readLine()) != null) {
+            JSONObject jsnObj = new JSONObject(line);
+
+            System.out.println(" Actualización Bot (" + rfc.toUpperCase() + "): " + line);
+            sessionServ.registerBot(rfc, botId);
+
+            if (nLinea == 1) {
+                totalElementos = calcularTotalElementos(jsnObj, diaInicio, diaFin);
+                porcentajePorNotificacion = 100 / totalElementos;
+            }
+
+            porcentaje += porcentajePorNotificacion;
+            sessionServ.registerDescargaBot(porcentaje, botId);
+            nLinea++;
+        }
+    }
+
+    /**
+     * En caso de que exista una respusta de un warning o error lo manejamos en este método, donde solo nos interesa la
+     *  primer linea del error que es donde devuelve la causa del error especifico.
+     */
+    private void leerErroresProceso(BufferedReader errorReader, String rfc, String botId) throws IOException {
+        String line = errorReader.readLine(); // Leer la primera línea de error
+
+        if (line != null) {
+            procesosErrores.put(rfc, line.replace("Error: ", ""));
+            sessionServ.registerDescargaBot(-1, botId);
+        }
+    }
+
+
+    /**
+     * Dependiendo de si el bot esta trabajando con la consulta por dia o por pagina determinaremos la cantidad
+     *  de respuestas que espramos obtener del bot para determinar el porcentaje de cada una.
+     */
+    private int calcularTotalElementos(JSONObject jsnObj, String diaInicio, String diaFin) {
+        if (jsnObj.getInt("isForDay") == 1) {
+            return (Integer.parseInt(diaFin) - Integer.parseInt(diaInicio)) + 1;
+        } else {
+            return jsnObj.getInt("totalPag") + 1;
+        }
+    }
+
+    /**
+     * Verificamos si los días de inicio y fin cubren todo el mes del año seleccionado.
+     * @param selectedYear Año recibido con formato de 4 digitos.
+     * @param selectedMonth Mes recibido en 1 o 2 digitos.
+     * @param diaInicio Dia inicial recibido en formato de 1 o 2 digitos.
+     * @param diaFin Dia final recibido en formato de 1 o 2 digitos.
+     */
+    private static String verificarRango(String selectedYear, String selectedMonth, String diaInicio, String diaFin) {
+        // Normalizar la entrada de mes y días para tener 2 dígitos
+        selectedMonth = String.format("%02d", Integer.parseInt(selectedMonth));
+        diaInicio = String.format("%02d", Integer.parseInt(diaInicio));
+        diaFin = String.format("%02d", Integer.parseInt(diaFin));
+
+        // Crear las fechas de inicio y fin con el año y mes seleccionados
+        String fechaInicioStr = selectedYear + "-" + selectedMonth + "-" + diaInicio;
+        String fechaFinStr = selectedYear + "-" + selectedMonth + "-" + diaFin;
+
+        // Parsear las fechas a objetos LocalDate
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        LocalDate fechaInicio = LocalDate.parse(fechaInicioStr, formatter);
+        LocalDate fechaFin = LocalDate.parse(fechaFinStr, formatter);
+
+        // Obtener el primer y último día del mes
+        LocalDate primerDiaMes = LocalDate.of(Integer.parseInt(selectedYear), Integer.parseInt(selectedMonth), 1);
+        LocalDate ultimoDiaMes = primerDiaMes.withDayOfMonth(primerDiaMes.lengthOfMonth());
+
+        // Verificar si el rango de fechas abarca todo el mes
+        if(fechaInicio.isEqual(primerDiaMes) && fechaFin.isEqual(ultimoDiaMes)){
+            return "true";
+        } else {
+            return "false";
+        }
+    }
+
+    /**
+     * Se encarga de generar una ruta para la carpeta que almacenará los CFDIs descargados y en caso de que ya exista
+     *  la elimina.
+     * @param rfc RFC de la empresa que va a crear una carpeta.
+     */
+    private static String controlDeCarpetaDescargaMasiva(String rfc) {
+        String rutaCom = FilesPath.pathGenerator(
+                String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, "DescargaMasivaTemp");
+        File carpeta = new File(rutaCom);
+
+        if (carpeta.exists() && carpeta.isDirectory()){
+            FilesPath.eliminarCarpetaConContenido(carpeta);
+        }
+        return rutaCom;
     }
 
     /**
@@ -387,19 +546,31 @@ public class ConexionSATImpl implements ConexionSAT{
      */
     @Override
     public Map<String, Object> detenerBot() {
-
-        String id = sessionServ.getIdBot(TenantContext.getCurrentRfc());
+        String rfc = TenantContext.getCurrentRfc();
+        String id = sessionServ.getIdBot(rfc);
 
         Process proceso = procesosActivos.remove(id);
 
         if (proceso != null) {
-            proceso.destroy();
-            return Map.of("Mensaje", "El bot (" + id + ") ha sido detenido correctamente.",
-                    "Estatus", "0");
+            try {
+                proceso.destroy();
+                if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
+                    proceso.destroyForcibly(); // Forzar si no se detuvo
+                    proceso.waitFor(3, TimeUnit.SECONDS);
+                }
+
+                return Map.of("Mensaje", "El bot (" + id + ") ha sido detenido correctamente.",
+                        "Estatus", "0");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt(); // Restablecer la interrupción
+                return Map.of("Mensaje", "Error al detener el bot: " + e.getMessage(),
+                        "Estatus", "5");
+            }
         } else {
             return Map.of("Mensaje", "Bot no encontrado",
-                                "Estatus", "4");
+                    "Estatus", "4");
         }
     }
+
 
 }

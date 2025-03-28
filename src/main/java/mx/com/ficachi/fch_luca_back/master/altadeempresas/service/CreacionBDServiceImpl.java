@@ -1,7 +1,9 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.ModificacionesBDRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +16,9 @@ import java.util.logging.Logger;
 
 @Service
 public class CreacionBDServiceImpl implements CreacionBDService {
+
+    @Autowired
+    ModificacionesBDRepository modBDRepo;
 
     private final JdbcTemplate jdbcTemplate;
     private final TenantService tenantService;
@@ -58,7 +63,8 @@ public class CreacionBDServiceImpl implements CreacionBDService {
      * @return Devuelve el contenido del archivo en formato de cadena.
      */
     private String leerArchivoSQL() throws IOException {
-        String rutaArchivo = FilesPath.pathGenerator(String.valueOf(FilesPath.ABSOLUTE_PATH), "GENERAL", "abcd.sql");
+        String rutaArchivo = FilesPath.pathGenerator(String.valueOf(FilesPath.ABSOLUTE_PATH), "GENERAL",
+                modBDRepo.nombreDelArchivoSQLActual() + ".sql");
         Path path = Paths.get(rutaArchivo);
         return Files.readString(path);
     }

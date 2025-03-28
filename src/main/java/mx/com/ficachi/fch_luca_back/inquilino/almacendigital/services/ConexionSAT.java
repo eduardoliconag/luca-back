@@ -21,12 +21,17 @@ public interface ConexionSAT {
 
     Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception;
 
+    Map<String, Object> validacionesBot();
+
     Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, String passwordFiel, String selectedYear, String selectedMonth,
                                      String diaInicio, String diaFin, String rfc);
-
     Map<String, Object> detenerBot();
 
     Map<String, Object> buscarCredenciales();
 
     Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado) throws IOException;
+
+    Map<String, Object> existeMensajeErrorBot();
+
+    Map<String, Object> seguirProceso(Boolean isDescarga);
 }

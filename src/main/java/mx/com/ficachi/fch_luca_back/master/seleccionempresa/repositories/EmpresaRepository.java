@@ -638,22 +638,26 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     int repetidos(@Param ("rfc") String rfc );
 
     /**
-     * Extraemos la ruta de la llave que esta relacionada al tenant dado.
+     * Extraemos la ruta de la llave que esta relacionada al rfc dado.
      */
     @Transactional ( readOnly = true )
     @Query (value = """
-            SELECT clave_privada FROM fch_luca_general.empresas WHERE url = :tenantActual;
+            SELECT IF(clave_privada IS NOT NULL, CONCAT(clave_privada, :rfc, '.key'), '') AS llave
+             FROM fch_luca_general.empresas
+             WHERE url = CONCAT('fch_luca_', :rfc);
            """, nativeQuery = true)
-    String obtenerRutaLlave(@Param ("tenantActual") String tenantActual);
+    String obtenerRutaLlave(@Param ("rfc") String rfc);
 
     /**
-     * Extraemos la ruta del certificado que esta relacionada al tenant dado.
+     * Extraemos la ruta del certificado que esta relacionada al rfc dado.
      */
     @Transactional ( readOnly = true )
     @Query (value = """
-            SELECT certificado_digital FROM fch_luca_general.empresas WHERE url = :tenantActual;
+            SELECT IF(certificado_digital IS NOT NULL, CONCAT(certificado_digital, :rfc, '.cer'), '') AS certificado
+             FROM fch_luca_general.empresas
+             WHERE url = CONCAT('fch_luca_', :rfc);
            """, nativeQuery = true)
-    String obtenerRutaCertificado(@Param ("tenantActual") String tenantActual);
+    String obtenerRutaCertificado(@Param ("rfc") String rfc);
 
 
     /**

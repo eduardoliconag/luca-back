@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSA
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,8 @@ public class AdministradorDeCFDIs {
     private final ConexionSAT conexionSATServ;
     @Autowired
     private SessionService sessionServ;
+    @Autowired
+    EmpresaRepository empresaRepo;
 
     @Autowired
     UsuarioRepository usuarioRepo;
@@ -128,7 +131,7 @@ public class AdministradorDeCFDIs {
             response = validarArchivosDeCredencialesSAT(credenciales, archivos);
 
             if(!response.isEmpty()){
-                ResponseEntity.badRequest().body(response);
+                return ResponseEntity.badRequest().body(response);
             }
 
             // Procesar credenciales con el servicio de conexión SAT
@@ -472,6 +475,19 @@ public class AdministradorDeCFDIs {
     }
 
     /**
+     * Se encarga de verificar que se pueda ejecutar el bot correctamente.
+     */
+    @GetMapping("/validar-bot")
+    public ResponseEntity<?> validarBot(){
+        Map<String, Object> respuesta = conexionSATServ.validacionesBot();
+
+        if(respuesta.get("Estatus").equals("0")) {
+            return ResponseEntity.ok(respuesta);
+        }
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+    }
+
+    /**
      * Método que crea un bot por medio de JS y de esa manera agiliza la descarga de CFDIs desde el Portal del SAT.
      * @param request Incluye los parametros necesarios para usar el BOT.
      */
@@ -481,16 +497,14 @@ public class AdministradorDeCFDIs {
         JSONObject jsonObject = new JSONObject(request);
         String rfc = TenantContext.getCurrentRfc();
 
-        if(sessionServ.isBotLoggedIn(rfc) || rfc.equals("GENERAL")){
-            respuesta.put("Error:", "Ya existe un bot asociado a su rfc.");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        if(!conexionSATServ.validacionesBot().get("Estatus").equals("0")){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("Estatus", "2",
+                    "Error", "No cumple con las validaciones."));
         }
 
         try {
-            // Extraer valores del JSON
-            String rutaCert = jsonObject.getString("rtCrt");
-            String rutaKey = jsonObject.getString("rtKy");
-
+            String rutaKey = empresaRepo.obtenerRutaLlave(rfc);
+            String rutaCert = empresaRepo.obtenerRutaCertificado(rfc);
             String passwordFiel = jsonObject.getString("psw");
             String selectedYear = jsonObject.getString("year");
             String selectedMonth = jsonObject.getString("month");
@@ -500,20 +514,15 @@ public class AdministradorDeCFDIs {
             respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth,
                     diaInicio, diaFin, rfc);
 
-            if(respuesta.get("busquedaCompleta") == null){
-                respuesta.put("Error:", "El bot ha sido detenido de manera manual.");
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-            }
-
-            if(respuesta.get("busquedaCompleta").toString().equals("false")){
-                respuesta.put("Error:", "No se pudo establecer conexión con el SAT, intentalo de nuevo.");
+            if(!respuesta.get("Estatus").equals("0")){
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
             }
 
             return ResponseEntity.ok(respuesta);
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al cargar datos al bot: " + e.getMessage(), e);
-            respuesta.put("error", e.getMessage());
+            respuesta.put("Error", e.getMessage());
+            respuesta.put("Estatus", "5");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
     }
@@ -527,6 +536,52 @@ public class AdministradorDeCFDIs {
         Map<String, Object> respuesta = new HashMap<>();
 
         respuesta = conexionSATServ.detenerBot();
+
+        if(!respuesta.get("Estatus").equals("0")){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Método que obtiene en caso de existir el mensaje de error que se guarda cuando hubo un fallo en el bot de la
+     *  empresa donde esta loggeado.
+     */
+    @GetMapping("/obtener-mensaje")
+    public ResponseEntity<?> revisarMensajeErrorBot() {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        respuesta = conexionSATServ.existeMensajeErrorBot();
+
+        if(!respuesta.get("Estatus").equals("0")){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.
+     */
+    @GetMapping("/seguimiento-subida")
+    public ResponseEntity<?> revisarProcesoSubida() {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        respuesta = conexionSATServ.seguirProceso(false);
+
+        if(!respuesta.get("Estatus").equals("0")){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Nos permite consulta el porcentaje de avance que lleva el proceso de descarga del bot creado.
+     */
+    @GetMapping("/seguimiento-descarga")
+    public ResponseEntity<?> revisarProcesoDescarga() {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        respuesta = conexionSATServ.seguirProceso(true);
 
         if(!respuesta.get("Estatus").equals("0")){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);

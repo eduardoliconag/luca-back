@@ -124,4 +124,34 @@ public enum FilesPath {
         return "application/octet-stream"; // Default binary type
     }
 
+    /**
+     * Elimina de manera recursiva todos los archivos y subdirectorios dentro de una carpeta,
+     * y luego elimina la carpeta misma.
+     *
+     * Este método realiza lo siguiente:
+     * 1. Verifica si el archivo proporcionado es un directorio.
+     * 2. Si es un directorio, lista su contenido (archivos y subdirectorios).
+     * 3. Recursivamente elimina cada archivo y subdirectorio dentro del directorio utilizando el mismo método.
+     * 4. Una vez que todos los archivos y subdirectorios han sido eliminados, elimina la carpeta.
+     *
+     * El proceso se realiza de forma recursiva para asegurar que no se intente eliminar una carpeta
+     * que aún contiene archivos o subdirectorios.
+     *
+     * @param carpeta La carpeta que se desea eliminar, incluyendo su contenido.
+     */
+
+    public static void eliminarCarpetaConContenido(File carpeta) {
+        if (carpeta.isDirectory()) {
+            // Listar todos los archivos y subdirectorios dentro de la carpeta
+            String[] contenido = carpeta.list();
+            if (contenido != null) {
+                for (String archivo : contenido) {
+                    File archivoTemp = new File(carpeta, archivo);
+                    eliminarCarpetaConContenido(archivoTemp); // Eliminar recursivamente
+                }
+            }
+        }
+        carpeta.delete();
+    }
+
 }

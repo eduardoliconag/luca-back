@@ -30,6 +30,8 @@ public class SessionService {
     private static final String FUSION = ":fusion";
     private static final String RECUPERACION = ":recuperacion";
     private static final String BOT = ":bot";
+    private static final String DESCARGA = ":descarga";
+    private static final String SUBIDA = ":subida";
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -170,6 +172,26 @@ public class SessionService {
     }
 
     /**
+     * Actualizar/Crea en redis un registro para controlar el progreso de la decarga de un bot en especifico.
+     * @param porcentaje Progreso que se tiene en valor númerico.
+     * @param id Identificador asociado al bot.
+     */
+    public void registerDescargaBot(int porcentaje, String id) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, porcentaje,
+                BOT_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Actualizar/Crea en redis un registro para controlar el progreso de la subida de un bot en especifico.
+     * @param porcentaje Progreso que se tiene en valor númerico.
+     * @param id Identificador asociado al bot.
+     */
+    public void registerSubidaBot(int porcentaje, String id) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, porcentaje,
+                BOT_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
      * Se encarga de eliminar los 3 tokens que tiene el usuario en el servidor de Redis.
      * @param email Correo del usuario que solicito cerra su sesión.
      */
@@ -192,7 +214,10 @@ public class SessionService {
      * Se encarga de eliminar el registro del Bot asociado al RFC dado.
      */
     public void eliminarBot(String rfc) {
+        String id = getIdBot(rfc);
         redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+        redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
+        redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
     }
 
     public String getTempToken(String email) {
@@ -213,6 +238,16 @@ public class SessionService {
 
     public String getIdBot(String rfc) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+    }
+
+    public Long getAvanceDescargaBot(String id) {
+        Object value = redisTemplate.opsForValue().get(USER_SESSION_PREFIX + id + DESCARGA);
+        return value != null ? Long.parseLong(value.toString()) : null;
+    }
+
+    public Long getAvanceSubidaBot(String id) {
+        Object value = redisTemplate.opsForValue().get(USER_SESSION_PREFIX + id + SUBIDA);
+        return value != null ? Long.parseLong(value.toString()) : null;
     }
 
     /**
