@@ -388,6 +388,7 @@ public class ConexionSATImpl implements ConexionSAT{
             body.put("Estatus", "0");
         } catch (Exception e) {
             sessionServ.eliminarBot(rfc);
+            procesosActivos.remove(botId);
             logger.log(Level.SEVERE, "Error en el bot: " + e.getMessage(), e);
             body.put("Estatus", "5");
             body.put("Error", e.getMessage());
@@ -430,6 +431,7 @@ public class ConexionSATImpl implements ConexionSAT{
             leerSalidaProceso(reader, diaInicio, diaFin, rfc, botId);
             leerErroresProceso(errorReader, rfc, botId);
 
+            procesosActivos.remove(botId);
             int exitCode = process.waitFor();
             if (exitCode != 0) {
                 throw new RuntimeException("Error en el proceso Node.js.");
@@ -549,10 +551,17 @@ public class ConexionSATImpl implements ConexionSAT{
         String rfc = TenantContext.getCurrentRfc();
         String id = sessionServ.getIdBot(rfc);
 
+        if(id == null){
+            return Map.of("Mensaje", "Bot no encontrado",
+                    "Estatus", "6");
+        }
+
         Process proceso = procesosActivos.remove(id);
 
         if (proceso != null) {
             try {
+                procesosErrores.put(rfc,"El bot fue detenido de manera manual.");
+                sessionServ.eliminarBot(rfc);
                 proceso.destroy();
                 if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
                     proceso.destroyForcibly(); // Forzar si no se detuvo
