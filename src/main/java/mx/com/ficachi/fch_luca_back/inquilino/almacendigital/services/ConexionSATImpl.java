@@ -1,8 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
-import com.sat.ws.auth.*;
-import com.sat.ws.check.*;
-import com.sat.ws.request.*;
+//import com.sat.ws.auth.*;
+//import com.sat.ws.check.*;
+//import com.sat.ws.request.*;
 import jakarta.xml.ws.BindingProvider;
 import jakarta.xml.ws.handler.Handler;
 import jakarta.xml.ws.handler.MessageContext;
@@ -212,18 +212,18 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param llave Llave desencriptada.
      * @return
      */
-    @Override
-    public String obtenerToken(String certificado, PrivateKey llave) {
-        Autenticacion service = new Autenticacion();
-        IAutenticacion port = service.getBasicHttpBindingIAutenticacion();
-        BindingProvider bindingProvider = (BindingProvider) port;
-        List<Handler> handlerChain = new ArrayList<>();
-        handlerChain.add(new WSSecurityHandler(certificado, llave));
-        bindingProvider.getBinding().setHandlerChain(handlerChain);
-
-        // Llamar al WS del SAT
-        return "WRAP access_token=\"" + port.autentica() + "\"";
-    }
+//    @Override
+//    public String obtenerToken(String certificado, PrivateKey llave) {
+//        Autenticacion service = new Autenticacion();
+//        IAutenticacion port = service.getBasicHttpBindingIAutenticacion();
+//        BindingProvider bindingProvider = (BindingProvider) port;
+//        List<Handler> handlerChain = new ArrayList<>();
+//        handlerChain.add(new WSSecurityHandler(certificado, llave));
+//        bindingProvider.getBinding().setHandlerChain(handlerChain);
+//
+//        // Llamar al WS del SAT
+//        return "WRAP access_token=\"" + port.autentica() + "\"";
+//    }
 
     /**
      * Obtenemos el identificador de la solicitud que se realiza para luego proceder a su consulta y/o descarga.
@@ -235,41 +235,41 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param rfc RFC del solicitante.
      * @return Identificador de la solicitud.
      */
-    @Override
-    public Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio,
-                                              LocalDate fin, String token, String rfc)
-            throws Exception {
-        // Crear la instancia del servicio y el puerto
-        SolicitaDescargaService service = new SolicitaDescargaService();
-        ISolicitaDescargaService port = service.getBasicHttpBindingISolicitaDescargaService();
-
-        BindingProvider bindingProvider = (BindingProvider) port;
-
-        // Crear mapa para headers HTTP personalizados
-        Map<String, List<String>> httpHeaders = new HashMap<>();
-        httpHeaders.put("Authorization", Collections.singletonList(token));  // Agregar el token
-        httpHeaders.put("User-Agent", Collections.singletonList("MiClienteSOAP/1.0"));  // Cambiar el User-Agent
-        httpHeaders.put("Host", Collections.singletonList("cfdidescargamasivasolicitud.clouda.sat.gob.mx"));
-        httpHeaders.put("Connection", Collections.singletonList("keep-alive"));
-        httpHeaders.put("Accept-Encoding", Collections.singletonList("gzip, deflate"));
-
-        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
-
-        // Crear la solicitud
-        SolicitudDescargaMasivaTercero solicitud = new SolicitudDescargaMasivaTercero();
-
-        Solicitud.armarSolicitud(certificado, llave, inicio, fin, rfc, solicitud);
-
-        // Llamar al servicio web y obtener la respuesta
-        RespuestaSolicitudDescMasTercero response = port.solicitaDescarga(solicitud);
-
-        // Procesar la respuesta
-        return Map.of(
-                "Estatus", response.getCodEstatus(),
-                "Mensaje", response.getMensaje(),
-                "IdSolicitud", response.getIdSolicitud() == null ? "null" : response.getIdSolicitud()
-        );
-    }
+//    @Override
+//    public Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio,
+//                                              LocalDate fin, String token, String rfc)
+//            throws Exception {
+//        // Crear la instancia del servicio y el puerto
+//        SolicitaDescargaService service = new SolicitaDescargaService();
+//        ISolicitaDescargaService port = service.getBasicHttpBindingISolicitaDescargaService();
+//
+//        BindingProvider bindingProvider = (BindingProvider) port;
+//
+//        // Crear mapa para headers HTTP personalizados
+//        Map<String, List<String>> httpHeaders = new HashMap<>();
+//        httpHeaders.put("Authorization", Collections.singletonList(token));  // Agregar el token
+//        httpHeaders.put("User-Agent", Collections.singletonList("MiClienteSOAP/1.0"));  // Cambiar el User-Agent
+//        httpHeaders.put("Host", Collections.singletonList("cfdidescargamasivasolicitud.clouda.sat.gob.mx"));
+//        httpHeaders.put("Connection", Collections.singletonList("keep-alive"));
+//        httpHeaders.put("Accept-Encoding", Collections.singletonList("gzip, deflate"));
+//
+//        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
+//
+//        // Crear la solicitud
+//        SolicitudDescargaMasivaTercero solicitud = new SolicitudDescargaMasivaTercero();
+//
+//        Solicitud.armarSolicitud(certificado, llave, inicio, fin, rfc, solicitud);
+//
+//        // Llamar al servicio web y obtener la respuesta
+//        RespuestaSolicitudDescMasTercero response = port.solicitaDescarga(solicitud);
+//
+//        // Procesar la respuesta
+//        return Map.of(
+//                "Estatus", response.getCodEstatus(),
+//                "Mensaje", response.getMensaje(),
+//                "IdSolicitud", response.getIdSolicitud() == null ? "null" : response.getIdSolicitud()
+//        );
+//    }
 
     /**
      * Se encarga de mandar la solicitud de verificación al SAT.
@@ -279,30 +279,30 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param token Token generado.
      * @param rfc RFC del solicitante.
      */
-    @Override
-    public Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud,
-                                                 String token, String rfc) throws Exception {
-        VerificaSolicitudDescargaService service = new VerificaSolicitudDescargaService();
-        IVerificaSolicitudDescargaService port = service.getBasicHttpBindingIVerificaSolicitudDescargaService();
-
-        BindingProvider bindingProvider = (BindingProvider) port;
-        Map<String, List<String>> httpHeaders = new HashMap<>();
-        httpHeaders.put("Authorization", Collections.singletonList(token));
-        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
-        VerificaSolicitudDescargaMasivaTercero verificacion = new VerificaSolicitudDescargaMasivaTercero();
-
-        Verificacion.armarVerificacion(certificado, llave, idSolicitud, rfc, verificacion);
-
-        RespuestaVerificaSolicitudDescMasTercero response = port.verificaSolicitudDescarga(verificacion);
-        return Map.of(
-                "Estatus", response.getCodEstatus() == null ? "null" : response.getCodEstatus(),
-                "Estado", response.getEstadoSolicitud(),
-                "CodigoEstado", response.getCodigoEstadoSolicitud() == null ? "null" : response.getCodigoEstadoSolicitud(),
-                "NumCFDIs", response.getNumeroCFDIs(),
-                "Mensaje", response.getMensaje() == null ? "null" : response.getMensaje(),
-                "IdsPaquetes", response.getIdsPaquetes()
-        );
-    }
+//    @Override
+//    public Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud,
+//                                                 String token, String rfc) throws Exception {
+//        VerificaSolicitudDescargaService service = new VerificaSolicitudDescargaService();
+//        IVerificaSolicitudDescargaService port = service.getBasicHttpBindingIVerificaSolicitudDescargaService();
+//
+//        BindingProvider bindingProvider = (BindingProvider) port;
+//        Map<String, List<String>> httpHeaders = new HashMap<>();
+//        httpHeaders.put("Authorization", Collections.singletonList(token));
+//        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
+//        VerificaSolicitudDescargaMasivaTercero verificacion = new VerificaSolicitudDescargaMasivaTercero();
+//
+//        Verificacion.armarVerificacion(certificado, llave, idSolicitud, rfc, verificacion);
+//
+//        RespuestaVerificaSolicitudDescMasTercero response = port.verificaSolicitudDescarga(verificacion);
+//        return Map.of(
+//                "Estatus", response.getCodEstatus() == null ? "null" : response.getCodEstatus(),
+//                "Estado", response.getEstadoSolicitud(),
+//                "CodigoEstado", response.getCodigoEstadoSolicitud() == null ? "null" : response.getCodigoEstadoSolicitud(),
+//                "NumCFDIs", response.getNumeroCFDIs(),
+//                "Mensaje", response.getMensaje() == null ? "null" : response.getMensaje(),
+//                "IdsPaquetes", response.getIdsPaquetes()
+//        );
+//    }
 
     /**
      * Se encarga de descargar los CFDIs por medio de una solicitud SOAP de descarga hacía el SAT.
@@ -312,12 +312,12 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param token Token generado.
      * @param rfc RFC del solicitante.
      */
-    @Override
-    public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
-        Descarga descarga = new Descarga();
-
-        return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
-    }
+//    @Override
+//    public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
+//        Descarga descarga = new Descarga();
+//
+//        return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
+//    }
 
     @Override
     public Map<String, Object> validacionesBot() {
