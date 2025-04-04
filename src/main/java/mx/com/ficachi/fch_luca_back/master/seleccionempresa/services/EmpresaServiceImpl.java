@@ -360,7 +360,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             Grupo grupo = grupoService.buscarPorNombre(jsonObject.getJSONObject(CADENA_GRUPO).getString(GRUPO_NOMBRE));
             Domicilio domicilio = objectMapper.readValue(jsonObject.getJSONObject(CADENA_DOMICILIO).toString(),
                     Domicilio.class);
-            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject(CADENA_CLIENTE).toString(), Cliente.class); // (Borrar) Retire una linea que seteaba el idCliente, no debería haber problema.
+            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject(CADENA_CLIENTE).toString(), Cliente.class);
             List<Long> regimenesRegistrados = objectMapper.readValue(
                     jsonObject.getJSONArray(TIPOREGIMEN_ID).toString(), new TypeReference<>(){});
 
@@ -378,10 +378,11 @@ public class EmpresaServiceImpl implements EmpresaService{
                 actualizarFisica(entidadesEmpresa, fisica);
                 actualizarGrupoEmpresa(entidadesEmpresa, empresa, grupo);
                 actualizarRegimenesFiscales(entidadesEmpresa, regimenesRegistrados);
+                actualizarCliente(cliente);
+                empresa.setIdCliente(cliente.getIdCliente());
                 actualizarEmpresa(entidadesEmpresa, empresa);
                 actualizarUsuarioEmpresa(entidadesEmpresa, request);
                 actualizarDomicilio(entidadesEmpresa, domicilio);
-                actualizarCliente(cliente);
                 body.put(KEY_ESTATUS, CODIGO_EXITO);
             } else {
                 body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
@@ -389,6 +390,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
         }
         return body.toMap();
     }
@@ -1153,8 +1155,8 @@ public class EmpresaServiceImpl implements EmpresaService{
 
         empresa.setFechaOperacion(LocalDate.parse(convertToISODateFormat(fechaOpStr), formatter));
         empresa.setFechaUso(LocalDate.parse(convertToISODateFormat(fechaUStr), formatter));
-        empresa.setPersonaEncargada(fila.getCell(26).getStringCellValue().trim());
-        empresa.setCorreoElectronico(fila.getCell(27).getStringCellValue().trim().replaceAll("\\s{2,}", " "));
+        empresa.setPersonaEncargada(fila.getCell(27).getStringCellValue().trim());
+        empresa.setCorreoElectronico(fila.getCell(26).getStringCellValue().trim().replaceAll("\\s{2,}", " "));
         Long idCliente = null;
         String nombreCliente = fila.getCell(25).getStringCellValue().trim().replaceAll("\\s{2,}", " ");
         Cliente cliente = clienteServ.extraerClientePorNombre(nombreCliente);

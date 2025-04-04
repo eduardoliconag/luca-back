@@ -329,6 +329,7 @@ public final class Constantes {
     public static final String CADENA_TIPOEMPRESA = "TipoEmpresa";
     public static final String CADENA_URL = "url";
     public static final String CADENA_USERAGENT = "User-Agent";
+    public static final String CADENA_USUARIO = "usuario";
     public static final String CADENA_UUID = "UUID";
 
     // Caracterés en formato de texto.

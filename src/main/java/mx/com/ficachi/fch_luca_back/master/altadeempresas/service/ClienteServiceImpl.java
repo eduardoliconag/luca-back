@@ -55,17 +55,14 @@ public class ClienteServiceImpl implements ClienteService{
             nombreCliente = cliente.getNombreCliente();
         }
         if(nombreCliente.isEmpty()){
-            resultado.put(CADENA_CAMPO, CLIENTE_NOMBRE);
             resultado.put(KEY_ESTATUS, CODIGO_VACIO);
             return resultado;
         }
         if(ComDatosGen.comprobarCadenas(nombreCliente) != 0) {
-            resultado.put(CADENA_CAMPO, CLIENTE_NOMBRE);
             resultado.put(KEY_ESTATUS, CODIGO_SNFORMATO);
             return resultado;
         }
         if(idCliente == null && clienteRepository.existsPorNombreCliente(nombreCliente) > 0) {
-            resultado.put(CADENA_CAMPO, CLIENTE_NOMBRE);
             resultado.put(KEY_ESTATUS, CODIGO_EXISTENTE);
             return resultado;
         }

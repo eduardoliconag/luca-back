@@ -396,27 +396,29 @@ public class DarDeAltaController {
         Usuario usuario;
         JSONObject permisosObject;
         Object respuesta;
-        Map <String, Object> body;
+        Map <String, Object> body = new HashMap<>();
         ObjectMapper objectMapper = new ObjectMapper();
-        Long idCliente;
+        long idCliente;
         JSONObject jsonObject = new JSONObject(datos);
         try {
-            jsonObjectTemp = jsonObject.getJSONObject("usuario").getJSONArray("permisos");
-            idCliente = jsonObject.getLong("idCliente");
-            jsonObject.getJSONObject("usuario").remove("permisos");
-            usuario=objectMapper.readValue(jsonObject.get("usuario").toString(), Usuario.class);
+            jsonObjectTemp = jsonObject.getJSONObject(CADENA_USUARIO).getJSONArray(USUARIOGENERAL_PERMISOS);
+            idCliente = jsonObject.getLong(CLIENTE_ID);
+            jsonObject.getJSONObject(CADENA_USUARIO).remove(USUARIOGENERAL_PERMISOS);
+            usuario=objectMapper.readValue(jsonObject.get(CADENA_USUARIO).toString(), Usuario.class);
             usuario.setIdCliente(idCliente);
             permisosObject = new JSONObject();
-            permisosObject.put("permisos", jsonObjectTemp);
+            permisosObject.put(USUARIOGENERAL_PERMISOS, jsonObjectTemp);
             usuario.setPermisos(permisosObject.toString());
-            body = new HashMap<String, Object>();
+            body = new HashMap<>();
             respuesta = usuarioService.guardarUsuario(usuario);
-            body.put("Estado",respuesta);
+            body.put(KEY_ESTATUS,respuesta);
             return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
                     ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(), e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.badRequest().body(body);
         }
     }
 
@@ -470,16 +472,18 @@ public class DarDeAltaController {
      */
     @GetMapping ("/obtener-empresa")
     public ResponseEntity<?> obtenerEmpresa(@RequestParam Long idEmpresa){
+        Map<String,Object> body = new HashMap<>();
         try{
             Map<String,Object> empresa = empresaService.obtenerAltaEmpresa(idEmpresa);
             if(!empresa.isEmpty()) {
                 return ResponseEntity.ok().body(empresa);
             }
-            Map<String,Object> body = new HashMap<String,Object>();
-            body.put("error",4);
+            body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
             return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
-            logger.log(Level.SEVERE,e.getMessage(),e);
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -491,8 +495,13 @@ public class DarDeAltaController {
      */
     @PutMapping ("/actualizar-empresa")
     public ResponseEntity<?> actualizarEmpresa(@RequestBody String request){
+        Map<String,Object> body = empresaService.guardarDatos(request);
 
-        return ResponseEntity.ok().body(empresaService.guardarDatos(request));
+        if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.ok().body(body);
+        } else {
+            return ResponseEntity.badRequest().body(body);
+        }
     }
 
     /**
