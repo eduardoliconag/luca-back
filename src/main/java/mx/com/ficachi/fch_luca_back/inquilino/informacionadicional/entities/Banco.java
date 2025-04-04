@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Getter
+@Setter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,54 +20,23 @@ public class Banco {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_banco" )
-    @JsonProperty("id_banco")
+    @Column ( name = BANCO_ID )
+    @JsonProperty(BANCO_ID)
     private Long idBanco;
 
     @NotNull
-    @Column ( name = "nombre_banco" )
-    @JsonProperty ( "nombre_banco")
+    @Column ( name = BANCO_NOMBRE )
+    @JsonProperty ( BANCO_NOMBRE)
     private String nombreBanco;
 
     @NotNull
-    @Column ( name = "razon_social" )
-    @JsonProperty ( "razon_social")
+    @Column ( name = MORAL_RAZONSOCIAL )
+    @JsonProperty ( MORAL_RAZONSOCIAL)
     private String razonSocial;
 
     @NotNull
-    @Column ( name = "clave" )
-    @JsonProperty ( "clave")
+    @Column ( name = CADENA_CLAVE)
+    @JsonProperty (CADENA_CLAVE)
     private Character clave;
 
-    public Character getClave() {
-        return clave;
-    }
-
-    public void setClave(Character clave) {
-        this.clave = clave;
-    }
-
-    public String getRazonSocial() {
-        return razonSocial;
-    }
-
-    public void setRazonSocial(String razonSocial) {
-        this.razonSocial = razonSocial;
-    }
-
-    public String getNombreBanco() {
-        return nombreBanco;
-    }
-
-    public void setNombreBanco(String nombreBanco) {
-        this.nombreBanco = nombreBanco;
-    }
-
-    public Long getIdBanco() {
-        return idBanco;
-    }
-
-    public void setIdBanco(Long idBanco) {
-        this.idBanco = idBanco;
-    }
 }

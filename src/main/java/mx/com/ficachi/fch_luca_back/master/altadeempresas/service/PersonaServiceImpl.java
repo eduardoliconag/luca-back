@@ -5,41 +5,50 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PersonaRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class PersonaServiceImpl implements PersonaService{
-    @Autowired
-    PersonaRepository personaRepository;
 
+    private final PersonaRepository personaRepository;
+
+    Logger logger = Logger.getLogger(PersonaServiceImpl.class.getName());
+
+    public PersonaServiceImpl(PersonaRepository personaRepository) {
+        this.personaRepository = personaRepository;
+    }
 
 
     //Comprueba que el rfc sea valido y devuelve el mensaje correspondiente
     @Override
-    public Object comprobarPersona( Persona persona, boolean isFisica) {
+    public Object comprobarPersona(Persona persona, boolean isFisica) {
         Map<String, Object> body = new HashMap<>();
-        body.put("rfc",2);
+
         int largo = isFisica ? 13 : 12;
         try {
             if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
-                body.replace("rfc", 1);// el rfc es nulo
+                body.replace(PERSONA_RFC, CODIGO_VACIO);
                 return body;
             }
             if (persona.getRfc().trim().length() != largo || !ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
-                body.replace("rfc", 2);
+                body.replace(PERSONA_RFC, CODIGO_SNFORMATO);
                 return body;
             }
-            body.replace("rfc", 0);
+            body.replace(PERSONA_RFC, CODIGO_EXITO);
 
-            return body;//paso con éxito
-
+            return body;
         }catch ( Exception e ){
-            return e.getMessage(); //error al enviar rfc
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            body.replace(PERSONA_RFC, CODIGO_VACIO);
+            return body;
         }
     }
     //Guarda una persona obteniendo asi tambien el tipo de persona que se esta guardando
@@ -91,17 +100,17 @@ public class PersonaServiceImpl implements PersonaService{
     @Override
     public int comprobarRfc (String rfc ) {
         if(rfc.isEmpty()) {
-            return 1;
-        } //la cadena es nula
+            return CODIGO_VACIO;
+        }
 
         else if(!ComDatosGen.comprobarRfc(rfc)) {
-            return 2;
-        }//la cadena coincide con el patron
+            return CODIGO_SNFORMATO;
+        }
 
         else if( personaRepository.existsPorRfc(rfc) > 0){
-            return 3;//ya existe un RFC con este nombre
+            return CODIGO_EXISTENTE;
         }
-        return 0;//la cadena paso correctamente
+        return CODIGO_EXITO;
     }
 
 }

@@ -4,10 +4,16 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @Table(name="datos_cfdi_xml")
 @JsonIgnoreProperties( ignoreUnknown = true)
@@ -15,326 +21,119 @@ public class DatosCFDIXML {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_dato_cfdi_xml")
-    @JsonProperty( "id_dato_cfdi_xml")
+    @Column(name = DATOSCFDIXML_ID)
+    @JsonProperty(DATOSCFDIXML_ID)
     private Long idDatoCfdiXml;
 
     @NotNull
-    @Column(name = "id_catalogo_cfdi")
-    @JsonProperty ( "id_catalogo_cfdi")
+    @Column(name = CATALOGOCFDI_ID)
+    @JsonProperty ( CATALOGOCFDI_ID)
     private String idCatalogoCfdi;
 
     @NotNull
-    @Column(name = "id_usuario_general")
-    @JsonProperty ( "id_usuario_general")
+    @Column(name = USUARIOGENERAL_ID)
+    @JsonProperty ( USUARIOGENERAL_ID)
     private Long idUsuarioGeneral;
 
     @NotNull
-    @Column(name = "id_moneda")
-    @JsonProperty ( "id_moneda")
+    @Column(name = MONEDA_ID)
+    @JsonProperty ( MONEDA_ID)
     private String idMoneda;
 
-    @Column(name = "id_forma_pago")
-    @JsonProperty ( "id_forma_pago")
+    @Column(name = FORMAPAGO_ID)
+    @JsonProperty (FORMAPAGO_ID)
     private String idFormaPago;
 
     @NotNull
-    @Column(name = "id_archivo")
-    @JsonProperty ( "id_archivo")
+    @Column(name = ARCHIVO_ID)
+    @JsonProperty ( ARCHIVO_ID)
     private Long idArchivo;
 
     @NotNull
-    @Column(name = "fecha_timbrado")
-    @JsonProperty ( "fecha_timbrado")
+    @Column(name = DATOSCFDIXML_FECHATIMBRADO)
+    @JsonProperty ( DATOSCFDIXML_FECHATIMBRADO)
     private LocalDateTime fechaTimbrado;
 
     @NotNull
-    @Column(name = "fecha_alta")
-    @JsonProperty ( "fecha_alta")
+    @Column(name = DATOSCFDIXML_FECHAALTA)
+    @JsonProperty ( DATOSCFDIXML_FECHAALTA)
     private LocalDateTime fechaAlta;
 
     @NotNull
-    @Column(name = "RFC_emisor")
-    @JsonProperty ( "RFC_emisor")
+    @Column(name = DATOSCFDIXML_RFCEMISOR)
+    @JsonProperty ( DATOSCFDIXML_RFCEMISOR)
     private String rfcEmisor;
 
     @NotNull
-    @Column(name = "RFC_receptor")
-    @JsonProperty ( "RFC_receptor")
+    @Column(name = DATOSCFDIXML_RFCRECEPTOR)
+    @JsonProperty ( DATOSCFDIXML_RFCRECEPTOR)
     private String rfcReceptor;
 
     @NotNull
-    @Column(name = "total")
-    @JsonProperty ( "total")
+    @Column(name = DATOSCFDIXML_TOTAL)
+    @JsonProperty ( DATOSCFDIXML_TOTAL)
     private BigDecimal total = BigDecimal.ZERO;
 
     @NotNull
-    @Column(name = "estatus_sat")
-    @JsonProperty ( "estatus_sat")
+    @Column(name = DATOSCFDIXML_ESTATUSSAT)
+    @JsonProperty ( DATOSCFDIXML_ESTATUSSAT)
     private int estatusSat;
 
     @NotNull
-    @Column(name = "estatus")
-    @JsonProperty ( "estatus")
+    @Column(name = KEY_ESTATUS)
+    @JsonProperty ( KEY_ESTATUS)
     private int estatus;
 
-    @Column(name = "serie")
-    @JsonProperty ( "serie")
+    @Column(name = DATOSCFDIXML_SERIE)
+    @JsonProperty ( DATOSCFDIXML_SERIE)
     private String serie;
 
-    @Column(name = "folio")
-    @JsonProperty ( "folio")
+    @Column(name = DATOSCFDIXML_FOLIO)
+    @JsonProperty ( DATOSCFDIXML_FOLIO)
     private String folio;
 
-    @Column(name = "tipo_comprobante")
-    @JsonProperty ( "tipo_comprobante")
+    @Column(name = DATOSCFDIXML_TIPOCOMPROBANTE)
+    @JsonProperty ( DATOSCFDIXML_TIPOCOMPROBANTE)
     private String tipoComprobante;
 
-    @Column(name = "metodo_pago")
-    @JsonProperty ( "metodo_pago")
+    @Column(name = DATOSCFDIXML_METODOPAGO)
+    @JsonProperty ( DATOSCFDIXML_METODOPAGO)
     private String metodoPago;
 
-    @Column(name = "subtotal")
-    @JsonProperty ( "subtotal")
+    @Column(name = DATOSCFDIXML_SUBTOTAL)
+    @JsonProperty ( DATOSCFDIXML_SUBTOTAL)
     private BigDecimal subtotal = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_retenido_iva")
-    @JsonProperty ( "impuestos_retenido_iva")
+    @Column(name = DATOSCFDIXML_IMPUESTOSRETENIDOIVA)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTOSRETENIDOIVA)
     private BigDecimal impuestosRetenidoIva = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_retenido_isr")
-    @JsonProperty ( "impuesto_retenido_isr")
+    @Column(name = DATOSCFDIXML_IMPUESTORETENIDOISR)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTORETENIDOISR)
     private BigDecimal impuestoRetenidoIsr = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_retenido_ieps")
-    @JsonProperty ( "impuesto_retenido_ieps")
+    @Column(name = DATOSCFDIXML_IMPUESTORETENIDOIEPS)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTORETENIDOIEPS)
     private BigDecimal impuestoRetenidoIeps = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_retenido_local")
-    @JsonProperty ( "impuestos_retenido_local")
+    @Column(name = DATOSCFDIXML_IMPUESTOSRETENIDOLOCAL)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTOSRETENIDOLOCAL)
     private BigDecimal impuestosRetenidoLocal = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_trasladado_iva")
-    @JsonProperty ( "impuestos_trasladado_iva")
+    @Column(name = DATOSCFDIXML_IMPUESTOSTRASLADADOIVA)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTOSTRASLADADOIVA)
     private BigDecimal impuestosTrasladadoIva = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_trasladado_ieps")
-    @JsonProperty ( "impuesto_trasladado_ieps")
+    @Column(name = DATOSCFDIXML_IMPUESTOTRASLADADOIEPS)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTOTRASLADADOIEPS)
     private BigDecimal impuestoTrasladadoIeps = BigDecimal.ZERO;
 
-    @Column(name = "impuestos_trasladado_local")
-    @JsonProperty ( "impuestos_trasladado_local")
+    @Column(name = DATOSCFDIXML_IMPUESTOSTRASLADADOLOCAL)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTOSTRASLADADOLOCAL)
     private BigDecimal impuestosTrasladadoLocal = BigDecimal.ZERO;
 
-    @Column(name = "descuento")
-    @JsonProperty ( "descuento")
+    @Column(name = DATOSCFDIXML_DESCUENTO)
+    @JsonProperty ( DATOSCFDIXML_DESCUENTO)
     private BigDecimal descuento = BigDecimal.ZERO;
 
-    public String getIdCatalogoCfdi() {
-        return idCatalogoCfdi;
-    }
-
-    public void setIdCatalogoCfdi(String idCatalogoCfdi) {
-        this.idCatalogoCfdi = idCatalogoCfdi;
-    }
-
-    public BigDecimal getTotal() {
-        return total;
-    }
-
-    public void setTotal(BigDecimal total) {
-        this.total = total;
-    }
-
-    public String getTipoComprobante() {
-        return tipoComprobante;
-    }
-
-    public void setTipoComprobante(String tipoComprobante) {
-        this.tipoComprobante = tipoComprobante;
-    }
-
-    public BigDecimal getSubtotal() {
-        return subtotal;
-    }
-
-    public void setSubtotal(BigDecimal subtotal) {
-        this.subtotal = subtotal;
-    }
-
-    public String getSerie() {
-        return serie;
-    }
-
-    public void setSerie(String serie) {
-        this.serie = serie;
-    }
-
-    public String getRfcReceptor() {
-        return rfcReceptor;
-    }
-
-    public void setRfcReceptor(String rfcReceptor) {
-        this.rfcReceptor = rfcReceptor;
-    }
-
-    public String getRfcEmisor() {
-        return rfcEmisor;
-    }
-
-    public void setRfcEmisor(String rfcEmisor) {
-        this.rfcEmisor = rfcEmisor;
-    }
-
-    public String getMetodoPago() {
-        return metodoPago;
-    }
-
-    public void setMetodoPago(String metodoPago) {
-        this.metodoPago = metodoPago;
-    }
-
-    public BigDecimal getImpuestosTrasladadoLocal() {
-        return impuestosTrasladadoLocal;
-    }
-
-    public void setImpuestosTrasladadoLocal(BigDecimal impuestosTrasladadoLocal) {
-        this.impuestosTrasladadoLocal = impuestosTrasladadoLocal;
-    }
-
-    public BigDecimal getImpuestoTrasladadoIeps() {
-        return impuestoTrasladadoIeps;
-    }
-
-    public void setImpuestoTrasladadoIeps(BigDecimal impuestoTrasladadoIeps) {
-        this.impuestoTrasladadoIeps = impuestoTrasladadoIeps;
-    }
-
-    public BigDecimal getImpuestosTrasladadoIva() {
-        return impuestosTrasladadoIva;
-    }
-
-    public void setImpuestosTrasladadoIva(BigDecimal impuestosTrasladadoIva) {
-        this.impuestosTrasladadoIva = impuestosTrasladadoIva;
-    }
-
-    public BigDecimal getImpuestosRetenidoIva() {
-        return impuestosRetenidoIva;
-    }
-
-    public void setImpuestosRetenidoIva(BigDecimal impuestosRetenidoIva) {
-        this.impuestosRetenidoIva = impuestosRetenidoIva;
-    }
-
-    public BigDecimal getImpuestoRetenidoIsr() {
-        return impuestoRetenidoIsr;
-    }
-
-    public void setImpuestoRetenidoIsr(BigDecimal impuestoRetenidoIsr) {
-        this.impuestoRetenidoIsr = impuestoRetenidoIsr;
-    }
-
-    public BigDecimal getImpuestoRetenidoIeps() {
-        return impuestoRetenidoIeps;
-    }
-
-    public void setImpuestoRetenidoIeps(BigDecimal impuestoRetenidoIeps) {
-        this.impuestoRetenidoIeps = impuestoRetenidoIeps;
-    }
-
-    public BigDecimal getImpuestosRetenidoLocal() {
-        return impuestosRetenidoLocal;
-    }
-
-    public void setImpuestosRetenidoLocal(BigDecimal impuestosRetenidoLocal) {
-        this.impuestosRetenidoLocal = impuestosRetenidoLocal;
-    }
-
-    public Long getIdUsuarioGeneral() {
-        return idUsuarioGeneral;
-    }
-
-    public void setIdUsuarioGeneral(Long idUsuarioGeneral) {
-        this.idUsuarioGeneral = idUsuarioGeneral;
-    }
-
-    public String getIdMoneda() {
-        return idMoneda;
-    }
-
-    public void setIdMoneda(String idMoneda) {
-        this.idMoneda = idMoneda;
-    }
-
-    public String getIdFormaPago() {
-        return idFormaPago;
-    }
-
-    public void setIdFormaPago(String idFormaPago) {
-        this.idFormaPago = idFormaPago;
-    }
-
-    public Long getIdDatoCfdiXml() {
-        return idDatoCfdiXml;
-    }
-
-    public void setIdDatoCfdiXml(Long idDatoCfdiXml) {
-        this.idDatoCfdiXml = idDatoCfdiXml;
-    }
-
-    public Long getIdArchivo() {
-        return idArchivo;
-    }
-
-    public void setIdArchivo(Long idArchivo) {
-        this.idArchivo = idArchivo;
-    }
-
-    public String getFolio() {
-        return folio;
-    }
-
-    public void setFolio(String folio) {
-        this.folio = folio;
-    }
-
-    public LocalDateTime getFechaTimbrado() {
-        return fechaTimbrado;
-    }
-
-    public void setFechaTimbrado(LocalDateTime fechaTimbrado) {
-        this.fechaTimbrado = fechaTimbrado;
-    }
-
-    public LocalDateTime getFechaAlta() {
-        return fechaAlta;
-    }
-
-    public void setFechaAlta(LocalDateTime fechaAlta) {
-        this.fechaAlta = fechaAlta;
-    }
-
-    public int getEstatusSat() {
-        return estatusSat;
-    }
-
-    public void setEstatusSat(int estatusSat) {
-        this.estatusSat = estatusSat;
-    }
-
-    public int getEstatus() {
-        return estatus;
-    }
-
-    public void setEstatus(int estatus) {
-        this.estatus = estatus;
-    }
-
-    public BigDecimal getDescuento() {
-        return descuento;
-    }
-
-    public void setDescuento(BigDecimal descuento) {
-        this.descuento = descuento;
-    }
 }

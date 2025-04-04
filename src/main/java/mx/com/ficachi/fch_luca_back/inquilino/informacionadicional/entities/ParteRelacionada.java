@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,112 +20,41 @@ public class ParteRelacionada {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_parte_relacionada" )
-    @JsonProperty("id_parte_relacionada")
+    @Column ( name = PARTE_RELACIONADA_ID )
+    @JsonProperty(PARTE_RELACIONADA_ID)
     private Long idParteRelacionada;
 
     @NotNull
-    @Column ( name = "tipo_persona" )
-    @JsonProperty ( "tipo_persona")
+    @Column ( name = PERSONA_TIPO )
+    @JsonProperty ( PERSONA_TIPO)
     private String tipoPersona;
 
-    @Column ( name = "nombre" )
-    @JsonProperty ( "nombre")
+    @Column ( name = CADENA_NOMBRE)
+    @JsonProperty (CADENA_NOMBRE)
     private String nombre;
 
-    @Column ( name = "nombres" )
-    @JsonProperty ( "nombres")
+    @Column ( name = CADENA_NOMBRES)
+    @JsonProperty (CADENA_NOMBRES)
     private String nombres;
 
-    @Column ( name = "primer_apellido" )
-    @JsonProperty ( "primer_apellido")
+    @Column ( name = CADENA_PRIMERAPELLIDO)
+    @JsonProperty (CADENA_PRIMERAPELLIDO)
     private String primerApellido;
 
-    @Column ( name = "segundo_apellido" )
-    @JsonProperty ( "segundo_apellido")
+    @Column ( name = CADENA_SEGUNDOAPELLIDO)
+    @JsonProperty (CADENA_SEGUNDOAPELLIDO)
     private String segundoApellido;
 
-    @Column ( name = "id_regimen_societario" )
-    @JsonProperty ( "id_regimen_societario")
+    @Column ( name = REGIMENSOCIETARIO_ID )
+    @JsonProperty ( REGIMENSOCIETARIO_ID)
     private Long idRegimenSocietario;
 
-    @Column ( name = "razon_social" )
-    @JsonProperty ( "razon_social")
+    @Column ( name = MORAL_RAZONSOCIAL )
+    @JsonProperty ( MORAL_RAZONSOCIAL)
     private String razonSocial;
 
-    @Column ( name = "rfc" )
-    @JsonProperty ( "rfc")
+    @Column ( name = PERSONA_RFC )
+    @JsonProperty ( PERSONA_RFC)
     private String rfc;
 
-    public Long getIdParteRelacionada() {
-        return idParteRelacionada;
-    }
-
-    public void setIdParteRelacionada(Long idParteRelacionada) {
-        this.idParteRelacionada = idParteRelacionada;
-    }
-
-    public Long getIdRegimenSocietario() {
-        return idRegimenSocietario;
-    }
-
-    public void setIdRegimenSocietario(Long idRegimenSocietario) {
-        this.idRegimenSocietario = idRegimenSocietario;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public String getNombres() {
-        return nombres;
-    }
-
-    public void setNombres(String nombres) {
-        this.nombres = nombres;
-    }
-
-    public String getPrimerApellido() {
-        return primerApellido;
-    }
-
-    public void setPrimerApellido(String primerApellido) {
-        this.primerApellido = primerApellido;
-    }
-
-    public String getRazonSocial() {
-        return razonSocial;
-    }
-
-    public void setRazonSocial(String razonSocial) {
-        this.razonSocial = razonSocial;
-    }
-
-    public String getRfc() {
-        return rfc;
-    }
-
-    public void setRfc(String rfc) {
-        this.rfc = rfc;
-    }
-
-    public String getSegundoApellido() {
-        return segundoApellido;
-    }
-
-    public void setSegundoApellido(String segundoApellido) {
-        this.segundoApellido = segundoApellido;
-    }
-
-    public String getTipoPersona() {
-        return tipoPersona;
-    }
-
-    public void setTipoPersona(String tipoPersona) {
-        this.tipoPersona = tipoPersona;
-    }
 }

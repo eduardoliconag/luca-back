@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,41 +20,18 @@ public class Sucursal {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_sucursal" )
-    @JsonProperty("id_sucursal")
+    @Column ( name = SUCURSAL_ID )
+    @JsonProperty(SUCURSAL_ID)
     private Long idSucursal;
 
     @NotNull
-    @Column ( name = "nombre_sucursal" )
-    @JsonProperty ( "nombre_sucursal")
+    @Column ( name = SUCURSAL_NOMBRE )
+    @JsonProperty ( SUCURSAL_NOMBRE)
     private String nombreSucursal;
 
     @NotNull
-    @Column ( name = "codigo_postal" )
-    @JsonProperty ( "codigo_postal")
+    @Column ( name = CODIGOPOSTAL_CODIGO)
+    @JsonProperty (CODIGOPOSTAL_CODIGO)
     private Long codigoPostal;
 
-    public Long getCodigoPostal() {
-        return codigoPostal;
-    }
-
-    public void setCodigoPostal(Long codigoPostal) {
-        this.codigoPostal = codigoPostal;
-    }
-
-    public String getNombreSucursal() {
-        return nombreSucursal;
-    }
-
-    public void setNombreSucursal(String nombreSucursal) {
-        this.nombreSucursal = nombreSucursal;
-    }
-
-    public Long getIdSucursal() {
-        return idSucursal;
-    }
-
-    public void setIdSucursal(Long idSucursal) {
-        this.idSucursal = idSucursal;
-    }
 }

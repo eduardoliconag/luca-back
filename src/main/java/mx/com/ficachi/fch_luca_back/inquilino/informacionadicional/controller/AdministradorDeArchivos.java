@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;

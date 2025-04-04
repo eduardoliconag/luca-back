@@ -14,11 +14,12 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping( "/fch-luca/token" )
 public class ControlDeTokens {
 
-    @Autowired
     private final SessionService sessionServ;
 
     Logger logger = Logger.getLogger(ControlDeTokens.class.getName());
@@ -27,39 +28,40 @@ public class ControlDeTokens {
         this.sessionServ = sessionServ;
     }
 
+
     /**
      * Se utiliza para generar un token temporal y/o main dependiendo el caso.
      * @param request Cadena que contiene los tokens a validar.
      */
     @PostMapping("/generar")
-    public ResponseEntity<?> generarToken(@RequestBody String request) {
+    public ResponseEntity<Map<String, Object> > generarToken(@RequestBody String request) {
         try {
 
             JSONObject json = new JSONObject(request);
-            String main = json.optString("mn", "");
-            String temporal = json.optString("tmp", "");
+            String main = json.optString(KEY_TOKENPRINCIPAL, CARACTER_VACIO);
+            String temporal = json.optString(KEY_TOKENTEMPORAL, CARACTER_VACIO);
             String correo = TenantContext.getCurrentUser();
 
             if (correo == null || correo.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Collections.singletonMap("Mensaje", "Usuario no autenticado"));
+                        .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_AUTENTICACION));
             }
 
             Map<String, Object> body = sessionServ.comprobarTokens(correo, main, temporal);
 
-            if (body.containsKey("TokenTemp") || body.containsKey("TokenMain")) {
+            if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 return ResponseEntity.ok(body);
             }
             return ResponseEntity.status(401).body(body);
 
         } catch (JSONException e) {
-            logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
+            logger.log(Level.SEVERE,LOGGER_ERROR_SNFORMATOJSON + e.getMessage(), e);
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap("Mensaje", "Formato de JSON inválido."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_FORMATOJSON));
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO + e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap("Mensaje", "Error interno del servidor."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR));
         }
     }
 
@@ -69,29 +71,29 @@ public class ControlDeTokens {
      * @param request Cadena que contiene los tokens a validar.
      */
     @PostMapping("/reconexion")
-    public ResponseEntity<?> aplicarReconexion(@RequestBody String request, @RequestHeader("User-Agent") String userAgent) {
+    public ResponseEntity<Map<String, Object> > aplicarReconexion(@RequestBody String request, @RequestHeader(CADENA_USERAGENT) String userAgent) {
         try {
 
             JSONObject json = new JSONObject(request);
-            String mn = json.optString("mn", "");
-            String tmp = json.optString("tmp", "");
+            String mn = json.optString(KEY_TOKENPRINCIPAL, CARACTER_VACIO);
+            String tmp = json.optString(KEY_TOKENTEMPORAL, CARACTER_VACIO);
             String correo = TenantContext.getCurrentUser();
 
             Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent);
 
-            if (body.containsKey("TokenTemp") || body.containsKey("TokenMain")) {
+            if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 return ResponseEntity.ok(body);
             }
             return ResponseEntity.status(401).body(body);
 
         } catch (JSONException e) {
-            logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, LOGGER_ERROR_SNFORMATOJSON + e.getMessage(), e);
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap("Mensaje", "Formato de JSON inválido."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_FORMATOJSON));
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO + e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap("Mensaje", "Error interno del servidor."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR));
         }
     }
 

@@ -11,9 +11,7 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEm
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
-import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -23,8 +21,8 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.json.JSONArray;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,67 +39,46 @@ import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
-    @Autowired
+
     private final EmpresaRepository empresaRepository;
-    @Autowired
     private final UsuarioRepository usuarioRepository;
-    @Autowired
     private final TipoRegimenRepository tipoRegimenRepo;
-    @Autowired
     private final RegimenSocietarioRepository regimenSocietarioRepo;
-    @Autowired
     private final PersonaService personaService;
-    @Autowired
-    private final UsuarioService usuarioService;
-    @Autowired
     private final MoralService moralService;
-    @Autowired
     private final FisicaService fisicaService;
-    @Autowired
     private final GrupoEmpresaService grupoEmpresaService;
-    @Autowired
     private final RegimenFiscalService regimenFiscalService;
-    @Autowired
     private final UsuarioEmpresaService usuarioEmpresaService;
-    @Autowired
     private final GrupoService grupoService;
-    @Autowired
     private final CreacionBDService creacionBDService;
-    @Autowired
     private final DomicilioService domicilioService;
-    @Autowired
     private final ClienteService clienteServ;
-    @Autowired
     private final RegimenSocietarioService regimenSocServ;
-    @Autowired
     private final TipoRegimenService tipoRegimenServ;
-    @Autowired
-    private final TenantService tenantService;
-    @Autowired
     private final DomicilioRepository domicilioRepo;
-    @Autowired
     private final UsuarioEmpresaRepository usuarioEmpresaRepo;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
     public EmpresaServiceImpl(EmpresaRepository empresaRepository, UsuarioRepository usuarioRepository,
                               TipoRegimenRepository tipoRegimenRepo, RegimenSocietarioRepository regimenSocietarioRepo,
-                              PersonaService personaService, UsuarioService usuarioService,
-                              MoralService moralService, FisicaService fisicaService,
+                              PersonaService personaService, MoralService moralService, FisicaService fisicaService,
                               GrupoEmpresaService grupoEmpresaService, RegimenFiscalService regimenFiscalService,
                               UsuarioEmpresaService usuarioEmpresaService, GrupoService grupoService,
                               CreacionBDService creacionBDService, DomicilioService domicilioService,
                               ClienteService clienteServ, RegimenSocietarioService regimenSocServ,
-                              TipoRegimenService tipoRegimenServ, TenantService tenantService,
-                              DomicilioRepository domicilioRepo, UsuarioEmpresaRepository usuarioEmpresaRepo){
+                              TipoRegimenService tipoRegimenServ, DomicilioRepository domicilioRepo,
+                              UsuarioEmpresaRepository usuarioEmpresaRepo) {
         this.empresaRepository = empresaRepository;
-        this.usuarioRepository=usuarioRepository;
+        this.usuarioRepository = usuarioRepository;
         this.tipoRegimenRepo = tipoRegimenRepo;
         this.regimenSocietarioRepo = regimenSocietarioRepo;
         this.personaService = personaService;
-        this.usuarioService = usuarioService;
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.grupoEmpresaService = grupoEmpresaService;
@@ -113,19 +90,8 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.clienteServ = clienteServ;
         this.regimenSocServ = regimenSocServ;
         this.tipoRegimenServ = tipoRegimenServ;
-        this.tenantService = tenantService;
         this.domicilioRepo = domicilioRepo;
         this.usuarioEmpresaRepo = usuarioEmpresaRepo;
-    }
-
-    @Override
-    public List<Empresa> findAll() {
-        return empresaRepository.findAll();
-    }
-
-    @Override
-    public Optional<Empresa> findById(Long id) {
-        return empresaRepository.findById(id);
     }
 
     @Override
@@ -137,18 +103,14 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     @Override
-    public void remove(Long id) {
-    empresaRepository.deleteById(id);
-    }
-
-    @Override
     public List<Map<String,Object>> obtenerEmpresas(String filtro, String correo, int pagina){
         Pageable pageable = PageRequest.of(pagina, 10);
         Optional<Usuario> usuario = usuarioRepository.findPorCorreo(correo);
-        if(!usuario.isPresent()){
+
+        if(usuario.isEmpty()){
             return Collections.emptyList();
         }
-        if(usuario.get().getTipoUsuario().equals("Fábrica")){
+        if(usuario.get().getTipoUsuario().equals(USUARIOGENERAL_TIPOUSUARIO_FABRICA)){
             return empresaRepository.obtenerEmpresasSNValidar(filtro, pageable).getContent();
         } else {
             return empresaRepository.obtenerEmpresasValidar(filtro, usuario.get().getIdUsuario(), pageable).getContent();
@@ -159,7 +121,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public List<Integer> obtenerOperacion(String url){
         Optional<Empresa> empresa = empresaRepository.findPorUrl( url );
-        List<Integer> fechas=new ArrayList<>();
+        List<Integer> fechas = new ArrayList<>();
         if( empresa.isPresent() ) {
             int operacion = empresa.get().getFechaOperacion().getYear();
             for ( int i = operacion; i <= LocalDate.now().getYear() + 4; i++ ) {
@@ -179,38 +141,72 @@ public class EmpresaServiceImpl implements EmpresaService{
 
         if( empresa.isPresent() ) {
             int mesInicio = empresa.get().getFechaOperacion().getMonthValue();
-            if( year != empresa.get().getFechaOperacion().getYear()) mesInicio=1;
+
+            if( year != empresa.get().getFechaOperacion().getYear()) mesInicio = 1;
+
             return Fechas.obtenerMesString( mesInicio );
         }
         return Collections.emptyList();
     }
-    //Comprueba si la fecha de inicio operación es anterior a la fecha de inicio de uso de la aplicación
+
+    /**
+     * Comprobamos que los datos sean validos y en caso de ser necesario actualizamos los actuales.
+     * @param empresa Objeto que tiene los datos necesarios para hacer las validaciones.
+     */
     @Override
-    public Object comprobarFechas( Empresa empresa) {
-        Map<String, Object> body = new HashMap<String, Object>();
-        body.put("fecha_uso",2);
-        body.put("fecha_operacion",2);
+    public Map<String, Object> comprobarEmpresa(Empresa empresa) {
+        Map<String, Object> body = new HashMap<>();
+        String encargado = empresa.getPersonaEncargada();
+        String correo = empresa.getCorreoElectronico();
+
+        body.put(EMPRESA_PERSONAENCARGADA, CODIGO_EXITO);
+        body.put(CADENA_CORREOELECTRONICO, CODIGO_EXITO);
+
+        body.putAll(comprobarFechasEmpresa(empresa));
+
+        Optional<Empresa> empresaActual = empresaRepository.findPorIdEmpresa(empresa.getIdEmpresa());
+
+        body.put(EMPRESA_PERSONAENCARGADA, empresaActual.isPresent() &&
+                empresaActual.get().getPersonaEncargada().equals(encargado) ?
+                    CODIGO_EXITO : ComDatosGen.comprobarCadenas(encargado));
+
+        int codCorreo = ComDatosGen.comprobarEmail(correo);
+
+        if(codCorreo != CODIGO_EXITO) {
+            body.put(CADENA_CORREOELECTRONICO, codCorreo);
+        }
+
+        if(codCorreo == CODIGO_EXITO && empresaActual.isPresent() && empresaActual.get().getCorreoElectronico().equals(correo)){
+            body.put(CADENA_CORREOELECTRONICO, CODIGO_EXISTENTE);
+        }
+
+        return body;
+    }
+
+    /**
+     * Comprobamos las fechas.
+     * @param empresa Objeto que tiene los datos a revisar.
+     */
+    @Override
+    public Map<String, Object> comprobarFechasEmpresa(Empresa empresa) {
+        Map<String, Object> body = new HashMap<>();
 
         if (empresa.getFechaOperacion() == null || empresa.getFechaUso() == null) {
-            body.put("fecha_operacion",1);
-            body.put("fecha_uso",1);
+            body.put(EMPRESA_FECHAOPERACION, CODIGO_VACIO);
+            body.put(EMPRESA_FECHAUSO, CODIGO_VACIO);
             return body;
         }
 
         LocalDate fechaOperacion = empresa.getFechaOperacion();
         LocalDate fechaUso = empresa.getFechaUso();
 
-        if (fechaOperacion.isBefore(fechaUso) || fechaUso.equals(fechaOperacion) ) {
-            // Fecha correcta
-            body.put("fecha_uso",0);
-            body.put("fecha_operacion",0);
-        } else if (fechaOperacion.isAfter(fechaUso)) {
-            body.put("fecha_uso",2);
-            body.put("fecha_operacion",2);
+        if (fechaOperacion.isAfter(fechaUso)) {
+            body.put(EMPRESA_FECHAUSO, CODIGO_SNFORMATO);
+            body.put(EMPRESA_FECHAOPERACION, CODIGO_SNFORMATO);
              // La fecha de inicio operación no debe ser posterior a la fecha de inicio de uso de la aplicación
         } else {
-            body.put("fecha_uso",0);
-            body.put("fecha_operacion",0);// Fecha correcta
+            body.put(EMPRESA_FECHAUSO, CODIGO_EXITO);
+            body.put(EMPRESA_FECHAOPERACION, CODIGO_EXITO);// Fecha correcta
         }
         return body;
     }
@@ -223,24 +219,16 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona){
-        int numeroRFC=empresaRepository.repetidos(persona.getRfc());
+        int numeroRFC = empresaRepository.repetidos(persona.getRfc());
+
         empresa.setIdPersona(persona.getIdPersona());
         empresa.setIdCliente( cliente.getIdCliente());
-        empresa.setUrl("fch_luca_"+persona.getRfc()+((numeroRFC>0)?"-"+numeroRFC:""));
+        empresa.setUrl(CADENA_PRETENANT + persona.getRfc() + ((numeroRFC>0) ? CARACTER_GUION + numeroRFC : CARACTER_VACIO));
         empresa.setEjercicioActivo(LocalDate.now().getYear());
         empresa.setPeriodoActivo(LocalDate.now().getMonthValue());
         TenantContext.regresarAGeneral();
         empresaRepository.save( empresa );
         TenantContext.regresarALastTenant();
-    }
-    /**
-     * Obtiene el idCliente por el correo
-     * @param correo el correo del usuario al que corresponde el idCliente
-     * @return retorna el idCliente
-     */
-    @Override
-    public Long obtenerIdClientePorCorreo(String correo) {
-        return empresaRepository.obtenerIdClientePorCorreo(correo);
     }
 
     /**
@@ -251,7 +239,8 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public Empresa buscarPorUrl(String url) {
         Optional<Empresa> empresa = empresaRepository.findPorUrl(url);
-        return (empresa.isPresent())? empresa.get():null;
+
+        return empresa.orElse(null);
     }
 
     /**
@@ -271,29 +260,30 @@ public class EmpresaServiceImpl implements EmpresaService{
             Empresa empresa = empresaOptional.get();
             ObjectMapper objectMapper = new ObjectMapper();
             Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
-            Map<String,Object> altaEmpresa = new HashMap<String,Object>();
-            String url = empresaOptional.get().getUrl().toLowerCase();
+            Map<String,Object> altaEmpresa = new HashMap<>();
+            String url = empresa.getUrl().toLowerCase();
 
             // Verifica que personaOptional esté presente antes de continuar
             if (personaOptional.isPresent()) {
                 String tipo = personaOptional.get().getTipo();
 
-                if ("fisica".equalsIgnoreCase(ComDatosGen.normalizarTexto(tipo))) {
+                if (CADENA_FISICA.equalsIgnoreCase(ComDatosGen.normalizarTexto(tipo))) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
+
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
-                    altaEmpresa.putAll( Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_tipo_regimen", "id_usuario_general"))));
+                    altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
+                            new ArrayList<>(List.of(TIPOREGIMEN_ID, USUARIOGENERAL_ID))));
                     altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
-                            new ArrayList<>(List.of("regimen_fiscal"))));
-                    System.out.print(" CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ");
+                            new ArrayList<>(List.of(TIPOREGIMEN_REGIMENFISCAL))));
+                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
                     TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
-                } else if (tipo.equalsIgnoreCase("moral")) {
+                } else if (tipo.equalsIgnoreCase(CADENA_MORAL)) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of("id_usuario_general"))));
-                    System.out.print(" CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ");
+                            new ArrayList<>(List.of(USUARIOGENERAL_ID))));
+                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
                     TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 }
@@ -311,7 +301,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         try {
             JSONObject jsonObject = new JSONObject(json);
             ObjectMapper objectMapper = new ObjectMapper();
-            Map<String, Object> empresaJson = new HashMap<String, Object>();
+            Map<String, Object> empresaJson = new HashMap<>();
             GrupoEmpresa grupoEmpresa = objectMapper.readValue(json, GrupoEmpresa.class);
             Fisica fisica = objectMapper.readValue(json, Fisica.class);
             Moral moral = objectMapper.readValue(json, Moral.class);
@@ -320,36 +310,27 @@ public class EmpresaServiceImpl implements EmpresaService{
             Cliente cliente = objectMapper.readValue(json, Cliente.class);
             Domicilio domicilio = objectMapper.readValue(json, Domicilio.class);
 
-            empresaJson.put( "grupo_empresa", grupoEmpresa);
-            empresaJson.put( "id_usuario_general", jsonObject.get("id_usuario_general"));
-            empresaJson.put ( "regimen_fiscal",jsonObject.get("regimen_fiscal"));
-            empresaJson.put( "id_tipo_regimen", jsonObject.get("id_tipo_regimen"));
-            empresaJson.put( "persona", persona);
-            empresaJson.put( "empresa", empresa);
-            empresaJson.put( "cliente", cliente);
-            empresaJson.put("domicilio", domicilio);
-            if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("física")){
-                empresaJson.put ( "fisica",fisica);
-            }else if(jsonObject.get("tipo_persona").toString().equalsIgnoreCase("moral")){
-                empresaJson.put ( "moral",moral);
-                empresaJson.put ( "regimen_societario",jsonObject.get("clave"));
+            empresaJson.put(CADENA_GRUPOEMPRESA, grupoEmpresa);
+            empresaJson.put(USUARIOGENERAL_ID, jsonObject.get(USUARIOGENERAL_ID));
+            empresaJson.put(TIPOREGIMEN_REGIMENFISCAL,jsonObject.get(TIPOREGIMEN_REGIMENFISCAL));
+            empresaJson.put(TIPOREGIMEN_ID, jsonObject.get(TIPOREGIMEN_ID));
+            empresaJson.put(CADENA_PERSONA, persona);
+            empresaJson.put(CADENA_EMPRESA, empresa);
+            empresaJson.put(CADENA_CLIENTE, cliente);
+            empresaJson.put(CADENA_DOMICILIO, domicilio);
+
+            if(ComDatosGen.normalizarTexto(jsonObject.get(PERSONA_TIPO).toString()).equalsIgnoreCase(CADENA_FISICA)){
+                empresaJson.put (CADENA_FISICA, fisica);
+            }else if(ComDatosGen.normalizarTexto(jsonObject.get(PERSONA_TIPO).toString()).equalsIgnoreCase(CADENA_MORAL)){
+                empresaJson.put (CADENA_MORAL, moral);
+                empresaJson.put (CADENA_REGIMENSOCIETARIO,jsonObject.get(CADENA_CLAVE));
             }
+
             return empresaJson;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.log(Level.SEVERE,e.getMessage(),e);
             return Collections.emptyMap();
         }
-    }
-
-    /**
-     * Metodo que actualiza los datos de una empresa
-     * @param request json del cuál obtiene los datos de actualización de la empresa
-     * @return retorna correcto o informa si hubo un error durante la acutalización
-     */
-    @Override
-    public Map<String, Object> actualizarEmpresa(String request) {
-        Map<String, Object> estado = guardarDatos(request);
-        return estado;
     }
 
     /**
@@ -363,31 +344,30 @@ public class EmpresaServiceImpl implements EmpresaService{
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             JSONObject jsonObject = new JSONObject(request);
-            Long idEmpresa = jsonObject.getJSONObject("empresa").getLong("id_empresa");
+            Long idEmpresa = jsonObject.getJSONObject(CADENA_EMPRESA).getLong(EMPRESA_ID);
 
             Map<String, Object> entidadesEmpresaTemp = obtenerEntidadesEmpresa(idEmpresa);
             Map<String, Object> entidadesEmpresa = Listas.deStringAMap(
-                    entidadesEmpresaTemp, List.of("id_tipo_regimen", "id_usuario_general"));
+                    entidadesEmpresaTemp, List.of(TIPOREGIMEN_ID, USUARIOGENERAL_ID));
 
             // Deserializar objetos desde el JSON
-            Persona persona = objectMapper.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
-            Fisica fisica = (jsonObject.has("fisica"))?
-            objectMapper.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class):null;
-            Moral moral = (jsonObject.has("moral"))?
-                    objectMapper.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class):null;
-            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject("empresa").toString(), Empresa.class);
-            Grupo grupo = grupoService.buscarPorNombre(jsonObject.getJSONObject("grupo").getString("nombre_grupo"));
-            Domicilio domicilio = objectMapper.readValue(jsonObject.getJSONObject("domicilio").toString(),
+            Persona persona = objectMapper.readValue(jsonObject.getJSONObject(CADENA_PERSONA).toString(), Persona.class);
+            Fisica fisica = (jsonObject.has(CADENA_FISICA)) ?
+                    objectMapper.readValue(jsonObject.getJSONObject(CADENA_FISICA).toString(), Fisica.class) : null;
+            Moral moral = (jsonObject.has(CADENA_MORAL)) ?
+                    objectMapper.readValue(jsonObject.getJSONObject(CADENA_MORAL).toString(), Moral.class) : null;
+            Empresa empresa = objectMapper.readValue(jsonObject.getJSONObject(CADENA_EMPRESA).toString(), Empresa.class);
+            Grupo grupo = grupoService.buscarPorNombre(jsonObject.getJSONObject(CADENA_GRUPO).getString(GRUPO_NOMBRE));
+            Domicilio domicilio = objectMapper.readValue(jsonObject.getJSONObject(CADENA_DOMICILIO).toString(),
                     Domicilio.class);
-            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class);
-            cliente.setIdCliente(empresaRepository.findPorIdEmpresa(empresa.getIdEmpresa()).get().getIdCliente());
+            Cliente cliente = objectMapper.readValue(jsonObject.getJSONObject(CADENA_CLIENTE).toString(), Cliente.class); // (Borrar) Retire una linea que seteaba el idCliente, no debería haber problema.
             List<Long> regimenesRegistrados = objectMapper.readValue(
-                    jsonObject.getJSONArray("id_tipo_regimen").toString(), new TypeReference<List<Long>>() {});
+                    jsonObject.getJSONArray(TIPOREGIMEN_ID).toString(), new TypeReference<>(){});
 
             if (fisica != null){
-                body = new JSONObject(comprobarEmpresa(persona, fisica, cliente, grupo, domicilio, empresa));
+                body = new JSONObject(comprobarEmpresaFisica(persona, fisica, cliente, grupo, domicilio, empresa));
             } else {
-                body = new JSONObject(comprobarEmpresa(persona, moral, cliente, grupo, domicilio, empresa,
+                body = new JSONObject(comprobarEmpresaMoral(persona, moral, cliente, grupo, domicilio, empresa,
                         moralService.buscarPersonaMoral(moral.getIdMoral()).get().getRazonSocial().toLowerCase().
                                 equals(moral.getRazonSocial().toLowerCase().trim())));
             }
@@ -398,24 +378,23 @@ public class EmpresaServiceImpl implements EmpresaService{
                 actualizarFisica(entidadesEmpresa, fisica);
                 actualizarGrupoEmpresa(entidadesEmpresa, empresa, grupo);
                 actualizarRegimenesFiscales(entidadesEmpresa, regimenesRegistrados);
-                empresa.setIdCliente(cliente.getIdCliente());
                 actualizarEmpresa(entidadesEmpresa, empresa);
                 actualizarUsuarioEmpresa(entidadesEmpresa, request);
                 actualizarDomicilio(entidadesEmpresa, domicilio);
-                actualizarCliente(entidadesEmpresa, cliente);
-                body.put("estado", 0);
+                actualizarCliente(cliente);
+                body.put(KEY_ESTATUS, CODIGO_EXITO);
             } else {
-                body.put("estado", 5);
+                body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             }
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            body.put("estado", 5);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
         }
         return body.toMap();
     }
 
     /**
-     * obtiene las entidades de una empresa
+     * Obtiene las entidades de una empresa
      * @param idEmpresa a partir de la id de la empresa, comienza la busqueda de las entidaddes guardadas en la base
      *                  de datos
      * @return retorna un map con todas las entidades
@@ -424,19 +403,22 @@ public class EmpresaServiceImpl implements EmpresaService{
     public Map<String, Object> obtenerEntidadesEmpresa (Long idEmpresa){
         Optional<Empresa> empresa = empresaRepository.findPorIdEmpresa(idEmpresa);
         ObjectMapper objectMapper = new ObjectMapper();
+
         try{
             if(empresa.isPresent()) {
-                Empresa empresaActual= empresa.get();
+                Empresa empresaActual = empresa.get();
                 String tipo = personaService.buscarPorId(empresaActual.getIdPersona()).get().getTipo();
-                if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("fisica")) {
+
+                if(ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase(CADENA_FISICA)) {
                     return ordenarJsonEmpresa(objectMapper.writeValueAsString(
                             empresaRepository.obtenerEntidadesEmpresaFisica(idEmpresa)));
-                }else if( ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase("moral")){
+                }else if( ComDatosGen.normalizarTexto(tipo).equalsIgnoreCase(CADENA_MORAL)){
                     return ordenarJsonEmpresa(objectMapper.writeValueAsString(
                             empresaRepository.obtenerEntidadesEmpresaMoral(idEmpresa)));
                 }
                 return Collections.emptyMap();
-            } return Collections.emptyMap();
+            }
+            return Collections.emptyMap();
         }catch (Exception e){
             logger.log(Level.SEVERE, e.getMessage(), e);
             return Collections.emptyMap();
@@ -450,7 +432,7 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public void actualizarPersona(Map<String, Object> entidadesEmpresa, Persona persona) {
-        entidadesEmpresa.computeIfPresent("persona", (key, valor) -> {
+        entidadesEmpresa.computeIfPresent(CADENA_PERSONA, (key, valor) -> {
             Persona personaTemp = (Persona) valor;
             if (persona.getNombreComercial() != null) {
                 personaTemp.setNombreComercial(persona.getNombreComercial().trim());
@@ -468,7 +450,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public void actualizarMoral(Map<String, Object> entidadesEmpresa, Moral moral) {
         if(moral != null ) {
-            entidadesEmpresa.computeIfPresent("moral", (key, valor) -> {
+            entidadesEmpresa.computeIfPresent(CADENA_MORAL, (key, valor) -> {
                 Moral moralTemp = (Moral) valor;
                 moralTemp.setRazonSocial(moral.getRazonSocial());
                 moralTemp.setIdRegimenSocietario(moral.getIdRegimenSocietario());
@@ -486,13 +468,13 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public void actualizarFisica(Map<String, Object> entidadesEmpresa, Fisica fisica) {
         if(fisica != null) {
-            entidadesEmpresa.computeIfPresent("fisica", (key, valor) -> {
+            entidadesEmpresa.computeIfPresent(CADENA_FISICA, (key, valor) -> {
                 Fisica fisicaTemp = fisicaService.buscarPorId(((Fisica) valor).getIdFisica()).get();
                 fisicaTemp.setNombre(fisica.getNombre());
                 fisicaTemp.setNombres(fisica.getNombres());
                 fisicaTemp.setPrimerApellido(fisica.getPrimerApellido());
                 fisicaTemp.setSegundoApellido(fisica.getSegundoApellido());
-                fisicaService.guardarFisica(fisicaTemp);
+                fisicaService.actualizarFisica(fisicaTemp);
                 return fisicaTemp;
             });
         }
@@ -506,7 +488,7 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public void actualizarGrupoEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa, Grupo grupo) {
-        entidadesEmpresa.computeIfPresent("grupo_empresa", (key, valor) -> {
+        entidadesEmpresa.computeIfPresent(CADENA_GRUPOEMPRESA, (key, valor) -> {
             GrupoEmpresa grupoEmpresaTemp = (GrupoEmpresa) valor;
             if(grupoEmpresaTemp.getIdGrupoEmpresa() != null && grupo == null){
                 grupoEmpresaService.eliminarRelacion(empresa.getIdEmpresa());
@@ -521,9 +503,9 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo) {
-        entidadesEmpresa.computeIfPresent("id_tipo_regimen", (key, valor) -> {
+        entidadesEmpresa.computeIfPresent(TIPOREGIMEN_ID, (key, valor) -> {
 
-            Empresa empresa = (Empresa)entidadesEmpresa.get("empresa");
+            Empresa empresa = (Empresa)entidadesEmpresa.get(CADENA_EMPRESA);
 
             List<Long> idTipoRegimenRegistrado = ((List<?>) valor).stream()
                     .map(id -> ((Number) id).longValue()) // Convertimos cada elemento a Long
@@ -551,18 +533,21 @@ public class EmpresaServiceImpl implements EmpresaService{
             return idTipoRegimenRegistrado; // Devolver la lista procesada
         });
     }
+
     @Override
     public void actualizarUsuarioEmpresa( Map<String, Object> entidadesEmpresa,String request) {
         try {
             JSONObject jsonObject = new JSONObject(request);
-            Long idEmpresa = jsonObject.getJSONObject("empresa").getLong("id_empresa");
+            Long idEmpresa = jsonObject.getJSONObject(CADENA_EMPRESA).getLong(EMPRESA_ID);
             ObjectMapper objectMapper = new ObjectMapper();
             List<Long> agregados = objectMapper.readValue(
-                    jsonObject.getJSONObject("id_usuario_empresa").getJSONArray("agregados")
-                            .toString(), new TypeReference<List<Long>>() {});
+                    jsonObject.getJSONObject(USUARIOEMPRESA_ID).getJSONArray(USUARIOEMPRESA_ARRAY_NAME_AGREGADOS)
+                            .toString(), new TypeReference<>() {
+                    });
             List<Long> eliminados = objectMapper.readValue(
-                    jsonObject.getJSONObject("id_usuario_empresa").getJSONArray("eliminados")
-                            .toString(), new TypeReference<List<Long>>() {});
+                    jsonObject.getJSONObject(USUARIOEMPRESA_ID).getJSONArray(USUARIOEMPRESA_ARRAY_NAME_ELIMINADOS)
+                            .toString(), new TypeReference<>() {
+                    });
 
             List<UsuarioEmpresa> usuariosAgregados =
                     agregados.stream().map(valor -> {
@@ -589,11 +574,13 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa) {
-        entidadesEmpresa.computeIfPresent("empresa", (key, valor) -> {
+        entidadesEmpresa.computeIfPresent(CADENA_EMPRESA, (key, valor) -> {
             Empresa empresaTemp = (Empresa) valor;
             empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
             empresaTemp.setFechaUso(empresa.getFechaUso());
             empresaTemp.setIdCliente(empresa.getIdCliente());
+            empresaTemp.setCorreoElectronico(empresa.getCorreoElectronico());
+            empresaTemp.setPersonaEncargada(empresa.getPersonaEncargada());
             empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
             empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
             empresaTemp.setEstatus(1);
@@ -606,7 +593,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public void actualizarDomicilio(Map<String, Object> entidadesEmpresa, Domicilio domicilio) {
-        entidadesEmpresa.computeIfPresent("domicilio", (key, valor) -> {
+        entidadesEmpresa.computeIfPresent(CADENA_DOMICILIO, (key, valor) -> {
             Domicilio domicilioTemp = (Domicilio) valor;
 
             domicilioTemp.setCalle(domicilioService.corregirCadenas(domicilio.getCalle(), false));
@@ -631,28 +618,26 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     @Override
-    public void actualizarCliente(Map<String, Object> entidadesEmpresa, Cliente cliente) {
-        clienteServ.darDeAltaCliente(cliente.getNombreCliente(), cliente.getCorreoElectronico(),
-                cliente.getPersonaEncargada(), cliente.getIdCliente());
+    public void actualizarCliente(Cliente cliente) {
+        clienteServ.darDeAltaCliente(cliente.getNombreCliente(), cliente.getIdCliente());
     }
 
     @Override
-    public void guardarEmpresa(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
-                               Domicilio domicilio, RegimenFiscal regimenFiscal, String request){
+    public void guardarEmpresaMoral(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,
+                                    Domicilio domicilio, RegimenFiscal regimenFiscal, String request){
         try {
-            personaService.guardarPersona(persona, "moral");//Guarda en la tabla personas
+            personaService.guardarPersona(persona, CADENA_MORAL);//Guarda en la tabla personas
             moralService.guardarMoral(moral, persona); //guarda los valores que son cadenas con una mayúscula al inicio de cada palabra
             guardarEmpresa(empresa, cliente, persona);//guarda en la tabla empresas
-            clienteServ.darDeAltaCliente("",cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
-                    cliente.getIdCliente());
+            clienteServ.darDeAltaCliente(CARACTER_VACIO, cliente.getIdCliente());
             grupoService.asignarGrupoEmpresa(grupo, empresa);//guarda en la tabla grupos_empresas
             regimenFiscalService.guardarRegimenFiscal(regimenFiscal, persona);//guarda en la tabla de regimenes_fiscales
-            domicilio.setIdEmpresa(empresa.getIdEmpresa().toString());
+            domicilio.setIdEmpresa(empresa.getIdEmpresa());
             domicilioService.guardarDomicilio(domicilio);
             String url = empresa.getUrl().toLowerCase();
             usuarioEmpresaService.guardarArrayUsuarios(request, buscarPorUrl(url).getIdEmpresa());
             creacionBDService.createDatabase(url);
-            System.out.print(" CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ");
+            logger.log(Level.SEVERE, TENANTCONTEXT_CAMBIODETENANT_SAT);
             TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder subir correctamente las credenciales del SAT.
         }catch (Exception e){
             logger.log(Level.SEVERE, e.getMessage(), e);
@@ -660,23 +645,22 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     @Override
-    public void guardarEmpresa(Persona persona, Fisica fisica, Empresa empresa, Cliente cliente, Grupo grupo,
-                               Domicilio domicilio, String request) {
+    public void guardarEmpresaFisica(Persona persona, Fisica fisica, Empresa empresa, Cliente cliente, Grupo grupo,
+                                     Domicilio domicilio, String request) {
         try {
-            personaService.guardarPersona(persona, "fisica");
+            personaService.guardarPersona(persona, CADENA_FISICA);
             fisicaService.guardarFisica(fisica, persona);
             guardarEmpresa(empresa, cliente, persona);
-            clienteServ.darDeAltaCliente("",cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
-                    cliente.getIdCliente());
+            clienteServ.darDeAltaCliente(CARACTER_VACIO, cliente.getIdCliente());
             grupoService.asignarGrupoEmpresa(grupo, empresa);
             regimenFiscalService.guardarListaRegimenFiscal(request, persona);
-            domicilio.setIdEmpresa(empresa.getIdEmpresa().toString());
+            domicilio.setIdEmpresa(empresa.getIdEmpresa());
             domicilioService.guardarDomicilio(domicilio);
             String url = empresa.getUrl().toLowerCase();
             usuarioEmpresaService.guardarArrayUsuarios(request,
                     buscarPorUrl(url).getIdEmpresa());
             creacionBDService.createDatabase(url);
-            System.out.print(" CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ");
+            logger.log(Level.SEVERE, TENANTCONTEXT_CAMBIODETENANT_SAT);
             TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder subir correctamente las credenciales del SAT.
         }catch (Exception e){
             logger.log(Level.SEVERE, e.getMessage(), e);
@@ -693,18 +677,18 @@ public class EmpresaServiceImpl implements EmpresaService{
      * @return entrega un JSON con las respuestas de cada entidad
      */
     @Override
-    public String comprobarEmpresa ( Persona persona, Fisica fisica, Cliente cliente,
-                                                  Grupo grupo, Domicilio domicilio, Empresa empresa){
+    public String comprobarEmpresaFisica(Persona persona, Fisica fisica, Cliente cliente,
+                                         Grupo grupo, Domicilio domicilio, Empresa empresa){
         JSONObject body = new JSONObject();
+
         if(persona.getRfc() != null){
-            body.put("persona",personaService.comprobarPersona(persona, true));
+            body.put(CADENA_PERSONA, personaService.comprobarPersona(persona, true));
         }
-        body.put("fisica",fisicaService.comprobarFisica(fisica));
-        body.put("grupo",grupoService.comprobarGrupo(grupo));
-        body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
-        body.put("fechas",comprobarFechas(empresa));
-        body.put("cliente", clienteServ.comprobarCliente(cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
-                cliente.getIdCliente()));
+        body.put(CADENA_FISICA, fisicaService.comprobarFisica(fisica));
+        body.put(CADENA_GRUPO, grupoService.comprobarGrupo(grupo));
+        body.put(CADENA_DOMICILIO, domicilioService.comprobarDomicilio(domicilio));
+        body.put(CADENA_EMPRESA, comprobarEmpresa(empresa));
+        body.put(CADENA_CLIENTE, clienteServ.comprobarCliente(cliente.getIdCliente()));
         return body.toString();
     }
 
@@ -715,37 +699,46 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public boolean verificarCorrecto(JSONObject jsonObject) {
-
         for (String key : jsonObject.keySet()) {
-            // Ignorar la clave "Estado"
-            if ("Estado".equals(key)) {
+            if (KEY_ESTATUS.equals(key)) {
                 continue;
             }
-            Object value = jsonObject.get(key);
 
-            // Si el valor es un JSONObject, llama recursivamente
-            if (value instanceof JSONObject ){
-                if (!verificarCorrecto((JSONObject) value)) {
-                    return false;
-                }
-            }
-            // Si el valor es un String, verifica si es "Correcto"
-            else if (value instanceof Integer) {
-                if (!value.equals(0)) {
-                    return false;
-                }
-            }
-            // Si el valor no es ni JSONObject ni Long, no cumple con la condición
-            else {
+            Object value = jsonObject.get(key);
+            if (esInvalido(value)) {
                 return false;
             }
         }
         return true;
     }
 
-    @Override
-    public int repetidas(String rfc) {
-        return empresaRepository.repetidos(rfc);
+    private boolean esInvalido(Object value) {
+        if (value == null) {
+            return true;
+        }
+
+        if (value instanceof JSONObject jsonObject) {
+            return !verificarCorrecto(jsonObject);
+        }
+
+        if (value instanceof JSONArray jsonArray) {
+            return !validarJSONArray(jsonArray);
+        }
+
+        if (value instanceof Integer || value instanceof Long) {
+            return !value.equals(CODIGO_EXITO);
+        }
+
+        return true;
+    }
+
+    private boolean validarJSONArray(JSONArray jsonArray) {
+        for (Object obj : jsonArray) {
+            if (esInvalido(obj)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -757,26 +750,22 @@ public class EmpresaServiceImpl implements EmpresaService{
     public Map<String, Object> actualizarEstatusEmpresa(String request) {
         Map<String, Object> body = new HashMap<>();
         JSONObject json = new JSONObject(request);
-        Long id = json.getLong("idEmpresa");
-        int estatus = (int) json.getLong("estatus");
+        Long id = json.getLong(EMPRESA_ID);
+        int estatus = (int) json.getLong(KEY_ESTATUS);
         Optional<Empresa> empresa;
-        if(id == null){
-            body.put("Estado",1);
-            return body;
-        }
 
         empresa = empresaRepository.findPorIdEmpresa(id);
 
-        if(!empresa.isPresent()){
-            body.put("Estado",4);
+        if(empresa.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         } else if(estatus != 1 && estatus != 0) {
-            body.put("Estado", 2);
+            body.put(KEY_ESTATUS, CODIGO_SNFORMATO);
         } else {
             empresa.get().setEstatus(estatus);
             TenantContext.regresarAGeneral();
             empresaRepository.save(empresa.get());
             TenantContext.regresarALastTenant();
-            body.put("Estado",0);
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
         }
         return body;
     }
@@ -792,31 +781,30 @@ public class EmpresaServiceImpl implements EmpresaService{
         Usuario current = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser()).get();
 
         if(empresa.isPresent()){
-            if(!current.getTipoUsuario().equals("Fábrica") &&
+            if(!current.getTipoUsuario().equals(USUARIOGENERAL_TIPOUSUARIO_FABRICA) &&
                     usuarioEmpresaRepo.existeRelacion(empresa.get().getIdEmpresa(), current.getIdUsuario()) == 0){
-                resultado.put("Estado", 5);
+                resultado.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             } else {
-                resultado.put("Estado", 0);
+                resultado.put(KEY_ESTATUS, CODIGO_EXITO);
             }
         } else {
-            resultado.put("Estado", 4);
+            resultado.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
         return resultado;
     }
 
     @Override
-    public String comprobarEmpresa (Persona persona, Moral moral, Cliente cliente,
-                                                  Grupo grupo, Domicilio domicilio, Empresa empresa, Boolean sNCambio){
+    public String comprobarEmpresaMoral(Persona persona, Moral moral, Cliente cliente,
+                                        Grupo grupo, Domicilio domicilio, Empresa empresa, boolean sNCambio){
         JSONObject body = new JSONObject();
         if(persona.getRfc() != null){
-            body.put("persona",personaService.comprobarPersona(persona, false));
+            body.put(CADENA_PERSONA, personaService.comprobarPersona(persona, false));
         }
-        body.put("moral", sNCambio ? 0 : moralService.comprobarMoral (moral));
-        body.put("grupo",grupoService.comprobarGrupo(grupo));
-        body.put("domicilio",domicilioService.comprobarDomicilio(domicilio));
-        body.put("fechas",comprobarFechas(empresa));
-        body.put("cliente", clienteServ.comprobarCliente(cliente.getCorreoElectronico(), cliente.getPersonaEncargada(),
-                cliente.getIdCliente()));
+        body.put(CADENA_MORAL, sNCambio ? 0 : moralService.comprobarMoral (moral));
+        body.put(CADENA_GRUPO, grupoService.comprobarGrupo(grupo));
+        body.put(CADENA_DOMICILIO, domicilioService.comprobarDomicilio(domicilio));
+        body.put(CADENA_EMPRESA, comprobarEmpresa(empresa));
+        body.put(CADENA_CLIENTE, clienteServ.comprobarCliente(cliente.getIdCliente()));
         return body.toString();
     }
 
@@ -826,7 +814,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public Page<Map<String, Object>> obtenerEmpresasRegistradas(
             String nombre, String nombreComercial, String rfc, String nombreGrupo, int estatus, int numeroPagina) {
-        int tamanopagina = (numeroPagina == 0 )? 50: 15;
+        int tamanopagina = (numeroPagina == 0 ) ? 50: 15;
         Pageable pageable = PageRequest.of(numeroPagina, tamanopagina);
 
         return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo, estatus, pageable);
@@ -837,17 +825,17 @@ public class EmpresaServiceImpl implements EmpresaService{
         List<Map<String, Object>> empresas = empresaRepository.formatoExportar(idCliente);
 
         // Ruta del archivo de plantilla
-        String archivo = FilesPath.ABSOLUTE_PATH.toString() + "exp_plantilla\\Empresas_Luca_(plantilla).xlsx";
+        String archivo = FilesPath.ABSOLUTE_PATH + RUTA_PLANTILLA_EMPRESA;
 
         try (FileInputStream fis = new FileInputStream(archivo);
              Workbook workbook = new XSSFWorkbook(fis)) {
 
             // Obtener la hoja "Empresas"
-            Sheet empresasSheet = workbook.getSheet("Empresas");
+            Sheet empresasSheet = workbook.getSheet(PLANTILLA_NOMBREHOJA);
 
             // Verificar que la hoja "Empresas" existe
             if (empresasSheet == null) {
-                throw new RuntimeException("La hoja 'Empresas' no existe en el archivo.");
+                throw new RuntimeException(MENSAJE_ERROR_NOEXISTEHOJAPLANTILLA);
             }
 
             // Encontrar las columnas según los nombres de las cabeceras
@@ -857,190 +845,219 @@ public class EmpresaServiceImpl implements EmpresaService{
             Row firstDataRow = empresasSheet.getRow(2);
             Cell dataCell = firstDataRow.getCell(1); // Columna B (índice 1)
             CellStyle estilo = dataCell.getCellStyle();            // Buscar cada columna por su nombre y guardar su índice y estilo
+
             for (int i = 0; i < headerRow.getLastCellNum(); i++) {
                 Cell cell = headerRow.getCell(i);
-                if (cell != null) {
-                    String cellValue = cell.getStringCellValue().trim();
-                    switch (ComDatosGen.normalizarTexto(cellValue).toLowerCase()) {
-                        case "tipo de empresa":
-                            columnIndexes.put("tipo", i);
-                            columnStyles.put("tipo", estilo);
-                            break;
-                        case "nombre completo":
-                            columnIndexes.put("nombre_completo", i);
-                            columnStyles.put("nombre_completo", estilo);
-                            break;
-                        case "razon social y regimen societario":
-                            columnIndexes.put("razon_regimen", i);
-                            columnStyles.put("razon_regimen", estilo);
-                            break;
-                        case "nombre comercial":
-                            columnIndexes.put("nombre_comercial", i);
-                            columnStyles.put("nombre_comercial", estilo);
-                            break;
-                        case "rfc":
-                            columnIndexes.put("rfc", i);
-                            columnStyles.put("rfc", estilo);
-                            break;
-                        case "grupo":
-                            columnIndexes.put("nombre_grupo", i);
-                            columnStyles.put("nombre_grupo", estilo);
-                            break;
-                        case "fecha de inic. de operacion de la empresa":
-                            columnIndexes.put("fecha_operacion", i);
-                            columnStyles.put("fecha_operacion", estilo);
-                            break;
-                        case "fecha de inic. de uso de la aplicacion":
-                            columnIndexes.put("fecha_uso", i);
-                            columnStyles.put("fecha_uso", estilo);
-                            break;
-                        case "regimen fiscal":
-                            columnIndexes.put("id_tipo_regimen", i);
-                            columnStyles.put("id_tipo_regimen", estilo);
-                            break;
-                        case "pais":
-                            columnIndexes.put("pais", i);
-                            columnStyles.put("pais", estilo);
-                            break;
-                        case "cod. postal":
-                            columnIndexes.put("cp", i);
-                            columnStyles.put("cp", estilo);
-                            break;
-                        case "estado":
-                            columnIndexes.put("estado", i);
-                            columnStyles.put("estado", estilo);
-                            break;
-                        case "municipio":
-                            columnIndexes.put("municipio_delegacion", i);
-                            columnStyles.put("municipio_delegacion", estilo);
-                            break;
-                        case "ciudad":
-                            columnIndexes.put("ciudad_poblacion_comunidad", i);
-                            columnStyles.put("ciudad_poblacion_comunidad", estilo);
-                            break;
-                        case "fraccionamiento":
-                            columnIndexes.put("colonia_fraccionamiento", i);
-                            columnStyles.put("colonia_fraccionamiento", estilo);
-                            break;
-                        case "calle-avenida":
-                            columnIndexes.put("calle", i);
-                            columnStyles.put("calle", estilo);
-                            break;
-                        case "no. exterior":
-                            columnIndexes.put("no_exterior", i);
-                            columnStyles.put("no_exterior", estilo);
-                            break;
-                        case "no. interior":
-                            columnIndexes.put("no_interior", i);
-                            columnStyles.put("no_interior", estilo);
-                            break;
-                        case "entre":
-                            columnIndexes.put("entre_entre", i);
-                            columnStyles.put("entre_entre", estilo);
-                            break;
-                        case "referencia":
-                            columnIndexes.put("referencia", i);
-                            columnStyles.put("referencia", estilo);
-                            break;
-                        case "cliente":
-                            columnIndexes.put("nombre_cliente", i);
-                            columnStyles.put("nombre_cliente", estilo);
-                            break;
-                        case "correo electronico":
-                            columnIndexes.put("correo_electronico", i);
-                            columnStyles.put("correo_electronico", estilo);
-                            break;
-                        case "persona encargada":
-                            columnIndexes.put("persona_encargada", i);
-                            columnStyles.put("persona_encargada", estilo);
-                            break;
-                        default:
-                            break;
-                    }
-                }
+                creacionDeFormatoExcel(cell, columnIndexes, i, columnStyles, estilo);
             }
 
             // Ahora que tenemos los índices de las columnas, comenzamos a insertar los valores de la lista de empresas
             // Empezamos desde la fila 2 (índice 2) y vaciamos las columnas correspondientes
             int rowNum = 2;  // Empezamos en la fila 3 (índice 2), asumiendo que la fila 1 es el encabezado
             for (Map<String, Object> empresa : empresas) {
-                Row row = empresasSheet.getRow(rowNum);
-                if (row == null) {
-                    row = empresasSheet.createRow(rowNum);
-                }
-                // Insertar los valores en las columnas correspondientes usando el índice
-                setCellValueAndStyle(row, columnIndexes.get("tipo"), String.valueOf(empresa.get("tipo")), columnStyles.get("tipo"));
-
-                String nombre = empresa.get("nombre") == null ? "" :
-                        empresa.get("nombre").toString();
-                String nombres = empresa.get("nombres") == null ? "" :
-                        " "+empresa.get("nombres").toString();
-                String primerApellido =  empresa.get("primerApellido") == null ? "" :
-                        " "+empresa.get("primerApellido").toString();
-                String segundoApellido = empresa.get("segundoApellido") == null ? "" :
-                        " "+empresa.get("segundoApellido").toString();
-
-                setCellValueAndStyle(row, columnIndexes.get("nombre_completo"),nombre + nombres +
-                                primerApellido+ segundoApellido,columnStyles.get("nombre_completo"));
-
-                setCellValueAndStyle(row, columnIndexes.get("razon_regimen"),
-                        String.valueOf((empresa.get("razon_regimen") == null ) ? "" :empresa.get("razon_regimen")),
-                        columnStyles.get("razon_regimen"));
-                setCellValueAndStyle(row, columnIndexes.get("nombre_comercial"),
-                        String.valueOf((empresa.get("nombre_comercial") == null ) ?"": empresa.get("nombre_comercial")),
-                        columnStyles.get("nombre_comercial"));
-                setCellValueAndStyle(row, columnIndexes.get("rfc"), String.valueOf(empresa.get("rfc")),
-                        columnStyles.get("rfc"));
-                setCellValueAndStyle(row, columnIndexes.get("nombre_grupo"),
-                        String.valueOf((empresa.get("nombre_grupo")== null)? "": empresa.get("nombre_grupo")),
-                        columnStyles.get("nombre_grupo"));
-                setCellValueAndStyle(row, columnIndexes.get("fecha_operacion"),
-                        String.valueOf(empresa.get("fecha_operacion")), columnStyles.get("fecha_operacion"));
-                setCellValueAndStyle(row, columnIndexes.get("fecha_uso"),
-                        String.valueOf(empresa.get("fecha_uso")), columnStyles.get("fecha_uso"));
-                setCellValueAndStyle(row, columnIndexes.get("id_tipo_regimen"),
-                        String.valueOf(empresa.get("id_tipo_regimen")), columnStyles.get("id_tipo_regimen"));
-                setCellValueAndStyle(row, columnIndexes.get("pais"),
-                        String.valueOf(empresa.get("pais")), columnStyles.get("pais"));
-                setCellValueAndStyle(row, columnIndexes.get("cp"),
-                        String.valueOf(empresa.get("cp")), columnStyles.get("cp"));
-                setCellValueAndStyle(row, columnIndexes.get("estado"),
-                        String.valueOf(empresa.get("estado")), columnStyles.get("estado"));
-                setCellValueAndStyle(row, columnIndexes.get("municipio_delegacion"),
-                        String.valueOf(empresa.get("municipio_delegacion")), columnStyles.get("municipio_delegacion"));
-                setCellValueAndStyle(row, columnIndexes.get("ciudad_poblacion_comunidad"),
-                        String.valueOf(empresa.get("ciudad_poblacion_comunidad")), columnStyles.get("ciudad_poblacion_comunidad"));
-                setCellValueAndStyle(row, columnIndexes.get("colonia_fraccionamiento"),
-                        String.valueOf(empresa.get("colonia_fraccionamiento")), columnStyles.get("colonia_fraccionamiento"));
-                setCellValueAndStyle(row, columnIndexes.get("calle"),
-                        String.valueOf(empresa.get("calle")), columnStyles.get("calle"));
-                setCellValueAndStyle(row, columnIndexes.get("no_exterior"),
-                        String.valueOf(empresa.get("no_exterior")), columnStyles.get("no_exterior"));
-                setCellValueAndStyle(row, columnIndexes.get("no_interior"),
-                        String.valueOf(empresa.get("no_interior")), columnStyles.get("no_interior"));
-                setCellValueAndStyle(row, columnIndexes.get("entre_entre"),
-                        String.valueOf(empresa.get("entre_entre")), columnStyles.get("entre_entre"));
-                setCellValueAndStyle(row, columnIndexes.get("referencia"),
-                        String.valueOf(empresa.get("referencia")), columnStyles.get("referencia"));
-                setCellValueAndStyle(row, columnIndexes.get("nombre_cliente"),
-                        String.valueOf(empresa.get("nombre_cliente")), columnStyles.get("nombre_cliente"));
-                setCellValueAndStyle(row, columnIndexes.get("correo_electronico"),
-                        String.valueOf(empresa.get("correo_electronico")), columnStyles.get("correo_electronico"));
-                setCellValueAndStyle(row, columnIndexes.get("persona_encargada"),
-                        String.valueOf(empresa.get("persona_encargada")), columnStyles.get("persona_encargada"));
-                rowNum++;  // Pasar a la siguiente fila
+                rowNum = llenadoDeHojaDeExel(empresa, empresasSheet, rowNum, columnIndexes, columnStyles);
             }
 
             // Guardar el archivo modificado con los datos insertados
             try (FileOutputStream fos = new FileOutputStream(newFilePath)) {
                 workbook.write(fos);
-                System.out.println("Archivo exportado exitosamente en " + newFilePath);
+                logger.log(Level.SEVERE, LOGGER_EXPORTACIONCORRECTA + newFilePath);
             } catch (IOException e) {
-                throw new RuntimeException("Error al guardar el archivo exportado", e);
+                logger.log(Level.SEVERE,LOGGER_ERROR_GUARDADODEEXPORTACION + e.getMessage(), e);
             }
 
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.log(Level.SEVERE,MENSAJE_ERROR + " : " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Llena la plantilla que creamos anteriormente con los datos obtenidos de la consulta hecha a nuestra BD.
+     * @param empresa Contiene la información de la BD.
+     * @param empresasSheet Hoja de Excel donde se escribirán los datos.
+     * @param rowNum Número de fila donde esbribirán los datos.
+     * @param columnIndexes Número de columnas que existen.
+     * @param columnStyles Estilos para cada columna.
+     */
+    private int llenadoDeHojaDeExel(Map<String, Object> empresa, Sheet empresasSheet, int rowNum,
+                                    Map<String, Integer> columnIndexes, Map<String, CellStyle> columnStyles) {
+        Row row = empresasSheet.getRow(rowNum);
+        if (row == null) {
+            row = empresasSheet.createRow(rowNum);
+        }
+        // Insertar los valores en las columnas correspondientes usando el índice
+        setCellValueAndStyle(row, columnIndexes.get(TIPOREGIMEN_TIPO),
+                String.valueOf(empresa.get(TIPOREGIMEN_TIPO)), columnStyles.get(TIPOREGIMEN_TIPO));
+        String nombre = empresa.get(CADENA_NOMBRE) == null ? CARACTER_VACIO :
+                empresa.get(CADENA_NOMBRE).toString();
+        String nombres = empresa.get(CADENA_NOMBRES) == null ? CARACTER_VACIO :
+                " "+ empresa.get(CADENA_NOMBRES).toString();
+        String primerApellido =  empresa.get(CADENA_PRIMERAPELLIDO) == null ? CARACTER_VACIO :
+                " " + empresa.get(CADENA_PRIMERAPELLIDO).toString();
+        String segundoApellido = empresa.get(CADENA_SEGUNDOAPELLIDO) == null ? CARACTER_VACIO :
+                " "+ empresa.get(CADENA_SEGUNDOAPELLIDO).toString();
+
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_NOMBRE_COMPLETO),nombre + nombres +
+                        primerApellido+ segundoApellido, columnStyles.get(CADENA_NOMBRE_COMPLETO));
+
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_RAZON_REGIMEN),
+                String.valueOf((empresa.get(CADENA_RAZON_REGIMEN) == null ) ? "" : empresa.get(CADENA_RAZON_REGIMEN)),
+                columnStyles.get(CADENA_RAZON_REGIMEN));
+        setCellValueAndStyle(row, columnIndexes.get(PERSONA_NOMBRECOMERCIAL),
+                String.valueOf((empresa.get(PERSONA_NOMBRECOMERCIAL) == null ) ?"": empresa.get(PERSONA_NOMBRECOMERCIAL)),
+                columnStyles.get(PERSONA_NOMBRECOMERCIAL));
+        setCellValueAndStyle(row, columnIndexes.get(PERSONA_RFC), String.valueOf(empresa.get(PERSONA_RFC)),
+                columnStyles.get(PERSONA_RFC));
+        setCellValueAndStyle(row, columnIndexes.get(GRUPO_NOMBRE),
+                String.valueOf((empresa.get(GRUPO_NOMBRE)== null)? "": empresa.get(GRUPO_NOMBRE)),
+                columnStyles.get(GRUPO_NOMBRE));
+        setCellValueAndStyle(row, columnIndexes.get(EMPRESA_FECHAOPERACION),
+                String.valueOf(empresa.get(EMPRESA_FECHAOPERACION)), columnStyles.get(EMPRESA_FECHAOPERACION));
+        setCellValueAndStyle(row, columnIndexes.get(EMPRESA_FECHAUSO),
+                String.valueOf(empresa.get(EMPRESA_FECHAUSO)), columnStyles.get(EMPRESA_FECHAUSO));
+        setCellValueAndStyle(row, columnIndexes.get(TIPOREGIMEN_ID),
+                String.valueOf(empresa.get(TIPOREGIMEN_ID)), columnStyles.get(TIPOREGIMEN_ID));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_PAIS),
+                String.valueOf(empresa.get(DOMICILIO_PAIS)), columnStyles.get(DOMICILIO_PAIS));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_CP),
+                String.valueOf(empresa.get(DOMICILIO_CP)), columnStyles.get(DOMICILIO_CP));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_ESTADO),
+                String.valueOf(empresa.get(DOMICILIO_ESTADO)), columnStyles.get(DOMICILIO_ESTADO));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_MUNICIPIODELEGACION),
+                String.valueOf(empresa.get(DOMICILIO_MUNICIPIODELEGACION)), columnStyles.get(DOMICILIO_MUNICIPIODELEGACION));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD),
+                String.valueOf(empresa.get(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD)), columnStyles.get(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_COLONIAFRACCIONAMIENTO),
+                String.valueOf(empresa.get(DOMICILIO_COLONIAFRACCIONAMIENTO)), columnStyles.get(DOMICILIO_COLONIAFRACCIONAMIENTO));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_CALLE),
+                String.valueOf(empresa.get(DOMICILIO_CALLE)), columnStyles.get(DOMICILIO_CALLE));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_NOEXTERIOR),
+                String.valueOf(empresa.get(DOMICILIO_NOEXTERIOR)), columnStyles.get(DOMICILIO_NOEXTERIOR));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_NOINTERIOR),
+                String.valueOf(empresa.get(DOMICILIO_NOINTERIOR)), columnStyles.get(DOMICILIO_NOINTERIOR));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_ENTREENTRE),
+                String.valueOf(empresa.get(DOMICILIO_ENTREENTRE)), columnStyles.get(DOMICILIO_ENTREENTRE));
+        setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_REFERENCIA),
+                String.valueOf(empresa.get(DOMICILIO_REFERENCIA)), columnStyles.get(DOMICILIO_REFERENCIA));
+        setCellValueAndStyle(row, columnIndexes.get(CLIENTE_NOMBRE),
+                String.valueOf(empresa.get(CLIENTE_NOMBRE)), columnStyles.get(CLIENTE_NOMBRE));
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_CORREOELECTRONICO),
+                String.valueOf(empresa.get(CADENA_CORREOELECTRONICO)), columnStyles.get(CADENA_CORREOELECTRONICO));
+        setCellValueAndStyle(row, columnIndexes.get(EMPRESA_PERSONAENCARGADA),
+                String.valueOf(empresa.get(EMPRESA_PERSONAENCARGADA)), columnStyles.get(EMPRESA_PERSONAENCARGADA));
+        rowNum++;  // Pasar a la siguiente fila
+        return rowNum;
+    }
+
+    /**
+     * Se encarga de crear la base del archivo excel o en otras palabras el formato donde se pondrán los datos obtenidos
+     *  de la BD.
+     * @param cell Celda del encabezado.
+     * @param columnIndexes Ubicación de cada columna.
+     * @param i Ubicación de la celda.
+     * @param columnStyles Estilos existente.
+     * @param estilo Estilo para la columna.
+     */
+    private static void creacionDeFormatoExcel(Cell cell, Map<String, Integer> columnIndexes, int i,
+                                               Map<String, CellStyle> columnStyles, CellStyle estilo) {
+        if (cell != null) {
+            String cellValue = cell.getStringCellValue().trim();
+            switch (ComDatosGen.normalizarTexto(cellValue).toLowerCase()) {
+                case PLANTILLA_NOMBRECOLUMNA_TIPODEEMPRESA:
+                    columnIndexes.put(TIPOREGIMEN_TIPO, i);
+                    columnStyles.put(TIPOREGIMEN_TIPO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_NOMBRECOMPLETO:
+                    columnIndexes.put(CADENA_NOMBRE_COMPLETO, i);
+                    columnStyles.put(CADENA_NOMBRE_COMPLETO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_RAZONSOCIALYREGIMENSOCIETARIO:
+                    columnIndexes.put(CADENA_RAZON_REGIMEN, i);
+                    columnStyles.put(CADENA_RAZON_REGIMEN, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_NOMBRECOMERCIAL:
+                    columnIndexes.put(PERSONA_NOMBRECOMERCIAL, i);
+                    columnStyles.put(PERSONA_NOMBRECOMERCIAL, estilo);
+                    break;
+                case PERSONA_RFC:
+                    columnIndexes.put(PERSONA_RFC, i);
+                    columnStyles.put(PERSONA_RFC, estilo);
+                    break;
+                case CADENA_GRUPO:
+                    columnIndexes.put(GRUPO_NOMBRE, i);
+                    columnStyles.put(GRUPO_NOMBRE, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_FECHADEINICDEOPERACIONDELAEMPRESA:
+                    columnIndexes.put(EMPRESA_FECHAOPERACION, i);
+                    columnStyles.put(EMPRESA_FECHAOPERACION, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_FECHADEINICDEUSODELAAPLICACION:
+                    columnIndexes.put(EMPRESA_FECHAUSO, i);
+                    columnStyles.put(EMPRESA_FECHAUSO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_REGIMENFISCAL:
+                    columnIndexes.put(TIPOREGIMEN_ID, i);
+                    columnStyles.put(TIPOREGIMEN_ID, estilo);
+                    break;
+                case DOMICILIO_PAIS:
+                    columnIndexes.put(DOMICILIO_PAIS, i);
+                    columnStyles.put(DOMICILIO_PAIS, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_CODPOSTAL:
+                    columnIndexes.put(DOMICILIO_CP, i);
+                    columnStyles.put(DOMICILIO_CP, estilo);
+                    break;
+                case DOMICILIO_ESTADO:
+                    columnIndexes.put(DOMICILIO_ESTADO, i);
+                    columnStyles.put(DOMICILIO_ESTADO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_MUNICIPIO:
+                    columnIndexes.put(DOMICILIO_MUNICIPIODELEGACION, i);
+                    columnStyles.put(DOMICILIO_MUNICIPIODELEGACION, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_CIUDAD:
+                    columnIndexes.put(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD, i);
+                    columnStyles.put(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_FRACCIONAMIENTO:
+                    columnIndexes.put(DOMICILIO_COLONIAFRACCIONAMIENTO, i);
+                    columnStyles.put(DOMICILIO_COLONIAFRACCIONAMIENTO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_CALLEAVENIDA:
+                    columnIndexes.put(DOMICILIO_CALLE, i);
+                    columnStyles.put(DOMICILIO_CALLE, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_NOEXTERIOR:
+                    columnIndexes.put(DOMICILIO_NOEXTERIOR, i);
+                    columnStyles.put(DOMICILIO_NOEXTERIOR, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_NOINTERIOR:
+                    columnIndexes.put(DOMICILIO_NOINTERIOR, i);
+                    columnStyles.put(DOMICILIO_NOINTERIOR, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_ENTRE:
+                    columnIndexes.put(DOMICILIO_ENTREENTRE, i);
+                    columnStyles.put(DOMICILIO_ENTREENTRE, estilo);
+                    break;
+                case DOMICILIO_REFERENCIA:
+                    columnIndexes.put(DOMICILIO_REFERENCIA, i);
+                    columnStyles.put(DOMICILIO_REFERENCIA, estilo);
+                    break;
+                case CADENA_CLIENTE:
+                    columnIndexes.put(CLIENTE_NOMBRE, i);
+                    columnStyles.put(CLIENTE_NOMBRE, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_CORREOELECTRONICO:
+                    columnIndexes.put(CADENA_CORREOELECTRONICO, i);
+                    columnStyles.put(CADENA_CORREOELECTRONICO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_PERSONAENCARGADA:
+                    columnIndexes.put(EMPRESA_PERSONAENCARGADA, i);
+                    columnStyles.put(EMPRESA_PERSONAENCARGADA, estilo);
+                    break;
+                default:
+                    break;
+            }
         }
     }
 
@@ -1072,9 +1089,9 @@ public class EmpresaServiceImpl implements EmpresaService{
         List<String> celdasInvalidasCorreoE = new ArrayList<>();
 
         try (Workbook workbook = new XSSFWorkbook(inputStream)) {
-            Sheet sheet = workbook.getSheet("Empresas");
+            Sheet sheet = workbook.getSheet(PLANTILLA_NOMBREHOJA);
             if (sheet == null || sheet.getLastRowNum() == 0) {
-                body.put("error", 1);
+                body.put(KEY_ERROR, 1);
                 return body;
             }
 
@@ -1090,20 +1107,20 @@ public class EmpresaServiceImpl implements EmpresaService{
                 }
             }
 
-            body.put("Requeridos", celdasRequeridas.toString());
-            body.put("TipoEmpresa", celdasInvalidasTipoEmpresa.toString());
-            body.put("Nombre", celdasInvalidasNombre.toString());
-            body.put("RazonSocial", celdasInvalidasRazonS.toString());
-            body.put("RegimenSocietario", celdasInvalidasRegimenS.toString());
-            body.put("RFC", celdasInvalidasRFC.toString());
-            body.put("Grupo", celdasInvalidasGrupo.toString());
-            body.put("Fechas", celdasInvalidasFechas.toString());
-            body.put("RegimenFiscal", celdasInvalidasRegimenF.toString());
-            body.put("Domicilio", celdasInvalidasDomicilio.toString());
-            body.put("Cliente", celdasInvalidasCliente.toString());
-            body.put("CorreoElectronicoDuplicado", celdasInvalidasCorreoE.toString());
+            body.put(CADENA_REQUERIDOS, celdasRequeridas.toString());
+            body.put(CADENA_TIPOEMPRESA, celdasInvalidasTipoEmpresa.toString());
+            body.put(CADENA_CAPITAL_NOMBRE, celdasInvalidasNombre.toString());
+            body.put(CADENA_RAZONSOCIAL, celdasInvalidasRazonS.toString());
+            body.put(CADENA_CAPITAL_REGIMENSOCIETARIO, celdasInvalidasRegimenS.toString());
+            body.put(PERSONA_RFC.toUpperCase(), celdasInvalidasRFC.toString());
+            body.put(CADENA_CAPITAL_GRUPO, celdasInvalidasGrupo.toString());
+            body.put(CADENA_FECHAS, celdasInvalidasFechas.toString());
+            body.put(CADENA_REGIMENFISCAL, celdasInvalidasRegimenF.toString());
+            body.put(CADENA_CAPITAL_DOMICILIO, celdasInvalidasDomicilio.toString());
+            body.put(CADENA_CAPITAL_CLIENTE, celdasInvalidasCliente.toString());
+            body.put(CADENA_CORREOELECTRONICODUPLICADO, celdasInvalidasCorreoE.toString());
         } catch (IOException e) {
-            body.put("error", "Error al procesar el archivo: " + e.getMessage());
+            body.put(KEY_ERROR, MENSAJE_ERROR_PROCESADODEARCHIVO + e.getMessage());
         }
 
         return body;
@@ -1136,6 +1153,8 @@ public class EmpresaServiceImpl implements EmpresaService{
 
         empresa.setFechaOperacion(LocalDate.parse(convertToISODateFormat(fechaOpStr), formatter));
         empresa.setFechaUso(LocalDate.parse(convertToISODateFormat(fechaUStr), formatter));
+        empresa.setPersonaEncargada(fila.getCell(26).getStringCellValue().trim());
+        empresa.setCorreoElectronico(fila.getCell(27).getStringCellValue().trim().replaceAll("\\s{2,}", " "));
         Long idCliente = null;
         String nombreCliente = fila.getCell(25).getStringCellValue().trim().replaceAll("\\s{2,}", " ");
         Cliente cliente = clienteServ.extraerClientePorNombre(nombreCliente);
@@ -1143,8 +1162,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(cliente != null){
             idCliente = cliente.getIdCliente();
         }
-        clienteServ.darDeAltaCliente(nombreCliente, fila.getCell(26).getStringCellValue().trim(),
-                fila.getCell(27).getStringCellValue().trim().replaceAll("\\s{2,}", " "), idCliente);
+        clienteServ.darDeAltaCliente(nombreCliente, idCliente);
         cliente = clienteServ.extraerClientePorNombre(nombreCliente);
         Domicilio domicilio = new Domicilio(fila.getCell(14).getStringCellValue().trim(),
                 fila.getCell(15).getStringCellValue().trim(), fila.getCell(16).getStringCellValue().trim(),
@@ -1166,17 +1184,17 @@ public class EmpresaServiceImpl implements EmpresaService{
         regimenesBuilder.setLength(regimenesBuilder.length() - 2);
         String regimenes = regimenesBuilder.toString();
 
-        if(tipo.equals("fisica")){
+        if(tipo.equals(CADENA_FISICA)){
             Fisica fisica = new Fisica(null, fila.getCell(2).getStringCellValue().trim(),
                     fila.getCell(3).getStringCellValue().trim(),
                     fila.getCell(4).getStringCellValue().trim(), fila.getCell(5).getStringCellValue().trim());
             request = "{\"id_tipo_regimen\":[" + regimenes + "]}";
-            guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
+            guardarEmpresaFisica(persona, fisica, empresa, cliente, grupo, domicilio, request);
         } else {
             RegimenFiscal regimenFiscal = new RegimenFiscal(tipoRegimenRepo.findPorRegimenFiscal(codigoRF).getIdTipoRegimen());
             Long idRegimenS = regimenSocietarioRepo.findPorClave(fila.getCell(7).getStringCellValue().trim()).getIdRegimenSocietario();
             Moral moral = new Moral(null, idRegimenS, fila.getCell(6).getStringCellValue().trim());
-            guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal, "{}");
+            guardarEmpresaMoral(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal, "{}");
         }
         //tenantService.changeTenant("fch_luca_general");
     }
@@ -1204,8 +1222,8 @@ public class EmpresaServiceImpl implements EmpresaService{
      * @param row Fila a validar.
      * @param lists Conjunto de listas que almacenan cada validación que fallo.
      */
-    private Boolean validarFila(Row row, List<String>... lists) {
-        Boolean valido = true;
+    private boolean validarFila(Row row, List<String>... lists) {
+        boolean valido = true;
         Long n = Long.valueOf((long) row.getCell(0).getNumericCellValue());
         List<String> auxiliarRequeridas = validarCeldasRequeridas(row, n);
         String auxiliarTipoEmpresa = validarCeldasTipoEmpresa(row.getCell(1).getStringCellValue(), n);
@@ -1232,7 +1250,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             lists[1].add(auxiliarTipoEmpresa);
             valido = false;
         }
-        if(auxiliarTipoEmpresa.equals("fisica")){
+        if(auxiliarTipoEmpresa.equals(CADENA_FISICA)){
             List<String> auxiliarNombre = validarCeldasNombre(row.getCell(2).getStringCellValue(),
                     row.getCell(3).getStringCellValue(), row.getCell(4).getStringCellValue(),
                     row.getCell(5).getStringCellValue(), n);
@@ -1241,7 +1259,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                 lists[2].addAll(auxiliarNombre);
                 valido = false;
             }
-        } else if (auxiliarTipoEmpresa.equals("moral")){
+        } else if (auxiliarTipoEmpresa.equals(CADENA_MORAL)){
             String auxiliarRazonS = validarCeldasRazonS(row.getCell(6).getStringCellValue(), n);
             String auxiliarRegimenS = validarCeldasRegimenS(row.getCell(7).getStringCellValue(), n);
 
@@ -1292,15 +1310,16 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     private List<String> validarCeldasRequeridas(Row fila, Long n){
         List<String> celdasInvalidas = new ArrayList<>();
+
         if(!fila.getCell(1).getStringCellValue().isBlank()){
-            if(ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).toLowerCase().trim().equals("moral")){
+            if(ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).toLowerCase().trim().equals(CADENA_MORAL)){
                 if(fila.getCell(6).getStringCellValue().isBlank()){
                     celdasInvalidas.add("G" + n );
                 }
                 if(fila.getCell(7).getStringCellValue().isBlank()){
                     celdasInvalidas.add("H" + n );
                 }
-            } else if(ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).toLowerCase().trim().equals("fisica")){
+            } else if(ComDatosGen.normalizarTexto(fila.getCell(1).getStringCellValue()).toLowerCase().trim().equals(CADENA_FISICA)){
                 if(fila.getCell(2).getStringCellValue().isBlank()){
                     celdasInvalidas.add("C" + n );
                 }
@@ -1350,10 +1369,10 @@ public class EmpresaServiceImpl implements EmpresaService{
      * @param n Posición de la fila actual.
      */
     private String validarCeldasTipoEmpresa(String cadena, Long n) {
-        if(ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().equals("moral")){
-            return "moral";
-        } else if (ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().equals("fisica")) {
-            return "fisica";
+        if(ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().equals(CADENA_MORAL)){
+            return CADENA_MORAL;
+        } else if (ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().equals(CADENA_FISICA)) {
+            return CADENA_FISICA;
         } else if(ComDatosGen.normalizarTexto(cadena).toLowerCase().trim().isEmpty()){
             return "";
         }
@@ -1370,17 +1389,17 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     private List<String> validarCeldasNombre(String nombre, String nombres, String pApe, String sApe, Long n) {
         List<String> celdasInvalidas = new ArrayList<>();
-        HashMap validacion = (HashMap) fisicaService.comprobarFisica(new Fisica(0l, nombre, nombres, pApe, sApe));
-        if(validacion.get("nombre").equals(2)){
+        HashMap validacion = (HashMap) fisicaService.comprobarFisica(new Fisica(0L, nombre, nombres, pApe, sApe));
+        if(validacion.get(CADENA_NOMBRE).equals(2)){
             celdasInvalidas.add("C" + n );
         }
-        if(!validacion.get("nombres").equals(0)){
+        if(!validacion.get(CADENA_NOMBRES).equals(0)){
             celdasInvalidas.add("D" + n );
         }
-        if(validacion.get("primer_apellido").equals(2)){
+        if(validacion.get(CADENA_PRIMERAPELLIDO).equals(2)){
             celdasInvalidas.add("E" + n );
         }
-        if(!validacion.get("segundo_apellido").equals(0)){
+        if(!validacion.get(CADENA_SEGUNDOAPELLIDO).equals(0)){
             celdasInvalidas.add("F" + n );
         }
         return celdasInvalidas;
@@ -1392,9 +1411,9 @@ public class EmpresaServiceImpl implements EmpresaService{
      * @param n Posición de la fila actual.
      */
     private String validarCeldasRazonS(String razon, Long n) {
-        HashMap validacion = (HashMap) moralService.comprobarMoral(new Moral(0l, 0l, razon));
+        HashMap validacion = (HashMap) moralService.comprobarMoral(new Moral(0L, 0L, razon));
 
-        if (validacion.get("razon_social").equals(3)){
+        if (validacion.get(MORAL_RAZONSOCIAL).equals(3)){
             return ("G" + n);
         }
         return null;
@@ -1462,8 +1481,8 @@ public class EmpresaServiceImpl implements EmpresaService{
             validacion.setFechaOperacion(LocalDate.parse(convertToISODateFormat(fechaOpStr), formatter));
             validacion.setFechaUso(LocalDate.parse(convertToISODateFormat(fechaUStr), formatter));
 
-            HashMap validacionHM = (HashMap) comprobarFechas(validacion);
-            if (validacionHM.get("fecha_uso").equals(2) || validacionHM.get("fecha_operacion").equals(2)) {
+            HashMap validacionHM = (HashMap) comprobarFechasEmpresa(validacion);
+            if (validacionHM.get(EMPRESA_FECHAUSO).equals(2) || validacionHM.get(EMPRESA_FECHAOPERACION).equals(2)) {
                 celdasInvalidas.add("L" + n);
                 celdasInvalidas.add("M" + n);
             }
@@ -1505,9 +1524,9 @@ public class EmpresaServiceImpl implements EmpresaService{
             };
 
             // Return the formatted date in ISO format (yyyy-MM-dd)
-            return year + "-" + monthNumber + "-" + day;
+            return year + CARACTER_GUION + monthNumber + CARACTER_GUION + day;
     } catch (ArrayIndexOutOfBoundsException e) {
-            return "";
+            return CARACTER_VACIO;
         }
     }
 
@@ -1521,16 +1540,16 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(tipo.trim().isBlank() || regimenes.trim().isBlank()){
             return null;
         }
-        if (tipo.equals("moral") && regimenes.contains(",")) {
+        if (tipo.equals(CADENA_MORAL) && regimenes.contains(CARACTER_COMA)) {
             return ("N" + n);
         }
 
         List<String> list = Arrays.asList(regimenes.trim().split(",\\s*"));
 
         for (String cadena : list) {
-            if (cadena.isEmpty() || cadena.length() != 3 || (tipo.equals("moral") &&
+            if (cadena.isEmpty() || cadena.length() != 3 || (tipo.equals(CADENA_MORAL) &&
                     tipoRegimenServ.obtenerPorMoral(cadena, 0).isEmpty()) ||
-                    (tipo.equals("fisica") && tipoRegimenServ.obtenerPorFisica(cadena, 0).isEmpty())) {
+                    (tipo.equals(CADENA_FISICA) && tipoRegimenServ.obtenerPorFisica(cadena, 0).isEmpty())) {
                 return ("N" + n);  // Exit immediately if condition matches
             }
         }
@@ -1545,37 +1564,37 @@ public class EmpresaServiceImpl implements EmpresaService{
     private List<String> validarCeldasDomicilio(Domicilio domicilio, Long n) {
         List<String> celdasInvalidas = new ArrayList<>();
         HashMap validacion = (HashMap) domicilioService.comprobarDomicilio(domicilio);
-        if(validacion.get("pais").equals(2)){
+        if(validacion.get(DOMICILIO_PAIS).equals(2)){
             celdasInvalidas.add("O" + n );
         }
-        if(validacion.get("cp").equals(2)){
+        if(validacion.get(DOMICILIO_CP).equals(2)){
             celdasInvalidas.add("P" + n );
         }
-        if(validacion.get("estado").equals(2)){
+        if(validacion.get(DOMICILIO_ESTADO).equals(2)){
             celdasInvalidas.add("Q" + n );
         }
-        if(validacion.get("municipio_delegacion").equals(2)){
+        if(validacion.get(DOMICILIO_MUNICIPIODELEGACION).equals(2)){
             celdasInvalidas.add("R" + n );
         }
-        if(validacion.get("ciudad_poblacion_comunidad").equals(2)){
+        if(validacion.get(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD).equals(2)){
             celdasInvalidas.add("S" + n );
         }
-        if(validacion.get("colonia_fraccionamiento").equals(2)){
+        if(validacion.get(DOMICILIO_COLONIAFRACCIONAMIENTO).equals(2)){
             celdasInvalidas.add("T" + n );
         }
-        if(validacion.get("calle").equals(2)){
+        if(validacion.get(DOMICILIO_CALLE).equals(2)){
             celdasInvalidas.add("U" + n );
         }
-        if(validacion.get("no_exterior").equals(2)){
+        if(validacion.get(DOMICILIO_NOEXTERIOR).equals(2)){
             celdasInvalidas.add("V" + n );
         }
-        if(validacion.get("no_interior").equals(2)){
+        if(validacion.get(DOMICILIO_NOINTERIOR).equals(2)){
             celdasInvalidas.add("W" + n );
         }
-        if(validacion.get("entre_entre").equals(2)){
+        if(validacion.get(DOMICILIO_ENTREENTRE).equals(2)){
             celdasInvalidas.add("X" + n );
         }
-        if(validacion.get("referencia").equals(2)){
+        if(validacion.get(DOMICILIO_REFERENCIA).equals(2)){
             celdasInvalidas.add("Y" + n );
         }
         return celdasInvalidas;
@@ -1589,24 +1608,44 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     private List<String> validarCeldasCliente(Row row, boolean duplicidad, Long n) {
         List<String> celdasInvalidas = new ArrayList<>();
-        HashMap validacion = (HashMap) clienteServ.comprobarClienteSinId(row.getCell(25).getStringCellValue().trim(),
-                row.getCell(26).getStringCellValue().trim(), row.getCell(27).getStringCellValue().trim());
+        HashMap validacion = (HashMap) clienteServ.comprobarClienteSinId(row.getCell(25).getStringCellValue().trim());
+        validacion.putAll(comprobarCorreoYEncargado(row.getCell(26).getStringCellValue().trim(),
+                row.getCell(27).getStringCellValue().trim()));
         if(!duplicidad){
-            if(validacion.get("NombreCliente").equals(2)){
+            if(validacion.get(CLIENTE_NOMBRE).equals(2)){
                 celdasInvalidas.add("Z" + n );
             }
-            if(validacion.get("CorreoElectronico").equals(2)){
+            if(validacion.get(CADENA_CORREOELECTRONICO).equals(2)){
                 celdasInvalidas.add("AA" + n );
             }
-            if(validacion.get("NombreEncargado").equals(2)){
+            if(validacion.get(EMPRESA_PERSONAENCARGADA).equals(2)){
                 celdasInvalidas.add("AB" + n );
             }
         } else {
-            if(validacion.get("CorreoElectronico").equals(3)){
+            if(validacion.get(EMPRESA_PERSONAENCARGADA).equals(3)){
                 celdasInvalidas.add("AA" + n );
             }
         }
         return celdasInvalidas;
+    }
+
+    private Map<String, Integer> comprobarCorreoYEncargado(String correo, String encargado) {
+        Map<String, Integer> body = new HashMap<>();
+
+        body.put(EMPRESA_PERSONAENCARGADA, ComDatosGen.comprobarCadenas(encargado));
+        body.put(CADENA_CORREOELECTRONICO, CODIGO_EXITO);
+
+        int codCorreo = ComDatosGen.comprobarEmail(correo);
+
+        if(codCorreo != CODIGO_EXITO) {
+            body.put(CADENA_CORREOELECTRONICO, codCorreo);
+        }
+
+        if(codCorreo == CODIGO_EXITO && empresaRepository.existsPorCorreoElectronico(correo) > 0){
+            body.put(CADENA_CORREOELECTRONICO, CODIGO_EXISTENTE);
+        }
+
+        return body;
     }
 
 }

@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller.AdministradorDeCFDIs;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.CatalogoCFDIRepository;
@@ -16,20 +15,17 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.ARCHIVO_RUTA;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_NOMBREARCHIVO;
 
 @Service
 public class CFDIServiceImpl implements CFDIService{
@@ -146,8 +142,8 @@ public class CFDIServiceImpl implements CFDIService{
         JSONObject body = FilesPath.saveFile(inputStream, rutaCom, false);
         Archivo nuevo = new Archivo();
 
-        nuevo.setNombre(body.getString("FileName"));
-        nuevo.setRuta(body.getString("Ruta"));
+        nuevo.setNombre(body.getString(KEY_NOMBREARCHIVO));
+        nuevo.setRuta(body.getString(ARCHIVO_RUTA));
         archivoRepo.save(nuevo);
         return nuevo.getIdArchivo();
     }
@@ -222,7 +218,7 @@ public class CFDIServiceImpl implements CFDIService{
      * @param id Identificador del objeto DatosCFDIXML.
      */
     private void guardarDetallesXML(CFDI cfdi, Long id) {
-        cfdi.getConcepto().getConceptos().forEach(ccpt -> {
+        cfdi.getConcepto().getValores().forEach(ccpt -> {
             DetallesXML nuevo = new DetallesXML();
 
             nuevo.setIdDatoCfdiXml(id);

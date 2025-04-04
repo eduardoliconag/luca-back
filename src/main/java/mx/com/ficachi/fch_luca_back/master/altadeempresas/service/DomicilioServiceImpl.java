@@ -4,24 +4,21 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Domicilio;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PaisRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class DomicilioServiceImpl implements DomicilioService{
-    @Autowired
-    DomicilioRepository domicilioRepo;
-    @Autowired
-    PaisRepository paisRepo;
-    @Autowired
-    private final TenantService tenantService;
+    private final DomicilioRepository domicilioRepo;
+    private final PaisRepository paisRepo;
 
-    public DomicilioServiceImpl(TenantService tenantService) {
-        this.tenantService = tenantService;
+    public DomicilioServiceImpl(DomicilioRepository domicilioRepo, PaisRepository paisRepo) {
+        this.domicilioRepo = domicilioRepo;
+        this.paisRepo = paisRepo;
     }
 
     /**
@@ -30,7 +27,7 @@ public class DomicilioServiceImpl implements DomicilioService{
      * @param maxLength Limite de longitud que puede tener.
      */
     private int validateMaxLength(String value, int maxLength) {
-        return value != null && value.length() > maxLength ? 2 : 0;
+        return value != null && value.length() > maxLength ? CODIGO_SNFORMATO : CODIGO_EXITO;
     }
 
     /**
@@ -40,20 +37,20 @@ public class DomicilioServiceImpl implements DomicilioService{
     @Override
     public Object comprobarDomicilio(Domicilio domicilio) {
         Map<String, Object> body = new HashMap<>();
-        body.put("calle", comprobarCadena(domicilio.getCalle(), 3));
-        body.put("no_interior", domicilio.getNoInterior() != null && !domicilio.getNoInterior().isEmpty() ?
-                comprobarCadena(domicilio.getNoInterior(),2) : 0);
-        body.put("no_exterior", comprobarCadena(domicilio.getNoExterior(), 2));
-        body.put("entre_entre", domicilio.getEntreEntre() != null && !domicilio.getEntreEntre().isEmpty() ?
+        body.put(DOMICILIO_CALLE, comprobarCadena(domicilio.getCalle(), 3));
+        body.put(DOMICILIO_NOINTERIOR, domicilio.getNoInterior() != null && !domicilio.getNoInterior().isEmpty() ?
+                comprobarCadena(domicilio.getNoInterior(),2) : CODIGO_EXITO);
+        body.put(DOMICILIO_NOEXTERIOR, comprobarCadena(domicilio.getNoExterior(), 2));
+        body.put(DOMICILIO_ENTREENTRE, domicilio.getEntreEntre() != null && !domicilio.getEntreEntre().isEmpty() ?
                 validateMaxLength(domicilio.getEntreEntre(),
-                149) : 0);
-        body.put("colonia_fraccionamiento", validateMaxLength(domicilio.getColoniaFraccionamiento(), 59));
-        body.put("cp", comprobarCadena(domicilio.getCp(), 1));
-        body.put("ciudad_poblacion_comunidad", validateMaxLength(domicilio.getCiudadPoblacionComunidad(), 59));
-        body.put("municipio_delegacion", validateMaxLength(domicilio.getMunicipioDelegacion(), 59));
-        body.put("estado", validateMaxLength(domicilio.getEstado(), 59));
-        body.put("pais", comprobarCadena(domicilio.getPais(), 4));
-        body.put("referencia", validateMaxLength(domicilio.getReferencia(), 149));
+                149) : CODIGO_EXITO);
+        body.put(DOMICILIO_COLONIAFRACCIONAMIENTO, validateMaxLength(domicilio.getColoniaFraccionamiento(), 59));
+        body.put(DOMICILIO_CP, comprobarCadena(domicilio.getCp(), 1));
+        body.put(DOMICILIO_CIUDADPOBLACIONCOMUNIDAD, validateMaxLength(domicilio.getCiudadPoblacionComunidad(), 59));
+        body.put(DOMICILIO_MUNICIPIODELEGACION, validateMaxLength(domicilio.getMunicipioDelegacion(), 59));
+        body.put(DOMICILIO_ESTADO, validateMaxLength(domicilio.getEstado(), 59));
+        body.put(DOMICILIO_PAIS, comprobarCadena(domicilio.getPais(), 4));
+        body.put(DOMICILIO_REFERENCIA, validateMaxLength(domicilio.getReferencia(), 149));
         return body;
     }
 
@@ -87,7 +84,7 @@ public class DomicilioServiceImpl implements DomicilioService{
      */
     public String corregirCadenas(String cadena, boolean canBNull) {
         if (cadena == null) {
-            return canBNull ? null : "";
+            return canBNull ? null : CARACTER_VACIO;
         }
         cadena = cadena.trim();
         return cadena.isEmpty() && canBNull ? null : cadena;
@@ -100,18 +97,18 @@ public class DomicilioServiceImpl implements DomicilioService{
      */
     private Object comprobarCadena(String cadena, int type) {
         if (cadena == null || cadena.isEmpty()) {
-            return 1;
+            return CODIGO_VACIO;
         }
         return switch (type) {
-            case 1 -> cadena.matches("^[0123456789]{0,10}$") ? 0 : 2;
-            case 2 -> cadena.matches("^[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890/\\-]{1,45}$") ? 0 : 2;
-            case 3 -> cadena.length() <= 254 ? 0 : 2;
+            case 1 -> cadena.matches("^[0123456789]{0,10}$") ? CODIGO_EXITO : CODIGO_SNFORMATO;
+            case 2 -> cadena.matches("^[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890/\\-]{1,45}$") ? CODIGO_EXITO : CODIGO_SNFORMATO;
+            case 3 -> cadena.length() <= 254 ? CODIGO_EXITO : CODIGO_SNFORMATO;
             case 4 -> {
 
                 int exists = paisRepo.existsNombrePais(cadena);
-                yield exists > 0 ? 0 : 2;
+                yield exists > 0 ? CODIGO_EXITO : CODIGO_SNFORMATO;
             }
-            default -> 2;
+            default -> CODIGO_SNFORMATO;
         };
     }
 

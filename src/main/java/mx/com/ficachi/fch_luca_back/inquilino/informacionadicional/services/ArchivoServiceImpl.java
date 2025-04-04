@@ -15,6 +15,8 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class ArchivoServiceImpl implements ArchivoService{
 
@@ -44,7 +46,7 @@ public class ArchivoServiceImpl implements ArchivoService{
     public JSONObject subirArchivo(InputStream inputStream, String name) throws IOException {
         JSONObject body = new JSONObject();
         if (inputStream == null || name == null || name.isEmpty()) {
-            body.put("Estado", "1");
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
             return body;
         }
 
@@ -54,11 +56,11 @@ public class ArchivoServiceImpl implements ArchivoService{
 
 
         body = FilesPath.saveFile(inputStream, rutaCompleta, true);
-        if(body.getString("Estado").equals("0")){
+        if(body.getInt(KEY_ESTATUS) == CODIGO_EXITO){
             Archivo nuevoArchivo = new Archivo();
 
-            nuevoArchivo.setNombre(body.getString("FileName"));
-            nuevoArchivo.setRuta(body.getString("Ruta"));
+            nuevoArchivo.setNombre(body.getString(KEY_NOMBREARCHIVO));
+            nuevoArchivo.setRuta(body.getString(ARCHIVO_RUTA));
             archivoRepo.save(nuevoArchivo);
         }
         return body;

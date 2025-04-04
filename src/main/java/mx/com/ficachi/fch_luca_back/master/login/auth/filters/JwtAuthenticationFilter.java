@@ -17,6 +17,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 /**
  * Clase encargada de validar las credenciales que se reciben cuando un usuario se loggea.
@@ -24,6 +28,8 @@ import java.util.Map;
 public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilter{
 
     private final SessionService sessionServ;
+
+    Logger logger = Logger.getLogger(JwtAuthenticationFilter.class.getName());
 
     public JwtAuthenticationFilter(AuthenticationManager authenticationManager, SessionService sessionServ) {
         this.sessionServ = sessionServ;
@@ -49,7 +55,8 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
         } catch (IOException e) {
             Map<String, Object> body = new HashMap<>();
-            body.put("error", e);
+            body.put(KEY_ERROR, e);
+            logger.log(Level.SEVERE, e.getMessage(), e);
         }
         
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(correo, password);
@@ -65,13 +72,13 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             Authentication authResult) throws IOException, ServletException {
 
         String tokenTemp, tokenMn;
-        String requestUserAgent = request.getHeader("User-Agent"); // Obtenemos la cabecera que guarda el tipo de dispositivo con el que se inicio sesión.
+        String requestUserAgent = request.getHeader(CADENA_USERAGENT); // Obtenemos la cabecera que guarda el tipo de dispositivo con el que se inicio sesión.
         String correo = ((org.springframework.security.core.userdetails.User) authResult.getPrincipal())
                 .getUsername();
 
         if (sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false)) { // Si el usuario tiene el token Main y Temporal activos en Redis.
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of("error", "3")));
+            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE)));
             return;
         } else if(!sessionServ.isUserLoggedIn(correo, true)) { // Si el usuario no tiene el token Main activo en Redis.
             tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
@@ -92,12 +99,12 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo);
         sessionServ.eliminarTknRecp(correo);
         sessionServ.actualizarUltimaConexión(correo);
-        body.put("TokenTemporal", tokenTemp);
-        body.put("TokenPrincipal", tokenMn);
-        body.put("Correo", correo);
+        body.put(KEY_TOKENTEMPORAL, tokenTemp);
+        body.put(KEY_TOKENPRINCIPAL, tokenMn);
+        body.put(CADENA_CORREO, correo);
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(200);
-        response.setContentType("application/json");
+        response.setContentType(TIPODECONTENIDO_JSON);
     }
 
     @Override
@@ -105,12 +112,12 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             AuthenticationException failed) throws IOException, ServletException {
 
         Map<String, Object> body = new HashMap<>();
-        body.put("message", "Error en la autenticacion username o password incorrecto!");
-        body.put("error", failed.getMessage());
+        body.put(KEY_MENSAJE, MENSAJE_ERROR_AUTENTICACION);
+        body.put(KEY_ERROR, failed.getMessage());
 
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(401);
-        response.setContentType("application/json");
+        response.setContentType(TIPODECONTENIDO_JSON);
     }
     
 }

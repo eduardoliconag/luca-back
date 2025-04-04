@@ -4,7 +4,14 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGOPOSTAL_CODIGO;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGOPOSTAL_ID;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -13,27 +20,12 @@ public class CodigoPostal {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_codigo_postal" )
-    @JsonProperty("id_codigo_postal")
+    @Column ( name = CODIGOPOSTAL_ID)
+    @JsonProperty(CODIGOPOSTAL_ID)
     private Long idCodigoPostal;
 
-    @Column ( name = "codigo_postal" )
-    @JsonProperty ( "codigo_postal")
-    private String codigoPostal;
+    @Column ( name = CODIGOPOSTAL_CODIGO)
+    @JsonProperty (CODIGOPOSTAL_CODIGO)
+    private String cp;
 
-    public String getCodigoPostal() {
-        return codigoPostal;
-    }
-
-    public void setCodigoPostal(String codigoPostal) {
-        this.codigoPostal = codigoPostal;
-    }
-
-    public Long getIdCodigoPostal() {
-        return idCodigoPostal;
-    }
-
-    public void setIdCodigoPostal(Long idCodigoPostal) {
-        this.idCodigoPostal = idCodigoPostal;
-    }
 }

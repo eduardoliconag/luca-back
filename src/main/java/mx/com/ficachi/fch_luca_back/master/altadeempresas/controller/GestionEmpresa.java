@@ -26,6 +26,8 @@ import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Controller
 @RequestMapping ("/fch-luca/gestion-empresas")
 public class GestionEmpresa {
@@ -99,7 +101,7 @@ public class GestionEmpresa {
     @GetMapping ("/exportar-empresas")
     public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
         // Llama al método exportarAExcel para crear el archivo
-        String newFilePath = FilesPath.ABSOLUTE_PATH + "Formato_importar_Empresas_modificado.xlsx";
+        String newFilePath = FilesPath.ABSOLUTE_PATH + PLANTILLA_NOMBREARCHIVOEXCELEMPRESA;
         empresaService.exportarAExcel(newFilePath, idCliente);
 
         // Prepara el archivo para la descarga
@@ -108,7 +110,7 @@ public class GestionEmpresa {
 
         // Establecer los headers para la descarga
         HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Empresas Luca.xlsx");
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, PLANTILLA_CABECERADESCARGAARCHIVOCLIENTE);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
 
         // Retornar la respuesta de descarga
@@ -143,7 +145,7 @@ public class GestionEmpresa {
     public ResponseEntity<?> actualizarEstatusEmpresa(@RequestBody String request){
         Map<String, Object> body = empresaService.actualizarEstatusEmpresa(request);
 
-        if(body.get("Estado").equals(0)){
+        if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.ok().body(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -175,14 +177,14 @@ public class GestionEmpresa {
             String clientIp = request.getRemoteAddr();
 
             if (sql == null || sql.getOriginalFilename().isEmpty()){
-                response = Map.of("Estado", "1");
-            } else if(!sql.getOriginalFilename().endsWith(".sql")) {
-                response = Map.of("Estado", "2");
+                response = Map.of(KEY_ESTATUS, CODIGO_VACIO);
+            } else if(!sql.getOriginalFilename().endsWith(EXTENSION_SQL)) {
+                response = Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
             } else {
                 response = modificacionesBDServ.subirNuevoArchivoSQL(sql.getInputStream(), clientIp);
             }
 
-            if(!response.get("Estado").equals("0")){
+            if(!response.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 return ResponseEntity.badRequest().body(response);
             }
 

@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.ModificacionesBDRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -14,17 +13,18 @@ import java.nio.file.Paths;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class CreacionBDServiceImpl implements CreacionBDService {
 
-    @Autowired
-    ModificacionesBDRepository modBDRepo;
-
+    private final ModificacionesBDRepository modBDRepo;
     private final JdbcTemplate jdbcTemplate;
     private final TenantService tenantService;
     private final Logger logger = Logger.getLogger(CreacionBDServiceImpl.class.getName());
 
-    public CreacionBDServiceImpl(JdbcTemplate jdbcTemplate, TenantService tenantService) {
+    public CreacionBDServiceImpl(ModificacionesBDRepository modBDRepo, JdbcTemplate jdbcTemplate, TenantService tenantService) {
+        this.modBDRepo = modBDRepo;
         this.jdbcTemplate = jdbcTemplate;
         this.tenantService = tenantService;
     }
@@ -53,7 +53,7 @@ public class CreacionBDServiceImpl implements CreacionBDService {
             ejecutarSentenciasSql(sql);
 
         } catch (Exception e) {
-            tenantService.changeTenant("fch_luca_general");
+            tenantService.changeTenant(TENANTCONTEXT_GENERALDB);
             logger.log(Level.SEVERE, e.getMessage(), e);
         }
     }
@@ -63,8 +63,8 @@ public class CreacionBDServiceImpl implements CreacionBDService {
      * @return Devuelve el contenido del archivo en formato de cadena.
      */
     private String leerArchivoSQL() throws IOException {
-        String rutaArchivo = FilesPath.pathGenerator(String.valueOf(FilesPath.ABSOLUTE_PATH), "GENERAL",
-                modBDRepo.nombreDelArchivoSQLActual() + ".sql");
+        String rutaArchivo = FilesPath.pathGenerator(String.valueOf(FilesPath.ABSOLUTE_PATH), CADENA_GENERAL,
+                modBDRepo.nombreDelArchivoSQLActual() + EXTENSION_SQL);
         Path path = Paths.get(rutaArchivo);
         return Files.readString(path);
     }

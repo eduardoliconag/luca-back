@@ -5,72 +5,74 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.FisicaRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.swing.text.html.Option;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class FisicaServiceImpl implements FisicaService {
 
-    @Autowired
-    FisicaRepository fisicaRepository;
-    @Autowired
-    PersonaService personaService;
+
+    private final FisicaRepository fisicaRepository;
+
+    Logger logger = Logger.getLogger(FisicaServiceImpl.class.getName());
+
+    public FisicaServiceImpl(FisicaRepository fisicaRepository, PersonaService personaService) {
+        this.fisicaRepository = fisicaRepository;
+    }
 
     @Override
     public Object comprobarFisica(Fisica fisica) {
         Map<String, Object> body = new HashMap<>();
-        body.put("nombre", 2);
-        body.put("nombres", 2);
-        body.put("primer_apellido", 2);
-        body.put("segundo_apellido", 2);
 
         try{
-            if( fisica.getNombre() == null || fisica.getNombre().isEmpty()){
-                body.replace("nombre",1);
-            } else if (!ComDatosGen.comprobarCadena(fisica.getNombre())){
-                body.replace("nombre",2);
-            } else {
-                body.replace("nombre",0);
-            }
-            if (fisica.getNombres() !=null && !fisica.getNombres().isEmpty() && (fisica.getNombres().isEmpty()
-                    || ComDatosGen.comprobarCadenas(fisica.getNombres()) != 0)) {
-                body.replace("nombres",2); //Nombres no es una cadena valida
-            } else {
-                body.replace("nombres",0);
-            }
-            if (fisica.getPrimerApellido() == null || fisica.getPrimerApellido().isEmpty()) {
-                body.replace("primer_apellido",1);
-            } else if(ComDatosGen.comprobarCadenas(fisica.getPrimerApellido()) != 0){
-                body.replace("primer_apellido",2);
-            } else {
-                body.replace("primer_apellido",0);
-            }
-            if (fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().isEmpty() && (fisica.getSegundoApellido().isEmpty() ||
-                    ComDatosGen.comprobarCadenas(fisica.getSegundoApellido()) != 0)){
-                body.replace("segundo_apellido",2);
-            } else {
-                body.replace("segundo_apellido",0);
-            }
+            body.put(CADENA_NOMBRE, comprobarNombre(fisica.getNombre()));
+            body.put(CADENA_NOMBRES, comprobarCadenaNoRequerida(fisica.getNombres(), false));
+            body.put(CADENA_PRIMERAPELLIDO, comprobarCadenaNoRequerida(fisica.getPrimerApellido(), true));
+            body.put(CADENA_SEGUNDOAPELLIDO, comprobarCadenaNoRequerida(fisica.getSegundoApellido(), false));
             return body; //Se guardo exitosamente
+
         }catch ( Exception e ){
-            return e.getMessage();
+            body.put(CADENA_NOMBRE,  CODIGO_SNFORMATO);
+            body.put(CADENA_NOMBRES,  CODIGO_SNFORMATO);
+            body.put(CADENA_PRIMERAPELLIDO,  CODIGO_SNFORMATO);
+            body.put(CADENA_SEGUNDOAPELLIDO,  CODIGO_SNFORMATO);
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return body;
         }
     }
+
+    /**
+     * Al no ser requeridas pueden ser null y en caso de no serlo tendrán que ser validaddas.
+     * @param cadena Cadena a validar.
+     */
+    private int comprobarCadenaNoRequerida(String cadena, boolean isRequerida) {
+        if(cadena == null){
+            return isRequerida ? CODIGO_VACIO : CODIGO_EXITO;
+        }
+        return ComDatosGen.comprobarCadenas(cadena);
+    }
+
     @Override
     public void guardarFisica(Fisica fisica, Persona persona){
         fisica.setIdPersona(persona.getIdPersona());
         fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());
         if(fisica.getNombres() != null && !fisica.getNombres().trim().isEmpty()) {
             fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()));
+        } else {
+            fisica.setNombres(null);
         }
         fisica.setPrimerApellido(ComDatosGen.capitalizeWords(fisica.getPrimerApellido()).trim());
         if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().trim().isEmpty()) {
             fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()));
+        } else {
+            fisica.setSegundoApellido(null);
         }
         TenantContext.regresarAGeneral();
         fisicaRepository.save(fisica);
@@ -78,14 +80,18 @@ public class FisicaServiceImpl implements FisicaService {
     }
 
     @Override
-    public void guardarFisica(Fisica fisica) {
+    public void actualizarFisica(Fisica fisica) {
         fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());
         if(fisica.getNombres() != null && !fisica.getNombres().trim().isEmpty()) {
             fisica.setNombres(ComDatosGen.capitalizeWords(fisica.getNombres()));
+        } else {
+            fisica.setNombres(null);
         }
         fisica.setPrimerApellido(ComDatosGen.capitalizeWords(fisica.getPrimerApellido()).trim());
         if(fisica.getSegundoApellido() != null && !fisica.getSegundoApellido().trim().isEmpty()) {
             fisica.setSegundoApellido(ComDatosGen.capitalizeWords(fisica.getSegundoApellido()));
+        } else {
+            fisica.setSegundoApellido(null);
         }
         TenantContext.regresarAGeneral();
         fisicaRepository.save(fisica);
@@ -99,11 +105,11 @@ public class FisicaServiceImpl implements FisicaService {
      */
     @Override
     public Integer comprobarNombre ( String nombre ) {
-        if(!nombre.isEmpty()) {
+        if(nombre != null && !nombre.isEmpty()) {
             if (ComDatosGen.comprobarCadena(nombre)) {
-                return 0;
-            }return 2;//si el dato ingresado no coincide con el patron
-        }return 1; //si el dato ingresado esta vacio
+                return  CODIGO_EXITO;
+            }return CODIGO_SNFORMATO;
+        }return CODIGO_VACIO;
     }
 
     @Override

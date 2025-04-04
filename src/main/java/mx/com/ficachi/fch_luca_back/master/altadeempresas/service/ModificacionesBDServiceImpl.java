@@ -20,6 +20,8 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class ModificacionesBDServiceImpl implements ModificacionesBDService {
 
@@ -60,7 +62,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
 
         // Guardar el archivo en la ruta generada
         JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator("GENERAL", "Actualizacion_" +
-                fechaFormateada + ".sql"), false);
+                fechaFormateada + EXTENSION_SQL), false);
 
         // Crear y guardar el registro en la base de datos
         ModificacionesBD nuevoRegistro = new ModificacionesBD();
@@ -74,7 +76,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         TenantContext.regresarALastTenant();
 
         // Retornar el estado del guardado y el nombre del archivo
-        return Map.of("Estado", bodyKey.getString("Estado"), "Archivo", bodyKey.getString("FileName"));
+        return Map.of(KEY_ESTATUS, bodyKey.getLong(KEY_ESTATUS), "Archivo", bodyKey.getString(KEY_NOMBREARCHIVO));
     }
 
     /**

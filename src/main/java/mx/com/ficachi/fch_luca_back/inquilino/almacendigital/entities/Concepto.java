@@ -2,87 +2,67 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Concepto {
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Descripcion")
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_DESCRIPCION)
     private String descripcion;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "ClaveUnidad")
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_CLAVEUNIDAD)
     private String claveUnidad;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "ClaveProdServ")
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_CLAVEPRODSERV)
     private String claveProdServ;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Cantidad")
+    @Setter
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_CANTIDAD)
     private BigDecimal cantidad;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "ValorUnitario")
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_VALORUNITARIO)
     private BigDecimal valorUnitario;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Descuento")
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_DESCUENTO)
     private BigDecimal descuento;
 
-    @JacksonXmlProperty(localName = "Impuestos")
+    @Getter
+    @JacksonXmlProperty(localName = CFDI_IMPUESTOS)
     private Impuestos impuestos;
 
     private BigDecimal subTotal;
 
     private BigDecimal total;
 
-    public BigDecimal getCantidad() {
-        return cantidad;
-    }
-
-    public void setCantidad(BigDecimal cantidad) {
-        this.cantidad = cantidad;
-    }
-
-    public String getClaveProdServ() {
-        return claveProdServ;
-    }
-
     public void setClaveProdServ(String claveProdServ) {
         this.claveProdServ = claveProdServ;
-    }
-
-    public String getClaveUnidad() {
-        return claveUnidad;
     }
 
     public void setClaveUnidad(String claveUnidad) {
         this.claveUnidad = claveUnidad;
     }
 
-    public String getDescripcion() {
-        return descripcion;
-    }
-
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
-    }
-
-    public BigDecimal getDescuento() {
-        return descuento;
     }
 
     public void setDescuento(BigDecimal descuento) {
         this.descuento = descuento;
     }
 
-    public BigDecimal getValorUnitario() {
-        return valorUnitario;
-    }
-
     public void setValorUnitario(BigDecimal valorUnitario) {
         this.valorUnitario = valorUnitario;
-    }
-
-    public Impuestos getImpuestos() {
-        return impuestos;
     }
 
     public void setImpuestos(Impuestos impuestos) {

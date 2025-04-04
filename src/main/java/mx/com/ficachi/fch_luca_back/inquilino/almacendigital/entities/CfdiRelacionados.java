@@ -2,29 +2,21 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CFDI_CFDIRELACIONADO;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CFDI_TIPORELACION;
+
+@Setter
+@Getter
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CfdiRelacionados {
 
-    @JacksonXmlProperty(isAttribute = true, localName = "TipoRelacion")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_TIPORELACION)
     private String tipoRelacion;
 
-    @JacksonXmlProperty(localName = "CfdiRelacionado")
+    @JacksonXmlProperty(localName = CFDI_CFDIRELACIONADO)
     private CfdiRelacionado relacionado;
 
-    public CfdiRelacionado getRelacionado() {
-        return relacionado;
-    }
-
-    public void setRelacionado(CfdiRelacionado relacionado) {
-        this.relacionado = relacionado;
-    }
-
-    public String getTipoRelacion() {
-        return tipoRelacion;
-    }
-
-    public void setTipoRelacion(String tipoRelacion) {
-        this.tipoRelacion = tipoRelacion;
-    }
 }

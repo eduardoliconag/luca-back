@@ -4,16 +4,18 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import jakarta.persistence.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.format.annotation.DateTimeFormat;
-
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDate;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @Table( name = "empresas" )
 @JsonIgnoreProperties (ignoreUnknown = true)
@@ -21,51 +23,61 @@ public class Empresa {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_empresa")
-    @JsonProperty ( "id_empresa" )
+    @Column(name = EMPRESA_ID)
+    @JsonProperty ( EMPRESA_ID )
     private Long idEmpresa;
 
-    @Column(name = "id_cliente")
-    @JsonProperty ( "id_cliente" )
+    @Column(name = CLIENTE_ID)
+    @JsonProperty ( CLIENTE_ID )
     private Long idCliente;
 
-    @Column(name = "id_persona")
-    @JsonProperty ( "id_persona" )
+    @Column(name = PERSONA_ID)
+    @JsonProperty ( PERSONA_ID )
     private Long idPersona;
 
-    @Column(name = "url")
+    @Column(name = CADENA_URL)
     private String url;
 
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd")
-    @Column(name = "fecha_operacion")
-    @JsonProperty ( "fecha_operacion")
+    @Column(name = EMPRESA_FECHAOPERACION)
+    @JsonProperty ( EMPRESA_FECHAOPERACION)
     private LocalDate fechaOperacion;
 
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd")
-    @Column(name = "fecha_uso")
-    @JsonProperty ( "fecha_uso")
+    @Column(name = EMPRESA_FECHAUSO)
+    @JsonProperty ( EMPRESA_FECHAUSO)
     private LocalDate fechaUso;
 
-    @Column(name = "ejercicio_activo")
-    @JsonProperty ("ejercicio_activo")
+    @NotNull
+    @Column(name = EMPRESA_PERSONAENCARGADA)
+    @JsonProperty ( EMPRESA_PERSONAENCARGADA )
+    private String personaEncargada;
+
+    @NotNull
+    @Column(name = CADENA_CORREOELECTRONICO)
+    @JsonProperty (CADENA_CORREOELECTRONICO)
+    private String correoElectronico;
+
+    @Column(name = EMPRESA_EJERCICIOACTIVO)
+    @JsonProperty (EMPRESA_EJERCICIOACTIVO)
     private  int ejercicioActivo;
 
-    @Column(name = "periodo_activo")
-    @JsonProperty ( "periodo_activo" )
+    @Column(name = EMPRESA_PERIODOACTIVO)
+    @JsonProperty ( EMPRESA_PERIODOACTIVO )
     private int periodoActivo;
 
-    @Column(name = "estatus")
-    @JsonProperty ( "estatus_empresa")
+    @Column(name = KEY_ESTATUS)
+    @JsonProperty ( EMPRESA_ESTATUS )
     private int estatus = 1;
 
-    @Column(name = "clave_privada")
-    @JsonProperty ( "clave_privada")
+    @Column(name = EMPRESA_CLAVEPRIVADA)
+    @JsonProperty ( EMPRESA_CLAVEPRIVADA )
     private String clavePrivada;
 
-    @Column(name = "certificado_digital")
-    @JsonProperty ( "certificado_digital")
+    @Column(name = EMPRESA_CERTIFICADODIGITAL)
+    @JsonProperty ( EMPRESA_CERTIFICADODIGITAL )
     private String certificadoDigital;
 
     public  Empresa(){}
@@ -73,101 +85,6 @@ public class Empresa {
     public Empresa(LocalDate fechaOperacion, LocalDate fechaUso){
         this.fechaOperacion = fechaOperacion;
         this.fechaUso = fechaUso;
-    };
-
-    public Long getIdEmpresa() {
-        return idEmpresa;
     }
 
-    public void setIdEmpresa(Long idEmpresa) {
-        this.idEmpresa = idEmpresa;
-    }
-
-    public Long getIdCliente() {
-        return idCliente;
-    }
-
-    public void setIdCliente(Long idCliente) {
-        this.idCliente = idCliente;
-    }
-
-    public Long getIdPersona() {
-        return idPersona;
-    }
-
-    public void setIdPersona(Long idPersona) {
-        this.idPersona = idPersona;
-    }
-
-    public String getUrl() {
-        return url;
-    }
-
-    public void setUrl(String url) {
-        this.url = url;
-    }
-
-    public LocalDate getFechaOperacion() {
-        return fechaOperacion;
-    }
-
-    public void setFechaOperacion(LocalDate fechaOperacion) {
-        this.fechaOperacion = fechaOperacion;
-    }
-
-    public LocalDate getFechaUso() {
-        return fechaUso;
-    }
-
-    public void setFechaUso(LocalDate fechaUso) {
-        this.fechaUso = fechaUso;
-    }
-
-    public int getEjercicioActivo() {
-        return ejercicioActivo;
-    }
-
-    public void setEjercicioActivo(int ejercicioActivo) {
-        this.ejercicioActivo = ejercicioActivo;
-    }
-
-    public int getPeriodoActivo() {
-        return periodoActivo;
-    }
-
-    public void setPeriodoActivo(int periodoActivo) {
-        this.periodoActivo = periodoActivo;
-    }
-
-    public int getConexion() {
-        return estatus;
-    }
-
-    public void setConexion(int conexion) {
-        this.estatus = conexion;
-    }
-
-    public int getEstatus() {
-        return estatus;
-    }
-
-    public void setEstatus(int estatus) {
-        this.estatus = estatus;
-    }
-
-    public String getCertificadoDigital() {
-        return certificadoDigital;
-    }
-
-    public void setCertificadoDigital(String certificadoDigital) {
-        this.certificadoDigital = certificadoDigital;
-    }
-
-    public String getClavePrivada() {
-        return clavePrivada;
-    }
-
-    public void setClavePrivada(String clavePrivada) {
-        this.clavePrivada = clavePrivada;
-    }
 }

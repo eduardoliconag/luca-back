@@ -11,12 +11,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TENANTCONTEXT_GENERALDB;
 
 /**
  * Filtro para gestionar el contexto del tenant, aquí pasan todas las solicitudes con excepción del login.
  */
 @Component
 public class TenantFilter extends OncePerRequestFilter {
+
+    Logger logger = Logger.getLogger(TenantFilter.class.getName());
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -44,6 +50,7 @@ public class TenantFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
             sendErrorResponse(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Ocurrió un error al " +
                     "validar la solicitud.");
         } finally {
@@ -58,7 +65,7 @@ public class TenantFilter extends OncePerRequestFilter {
         if (TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()) == null) {
             System.out.print("'Tenant Default (Solicitud)' ");
             TenantContext.setCurrentInteraction(true);
-            TenantContext.setCurrentTenant(TenantContext.GENERALDB);
+            TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         } else {
             System.out.print("'Tenant Listado (Solicitud)' ");
             TenantContext.setCurrentTenant(TenantContext.getListaDeConexiones().get(

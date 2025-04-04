@@ -18,10 +18,16 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private final SessionService sessionServ;
+
+    Logger logger = Logger.getLogger(JwtValidationFilter.class.getName());
 
     public JwtValidationFilter(AuthenticationManager authenticationManager, SessionService sessionServ) {
         super(authenticationManager);
@@ -45,7 +51,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
 
         if(header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)){ // Si el token es invalido.
-            mensajeDeError(response, "El token de autenticación no puede estar vació.", 401);
+            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
             return;
         }
 
@@ -62,12 +68,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             String username = claims.getSubject(); // Correo de quien manda la solicitud.
 
             if (!sessionServ.isUserLoggedIn(username, false)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
-                mensajeDeError(response, "Token Temporal Caducado, inicie sesion nuevamente.", 401);
+                mensajeDeError(response, 2,"Token Temporal Caducado, inicie sesion nuevamente.", 401);
                 return;
             }
 
             if (!token.equals(sessionServ.getTempToken(username))) { // Si el token del usuario que se tiene en Redis no es el mismo que el que se recibio.
-                mensajeDeError(response, "Token Temporal Invalido.", 401);
+                mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
                 return;
             }
 
@@ -77,7 +83,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             chain.doFilter(request, response);
         } catch(JwtException e) {
-            mensajeDeError(response, e.getMessage(), 401);
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            mensajeDeError(response, 5, e.getMessage(), 401);
         }
     }
 
@@ -86,10 +93,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * @param response Respues a regresar.
      * @param error Cadena de texto que contiene un error especifico.
      */
-    private static void mensajeDeError(HttpServletResponse response, String error, int clvError) throws IOException {
-        Map<String, String> body = new HashMap<>();
+    private static void mensajeDeError(HttpServletResponse response, int error, String mensaje, int clvError) throws IOException {
+        Map<String, Object> body = new HashMap<>();
 
-        body.put("ErrorJwt", error);
+        body.put(KEY_ERROR_JWT, error);
+        body.put(KEY_MENSAJE, mensaje);
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(clvError);
         response.setContentType("application/json");
@@ -101,13 +109,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      */
     private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
         if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) { // Si la cabecera recibida no es valida.
-            mensajeDeError(response, "1", 401);
+            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
             return;
         }
         String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
 
         if(token.isEmpty()){
-            mensajeDeError(response, "1", 401);
+            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
             return;
         }
 
@@ -116,14 +124,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
 
         if (firstAt == -1 || secondAt == -1) { // Si el token recibido no tiene 2 @.
-            mensajeDeError(response, "2", 401);
+            mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
             return;
         }
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
         String tokenValido = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
 
         if (sessionServ.isUserLoggedIn(usuario, false)) { // Si el usuario tiene un Token Temporal activo en Redis.
-            mensajeDeError(response, "3", 200);
+            mensajeDeError(response, 3, MENSAJE_ERROR_TOKENEXISTENTE, 200);
             return;
         }
 
@@ -139,13 +147,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         }
 
-        mensajeDeError(response, "4", 401);
-        return;
+        mensajeDeError(response, 4, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
     }
 
     /**
      * Funcionara solo si el token de autenticacion es de Recuperación o esta vació pero cumple con las validaciones,
-     *  nos permite hacer todo el proceso de recuperación de una cuenta cambiando la contraseña del solicitante sin
+     *  nos permite hacer el proceso de recuperación de una cuenta cambiando la contraseña del solicitante sin
      *  forzarlo a que tenga el tokenTemporal, tokenMain y tokenFusion.
      */
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
@@ -164,13 +171,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     chain.doFilter(request, response);
                     return;
                 }
-                mensajeDeError(response, "No existe un codigo de validación activo.", 401);
+                mensajeDeError(response, 4, "No existe un codigo de validación activo.", 401);
             } catch(JwtException e) {
-                mensajeDeError(response, "El token recibido para el cambio de contraseña es invalido.", 401);
+                logger.log(Level.SEVERE, e.getMessage(), e);
+                mensajeDeError(response, 2, "El token recibido para el cambio de contraseña es invalido.", 401);
             }
             return;
         }
-        mensajeDeError(response, "No cumple con los requisitos para la recuperación.", 401);
+        mensajeDeError(response, 5, "No cumple con los requisitos para la recuperación.", 401);
     }
 
 }

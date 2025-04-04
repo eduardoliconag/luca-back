@@ -2,7 +2,13 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
 import java.util.*;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 public class Listas {
+
+    private Listas() {
+        throw new IllegalStateException(CADENA_CLASEDEUTILERIA);
+    }
 
     /**
      * Con base a una cadena genera una lista de valores Integer.
@@ -12,8 +18,8 @@ public class Listas {
     public static List<Integer> devolverArrayInt(String cadenaArray){
 // Convierte la cadena en una lista de enteros
         List<Integer> listaDeArrayEnteros;
-        if (cadenaArray != null && !cadenaArray.equals("null") && !cadenaArray.isEmpty()) {
-            listaDeArrayEnteros = Arrays.stream(cadenaArray.split(","))
+        if (cadenaArray != null && !cadenaArray.equals(CADENA_NULL) && !cadenaArray.isEmpty()) {
+            listaDeArrayEnteros = Arrays.stream(cadenaArray.split(CARACTER_COMA))
                     .map(String::trim) // Elimina espacios en blanco por si acaso
                     .map(Integer::parseInt)
                     .toList();
@@ -30,8 +36,8 @@ public class Listas {
      */
     public static List<String> devolverArrayString(String cadenaArray){
         List<String> listaDeArrayCadenas;
-        if (cadenaArray != null && !cadenaArray.equals("null") && !cadenaArray.isEmpty()) {
-            listaDeArrayCadenas = Arrays.stream(cadenaArray.split(","))
+        if (cadenaArray != null && !cadenaArray.equals(CADENA_NULL) && !cadenaArray.isEmpty()) {
+            listaDeArrayCadenas = Arrays.stream(cadenaArray.split(CARACTER_COMA))
                     .map(String::trim) // Elimina espacios en blanco por si acaso
                     .toList();
         } else {

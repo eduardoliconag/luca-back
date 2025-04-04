@@ -15,8 +15,8 @@ public interface GrupoService {
     void guardarGrupo ( Grupo grupo );
     void asignarGrupoEmpresa(Grupo grupo, Empresa empresa );
     Grupo buscarPorNombre(String nombreGrupo);
-    Object comprobarGrupo(Grupo grupo);
-    Object obtenerGrupo(Long idGrupo);
+    Map<String,Object> comprobarGrupo(Grupo grupo);
+    Map<String,Object> obtenerGrupo(Long idGrupo);
     Map<String, Object> editarGrupo(String request);
     Map<String, Object> actualizarEstatusGrupo(String request);
 

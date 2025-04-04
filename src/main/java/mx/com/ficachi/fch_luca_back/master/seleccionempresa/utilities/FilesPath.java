@@ -1,20 +1,17 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 
-import javax.print.attribute.standard.Media;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 public enum FilesPath {
-    ABSOLUTE_PATH(File.separator.concat("srv").concat(File.separator.concat("luca_files").concat(File.separator))); // carpeta srv del usuario, cualquier SO, a partir de la raiz.
+    ABSOLUTE_PATH(File.separator.concat(CADENA_CARPETARAIZ).concat(File.separator.concat(CADENA_CARPETASISTEMA).concat(File.separator)));
 
     private String text;
 
@@ -30,12 +27,11 @@ public enum FilesPath {
     /**
      * Se encarga de darle formato a la cadena dada para que sea una ruta.
      * @param args Cadenas para hacer una ruta.
-     * @return
      */
     public static String pathGenerator(String... args) {
-        StringBuilder generatedPath = new StringBuilder("");
+        StringBuilder generatedPath = new StringBuilder(CARACTER_VACIO);
         for (String s : args)
-            if (generatedPath.toString().equals("")) {
+            if (generatedPath.toString().equals(CARACTER_VACIO)) {
                 generatedPath.append(s);
             } else {
                 generatedPath.append(File.separator + s);
@@ -60,8 +56,8 @@ public enum FilesPath {
 
             // Ensure parent directories exist
             if (!destinationFile.getParentFile().exists() && !destinationFile.getParentFile().mkdirs()) {
-                body.put("Estado", "5");
-                body.put("Mensaje", "Falló al crear la ruta contenedora.");
+                body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+                body.put(KEY_MENSAJE, MENSAJE_ERROR_RUTACONTENEDOR);
                 return body;
             }
 
@@ -81,14 +77,14 @@ public enum FilesPath {
             }
 
             // Populate the response
-            body.put("Ruta", destinationFile.getParent()  + File.separator);
-            body.put("FileName", destinationFile.getName());
-            body.put("Estado", "0");
+            body.put(ARCHIVO_RUTA, destinationFile.getParent()  + File.separator);
+            body.put(KEY_NOMBREARCHIVO, destinationFile.getName());
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
 
         } catch (IOException e) {
             e.printStackTrace();
-            body.put("Estado", "5");
-            body.put("Mensaje", "Falla en la subida del archivo: " + e.getMessage());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_SUBIDADEARCHIVO + e.getMessage());
         }
         return  body;
     }
@@ -100,12 +96,12 @@ public enum FilesPath {
     private static File handleFileConflict(File file) {
         int count = 0;
         String baseName = FilenameUtils.getBaseName(file.getPath());
-        String extension = "." + FilenameUtils.getExtension(file.getPath());
+        String extension = CARACTER_PUNTO + FilenameUtils.getExtension(file.getPath());
         File uniqueFile = file;
 
         while (uniqueFile.exists()) {
             count++;
-            uniqueFile = new File(file.getParent(), baseName + "_" + count + extension);
+            uniqueFile = new File(file.getParent(), baseName + CARACTER_GUIONBAJO + count + extension);
         }
 
         return uniqueFile;
@@ -117,11 +113,11 @@ public enum FilesPath {
      * @return Tipo de contenido.
      */
     public static String determineContentType(String fileName) {
-        if (fileName.endsWith(".pdf")) return "application/pdf";
-        if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) return "image/jpeg";
-        if (fileName.endsWith(".png")) return "image/png";
-        if (fileName.endsWith(".txt")) return "text/plain";
-        return "application/octet-stream"; // Default binary type
+        if (fileName.endsWith(EXTENSION_PDF)) return TIPODECONTENIDO_PDF;
+        if (fileName.endsWith(EXTENSION_JPG) || fileName.endsWith(EXTENSION_JPEG)) return TIPODECONTENIDO_JPG;
+        if (fileName.endsWith(EXTENSION_PNG)) return TIPODECONTENIDO_PNG;
+        if (fileName.endsWith(EXTENSION_TXT)) return TIPODECONTENIDO_TXT;
+        return TIPODECONTENIDO_BINARIO; // Default binary type
     }
 
     /**

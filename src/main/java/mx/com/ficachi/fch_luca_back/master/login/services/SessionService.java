@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 /**
  * Clase que contiene todos los métodos para la comunicación con el servidor de Redis, los tiempos para el token fusion y
  *  tiempos limite para los tokens de Luca.
@@ -153,9 +155,9 @@ public class SessionService {
         StringBuilder fusion = new StringBuilder();
 
         fusion.append(mn);
-        fusion.append("@");
+        fusion.append(CARACTER_ARROBA);
         fusion.append(dispositivo);
-        fusion.append("@");
+        fusion.append(CARACTER_ARROBA);
         fusion.append(tmp);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion.toString(), FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
@@ -270,17 +272,17 @@ public class SessionService {
         Map<String, Object> body = new HashMap<>();
 
         if (!isUserLoggedIn(correo, true) || !isUserLoggedIn(correo, false)) { // Validamos que los tokens main y temporal existan en redis.
-            body.put("Mensaje", "No se logró generar el token, tienes que iniciar sesión.");
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_GENERARTOKEN);
             return body;
         }
 
         if (!mn.equals(getMainToken(correo)) || !tmp.equals(getTempToken(correo))) { // Validamos que los tokens de redis sean iguales a los recibidos.
-            body.put("Mensaje", "Tokens inválidos, sesión no válida.");
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARTOKENS);
             return body;
         }
 
         crearTokens(correo, body, tmp);
-        validarActualizacionDeFusion(correo, body.get("TokenMain"),  body.get("TokenTemp"));
+        validarActualizacionDeFusion(correo, body.get(KEY_TOKENPRINCIPAL),  body.get(KEY_TOKENTEMPORAL));
         TenantContext.setCurrentInteraction(false);
         return body;
     }
@@ -294,8 +296,8 @@ public class SessionService {
     private void validarActualizacionDeFusion(String correo, Object mn, Object tmp) {
         String fusion = getFusionToken(correo);
 
-        int firstAt = fusion.indexOf("@");
-        int secondAt = fusion.indexOf("@", firstAt + 1);
+        int firstAt = fusion.indexOf(CARACTER_ARROBA);
+        int secondAt = fusion.indexOf(CARACTER_ARROBA, firstAt + 1);
 
         String fMain = fusion.substring(0, firstAt);
         String fTemp = fusion.substring(secondAt + 1);
@@ -320,21 +322,21 @@ public class SessionService {
         StringBuilder fusionActual = new StringBuilder();
 
         fusionActual.append(mn);
-        fusionActual.append("@");
+        fusionActual.append(CARACTER_ARROBA);
         fusionActual.append(dispositivo);
-        fusionActual.append("@");
+        fusionActual.append(CARACTER_ARROBA);
         fusionActual.append(tmp);
 
         String fusionRedis = getFusionToken(correo);
 
         if(fusionRedis.equals(fusionActual.toString())){ // Validamos que el token Fusion recibido y el de Redis sean iguales.
             crearTokens(correo, body, tmp);
-            if(body.containsKey("TokenMainTime")){ // Validamos si el token Main actual sigue siendo el mismo.
-                body.put("TokenMain", mn);
+            if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
+                body.put(KEY_TOKENPRINCIPAL, mn);
             }
-            registerSessionFusion(body.get("TokenMain").toString(), body.get("TokenTemp").toString(), dispositivo, correo);
+            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo);
         } else {
-            body.put("Mensaje", "Valores inválidos, reconexión no válida.");
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
             return body;
         }
 
@@ -356,9 +358,9 @@ public class SessionService {
         if (ttlMain < TIME_FOR_NEW_MNTKN && TenantContext.getCurrentInteraction()) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
             newTokenMn = TokenJwtConfig.generateMainToken(correo);
             registerSessionMain(correo, newTokenMn);
-            body.put("TokenMain", newTokenMn);
+            body.put(KEY_TOKENPRINCIPAL, newTokenMn);
         } else { // Devolvemos el tiempo de vida del token Main actual.
-            body.put("TokenMainTime", ttlMain);
+            body.put(KEY_TOKENPRINCIPAL_TIME, ttlMain);
         }
         if(ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
             newTokenTmp = TokenJwtConfig.generateTemporalToken(correo);
@@ -366,12 +368,12 @@ public class SessionService {
         } else { // Devolvemos el mismo token que recibimos.
             newTokenTmp = tmp;
         }
-        body.put("TokenTemp", newTokenTmp);
+        body.put(KEY_TOKENTEMPORAL, newTokenTmp);
     }
 
     public void actualizarUltimaConexión(String correo){
-        String fechaFormateada = LocalDate.now(ZoneId.of("America/Mexico_City"))
-                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String fechaFormateada = LocalDate.now(ZoneId.of(FECHA_ZONA_MEXICO))
+                .format(DateTimeFormatter.ofPattern(FECHA_ISO8601));
         usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);
     }
 

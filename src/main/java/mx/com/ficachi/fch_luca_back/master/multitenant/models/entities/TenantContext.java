@@ -2,10 +2,16 @@ package mx.com.ficachi.fch_luca_back.master.multitenant.models.entities;
 
 
 import io.jsonwebtoken.Claims;
+import lombok.Getter;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_CLASEDEUTILERIA;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TENANTCONTEXT_GENERALDB;
 
 /**
  * Clase que contiene información del usuario actual.
@@ -29,29 +35,38 @@ public class TenantContext {
      * Almacena una lista donde se relaciona por correo a la ulitma BD donde estubo loggeado el usuario antes de la
      *  actual.
      */
-    private static final Map<String, Object> lastCurrentTenantList = new HashMap<>();
+    private static final Map<String, String> lastCurrentTenantList = new HashMap<>();
     /**
      * Almacena una lista donde se relaciona por correo la BD actual donde esta cada usuario.
      */
-    private static Map<String, Object> listaDeConexiones = new HashMap<>();
+    @Getter
+    private static final Map<String, String> listaDeConexiones = new HashMap<>();
+
+    static Logger logger = Logger.getLogger(TenantContext.class.getName());
 
 
-    public static final String GENERALDB = "fch_luca_general";
-
+    private TenantContext() {
+        throw new IllegalStateException(CADENA_CLASEDEUTILERIA);
+    }
 
     /**
      * Se encarga de actualizar todos los datos cuando hay un cambio de BD.
      * @param tenant Nombre de la bd a la cual se va a cambiar.
      */
     public static void setCurrentTenant(String tenant) {
-        StringBuilder seguimiento = new StringBuilder();
-
         currentTenant.set(tenant);
-        seguimiento.append("Usuario: " + getCurrentUser() + " / ");
-        seguimiento.append("Tenant anterior: " + listaDeConexiones.get(getCurrentUser()) + " / ");
-        listaDeConexiones.put(getCurrentUser(), getCurrentTenant());
-        seguimiento.append("Tenant actual: " + listaDeConexiones.get(getCurrentUser()));
-        System.out.println(seguimiento.toString()+"\n");
+
+        String usuario = getCurrentUser();
+        String tenantAnterior = listaDeConexiones.get(usuario);
+        listaDeConexiones.put(usuario, getCurrentTenant());
+        String tenantActual = listaDeConexiones.get(usuario);
+
+        String mensaje = String.format(
+                "Usuario: %s / Tenant anterior: %s / Tenant actual: %s",
+                usuario, tenantAnterior, tenantActual
+        );
+
+        logger.log(Level.SEVERE, mensaje);
     }
 
     /**
@@ -70,6 +85,7 @@ public class TenantContext {
 
     public static void clear() {
         currentTenant.remove();
+        currentUser.remove();
     }
 
     /**
@@ -94,15 +110,11 @@ public class TenantContext {
         currentUser.set(correo);
     }
 
-    public static Map<String, Object> getListaDeConexiones() {
-        return listaDeConexiones;
-    }
-
     private static void setLastCurrentTenant() {
         lastCurrentTenantList.put(getCurrentUser(), getCurrentTenant());
     }
 
-    private static Map<String, Object> getLastCurrentTenantList() {
+    private static Map<String, String> getLastCurrentTenantList() {
         return lastCurrentTenantList;
     }
 
@@ -111,15 +123,15 @@ public class TenantContext {
      */
     public static void regresarAGeneral(){
         setLastCurrentTenant();
-        System.out.print(" INTERACCIÓN AUTOMATICA 'Regresar a General' ");
-        setCurrentTenant(TenantContext.GENERALDB);
+        logger.log(Level.SEVERE, " INTERACCIÓN AUTOMATICA 'Regresar a General' ");
+        setCurrentTenant(TENANTCONTEXT_GENERALDB);
     }
 
     /**
      * Se usa para cuando estamos en la BD General nos retorne a la BD de la empresa.
      */
     public static void regresarALastTenant(){
-        System.out.print(" INTERACCIÓN AUTOMATICA 'Regresar al Tenant anterior' ");
+        logger.log(Level.SEVERE, " INTERACCIÓN AUTOMATICA 'Regresar al Tenant anterior' ");
         setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()).toString());
         getLastCurrentTenantList().remove(getCurrentUser());
     }

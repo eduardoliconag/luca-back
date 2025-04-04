@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,41 +20,18 @@ public class  Archivo {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_archivo" )
-    @JsonProperty("id_archivo")
+    @Column ( name = ARCHIVO_ID )
+    @JsonProperty(ARCHIVO_ID)
     private Long idArchivo;
 
     @NotNull
-    @Column ( name = "nombre" )
-    @JsonProperty ( "nombre")
+    @Column ( name = CADENA_NOMBRE)
+    @JsonProperty (CADENA_NOMBRE)
     private String nombre;
 
     @NotNull
-    @Column ( name = "ruta" )
-    @JsonProperty ( "ruta")
+    @Column ( name = ARCHIVO_RUTA )
+    @JsonProperty ( ARCHIVO_RUTA)
     private String ruta;
 
-    public String getRuta() {
-        return ruta;
-    }
-
-    public void setRuta(String ruta) {
-        this.ruta = ruta;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public Long getIdArchivo() {
-        return idArchivo;
-    }
-
-    public void setIdArchivo(Long idArchivo) {
-        this.idArchivo = idArchivo;
-    }
 }

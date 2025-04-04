@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -10,6 +12,8 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Retencion {
 
+    @Setter
+    @Getter
     @JacksonXmlElementWrapper(useWrapping = false)
     @JacksonXmlProperty(localName = "Retencion")
     private List<Impuesto> retenciones;
@@ -21,14 +25,6 @@ public class Retencion {
     private BigDecimal ieps;
 
     private BigDecimal total;
-
-    public List<Impuesto> getRetenciones() {
-        return retenciones;
-    }
-
-    public void setRetenciones(List<Impuesto> retenciones) {
-        this.retenciones = retenciones;
-    }
 
     /**
      * Método que se debe mandar a llamar en caso que se quiera asignar valores a los impuestos por separado y sumarlos.
@@ -43,6 +39,7 @@ public class Retencion {
 
         for (Impuesto imp : retenciones) {
             switch (imp.getImpuesto()) {
+                // Revisar po que no estamos usando un if/else o como minimo agregar un default.
                 case "001": isr = isr.add(imp.getImporte()); break;
                 case "002": iva = iva.add(imp.getImporte()); break;
                 case "003": ieps = ieps.add(imp.getImporte()); break;

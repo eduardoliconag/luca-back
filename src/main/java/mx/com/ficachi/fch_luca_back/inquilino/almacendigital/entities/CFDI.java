@@ -4,222 +4,94 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import org.apache.poi.ss.formula.functions.Subtotal;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JacksonXmlRootElement(localName = "Comprobante")
 public class CFDI {
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Version")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_VERSION)
     private String version;
 
-    @JacksonXmlProperty(localName = "Complemento")
+    @JacksonXmlProperty(localName = CFDI_COMPLEMENTO)
     private Complemento complemento;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "TipoDeComprobante")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_TIPODECOMPROBANTE)
     private String tipoDeComprobante;
 
-    @JacksonXmlProperty(localName = "Emisor")
+    @JacksonXmlProperty(localName = CFDI_EMISOR)
     private RFC emisor;
 
-    @JacksonXmlProperty(localName = "Receptor")
+    @JacksonXmlProperty(localName = CFDI_RECEPTOR)
     private RFC receptor;
 
     @JacksonXmlElementWrapper(useWrapping = false)
-    @JacksonXmlProperty(localName = "CfdiRelacionados")
+    @JacksonXmlProperty(localName = CFDI_CFDIRELACIONADOS)
     private List<CfdiRelacionados> cfdiRelacionados;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Folio")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_FOLIO)
     private String folio;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Serie")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_SERIE)
     private String serie;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "SubTotal")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_SUBTOTAL)
     private BigDecimal subTotal;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Moneda")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_MONEDA)
     private String moneda;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "FormaPago")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_FORMAPAGO)
     private String formaPago;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Total")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_TOTAL)
     private BigDecimal total;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "MetodoPago")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_METODOPAGO)
     private String metodoPago;
 
-    @JacksonXmlProperty(localName = "Impuestos")
+    @JacksonXmlProperty(localName = CFDI_IMPUESTOS)
     private Impuestos impuestos;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "Descuento")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_DESCUENTO)
     private BigDecimal descuento;
 
-    @JacksonXmlProperty(localName = "Conceptos")
+    @JacksonXmlProperty(localName = CFDI_CONCEPTOS)
     private Conceptos concepto;
 
     private Long idArchivo;
 
     private Long idUsuarioGeneral;
 
-    public String getVersion() {
-        return version;
-    }
-
-    public void setVersion(String version) {
-        this.version = version;
-    }
-
-    public String getTipoDeComprobante() {
-        return tipoDeComprobante;
-    }
-
-    public void setTipoDeComprobante(String tipoDeComprobante) {
-        this.tipoDeComprobante = tipoDeComprobante;
-    }
-
-    public Complemento getComplemento() {
-        return complemento;
-    }
-
-    public void setComplemento(Complemento complemento) {
-        this.complemento = complemento;
-    }
-
-    public BigDecimal getSubTotal() {
-        return subTotal;
-    }
-
-    public void setSubTotal(BigDecimal subTotal) {
-        this.subTotal = subTotal;
-    }
-
-    public String getSerie() {
-        return serie;
-    }
-
-    public void setSerie(String serie) {
-        this.serie = serie;
-    }
-
-    public RFC getReceptor() {
-        return receptor;
-    }
-
-    public void setReceptor(RFC receptor) {
-        this.receptor = receptor;
-    }
-
-    public String getFolio() {
-        return folio;
-    }
-
-    public void setFolio(String folio) {
-        this.folio = folio;
-    }
-
-    public RFC getEmisor() {
-        return emisor;
-    }
-
-    public void setEmisor(RFC emisor) {
-        this.emisor = emisor;
-    }
-
-    public String getMoneda() {
-        return moneda;
-    }
-
-    public void setMoneda(String moneda) {
-        this.moneda = moneda;
-    }
-
-    public String getFormaPago() {
-        return formaPago;
-    }
-
-    public void setFormaPago(String formaPago) {
-        this.formaPago = formaPago;
-    }
-
-    public BigDecimal getTotal() {
-        return total;
-    }
-
-    public void setTotal(BigDecimal total) {
-        this.total = total;
-    }
-
-    public String getMetodoPago() {
-        return metodoPago;
-    }
-
-    public void setMetodoPago(String metodoPago) {
-        this.metodoPago = metodoPago;
-    }
-
-    public List<CfdiRelacionados> getCfdiRelacionados() {
-        return cfdiRelacionados;
-    }
-
-    public void setCfdiRelacionados(List<CfdiRelacionados> cfdiRelacionados) {
-        this.cfdiRelacionados = cfdiRelacionados;
-    }
-
-    public Impuestos getImpuestos() {
-        return impuestos;
-    }
-
-    public void setImpuestos(Impuestos impuestos) {
-        this.impuestos = impuestos;
-    }
-
-    public BigDecimal getDescuento() {
-        return descuento;
-    }
-
-    public void setDescuento(BigDecimal descuento) {
-        this.descuento = descuento;
-    }
-
-    public Conceptos getConcepto() {
-        return concepto;
-    }
-
-    public void setConcepto(Conceptos concepto) {
-        this.concepto = concepto;
-    }
-
-    public Long getIdArchivo() {
-        return idArchivo;
-    }
-
-    public void setIdArchivo(Long idArchivo) {
-        this.idArchivo = idArchivo;
-    }
-
-    public Long getIdUsuarioGeneral() {
-        return idUsuarioGeneral;
-    }
-
-    public void setIdUsuarioGeneral(Long idUsuarioGeneral) {
-        this.idUsuarioGeneral = idUsuarioGeneral;
-    }
-
     @Override
     public String toString() {
         StringBuilder resultado = new StringBuilder();
         resultado.append(String.format(
-                "CFDI{\n   Version = '%s'\n   Tipo de Comprobante = '%s'\n   UUID = '%s'\n   RFC Emisor = '%s'\n   " +
-                        "RFC Receptor = '%s'\n   Fecha de Timbrado = '%s'\n   Folio = '%s'\n   Serie = '%s'\n   " +
-                        "Sub Total = '%s'\n   Moneda = '%s'\n   Forma de Pago = '%s'\n   Total = '%s'\n   " +
-                        "Metodo de Pago = '%s'\n   Descuento = '%s'\n",
-                version, tipoDeComprobante, complemento.getTimbreFiscalDigital().getUuid(),
+                """
+                  CFDI{
+                    Version = '%s',
+                    Tipo de Comprobante = '%s',
+                    UUID = '%s',
+                    RFC Emisor = '%s',
+                    RFC Receptor = '%s',
+                    Fecha de Timbrado = '%s',
+                    Folio = '%s',
+                    Serie = '%s',
+                    Sub Total = '%s',
+                    Moneda = '%s',
+                    Forma de Pago = '%s',
+                    Total = '%s',
+                    Metodo de Pago = '%s',
+                    Descuento = '%s',
+                """, version, tipoDeComprobante, complemento.getTimbreFiscalDigital().getUuid(),
                 emisor.getRfc(), receptor.getRfc(), complemento.getTimbreFiscalDigital().getFechaTimbrado(),
                 folio, serie, subTotal, moneda, formaPago, total, metodoPago, descuento
         ));
@@ -243,11 +115,18 @@ public class CFDI {
      */
     private void appendCfdiRelacionados(StringBuilder resultado) {
         if (cfdiRelacionados != null) {
-            resultado.append("   RELACIONES [\n");
+            resultado.append("""
+                              RELACIONES [
+                             """);
             cfdiRelacionados.forEach(relacion ->
-                    resultado.append(String.format("      Tipo Relación = '%s'\n      UUID = '%s'\n",
-                            relacion.getTipoRelacion(), relacion.getRelacionado().getUuid())));
-            resultado.append("   ] \n");
+                    resultado.append(String.format("""   
+                                                        Tipo Relación = '%s',
+                                                        UUID = '%s'
+                                                    """, relacion.getTipoRelacion(),
+                                                            relacion.getRelacionado().getUuid())));
+            resultado.append("""   
+                                ]
+                              """);
         }
     }
 
@@ -265,18 +144,28 @@ public class CFDI {
      *    ]
      */
     private void appendConceptos(StringBuilder resultado) {
-        resultado.append("   CONCEPTO(S) [\n");
-        concepto.getConceptos().forEach(concp -> {
+        resultado.append("""
+                           CONCEPTO(S) [
+                          """);
+        final String formato = """
+                                Descripción = '%s',
+                                ClaveUnidad = '%s',
+                                ClaveProdServ = '%s',
+                                Cantidad = '%s',
+                                ValorUnitario = '%s',
+                                SubTotal = '%s',
+                               """;
+        concepto.getValores().forEach(concp -> {
 
-            resultado.append(String.format(
-                    "      Descripción = '%s'\n      ClaveUnidad = '%s'\n      ClaveProdServ = '%s'\n      " +
-                            "Cantidad = '%s'\n      ValorUnitario = '%s'\n      SubTotal = '%s'\n",
+            resultado.append(String.format(formato,
                     concp.getDescripcion(), concp.getClaveUnidad(), concp.getClaveProdServ(),
                     concp.getCantidad(), concp.getValorUnitario(), concp.getSubTotal()
             ));
 
             if (concp.getDescuento() != null) {
-                resultado.append(String.format("      Descuento = '%s'\n", concp.getDescuento()));
+                resultado.append(String.format("""
+                                                Descuento = '%s'
+                                               """, concp.getDescuento()));
             }
 
             if (concp.getImpuestos() != null) {
@@ -284,9 +173,13 @@ public class CFDI {
                 trasladados(resultado, concp.getImpuestos().getTrasladado(), true);
             }
 
-            resultado.append(String.format("      Total = '%s'\n\n", concp.getTotal()));
+            resultado.append(String.format("""
+                                             Total = '%s'
+                                           """, concp.getTotal()));
         });
-        resultado.append("   ]\n");
+        resultado.append("""
+                            ]
+                         """);
     }
 
     /**
@@ -298,11 +191,17 @@ public class CFDI {
      */
     private void appendRelacionPagos(StringBuilder resultado) {
         if (complemento.getPagos() != null) {
-            resultado.append("   RELACIONES PAGOS [\n");
+            resultado.append("""   
+                                RELACIONES PAGOS [
+                             """);
             complemento.getPagos().getPago().getDoctoRelacionado().forEach(relacion ->
-                    resultado.append(String.format("      Tipo Relación = 'P01'\n      UUID = '%s'\n",
-                            relacion.getIdDocumento())));
-            resultado.append("   ] \n");
+                    resultado.append(String.format("""
+                                                        Tipo Relación = 'P01',
+                                                        UUID = '%s'
+                                                    """, relacion.getIdDocumento())));
+            resultado.append("""
+                              ]
+                             """);
         }
     }
 
@@ -315,10 +214,14 @@ public class CFDI {
         ImpuestosLocales impLoc = complemento.getImpuestosLocales();
         if (impLoc != null) {
             if (impLoc.getTotaldeRetenciones() != null) {
-                resultado.append(String.format("   TotalImpuestosLocalesRetenidos = '%s'\n", impLoc.getTotaldeRetenciones()));
+                resultado.append(String.format("""
+                                                TotalImpuestosLocalesRetenidos = '%s'
+                                               """, impLoc.getTotaldeRetenciones()));
             }
             if (impLoc.getTotaldeTraslados() != null) {
-                resultado.append(String.format("   TotalImpuestosLocalesTrasladados = '%s'\n", impLoc.getTotaldeTraslados()));
+                resultado.append(String.format("""
+                                                TotalImpuestosLocalesTrasladados = '%s'
+                                               """, impLoc.getTotaldeTraslados()));
             }
         }
     }
@@ -347,12 +250,16 @@ public class CFDI {
         if (reten != null) {
 
             if (!isConceptLevel) {
-                resultado.append(String.format("   TotalImpuestosRetenidos = '%s'\n", impuestos.getTotalImpuestosRetenidos()));
+                resultado.append(String.format("""
+                                                TotalImpuestosRetenidos = '%s'
+                                               """, impuestos.getTotalImpuestosRetenidos()));
             }
 
-            resultado.append(String.format(
-                    "      ImpuestosRetenidosISR = '%s'\n      ImpuestosRetenidosIVA = '%s'\n      ImpuestosRetenidosIEPS = '%s'\n",
-                    reten.getIsr(), reten.getIva(), reten.getIeps()
+            resultado.append(String.format("""
+                                            ImpuestosRetenidosISR = '%s',
+                                            ImpuestosRetenidosIVA = '%s',
+                                            ImpuestosRetenidosIEPS = '%s'
+                                           """, reten.getIsr(), reten.getIva(), reten.getIeps()
             ));
         }
     }
@@ -369,12 +276,15 @@ public class CFDI {
         if (trasl != null) {
 
             if (!isConceptLevel) {
-                resultado.append(String.format("   TotalImpuestosTrasladados = '%s'\n", impuestos.getTotalImpuestosTrasladados()));
+                resultado.append(String.format("""
+                                                TotalImpuestosTrasladados = '%s'
+                                               """, impuestos.getTotalImpuestosTrasladados()));
             }
 
-            resultado.append(String.format(
-                    "      ImpuestosTrasladadosIVA = '%s'\n      ImpuestosTrasladadosIEPS = '%s'\n",
-                    trasl.getIva(), trasl.getIeps()
+            resultado.append(String.format("""
+                                            ImpuestosTrasladadosIVA = '%s',
+                                            ImpuestosTrasladadosIEPS = '%s'
+                                           """, trasl.getIva(), trasl.getIeps()
             ));
         }
     }

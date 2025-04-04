@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,65 +20,26 @@ public class CuentaBancaria {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_cuenta_bancaria" )
-    @JsonProperty("id_cuenta_bancaria")
+    @Column ( name = CUENTABANCARIA_ID)
+    @JsonProperty(CUENTABANCARIA_ID)
     private Long idCuentaBancaria;
 
-    @Column ( name = "id_banco" )
-    @JsonProperty ( "id_banco")
+    @Column ( name = BANCO_ID )
+    @JsonProperty ( BANCO_ID)
     private Long idBanco;
 
-    @Column ( name = "id_banco_empresa" )
-    @JsonProperty ( "id_banco_empresa")
+    @Column ( name = BANCOEMPRESA_ID )
+    @JsonProperty ( BANCOEMPRESA_ID)
     private Long idBancoEmpresa;
 
     @NotNull
-    @Column ( name = "alias" )
-    @JsonProperty ( "alias")
+    @Column ( name = CUENTABANCARIA_ALIAS)
+    @JsonProperty (CUENTABANCARIA_ALIAS)
     private String alias;
 
     @NotNull
-    @Column ( name = "cuenta_bancaria" )
-    @JsonProperty ( "cuenta_bancaria")
+    @Column ( name = CUENTABANCARIA_CUENTA)
+    @JsonProperty (CUENTABANCARIA_CUENTA)
     private String cuenta;
 
-    public Long getIdCuentaBancaria() {
-        return idCuentaBancaria;
-    }
-
-    public void setIdCuentaBancaria(Long idCuentaBancaria) {
-        this.idCuentaBancaria = idCuentaBancaria;
-    }
-
-    public Long getIdBancoEmpresa() {
-        return idBancoEmpresa;
-    }
-
-    public void setIdBancoEmpresa(Long idBancoEmpresa) {
-        this.idBancoEmpresa = idBancoEmpresa;
-    }
-
-    public Long getIdBanco() {
-        return idBanco;
-    }
-
-    public void setIdBanco(Long idBanco) {
-        this.idBanco = idBanco;
-    }
-
-    public String getCuenta() {
-        return cuenta;
-    }
-
-    public void setCuenta(String cuenta) {
-        this.cuenta = cuenta;
-    }
-
-    public String getAlias() {
-        return alias;
-    }
-
-    public void setAlias(String alias) {
-        this.alias = alias;
-    }
 }

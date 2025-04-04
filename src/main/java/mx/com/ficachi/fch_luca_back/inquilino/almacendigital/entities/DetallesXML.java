@@ -4,9 +4,15 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @Table(name="detalles_xml")
 @JsonIgnoreProperties( ignoreUnknown = true)
@@ -14,191 +20,72 @@ public class DetallesXML {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_detalle_xml")
-    @JsonProperty( "id_detalle_xml")
+    @Column(name = DETALLESXML_ID)
+    @JsonProperty( DETALLESXML_ID)
     private Long idDetalleXml;
 
     @NotNull
-    @Column(name = "id_dato_cfdi_xml")
-    @JsonProperty ( "id_dato_cfdi_xml")
+    @Column(name = DATOSCFDIXML_ID)
+    @JsonProperty ( DATOSCFDIXML_ID)
     private Long idDatoCfdiXml;
 
     @NotNull
-    @Column(name = "producto")
-    @JsonProperty ( "producto")
+    @Column(name = DETALLESXML_PRODUCTO)
+    @JsonProperty ( DETALLESXML_PRODUCTO)
     private String producto;
 
     @NotNull
-    @Column(name = "id_unidad_medida")
-    @JsonProperty ( "id_unidad_medida")
+    @Column(name = UNIDADMEDIDA_ID)
+    @JsonProperty ( UNIDADMEDIDA_ID)
     private String idUnidadMedida;
 
     @NotNull
-    @Column(name = "id_clave_producto_servicio")
-    @JsonProperty ( "id_clave_producto_servicio")
+    @Column(name = CLAVEPRODUCTOSERVICIO_ID)
+    @JsonProperty ( CLAVEPRODUCTOSERVICIO_ID)
     private String idClaveProductoServicio;
 
     @NotNull
-    @Column(name = "cantidad")
-    @JsonProperty ( "cantidad")
+    @Column(name = DETALLESXML_CANTIDAD)
+    @JsonProperty ( DETALLESXML_CANTIDAD)
     private BigDecimal cantidad = BigDecimal.ZERO;
 
     @NotNull
-    @Column(name = "precio_unitario")
-    @JsonProperty ( "precio_unitario")
+    @Column(name = DETALLESXML_PRECIOUNITARIO)
+    @JsonProperty ( DETALLESXML_PRECIOUNITARIO)
     private BigDecimal precioUnitario = BigDecimal.ZERO;
 
     @NotNull
-    @Column(name = "subtotal")
-    @JsonProperty ( "subtotal")
+    @Column(name = DATOSCFDIXML_SUBTOTAL)
+    @JsonProperty ( DATOSCFDIXML_SUBTOTAL)
     private BigDecimal subtotal = BigDecimal.ZERO;
 
-    @Column(name = "descuento")
-    @JsonProperty ( "descuento")
+    @Column(name = DATOSCFDIXML_DESCUENTO)
+    @JsonProperty ( DATOSCFDIXML_DESCUENTO)
     private BigDecimal descuento = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_trasladado_iva")
-    @JsonProperty ( "impuesto_trasladado_iva")
+    @Column(name = DETALLESXML_IMPUESTOTRASLADADOIVA)
+    @JsonProperty ( DETALLESXML_IMPUESTOTRASLADADOIVA)
     private BigDecimal impuestoTrasladadoIva = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_trasladado_ieps")
-    @JsonProperty ( "impuesto_trasladado_ieps")
+    @Column(name = DATOSCFDIXML_IMPUESTOTRASLADADOIEPS)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTOTRASLADADOIEPS)
     private BigDecimal impuestoTrasladadoIeps = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_retenido_iva")
-    @JsonProperty ( "impuesto_retenido_iva")
+    @Column(name = DETALLESXML_IMPUESTORETENIDOIVA)
+    @JsonProperty ( DETALLESXML_IMPUESTORETENIDOIVA)
     private BigDecimal impuestoRetenidoIva = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_retenido_isr")
-    @JsonProperty ( "impuesto_retenido_isr")
+    @Column(name = DATOSCFDIXML_IMPUESTORETENIDOISR)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTORETENIDOISR)
     private BigDecimal impuestoRetenidoIsr = BigDecimal.ZERO;
 
-    @Column(name = "impuesto_retenido_ieps")
-    @JsonProperty ( "impuesto_retenido_ieps")
+    @Column(name = DATOSCFDIXML_IMPUESTORETENIDOIEPS)
+    @JsonProperty ( DATOSCFDIXML_IMPUESTORETENIDOIEPS)
     private BigDecimal impuestoRetenidoIeps = BigDecimal.ZERO;
 
     @NotNull
-    @Column(name = "total")
-    @JsonProperty ( "total")
+    @Column(name = DATOSCFDIXML_TOTAL)
+    @JsonProperty ( DATOSCFDIXML_TOTAL)
     private BigDecimal total = BigDecimal.ZERO;
 
-    public BigDecimal getTotal() {
-        return total;
-    }
-
-    public void setTotal(BigDecimal total) {
-        this.total = total;
-    }
-
-    public BigDecimal getSubtotal() {
-        return subtotal;
-    }
-
-    public void setSubtotal(BigDecimal subtotal) {
-        this.subtotal = subtotal;
-    }
-
-    public BigDecimal getPrecioUnitario() {
-        return precioUnitario;
-    }
-
-    public void setPrecioUnitario(BigDecimal precioUnitario) {
-        this.precioUnitario = precioUnitario;
-    }
-
-    public String getProducto() {
-        return producto;
-    }
-
-    public void setProducto(String producto) {
-        this.producto = producto;
-    }
-
-    public BigDecimal getImpuestoTrasladadoIva() {
-        return impuestoTrasladadoIva;
-    }
-
-    public void setImpuestoTrasladadoIva(BigDecimal impuestoTrasladadoIva) {
-        this.impuestoTrasladadoIva = impuestoTrasladadoIva;
-    }
-
-    public BigDecimal getImpuestoTrasladadoIeps() {
-        return impuestoTrasladadoIeps;
-    }
-
-    public void setImpuestoTrasladadoIeps(BigDecimal impuestoTrasladadoIeps) {
-        this.impuestoTrasladadoIeps = impuestoTrasladadoIeps;
-    }
-
-    public BigDecimal getImpuestoRetenidoIva() {
-        return impuestoRetenidoIva;
-    }
-
-    public void setImpuestoRetenidoIva(BigDecimal impuestoRetenidoIva) {
-        this.impuestoRetenidoIva = impuestoRetenidoIva;
-    }
-
-    public BigDecimal getImpuestoRetenidoIsr() {
-        return impuestoRetenidoIsr;
-    }
-
-    public void setImpuestoRetenidoIsr(BigDecimal impuestoRetenidoIsr) {
-        this.impuestoRetenidoIsr = impuestoRetenidoIsr;
-    }
-
-    public BigDecimal getImpuestoRetenidoIeps() {
-        return impuestoRetenidoIeps;
-    }
-
-    public void setImpuestoRetenidoIeps(BigDecimal impuestoRetenidoIeps) {
-        this.impuestoRetenidoIeps = impuestoRetenidoIeps;
-    }
-
-    public String getIdUnidadMedida() {
-        return idUnidadMedida;
-    }
-
-    public void setIdUnidadMedida(String idUnidadMedida) {
-        this.idUnidadMedida = idUnidadMedida;
-    }
-
-    public Long getIdDatoCfdiXml() {
-        return idDatoCfdiXml;
-    }
-
-    public void setIdDatoCfdiXml(Long idDatoCfdiXml) {
-        this.idDatoCfdiXml = idDatoCfdiXml;
-    }
-
-    public String getIdClaveProductoServicio() {
-        return idClaveProductoServicio;
-    }
-
-    public void setIdClaveProductoServicio(String idClaveProductoServicio) {
-        this.idClaveProductoServicio = idClaveProductoServicio;
-    }
-
-    public Long getIdDetalleXml() {
-        return idDetalleXml;
-    }
-
-    public void setIdDetalleXml(Long idDetalleXml) {
-        this.idDetalleXml = idDetalleXml;
-    }
-
-    public BigDecimal getDescuento() {
-        return descuento;
-    }
-
-    public void setDescuento(BigDecimal descuento) {
-        this.descuento = descuento;
-    }
-
-    public BigDecimal getCantidad() {
-        return cantidad;
-    }
-
-    public void setCantidad(BigDecimal cantidad) {
-        this.cantidad = cantidad;
-    }
 }

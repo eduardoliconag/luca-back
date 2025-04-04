@@ -2,53 +2,28 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Impuestos {
 
-    @JacksonXmlProperty(isAttribute = true, localName = "TotalImpuestosTrasladados")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_TOTALIMPUESTOSTRALADADOS)
     private BigDecimal totalImpuestosTrasladados;
 
-    @JacksonXmlProperty(isAttribute = true, localName = "TotalImpuestosRetenidos")
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_TOTALIMPUESTOSRETENIDOS)
     private BigDecimal totalImpuestosRetenidos;
 
-    @JacksonXmlProperty(localName = "Retenciones")
+    @JacksonXmlProperty(localName = CFDI_RETENCIONES)
     private Retencion retencion;
 
-    @JacksonXmlProperty(localName = "Traslados")
+    @JacksonXmlProperty(localName = CFDI_TRASLADOS)
     private Traslado trasladado;
 
-    public BigDecimal getTotalImpuestosRetenidos() {
-        return totalImpuestosRetenidos;
-    }
-
-    public void setTotalImpuestosRetenidos(BigDecimal totalImpuestosRetenidos) {
-        this.totalImpuestosRetenidos = totalImpuestosRetenidos;
-    }
-
-    public BigDecimal getTotalImpuestosTrasladados() {
-        return totalImpuestosTrasladados;
-    }
-
-    public void setTotalImpuestosTrasladados(BigDecimal totalImpuestosTrasladados) {
-        this.totalImpuestosTrasladados = totalImpuestosTrasladados;
-    }
-
-    public Retencion getRetencion() {
-        return retencion;
-    }
-
-    public void setRetencion(Retencion retencion) {
-        this.retencion = retencion;
-    }
-
-    public Traslado getTrasladado() {
-        return trasladado;
-    }
-
-    public void setTrasladado(Traslado trasladado) {
-        this.trasladado = trasladado;
-    }
 }

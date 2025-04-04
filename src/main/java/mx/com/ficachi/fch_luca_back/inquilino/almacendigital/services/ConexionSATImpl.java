@@ -37,6 +37,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class ConexionSATImpl implements ConexionSAT{
 
@@ -137,12 +139,12 @@ public class ConexionSATImpl implements ConexionSAT{
         String rutaBase = FilesPath.pathGenerator(rfc, "M01", "M01-AL", "M01-AL01", "CER_KEY", rfc);
 
         // Guardar los archivos
-        JSONObject bodyKey = FilesPath.saveFile(llave, rutaBase + ".key", false);
-        JSONObject bodyCer = FilesPath.saveFile(certificado, rutaBase + ".cer", false);
+        JSONObject bodyKey = FilesPath.saveFile(llave, rutaBase + EXTENSION_KEY, false);
+        JSONObject bodyCer = FilesPath.saveFile(certificado, rutaBase + EXTENSION_CER, false);
 
         // Obtener estados de guardado
-        String estadoKey = bodyKey.getString("Estado");
-        String estadoCer = bodyCer.getString("Estado");
+        String estadoKey = bodyKey.getString(KEY_ESTATUS);
+        String estadoCer = bodyCer.getString(KEY_ESTATUS);
 
         // Si algún archivo falló, retornar estado de error
         if (!Objects.equals(estadoKey, "0") || !Objects.equals(estadoCer, "0")) {
@@ -154,7 +156,7 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
         // Asignar rutas en la base de datos si los archivos se guardaron correctamente
-        empresaRepo.asignarRutaDeCredenciales(bodyCer.getString("Ruta"), bodyKey.getString("Ruta"), tenantActual);
+        empresaRepo.asignarRutaDeCredenciales(bodyCer.getString(ARCHIVO_RUTA), bodyKey.getString(ARCHIVO_RUTA), tenantActual);
 
         // Retornar estados exitosos
         return Map.ofEntries(
@@ -408,6 +410,7 @@ public class ConexionSATImpl implements ConexionSAT{
         executorService.submit(() -> {
             try {
                 manejarProceso(diaInicio, diaFin, rfc, process, botId);
+                sessionServ.registerSubidaBot(50, botId);
             } catch (IOException e) {
                 logger.log(Level.SEVERE, "Error de IO en el proceso: " + e.getMessage(), e);
             } catch (InterruptedException e) {

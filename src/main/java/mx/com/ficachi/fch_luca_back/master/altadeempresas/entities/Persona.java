@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties (ignoreUnknown = true)
@@ -14,26 +20,26 @@ public class Persona {
 
     @Id
     @GeneratedValue ( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_persona" )
-    @JsonProperty ("id_persona")
+    @Column ( name = PERSONA_ID )
+    @JsonProperty (PERSONA_ID)
     private Long idPersona;
 
     @NotNull
-    @Column ( name = "tipo" )
-    @JsonProperty ( "tipo_persona")
+    @Column ( name = TIPOREGIMEN_TIPO )
+    @JsonProperty ( PERSONA_TIPO)
     private String tipo;
 
     @NotNull
-    @Column ( name = "rfc" )
+    @Column ( name = PERSONA_RFC )
     private String rfc;
 
-    @Column ( name = "nombre_comercial" )
-    @JsonProperty ( "nombre_comercial")
+    @Column ( name = PERSONA_NOMBRECOMERCIAL )
+    @JsonProperty ( PERSONA_NOMBRECOMERCIAL)
     private String nombreComercial=null;
 
     @NotNull
-    @Column ( name = "estatus" )
-    @JsonProperty ( "estatus_persona")
+    @Column ( name = KEY_ESTATUS)
+    @JsonProperty ( PERSONA_ESTATUS)
     private Integer estatus=1;
 
     public Persona(){
@@ -45,43 +51,4 @@ public class Persona {
         this.estatus = estatus;
     }
 
-    public  Long getIdPersona() {
-        return idPersona;
-    }
-
-    public void setIdPersona( Long idPersona) {
-        this.idPersona = idPersona;
-    }
-
-    public @NotNull String getTipo() {
-        return tipo;
-    }
-
-    public void setTipo(@NotNull String tipo) {
-        this.tipo = tipo;
-    }
-
-    public @NotNull String getRfc() {
-        return rfc;
-    }
-
-    public void setRfc(@NotNull String rfc) {
-        this.rfc = rfc;
-    }
-
-    public String getNombreComercial() {
-        return nombreComercial;
-    }
-
-    public void setNombreComercial(String nombreComercial) {
-        this.nombreComercial = nombreComercial;
-    }
-
-    public @NotNull Integer getEstatus() {
-        return estatus;
-    }
-
-    public void setEstatus(@NotNull Integer estatus) {
-        this.estatus = estatus;
-    }
 }

@@ -16,6 +16,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TIPOREGIMEN_ID;
+
 @Service
 public class RegimenFiscalServiceImpl implements RegimenFiscalService {
 
@@ -55,8 +57,9 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
             ObjectMapper objectMapper = new ObjectMapper();
             JSONObject jsonObject = new JSONObject(busqueda);
             List<Long> idTipoRegimen = objectMapper.readValue(
-                    jsonObject.getJSONArray("id_tipo_regimen").toString(),
-                    new TypeReference<List<Long>>() {}
+                    jsonObject.getJSONArray(TIPOREGIMEN_ID).toString(),
+                    new TypeReference<>() {
+                    }
             );
 
             idTipoRegimen.forEach(id -> {

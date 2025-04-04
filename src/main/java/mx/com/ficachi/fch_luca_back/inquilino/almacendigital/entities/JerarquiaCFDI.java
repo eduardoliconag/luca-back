@@ -4,7 +4,13 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @Table(name="jerarquia_cfdi")
 @JsonIgnoreProperties( ignoreUnknown = true)
@@ -12,54 +18,23 @@ public class JerarquiaCFDI {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_jerarquia_cfdi")
-    @JsonProperty( "id_jerarquia_cfdi")
+    @Column(name = JERARQUIACFDI_ID)
+    @JsonProperty( JERARQUIACFDI_ID)
     private Long idJerarquiaCfdi;
 
     @NotNull
-    @Column(name = "id_catalogo_cfdi")
-    @JsonProperty ( "id_catalogo_cfdi")
+    @Column(name = CATALOGOCFDI_ID)
+    @JsonProperty ( CATALOGOCFDI_ID)
     private String idCatalogoCfdi;
 
     @NotNull
-    @Column(name = "id_catalogo_cfdi_superior")
-    @JsonProperty ( "id_catalogo_cfdi_superior")
+    @Column(name = JERARQUIACFDI_CATALOGOCFDISUPERIORID)
+    @JsonProperty ( JERARQUIACFDI_CATALOGOCFDISUPERIORID)
     private String idCatalogoCfdiSuperior;
 
     @NotNull
-    @Column(name = "id_tipo_relacion_cfdi")
-    @JsonProperty ( "id_tipo_relacion_cfdi")
+    @Column(name = TIPORELACIONCFDI_ID)
+    @JsonProperty ( TIPORELACIONCFDI_ID)
     private String idTipoRelacionCfdi;
 
-    public String getIdTipoRelacionCfdi() {
-        return idTipoRelacionCfdi;
-    }
-
-    public void setIdTipoRelacionCfdi(String idTipoRelacionCfdi) {
-        this.idTipoRelacionCfdi = idTipoRelacionCfdi;
-    }
-
-    public Long getIdJerarquiaCfdi() {
-        return idJerarquiaCfdi;
-    }
-
-    public void setIdJerarquiaCfdi(Long idJerarquiaCfdi) {
-        this.idJerarquiaCfdi = idJerarquiaCfdi;
-    }
-
-    public String getIdCatalogoCfdiSuperior() {
-        return idCatalogoCfdiSuperior;
-    }
-
-    public void setIdCatalogoCfdiSuperior(String idCatalogoCfdiSuperior) {
-        this.idCatalogoCfdiSuperior = idCatalogoCfdiSuperior;
-    }
-
-    public String getIdCatalogoCfdi() {
-        return idCatalogoCfdi;
-    }
-
-    public void setIdCatalogoCfdi(String idCatalogoCfdi) {
-        this.idCatalogoCfdi = idCatalogoCfdi;
-    }
 }

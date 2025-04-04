@@ -4,35 +4,27 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CATALOGOCFDI_ID;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_ESTATUS;
+
+@Setter
+@Getter
 @Entity
 @Table(name="catalogo_cfdi")
 @JsonIgnoreProperties( ignoreUnknown = true)
 public class CatalogoCFDI {
 
     @Id
-    @Column(name = "id_catalogo_cfdi")
-    @JsonProperty( "id_catalogo_cfdi")
+    @Column(name = CATALOGOCFDI_ID)
+    @JsonProperty( CATALOGOCFDI_ID)
     private String idCatalogoCfdi;
 
     @NotNull
-    @Column(name = "estatus")
-    @JsonProperty ( "estatus")
+    @Column(name = KEY_ESTATUS)
+    @JsonProperty ( KEY_ESTATUS)
     private int estatus;
 
-    public String getIdCatalogoCfdi() {
-        return idCatalogoCfdi;
-    }
-
-    public void setIdCatalogoCfdi(String idCatalogoCfdi) {
-        this.idCatalogoCfdi = idCatalogoCfdi;
-    }
-
-    public int getEstatus() {
-        return estatus;
-    }
-
-    public void setEstatus(int estatus) {
-        this.estatus = estatus;
-    }
 }

@@ -10,6 +10,10 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -17,54 +21,23 @@ import java.time.LocalDateTime;
 public class ModificacionesBD {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_modificacion_bd")
-    @JsonProperty("id_modificacion_bd")
+    @Column(name = MODIFICACIONBD_ID)
+    @JsonProperty(MODIFICACIONBD_ID)
     private Long idModificacionBD;
 
     @NotNull
-    @Column(name = "id_usuario_general")
-    @JsonProperty("id_usuario_general")
+    @Column(name = USUARIOGENERAL_ID)
+    @JsonProperty(USUARIOGENERAL_ID)
     private Long idUsuarioGeneral;
 
     @NotNull
-    @Column(name = "fecha_modificacion")
-    @JsonProperty ( "fecha_modificacion")
+    @Column(name = MODIFICACIONBD_FECHAMODIFICACION)
+    @JsonProperty (MODIFICACIONBD_FECHAMODIFICACION)
     private LocalDateTime fechaModificacion;
 
     @NotNull
-    @Column(name = "direccion_ip")
-    @JsonProperty("direccion_ip")
+    @Column(name = MODIFICACIONBD_DIRECCIONIP)
+    @JsonProperty(MODIFICACIONBD_DIRECCIONIP)
     private String direccionIp;
 
-    public Long getIdUsuarioGeneral() {
-        return idUsuarioGeneral;
-    }
-
-    public void setIdUsuarioGeneral(Long idUsuarioGeneral) {
-        this.idUsuarioGeneral = idUsuarioGeneral;
-    }
-
-    public Long getIdModificacionBD() {
-        return idModificacionBD;
-    }
-
-    public void setIdModificacionBD(Long idModificacionBD) {
-        this.idModificacionBD = idModificacionBD;
-    }
-
-    public LocalDateTime getFechaModificacion() {
-        return fechaModificacion;
-    }
-
-    public void setFechaModificacion(LocalDateTime fechaModificacion) {
-        this.fechaModificacion = fechaModificacion;
-    }
-
-    public String getDireccionIp() {
-        return direccionIp;
-    }
-
-    public void setDireccionIp(String direccionIp) {
-        this.direccionIp = direccionIp;
-    }
 }

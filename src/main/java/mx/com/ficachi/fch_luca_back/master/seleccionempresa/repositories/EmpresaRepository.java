@@ -117,6 +117,10 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
         SELECT
             empresas.id_empresa,
             empresas.url,
+            empresas.fecha_operacion,
+            empresas.fecha_uso,
+            empresas.correo_electronico,
+            empresas.persona_encargada,
             fisica.nombre,
             fisica.nombres,
             fisica.primer_apellido,
@@ -127,8 +131,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
             clientes.id_cliente,
             clientes.nombre_cliente,
-            clientes.correo_electronico,
-            clientes.persona_encargada,
             clientes.estatus AS estatus_cliente,
             personas.tipo AS tipo_persona,
             personas.rfc,
@@ -164,9 +166,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
                 LEFT JOIN
             fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
-                LEFT JOIN 
+                LEFT JOIN
             fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
-           
             WHERE empresas.id_empresa = :idEmpresa
             GROUP BY
                 empresas.id_empresa,
@@ -179,10 +180,10 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 grupos_empresas.id_grupo,
                 empresas.fecha_operacion,
                 empresas.fecha_uso,
+                empresas.correo_electronico,
+                empresas.persona_encargada,
                 clientes.id_cliente,
                 clientes.nombre_cliente,
-                clientes.correo_electronico,
-                clientes.persona_encargada,
                 clientes.estatus,
                 personas.tipo,
                 personas.rfc,
@@ -199,13 +200,18 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 domicilios.estado,
                 domicilios.pais,
                 domicilios.referencia;
-            """, nativeQuery = true)
+        """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaFisica(@Param ("idEmpresa") Long idEmpresa);
 
     @Transactional (readOnly = true)
     @Query(value ="""
          SELECT
                 empresas.id_empresa,
+                empresas.url,
+                empresas.fecha_operacion,
+                empresas.fecha_uso,
+                empresas.correo_electronico,
+                empresas.persona_encargada,
                 moral.id_moral,
                 moral.id_persona,
                 moral.id_regimen_societario,
@@ -254,7 +260,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
                     LEFT JOIN
                 fch_luca_general.regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
-                    LEFT JOIN 
+                    LEFT JOIN
                 fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
               
                 WHERE empresas.id_empresa = :idEmpresa
@@ -273,10 +279,10 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     grupos_empresas.id_grupo,
                     empresas.fecha_operacion,
                     empresas.fecha_uso,
+                    empresas.correo_electronico,
+                    empresas.persona_encargada,
                     clientes.id_cliente,
                     clientes.nombre_cliente,
-                    clientes.correo_electronico,
-                    clientes.persona_encargada,
                     clientes.estatus,
                     personas.tipo,
                     personas.id_persona,
@@ -303,6 +309,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             		empresas.url,
             		empresas.ejercicio_activo,
             		empresas.periodo_activo,
+            		empresas.correo_electronico,
+                    empresas.persona_encargada,
             		fisica.id_fisica,
             		fisica.nombre,
             		fisica.nombres,
@@ -311,8 +319,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             		grupos_empresas.id_grupo_empresa,
             		grupos_empresas.id_grupo,
             		grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
-            		DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
-            		DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
+            		DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion,
+            		DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso,
             		domicilios.id_domicilio,
             		domicilios.calle,
                     domicilios.no_exterior,
@@ -331,8 +339,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             		clientes.id_cliente,
             		clientes.nombre_cliente,
             		clientes.estatus AS estatus_cliente,
-            		clientes.correo_electronico,
-                    clientes.persona_encargada,
             		personas.tipo AS tipo_persona,
             		personas.rfc,
             		personas.id_persona,
@@ -356,7 +362,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     LEFT JOIN
                     fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
             		WHERE empresas.id_empresa = :idEmpresa
-            
             		GROUP BY
             		empresas.id_empresa,
             		empresas.ejercicio_activo,
@@ -368,6 +373,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             		grupos_empresas.id_empresa,
             		empresas.fecha_operacion,
             		empresas.fecha_uso,
+            		empresas.correo_electronico,
+                    empresas.persona_encargada,
             		fisica.id_fisica,
             		fisica.nombre,
             		fisica.nombres,
@@ -376,8 +383,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             		clientes.id_cliente,
             		clientes.nombre_cliente,
             		clientes.estatus,
-            		clientes.correo_electronico,
-                    clientes.persona_encargada,
             		personas.tipo,
             		personas.rfc,
             		personas.id_persona,
@@ -393,7 +398,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     domicilios.municipio_delegacion,
                     domicilios.estado,
                     domicilios.pais,
-                    domicilios.referencia;
+                    domicilios.referencia
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaFisica(@Param ("idEmpresa")Long idEmpresa);
 
@@ -405,6 +410,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                         empresas.url,
                         empresas.ejercicio_activo,
                         empresas.periodo_activo,
+                        empresas.correo_electronico,
+                        empresas.persona_encargada,
                         moral.id_moral,
                         moral.id_persona,
                         moral.id_regimen_societario,
@@ -468,6 +475,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                             empresas.url,
             				empresas.ejercicio_activo,
             				empresas.periodo_activo,
+            				empresas.correo_electronico,
+                            empresas.persona_encargada,
             				moral.id_moral,
             				moral.id_persona,
             				moral.id_regimen_societario,
@@ -483,8 +492,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                             clientes.id_cliente,
                             clientes.nombre_cliente,
                             clientes.estatus,
-                            clientes.correo_electronico,
-                            clientes.persona_encargada,
                             personas.tipo,
                             personas.rfc,
                             personas.id_persona,
@@ -539,7 +546,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                      grupos_empresas.id_grupo,
                      grupos.nombre_grupo,
                      empresas.estatus
-                     
                  FROM
                      fch_luca_general.empresas
                      LEFT JOIN fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
@@ -579,11 +585,13 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     segundo_apellido,
                     CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave) AS razon_regimen,
                     IFNULL(fisica.id_fisica, moral.id_moral) AS idTipo,
-                    personas.nombre_comercial,  
+                    personas.nombre_comercial,
                     rfc,
                     grupos.nombre_grupo,
                     empresas.fecha_operacion,
                     empresas.fecha_uso,
+                    empresas.persona_encargada,
+                    empresas.correo_electronico,
                     GROUP_CONCAT(DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
                     domicilios.calle,
                     domicilios.no_exterior,
@@ -596,9 +604,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     domicilios.estado,
                     domicilios.pais,
                     IFNULL(domicilios.referencia, '') AS referencia,
-                    clientes.nombre_cliente,
-                    clientes.persona_encargada,
-                    clientes.correo_electronico
+                    clientes.nombre_cliente
                 FROM
                     fch_luca_general.empresas
                     LEFT JOIN fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
@@ -617,7 +623,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     domicilios.calle, domicilios.no_exterior, domicilios.no_interior, domicilios.entre_entre,
                     domicilios.colonia_fraccionamiento, domicilios.cp, domicilios.ciudad_poblacion_comunidad,
                     domicilios.municipio_delegacion, domicilios.estado, domicilios.pais, domicilios.referencia,
-                    clientes.nombre_cliente, clientes.persona_encargada, clientes.correo_electronico
+                    clientes.nombre_cliente, empresas.persona_encargada, empresas.correo_electronico
             ) AS subquery
            
             """, nativeQuery = true)
@@ -674,4 +680,14 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             """, nativeQuery = true)
     void asignarRutaDeCredenciales(@Param ("rtCert") String rtCert, @Param ("rtLlave") String rtLlave,
                                 @Param ("tenantActual") String tenantActual);
+
+    /**
+     * Comprueba la existencia del correo por medio de un filtro.
+     * @param correoElectronico Filtro para correo_electronico.
+     */
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT COUNT(*) > 0 FROM fch_luca_general.empresas WHERE correo_electronico = :correoElectronico
+            """,nativeQuery = true )
+    int existsPorCorreoElectronico(String correoElectronico);
 }

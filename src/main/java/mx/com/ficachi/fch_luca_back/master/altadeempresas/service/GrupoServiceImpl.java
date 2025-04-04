@@ -4,25 +4,25 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Grupo;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.GrupoRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class GrupoServiceImpl implements GrupoService {
-    private static final String GRUPO = "nombre_grupo";
 
     // Implementación de métodos para la gestión de grupos de empresas
-    @Autowired
-    GrupoRepository grupoRepository;
-    @Autowired
-    EmpresaRepository empresaRepository;
+    private final GrupoRepository grupoRepository;
+
+    public GrupoServiceImpl(GrupoRepository grupoRepository) {
+        this.grupoRepository = grupoRepository;
+    }
 
     /**
      * Metodo para buscar grupo
@@ -32,20 +32,24 @@ public class GrupoServiceImpl implements GrupoService {
     public void buscarGrupo( Long idEmpresa ) {
         grupoRepository.findPorIdGrupo( idEmpresa );
     }
+
     @Override
     public int comprobarCreacionGrupo(String nombreGrupo) {
         if (!nombreGrupo.isBlank()) {
             if (ComDatosGen.comprobarNombreGrupo(nombreGrupo)) {
-                if (grupoRepository.existsPorNombreGrupo(nombreGrupo) == 0) {return 0; //paso con éxito
-                }return 3; // ya existe ese nombre
-            }return 2; //el patron no coincide con el patron
-        }return 1; //el nombre esta vacio o tiene solo espacios en blanco
+                if (grupoRepository.existsPorNombreGrupo(nombreGrupo) == CODIGO_EXITO) {
+                    return CODIGO_EXITO;
+                }
+                return CODIGO_EXISTENTE;
+            }
+            return CODIGO_SNFORMATO;
+        }
+        return CODIGO_VACIO;
     }
 
     // Obtiene el nombre del nuevo grupo y lo guarda
     @Override
     public void guardarGrupo ( Grupo grupo ) {
-        String lastTenant = TenantContext.getCurrentTenant();
         TenantContext.regresarAGeneral();
         grupoRepository.save( grupo );
         TenantContext.regresarALastTenant();
@@ -81,20 +85,21 @@ public class GrupoServiceImpl implements GrupoService {
 
     //Hace la comprobación de que el grupo no tiene un nombre vacio, y comprueba que existe.
     @Override
-    public Object comprobarGrupo(Grupo grupo) {
+    public Map<String,Object> comprobarGrupo(Grupo grupo) {
         Map<String,Object> body = new HashMap<>();
+
         if(grupo == null){
-            body.put(GRUPO, 0);
+            body.put(GRUPO_NOMBRE, CODIGO_EXITO);
             return body;
         }
-        body.put(GRUPO,2);
+        body.put(GRUPO_NOMBRE, CODIGO_SNFORMATO);
 
         Optional<Grupo> grupoOp = grupoRepository.findPorIdGrupo(grupo.getIdGrupo());
-        if (!grupoOp.isPresent()) {
-            body.replace(GRUPO,3);
+        if (grupoOp.isEmpty()) {
+            body.replace(GRUPO_NOMBRE, CODIGO_SNCOINCIDENCIAS);
             return body;
         }
-        body.replace(GRUPO,0);
+        body.replace(GRUPO_NOMBRE, CODIGO_EXITO);
         return body;
     }
 
@@ -103,15 +108,15 @@ public class GrupoServiceImpl implements GrupoService {
      * @param idGrupo Identificador del grupo a buscar.
      */
     @Override
-    public Object obtenerGrupo(Long idGrupo) {
+    public Map<String,Object> obtenerGrupo(Long idGrupo) {
         Map<String,Object> body = new HashMap<>();
         Optional<Grupo> grupo = grupoRepository.findPorIdGrupo(idGrupo);
 
         if(grupo.isPresent()){
-            body.put(GRUPO,grupo.get().getNombreGrupo());
-            body.put("Estatus",grupo.get().getEstatus());
+            body.put(GRUPO_NOMBRE, grupo.get().getNombreGrupo());
+            body.put(KEY_ESTATUS, grupo.get().getEstatus());
         } else {
-            body.put("Estado", 4);
+            body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
         return body;
     }
@@ -124,30 +129,34 @@ public class GrupoServiceImpl implements GrupoService {
     public Map<String, Object> editarGrupo(String request) {
         Map<String, Object> body = new HashMap<>();
         JSONObject jsonObject = new JSONObject(request);
-        Long id = jsonObject.getLong("idGrupo");
-        String nombre = jsonObject.get("nombre").toString();
-        Optional<Grupo> grupo;
+        Long id = jsonObject.getLong(GRUPO_ID);
+        String nombre = jsonObject.get(CADENA_NOMBRE).toString();
 
-        if(id == null || nombre == null || nombre.trim().isEmpty()){
-            body.put("Estado",1);
+        if(nombre == null || nombre.trim().isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
             return body;
         }
 
         nombre = nombre.trim();
-        grupo = grupoRepository.findPorIdGrupo(id);
+        Optional<Grupo> grupo = grupoRepository.findPorIdGrupo(id);
+
+        if(grupo.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
+            return body;
+        }
 
         if(grupoRepository.existsPorIdGrupo(id) == 0){
-            body.put("Estado",4);
+            body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         } else if(!ComDatosGen.comprobarNombreGrupo(nombre)) {
-            body.put("Estado", 2);
+            body.put(KEY_ESTATUS, CODIGO_SNFORMATO);
         } else  if(grupoRepository.existsPorNombreGrupo(nombre) > 0){
-            body.put("Estado",3);
+            body.put(KEY_ESTATUS, CODIGO_EXISTENTE);
         } else {
             grupo.get().setNombreGrupo(nombre);
             TenantContext.regresarAGeneral();
             grupoRepository.save(grupo.get());
             TenantContext.regresarALastTenant();
-            body.put("Estado",0);
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
         }
         return body;
     }
@@ -160,27 +169,25 @@ public class GrupoServiceImpl implements GrupoService {
     public Map<String, Object> actualizarEstatusGrupo(String request) {
         Map<String, Object> body = new HashMap<>();
         JSONObject jsonObject = new JSONObject(request);
-        Long id = jsonObject.getLong("idGrupo");
-        int estatus = (int) jsonObject.getLong("estatus");
-        Optional<Grupo> grupo;
+        Long id = jsonObject.getLong(GRUPO_ID);
+        int estatus = (int) jsonObject.getLong(KEY_ESTATUS);
+        Optional<Grupo> grupo  = grupoRepository.findPorIdGrupo(id);
 
-        if(id == null){
-            body.put("Estado",1);
+        if(grupo.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
             return body;
         }
 
-        grupo = grupoRepository.findPorIdGrupo(id);
-
-        if(grupoRepository.existsPorIdGrupo(id) == 0){
-            body.put("Estado",4);
-        } else if(estatus != 1 && estatus != 0) {
-            body.put("Estado", 2);
+        if(grupoRepository.existsPorIdGrupo(id) == CODIGO_EXITO){
+            body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        } else if(estatus != CODIGO_VACIO && estatus != CODIGO_EXITO) {
+            body.put(KEY_ESTATUS, CODIGO_SNFORMATO);
         } else {
             grupo.get().setEstatus(estatus);
             TenantContext.regresarAGeneral();
             grupoRepository.save(grupo.get());
             TenantContext.regresarALastTenant();
-            body.put("Estado",0);
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
         }
         return body;
     }

@@ -5,7 +5,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.ESTADO_ID;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.ESTADO_NOMBRE;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,28 +21,13 @@ public class Estado {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_estado" )
-    @JsonProperty("id_estado")
+    @Column ( name = ESTADO_ID )
+    @JsonProperty(ESTADO_ID)
     private Long idEstado;
 
     @NotNull
-    @Column ( name = "nombre_estado" )
-    @JsonProperty ( "nombre_estado")
+    @Column ( name = ESTADO_NOMBRE)
+    @JsonProperty (ESTADO_NOMBRE)
     private String nombre;
 
-    public Long getIdEstado() {
-        return idEstado;
-    }
-
-    public void setIdEstado(Long idEstado) {
-        this.idEstado = idEstado;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
 }

@@ -10,7 +10,7 @@ import java.util.Optional;
 public interface FisicaService {
     Object comprobarFisica(Fisica fisica) ;
     void guardarFisica(Fisica fisica, Persona persona);
-    void guardarFisica(Fisica fisica);
+    void actualizarFisica(Fisica fisica);
     Integer comprobarNombre ( String nombre );
     Optional<Fisica> buscarPorId (Long id);
 

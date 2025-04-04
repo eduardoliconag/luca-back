@@ -4,9 +4,20 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_CLASEDEUTILERIA;
 
 public class NodeTree {
+
+    public static final String ID = "id";
+    public static final String NOMBRE = "nombre";
+    public static final String SUPERIOR = "superior";
+    public static final String HIJOS = "hijos";
+    public static final String NIVEL = "nivel";
+
+    private NodeTree() {
+        throw new IllegalStateException(CADENA_CLASEDEUTILERIA);
+    }
 
     /**
      * Objeto con el formato necesario para ordenar los resultados de una lista en formato de un arbol.
@@ -53,10 +64,10 @@ public class NodeTree {
          */
         public Map<String, Object> toMap() {
             Map<String, Object> map = new HashMap<>();
-            map.put("id", id);
-            map.put("nombre", nombre);
-            map.put("nivel", nivel);
-            map.put("hijos", hijos.stream().map(Node::toMap).collect(Collectors.toList()));
+            map.put(ID, id);
+            map.put(NOMBRE, nombre);
+            map.put(NIVEL, nivel);
+            map.put(HIJOS, hijos.stream().map(Node::toMap).toList());
             return map;
         }
     }
@@ -80,7 +91,7 @@ public class NodeTree {
         darFormato(ident, nodes, rootNodes, nodeMap);
 
         // Convert root nodes to a list of maps
-        return rootNodes.stream().map(Node::toMap).collect(Collectors.toList());
+        return rootNodes.stream().map(Node::toMap).toList();
     }
 
     /**
@@ -112,10 +123,10 @@ public class NodeTree {
         List<Node> listaResultante = new ArrayList<>();
         bDNodes.forEach(original -> {
             Node nuevo = new Node(
-                    (int) original.get("id"),
-                    (Integer) original.get("superior"),
-                    (String) original.get("nombre"),
-                    (int) original.get("nivel")
+                    (int) original.get(ID),
+                    (Integer) original.get(SUPERIOR),
+                    (String) original.get(NOMBRE),
+                    (int) original.get(NIVEL)
             );
             listaResultante.add(nuevo);
         });

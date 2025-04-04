@@ -38,16 +38,6 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
     int existsPorNombreCliente(String nombreCliente);
 
     /**
-     * Comprueba la existencia del correo por medio de un filtro.
-     * @param correoElectronico Filtro para nombre_cliente.
-     */
-    @Transactional ( readOnly = true )
-    @Query(value = """
-            SELECT COUNT(*) > 0 FROM fch_luca_general.clientes WHERE correo_electronico = :correoElectronico
-            """,nativeQuery = true )
-    int existsPorCorreoElectronico(String correoElectronico);
-
-    /**
      * Consulta para obtener los clientes de la BD con 2 parametros de filtro.
      * @param nombre Filtro para nombre_acentamiento, correo_electronico y persona_encargada.
      * @param estatus Filtro para estatus.

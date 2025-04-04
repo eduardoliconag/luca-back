@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import jakarta.validation.constraints.NotNull;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -13,13 +14,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 public class ComDatosGen {
 
-    private static final String[] ARTICLES = {"del","de","la","las","lo","los","el","al",
-            "y","en","para","como","con","por","tu"};
-
     public static boolean comprobarRfc ( String rfc ){
-        Pattern pattern=Pattern.compile("^[A-Z&Ñ]{3,4}[0-9]{2}(0[1-9]|1[012])(0[1-9]|[12][0-9]|3[01])[A-Z0-9]{2}[0-9A]$");
+        Pattern pattern=Pattern.compile("^[A-Z&Ñ]{3,4}\\d{2}(0[1-9]|1[012])(0[1-9]|[12]\\d|3[01])[A-Z0-9]{2}[0-9A]$");
         Matcher matcher=pattern.matcher(rfc);
         return (matcher.find());
     }
@@ -27,14 +27,14 @@ public class ComDatosGen {
        Solo debe de aceptar; acentos, diéresis, ñ, y espacios entre palabras. Los artículos  deben estar
          en minúsculas.
      */
-    public static int comprobarCadenas(String cadena ){
-        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\\s]{1,50}$");
-        Matcher matcher=pattern.matcher(cadena);
+    public static int comprobarCadenas(@NotNull String cadena ){
+        Pattern pattern = Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ\\s]{1,50}$");
+        Matcher matcher = pattern.matcher(cadena);
         if (!cadena.isEmpty()){
             if (matcher.find()){
-                return 0;//paso con éxito
-            }return 2;//el valor no coincide con el patron
-        }return 1; //el valor es nulo
+                return CODIGO_EXITO;//paso con éxito
+            }return CODIGO_SNFORMATO;//el valor no coincide con el patron
+        }return CODIGO_VACIO; //el valor es nulo
     }
 
     public static boolean comprobarNombreGrupo ( String cadena ){
@@ -55,7 +55,7 @@ public class ComDatosGen {
 
     private static String capitalizeWord(String word) {
         // Si la palabra es un artículo, la mantenemos en minúsculas
-        if (Arrays.asList(ARTICLES).contains(word.toLowerCase())) {
+        if (Arrays.asList(CONJUNTO_ARTICULOS).contains(word.toLowerCase())) {
             return word.toLowerCase().trim();
         }
         // Si no es un artículo, capitalizamos solo la primera letra
@@ -72,11 +72,14 @@ public class ComDatosGen {
         if(razonSocial != null && !razonSocial.isEmpty()) {
             Pattern pattern = Pattern.compile("^.{1,150}$");
             Matcher matcher = pattern.matcher(razonSocial);
-            if(matcher.find()) {return 0;//la cadena paso correctamente
-            }return 2;//la cadena recibida no coincide con el patron
-        }return 1;//la cadena recibida es nula
-    }
 
+            if(matcher.find()) {
+                return CODIGO_EXITO;
+            }
+            return CODIGO_SNFORMATO;
+        }
+        return CODIGO_VACIO;
+    }
 
     public static String normalizarTexto(String texto) {
         if (texto == null) {
@@ -97,16 +100,16 @@ public class ComDatosGen {
      */
     public static int comprobarEmail(String email) {
         if (email == null || email.isEmpty()){
-            return 1;
+            return CODIGO_VACIO;
         }
 
         if (!email.matches("^[a-zA-ZñáéíóúÑÁÉÍÓÚ]+[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890_\\-.]*@" +
                 "[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890]+[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890\\-]*" +
                 "[a-zA-ZñáéíóúÑÁÉÍÓÚ1234567890]+([.][a-zA-Z]+)*$")){
-            return 2;
+            return CODIGO_SNFORMATO;
         }
 
-        return 0;
+        return CODIGO_EXITO;
 
     }
 

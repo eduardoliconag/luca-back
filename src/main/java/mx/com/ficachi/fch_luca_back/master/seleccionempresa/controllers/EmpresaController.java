@@ -1,23 +1,22 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.UsuarioActual;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @RestController
 @RequestMapping( "/fch-luca")
@@ -35,10 +34,7 @@ public class EmpresaController {
     @Autowired
     private UsuarioRepository consultaUsuario;
 
-    @Autowired
-    private UsuarioActual usuarioActual;
-
-    Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
+    Logger logger = Logger.getLogger(EmpresaController.class.getName());
 
 
     /**
@@ -84,19 +80,19 @@ public class EmpresaController {
      * @return regresa la respuesta respecto a la url con la que se planea trabajar
      */
     @PostMapping ( "/seleccionar-empresa" )
-    ResponseEntity<?> seleecionarEmpresa ( @RequestBody String url){
+    ResponseEntity<?> selecionarEmpresa ( @RequestBody String url){
 
         try {
             JSONObject urltemp = new JSONObject(url);
-            Map<String, Object> body = empresaService.validarUrl(urltemp.getString("url"));
+            Map<String, Object> body = empresaService.validarUrl(urltemp.getString(CADENA_URL));
 
-            if(body.get("Estado").equals(0)){
-                tenantService.changeTenant(urltemp.getString("url"));
+            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+                tenantService.changeTenant(urltemp.getString(CADENA_URL));
                 return ResponseEntity.ok(body);
             }
             return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
-            return ResponseEntity.badRequest().body("5");
+            return ResponseEntity.badRequest().body(CODIGO_ERRORINESPERADO);
         }
     }
 
