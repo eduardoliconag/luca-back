@@ -6,7 +6,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -16,6 +18,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Table( name = "fisica")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties (ignoreUnknown = true)
+@NoArgsConstructor
 public class Fisica {
 
     @Id
@@ -45,6 +48,7 @@ public class Fisica {
     @JsonProperty (CADENA_SEGUNDOAPELLIDO)
     private String segundoApellido;
 
+    @Autowired
     public Fisica(Long idPersona, String nombre, String nombres, String primerApellido, String segundoApellido) {
         this.idPersona = idPersona;
         this.nombre = nombre;

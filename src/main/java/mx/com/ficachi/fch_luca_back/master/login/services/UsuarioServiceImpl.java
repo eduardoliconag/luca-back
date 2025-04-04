@@ -11,7 +11,6 @@ import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,15 +22,20 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
-    @Autowired
-    private UsuarioEmpresaRepository usuarioEmpresaRepo;
-    @Autowired
-    private EmailService emailServ;
+    private final UsuarioRepository usuarioRepository;
+    private final UsuarioEmpresaRepository usuarioEmpresaRepo;
+    private final EmailService emailServ;
+
+    public UsuarioServiceImpl(UsuarioRepository usuarioRepository, UsuarioEmpresaRepository usuarioEmpresaRepo, EmailService emailServ) {
+        this.usuarioRepository = usuarioRepository;
+        this.usuarioEmpresaRepo = usuarioEmpresaRepo;
+        this.emailServ = emailServ;
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -169,8 +173,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public Map<String, Object> obtenerPermisosByCorreo() throws JsonProcessingException {
         Map<String, Object> resultado = new HashMap<>();
-        resultado.put("Estado", 4);
-        resultado.put("Permisos", Collections.emptyMap());
+        resultado.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        resultado.put(KEY_PERMISOS, Collections.emptyMap());
 
         try {
             Optional<Usuario> userOpt = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser());
@@ -181,13 +185,13 @@ public class UsuarioServiceImpl implements UsuarioService {
                     ObjectMapper objectMapper = new ObjectMapper();
                     JsonNode permisosJson = objectMapper.readTree(usuario.getPermisos());
 
-                    resultado.put("Estado", 0);
-                    resultado.put("Permisos", permisosJson);
+                    resultado.put(KEY_ESTATUS, CODIGO_EXITO);
+                    resultado.put(KEY_PERMISOS, permisosJson);
                 }
             }
         } catch (Exception e) {
-            resultado.put("Estado", 5);
-            resultado.put("Error", "Error al obtener los permisos: " + e.getMessage());
+            resultado.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            resultado.put(KEY_ERROR, "Error al obtener los permisos: " + e.getMessage());
         }
 
         return resultado;

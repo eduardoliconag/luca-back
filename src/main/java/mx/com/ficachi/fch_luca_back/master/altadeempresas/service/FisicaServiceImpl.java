@@ -23,7 +23,7 @@ public class FisicaServiceImpl implements FisicaService {
 
     Logger logger = Logger.getLogger(FisicaServiceImpl.class.getName());
 
-    public FisicaServiceImpl(FisicaRepository fisicaRepository, PersonaService personaService) {
+    public FisicaServiceImpl(FisicaRepository fisicaRepository) {
         this.fisicaRepository = fisicaRepository;
     }
 
@@ -33,8 +33,14 @@ public class FisicaServiceImpl implements FisicaService {
 
         try{
             body.put(CADENA_NOMBRE, comprobarNombre(fisica.getNombre()));
+            if(fisica.getNombres() != null && fisica.getNombres().trim().isEmpty()){
+                fisica.setNombres(null);
+            }
             body.put(CADENA_NOMBRES, comprobarCadenaNoRequerida(fisica.getNombres(), false));
             body.put(CADENA_PRIMERAPELLIDO, comprobarCadenaNoRequerida(fisica.getPrimerApellido(), true));
+            if(fisica.getSegundoApellido() != null && fisica.getSegundoApellido().trim().isEmpty()){
+                fisica.setSegundoApellido(null);
+            }
             body.put(CADENA_SEGUNDOAPELLIDO, comprobarCadenaNoRequerida(fisica.getSegundoApellido(), false));
             return body; //Se guardo exitosamente
 

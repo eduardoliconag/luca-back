@@ -20,6 +20,7 @@ public final class Constantes {
     public static final String KEY_ESTATUS = "estatus";
     public static final String KEY_MENSAJE = "mensaje";
     public static final String KEY_NOMBREARCHIVO = "nombre_archivo";
+    public static final String KEY_PERMISOS = "permisos";
     public static final String KEY_TOKENTEMPORAL = "tokentemporal";
     public static final String KEY_TOKENPRINCIPAL = "tokenprincipal";
     public static final String KEY_TOKENPRINCIPAL_TIME = "tokenprincipaltime";

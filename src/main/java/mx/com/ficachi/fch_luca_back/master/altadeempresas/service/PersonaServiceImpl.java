@@ -35,19 +35,19 @@ public class PersonaServiceImpl implements PersonaService{
         int largo = isFisica ? 13 : 12;
         try {
             if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
-                body.replace(PERSONA_RFC, CODIGO_VACIO);
+                body.put(PERSONA_RFC, CODIGO_VACIO);
                 return body;
             }
             if (persona.getRfc().trim().length() != largo || !ComDatosGen.comprobarRfc(persona.getRfc().toUpperCase())) {
-                body.replace(PERSONA_RFC, CODIGO_SNFORMATO);
+                body.put(PERSONA_RFC, CODIGO_SNFORMATO);
                 return body;
             }
-            body.replace(PERSONA_RFC, CODIGO_EXITO);
+            body.put(PERSONA_RFC, CODIGO_EXITO);
 
             return body;
         }catch ( Exception e ){
             logger.log(Level.SEVERE, e.getMessage(), e);
-            body.replace(PERSONA_RFC, CODIGO_VACIO);
+            body.put(PERSONA_RFC, CODIGO_VACIO);
             return body;
         }
     }

@@ -22,19 +22,23 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @RequestMapping( "/fch-luca")
 public class EmpresaController {
 
-    @Autowired
-    EmpresaService empresaService;
+    private final EmpresaService empresaService;
 
-    @Autowired
-    UsuarioService usuarioServ;
+    private final UsuarioService usuarioServ;
 
-    @Autowired
-    private TenantService tenantService;
+    private final TenantService tenantService;
 
-    @Autowired
-    private UsuarioRepository consultaUsuario;
+    private final UsuarioRepository consultaUsuario;
 
     Logger logger = Logger.getLogger(EmpresaController.class.getName());
+
+    public EmpresaController(EmpresaService empresaService, UsuarioService usuarioServ, TenantService tenantService,
+                             UsuarioRepository consultaUsuario) {
+        this.empresaService = empresaService;
+        this.usuarioServ = usuarioServ;
+        this.tenantService = tenantService;
+        this.consultaUsuario = consultaUsuario;
+    }
 
 
     /**
@@ -103,7 +107,7 @@ public class EmpresaController {
     public ResponseEntity<?> obtenerPermisos(){
         try{
             Map<String,Object> body = usuarioServ.obtenerPermisosByCorreo();
-            if(body.get("Estado").equals(0)) {
+            if(body.get(KEY_ESTATUS).equals(0)) {
                 return ResponseEntity.ok().body(body);
             }
             return ResponseEntity.badRequest().body(body);
