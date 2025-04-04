@@ -13,13 +13,13 @@ import java.util.Map;
 @Service
 public interface ConexionSAT {
 
-    String obtenerToken(String certificado, PrivateKey llave);
-
-    Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio, LocalDate fin, String token, String rfc) throws Exception;
-
-    Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud, String token, String rfc) throws Exception;
-
-    Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception;
+//    String obtenerToken(String certificado, PrivateKey llave);
+//
+//    Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio, LocalDate fin, String token, String rfc) throws Exception;
+//
+//    Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud, String token, String rfc) throws Exception;
+//
+//    Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception;
 
     Map<String, Object> validacionesBot();
 

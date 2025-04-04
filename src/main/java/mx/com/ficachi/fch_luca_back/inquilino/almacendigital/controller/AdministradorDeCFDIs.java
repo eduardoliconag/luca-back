@@ -338,75 +338,75 @@ public class AdministradorDeCFDIs {
      * @param tokenAux Token de autenticación previamente solicitado para reutilizarlo y no estar generando uno sin
      *                 necesidad.
      */
-    @PostMapping("/cliente-soap-sat")
-    public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
-                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc,
-                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin,
-                                         @RequestParam("idSolicitud") String idSolicitud, @RequestParam("idPaquete") String idPaquete,
-                                         @RequestParam("tokenAux") String tokenAux) {
-        Map<String, Object> body = new HashMap<>();
-        try {
-//            JSONObject json = new JSONObject(datos);
+//    @PostMapping("/cliente-soap-sat")
+//    public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
+//                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc,
+//                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin,
+//                                         @RequestParam("idSolicitud") String idSolicitud, @RequestParam("idPaquete") String idPaquete,
+//                                         @RequestParam("tokenAux") String tokenAux) {
+//        Map<String, Object> body = new HashMap<>();
+//        try {
+////            JSONObject json = new JSONObject(datos);
+////
+////            String password = json.getString("psw");
+////            String rfc = json.getString("rfc");
+////            LocalDate inicio = LocalDate.parse(json.getString("inicio"));
+////            LocalDate fin = LocalDate.parse(json.getString("fin"));
 //
-//            String password = json.getString("psw");
-//            String rfc = json.getString("rfc");
-//            LocalDate inicio = LocalDate.parse(json.getString("inicio"));
-//            LocalDate fin = LocalDate.parse(json.getString("fin"));
-
-            borrarActivarDebuggers();
-
-//            borrarSinStubs(certificado);
-
-            // Cargar el archivo PFX en el KeyStore
-            KeyStore keyStore = KeyStore.getInstance("PKCS12");
-            String alias = obtenerAliasDelPFX(certificado, password, keyStore);
-
-            // Extraer clave privada y certificado
-            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, password.toCharArray());
-            X509Certificate certificate = (X509Certificate) keyStore.getCertificate(alias);
-            String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
-
-            String token = conexionSATServ.obtenerToken(certBase64, privateKey);
-            body.put("Token: ", token);
-
-//            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
-//                    LocalDate.parse(fin), token, rfc);
+//            borrarActivarDebuggers();
 //
-//            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
-//            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
-//            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
+////            borrarSinStubs(certificado);
 //
-//            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
-                Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
-                        idSolicitud, token, rfc);
-
-                body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
-                body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
-                body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
-                body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
-                body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
-                body.put("Verificacion.IdsPaquetes: ", respuestaVerificacion.get("IdsPaquetes"));
-
-                List<String> idsPaquetes = (List<String>) respuestaVerificacion.get("IdsPaquetes");
-
-            if(idsPaquetes.size() > 0) {
-                Map<String, Object> respuestaDescarga = conexionSATServ.hacerDescarga(certificate, privateKey,
-                        idsPaquetes.get(0), token, rfc);
-
-                body.put("Descarga.Estatus: ", respuestaDescarga.get("Estatus"));
-                body.put("Descarga.CodigoEstado: ", respuestaDescarga.get("CodigoEstado"));
-                body.put("Descarga.Mensaje: ", respuestaDescarga.get("Mensaje"));
-            }
+//            // Cargar el archivo PFX en el KeyStore
+//            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+//            String alias = obtenerAliasDelPFX(certificado, password, keyStore);
+//
+//            // Extraer clave privada y certificado
+//            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, password.toCharArray());
+//            X509Certificate certificate = (X509Certificate) keyStore.getCertificate(alias);
+//            String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
+//
+//            String token = conexionSATServ.obtenerToken(certBase64, privateKey);
+//            body.put("Token: ", token);
+//
+////            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
+////                    LocalDate.parse(fin), token, rfc);
+////
+////            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
+////            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
+////            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
+////
+////            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
+//                Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
+//                        idSolicitud, token, rfc);
+//
+//                body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
+//                body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
+//                body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
+//                body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
+//                body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
+//                body.put("Verificacion.IdsPaquetes: ", respuestaVerificacion.get("IdsPaquetes"));
+//
+//                List<String> idsPaquetes = (List<String>) respuestaVerificacion.get("IdsPaquetes");
+//
+//            if(idsPaquetes.size() > 0) {
+//                Map<String, Object> respuestaDescarga = conexionSATServ.hacerDescarga(certificate, privateKey,
+//                        idsPaquetes.get(0), token, rfc);
+//
+//                body.put("Descarga.Estatus: ", respuestaDescarga.get("Estatus"));
+//                body.put("Descarga.CodigoEstado: ", respuestaDescarga.get("CodigoEstado"));
+//                body.put("Descarga.Mensaje: ", respuestaDescarga.get("Mensaje"));
 //            }
-
-            return ResponseEntity.ok(body);
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
-            body.put("Error en autenticación SAT: ", e.getMessage());
-            return ResponseEntity.status(500).body(body);
-        }
-    }
+////            }
+//
+//            return ResponseEntity.ok(body);
+//
+//        } catch (Exception e) {
+//            logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
+//            body.put("Error en autenticación SAT: ", e.getMessage());
+//            return ResponseEntity.status(500).body(body);
+//        }
+//    }
 
     /**
      * Se encarga de descifrar el archivo PFX para obtener el Alias.
