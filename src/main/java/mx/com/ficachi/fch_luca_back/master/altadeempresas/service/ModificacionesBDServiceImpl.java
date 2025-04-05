@@ -6,7 +6,6 @@ import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,18 +24,21 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class ModificacionesBDServiceImpl implements ModificacionesBDService {
 
-    @Autowired
-    ModificacionesBDRepository modBDRepo;
-    @Autowired
-    UsuarioRepository usuarioRepo;
+    private final ModificacionesBDRepository modBDRepo;
+    private final UsuarioRepository usuarioRepo;
+
+    public ModificacionesBDServiceImpl(ModificacionesBDRepository modBDRepo, UsuarioRepository usuarioRepo) {
+        this.modBDRepo = modBDRepo;
+        this.usuarioRepo = usuarioRepo;
+    }
 
     @Override
     public Map<String, Object> existeAlgunRegistro() {
 
         if(modBDRepo.cantidadDeModificacinoesTotales() == 0){
-            return Map.of("Estado", "4", "Archivo", "");
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, CADENA_ARCHIVO, CARACTER_VACIO);
         } else {
-            return Map.of("Estado", "0", "Archivo", modBDRepo.nombreDelArchivoSQLActual() + ".sql");
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_ARCHIVO, modBDRepo.nombreDelArchivoSQLActual() + EXTENSION_SQL);
         }
     }
 
@@ -51,23 +53,23 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
     public Map<String, Object> subirNuevoArchivoSQL(InputStream archivo, String ip) throws IOException {
         // Obtener la ruta del archivo SQL actual y eliminarlo si existe
         Path filePath = Paths.get(FilesPath.pathGenerator(
-                String.valueOf(FilesPath.ABSOLUTE_PATH), "GENERAL", "Actualizacion_" +
-                modBDRepo.nombreDelArchivoSQLActual() + ".sql"
+                String.valueOf(FilesPath.ABSOLUTE_PATH), CADENA_GENERAL, "Actualizacion_" +
+                modBDRepo.nombreDelArchivoSQLActual() + EXTENSION_SQL
         ));
         Files.deleteIfExists(filePath);
 
         // Obtener y formatear la fecha actual en "ddMMyyyy"
-        String fechaFormateada = LocalDate.now(ZoneId.of("America/Mexico_City"))
-                .format(DateTimeFormatter.ofPattern("ddMMyyyy"));
+        String fechaFormateada = LocalDate.now(ZoneId.of(FECHA_ZONA_MEXICO))
+                .format(DateTimeFormatter.ofPattern(FECHA_JUNTA));
 
         // Guardar el archivo en la ruta generada
-        JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator("GENERAL", "Actualizacion_" +
+        JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator(CADENA_GENERAL, "Actualizacion_" +
                 fechaFormateada + EXTENSION_SQL), false);
 
         // Crear y guardar el registro en la base de datos
         ModificacionesBD nuevoRegistro = new ModificacionesBD();
         nuevoRegistro.setIdUsuarioGeneral(usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser()));
-        nuevoRegistro.setFechaModificacion(ZonedDateTime.now(ZoneId.of("America/Mexico_City")).toLocalDateTime());
+        nuevoRegistro.setFechaModificacion(ZonedDateTime.now(ZoneId.of(FECHA_ZONA_MEXICO)).toLocalDateTime());
         nuevoRegistro.setDireccionIp(ip);
 
         // Persistir en la BD con cambio de contexto
@@ -76,7 +78,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         TenantContext.regresarALastTenant();
 
         // Retornar el estado del guardado y el nombre del archivo
-        return Map.of(KEY_ESTATUS, bodyKey.getLong(KEY_ESTATUS), "Archivo", bodyKey.getString(KEY_NOMBREARCHIVO));
+        return Map.of(KEY_ESTATUS, bodyKey.getLong(KEY_ESTATUS), CADENA_ARCHIVO, bodyKey.getString(KEY_NOMBREARCHIVO));
     }
 
     /**
@@ -93,7 +95,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         List<Map<String, Object>> registros = modBDRepo.obtenerRegistros(filtroInicio, filtroFinal, pageable).getContent();
 
         // Definir el formateador en español
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm:ss", new Locale("es", "ES"));
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_SMALLDATETIME, new Locale(CADENA_ES, CADENA_ES.toUpperCase()));
 
         // Crear una nueva lista para los resultados modificados
         List<Map<String, Object>> registrosModificados = new ArrayList<>();
@@ -102,15 +104,15 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         for (Map<String, Object> registro : registros) {
             Map<String, Object> nuevoRegistro = new HashMap<>(registro); // Crear una nueva copia del registro
 
-            if (nuevoRegistro.containsKey("fecha") && nuevoRegistro.get("fecha") instanceof String) {
+            if (nuevoRegistro.containsKey(CADENA_FECHA) && nuevoRegistro.get(CADENA_FECHA) instanceof String) {
                 try {
                     // Convertir la cadena a LocalDateTime
-                    LocalDateTime fechaOriginal = LocalDateTime.parse((String) nuevoRegistro.get("fecha"),
-                            DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm:ss", Locale.ENGLISH));
+                    LocalDateTime fechaOriginal = LocalDateTime.parse((String) nuevoRegistro.get(CADENA_FECHA),
+                            DateTimeFormatter.ofPattern(FECHA_SMALLDATETIME, Locale.ENGLISH));
 
                     // Formatear la fecha en español
                     String fechaFormateada = fechaOriginal.format(formatter);
-                    nuevoRegistro.put("fecha", fechaFormateada);
+                    nuevoRegistro.put(CADENA_FECHA, fechaFormateada);
                 } catch (Exception e) {
                     // Manejo de error si hay problemas con el parseo
                     System.err.println("Error al convertir fecha: " + e.getMessage());

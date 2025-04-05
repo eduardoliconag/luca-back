@@ -14,7 +14,7 @@ const diaInicio = parseInt(args[5]);
 const diaFin = parseInt(args[6]);
 const downloadPath = path.resolve(args[7]);
 const botId = args[8];
-const todoElMes = args[9];
+const todoElMes = args[9] === "true";
 
 const resultados = {descargados: 0, isForDay: 1, diaOrPag: 0, totalPag: 0};
 const limiteDePaginas = 20;
@@ -67,7 +67,7 @@ async function main() {
 async function iniciarNavegador() {
     // Lanza una nueva instancia del navegador Puppeteer con opciones personalizadas
     const browser = await puppeteer.launch({
-        headless: true, // Modo visible para depuración (cambiar a true para ejecución en segundo plano)
+        headless: false, // Modo visible para depuración (cambiar a true para ejecución en segundo plano)
         args: [
             `--disable-extensions`, // Desactiva todas las extensiones para evitar conflictos
             `--no-sandbox`, // Permite ejecutar Puppeteer sin restricciones de seguridad (necesario en algunos entornos)

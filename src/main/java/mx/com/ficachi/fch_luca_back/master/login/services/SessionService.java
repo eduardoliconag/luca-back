@@ -178,8 +178,9 @@ public class SessionService {
      * @param porcentaje Progreso que se tiene en valor númerico.
      * @param id Identificador asociado al bot.
      */
-    public void registerDescargaBot(int porcentaje, String id) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, porcentaje,
+    public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, String id) {
+        String armado = porcentaje + CARACTER_ARROBA + ubicacion + CARACTER_ARROBA + descargados;
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
 
@@ -242,14 +243,37 @@ public class SessionService {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
     }
 
-    public Long getAvanceDescargaBot(String id) {
-        Object value = redisTemplate.opsForValue().get(USER_SESSION_PREFIX + id + DESCARGA);
-        return value != null ? Long.parseLong(value.toString()) : null;
+    public Map<String, Object> getAvanceDescargaBot(String id) {
+        String key = USER_SESSION_PREFIX + id + DESCARGA;
+        Object value = redisTemplate.opsForValue().get(key);
+
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+
+            if (partes.length == 3) {
+                try {
+                    resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
+                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
+                    resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
+                } catch (NumberFormatException e) {
+                    resultado.put(KEY_ERROR, "Error al parsear valores de Redis.");
+                }
+            } else {
+                resultado.put(KEY_ERROR, "Formato inesperado en Redis.");
+            }
+        } else {
+            resultado.put(KEY_ERROR, "No se encontró información de avance.");
+        }
+
+        return resultado;
     }
 
-    public Long getAvanceSubidaBot(String id) {
+
+    public Integer getAvanceSubidaBot(String id) {
         Object value = redisTemplate.opsForValue().get(USER_SESSION_PREFIX + id + SUBIDA);
-        return value != null ? Long.parseLong(value.toString()) : null;
+        return value != null ? Integer.parseInt(value.toString()) : null;
     }
 
     /**

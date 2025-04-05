@@ -152,14 +152,14 @@ public class GestionEmpresa {
     }
 
     /**
-     * Método para saber si existe algún registo respecto al archivo SQL para crear BD y en caso de ser así cual es su
+     * Método para saber si existe algún registro respecto al archivo SQL para crear BD y en caso de ser así cual es su
      *  nombre.
      */
     @GetMapping ("/obtener-ultimo-registro-sql")
     public ResponseEntity<?> obtenerNombreArchivoSQL(){
         Map<String, Object> body = modificacionesBDServ.existeAlgunRegistro();
 
-        if(body.get("Estado").equals("0")){
+        if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.ok().body(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -171,8 +171,8 @@ public class GestionEmpresa {
      */
     @PostMapping("/subir-sql")
     public ResponseEntity<?> ingresarArchivoSQL(@RequestParam("sql") MultipartFile sql, HttpServletRequest request) {
+        Map<String, Object> response = new HashMap<>();
         try {
-            Map<String, Object> response = new HashMap<>();
             // Obtener la IP del cliente
             String clientIp = request.getRemoteAddr();
 
@@ -191,7 +191,8 @@ public class GestionEmpresa {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            return ResponseEntity.status(500).body(e.getMessage());
+            response = Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.status(500).body(response);
         }
     }
 
@@ -206,14 +207,14 @@ public class GestionEmpresa {
     public ResponseEntity<?> obtenerRegisros(@RequestParam int elementos, @RequestParam String filtroInicio,
                                              @RequestParam String filtroFinal, @RequestParam int pagina) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_ISO8601);
 
             // Convertimos los strings a LocalDate
             LocalDate lDInicio = LocalDate.parse(filtroInicio, formatter);
             LocalDate lDFinal = LocalDate.parse(filtroFinal, formatter);
 
             // Convertimos LocalDate a Date con la zona horaria de México
-            ZoneId zonaMexico = ZoneId.of("America/Mexico_City");
+            ZoneId zonaMexico = ZoneId.of(FECHA_ZONA_MEXICO);
             Date inicio = Date.from(lDInicio.atStartOfDay(zonaMexico).toInstant());
             Date fin = Date.from(lDFinal.atTime(23, 59, 59).atZone(zonaMexico).toInstant());
 

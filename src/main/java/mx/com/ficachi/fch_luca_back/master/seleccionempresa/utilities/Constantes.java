@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import org.opensaml.xmlsec.signature.P;
+
 /**
  * Clase que solo tiene Constantes para tener un código limpio y uniforme.
  */
@@ -19,6 +21,7 @@ public final class Constantes {
     public static final String KEY_ERROR_JWT = "errorjwt";
     public static final String KEY_ESTATUS = "estatus";
     public static final String KEY_MENSAJE = "mensaje";
+    public static final String KEY_NODEPATH = "NODE_PATH";
     public static final String KEY_NOMBREARCHIVO = "nombre_archivo";
     public static final String KEY_PERMISOS = "permisos";
     public static final String KEY_TOKENTEMPORAL = "tokentemporal";
@@ -290,6 +293,7 @@ public final class Constantes {
     public static final String USUARIOGENERAL_TIPOUSUARIO_FABRICA = "Fábrica";
 
     // Llaves compartidas.
+    public static final String CADENA_ARCHIVO = "archivo";
     public static final String CADENA_CAMPO = "campo";
     public static final String CADENA_CARPETASISTEMA = "luca_files";
     public static final String CADENA_CARPETARAIZ = "srv";
@@ -300,23 +304,35 @@ public final class Constantes {
     public static final String CADENA_CORREO = "correo";
     public static final String CADENA_CORREOELECTRONICO = "correo_electronico";
     public static final String CADENA_CORREOELECTRONICODUPLICADO = "CorreoElectronicoDuplicado";
+    public static final String CADENA_DESCARGADOS = "descargados";
+    public static final String CADENA_DIAORPAG = "diaOrPag";
     public static final String CADENA_DOMICILIO = "domicilio";
     public static final String CADENA_CAPITAL_DOMICILIO = "Domicilio";
     public static final String CADENA_EMPRESA = "empresa";
+    public static final String CADENA_ES = "es";
+    public static final String CADENA_FECHA = "fecha";
     public static final String CADENA_FECHAS = "Fechas";
     public static final String CADENA_FECHATIMBRADO = "FechaTimbrado";
+    public static final String CADENA_FIN = "fin";
     public static final String CADENA_FISICA = "fisica";
     public static final String CADENA_GENERAL = "GENERAL";
     public static final String CADENA_GRUPO = "grupo";
     public static final String CADENA_CAPITAL_GRUPO = "Grupo";
     public static final String CADENA_GRUPOEMPRESA = "grupo_empresa";
+    public static final String CADENA_INICIO = "inicio";
+    public static final String CADENA_ISFORDAY = "isForDay";
+    public static final String CADENA_JSTEMP = "Descarga_CFDIs_PortalSAT";
     public static final String CADENA_MORAL = "moral";
+    public static final String CADENA_MONTH = "month";
+    public static final String CADENA_NODE = "node";
     public static final String CADENA_NOMBRE = "nombre";
     public static final String CADENA_CAPITAL_NOMBRE = "Nombre";
+    public static final String CADENA_NOMBRE_CARPETACFDI = "DescargaMasivaTemp";
     public static final String CADENA_NOMBRES = "nombres";
     public static final String CADENA_NOMBRE_COMPLETO = "nombre_completo";
     public static final String CADENA_NULL = "null";
     public static final String CADENA_PERSONA = "persona";
+    public static final String CADENA_PORCENTAJE = "porcentaje";
     public static final String CADENA_PRETENANT = "fch_luca_";
     public static final String CADENA_PRIMERAPELLIDO = "primer_apellido";
     public static final String CADENA_RAZON_REGIMEN = "razon_regimen";
@@ -327,10 +343,13 @@ public final class Constantes {
     public static final String CADENA_REQUERIDOS = "Requeridos";
     public static final String CADENA_SEGUNDOAPELLIDO = "segundo_apellido";
     public static final String CADENA_TIPOEMPRESA = "TipoEmpresa";
+    public static final String CADENA_TOTALPAG = "totalPag";
+    public static final String CADENA_UBICACION = "ubicacion";
     public static final String CADENA_URL = "url";
     public static final String CADENA_USERAGENT = "User-Agent";
     public static final String CADENA_USUARIO = "usuario";
     public static final String CADENA_UUID = "UUID";
+    public static final String CADENA_YEAR = "year";
 
     // Caracterés en formato de texto.
     public static final String CARACTER_ARROBA = "@";
@@ -351,12 +370,18 @@ public final class Constantes {
     // Formatos de anotación para fecha y hora.
     public static final String FECHA_ISO = "yyyy-MM-dd'T'HH:mm:ss"; //2022-04-20T11:22:03.537Z
     public static final String FECHA_ISO8601 = "yyyy-MM-dd";
+    public static final String FECHA_JUNTA = "ddMMyyyy";
+    public static final String FECHA_SMALLDATETIME = "dd-MMM-yyyy HH:mm:ss";
     public static final String FECHA_ZONA_MEXICO = "America/Mexico_City";
+
+    // Fomatos de anotación para texto.
+    public static final String TEXTO_DOBLECIFRA = "%02d";
 
     // Extensiones de archivos.
     public static final String EXTENSION_CER = ".cer";
     public static final String EXTENSION_JPEG = ".jpeg";
     public static final String EXTENSION_JPG = ".jpg";
+    public static final String EXTENSION_JS = ".js";
     public static final String EXTENSION_KEY = ".key";
     public static final String EXTENSION_PDF = ".pdf";
     public static final String EXTENSION_PNG = ".png";
@@ -386,7 +411,10 @@ public final class Constantes {
     public static final String MES_DICIEMBRE = "Diciembre";
 
     // RUTAS
+    public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
     public static final String RUTA_PLANTILLA_EMPRESA = "exp_plantilla\\Empresas_Luca_(plantilla).xlsx";
+    public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
+    public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
 
     // Plantilla de extracción de empresas
     public static final String PLANTILLA_NOMBREARCHIVOEXCELEMPRESA = "Formato_importar_Empresas_modificado.xlsx";
@@ -411,8 +439,6 @@ public final class Constantes {
     public static final String PLANTILLA_NOMBRECOLUMNA_CORREOELECTRONICO = "correo electronico";
     public static final String PLANTILLA_NOMBRECOLUMNA_PERSONAENCARGADA = "persona encargada";
     public static final String PLANTILLA_CABECERADESCARGAARCHIVOCLIENTE = "attachment; filename=Empresas Luca.xlsx";
-
-
 
     /**
      * Evitamos cualquier instanciación.

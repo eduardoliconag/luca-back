@@ -2,20 +2,19 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 //import com.sat.ws.auth.*;
 //import com.sat.ws.check.*;
-//import com.sat.ws.request.*;
-import jakarta.xml.ws.BindingProvider;
-import jakarta.xml.ws.handler.Handler;
-import jakarta.xml.ws.handler.MessageContext;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Descarga;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Solicitud;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Verificacion;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
+////import com.sat.ws.request.*;
+//import jakarta.xml.ws.BindingProvider;
+//import jakarta.xml.ws.handler.Handler;
+//import jakarta.xml.ws.handler.MessageContext;
+//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Descarga;
+//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Solicitud;
+//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Verificacion;
+//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 
@@ -24,8 +23,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.security.PrivateKey;
-import java.security.cert.X509Certificate;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -42,10 +39,8 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class ConexionSATImpl implements ConexionSAT{
 
-    @Autowired
-    private SessionService sessionServ;
-    @Autowired
-    EmpresaRepository empresaRepo;
+    private final SessionService sessionServ;
+    private final EmpresaRepository empresaRepo;
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
     private static final Map<String, String> procesosErrores = new ConcurrentHashMap<>();
@@ -55,6 +50,11 @@ public class ConexionSATImpl implements ConexionSAT{
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
 
+    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo) {
+        this.sessionServ = sessionServ;
+        this.empresaRepo = empresaRepo;
+    }
+
     /**
      * Método para buscar credenciales (llave y certificado) de una empresa en el sistema.
      *  <li>0 - Ambos archivos encontrados.</li>
@@ -63,8 +63,8 @@ public class ConexionSATImpl implements ConexionSAT{
     @Override
     public Map<String, Object> buscarCredenciales() {
         // Inicialización de variables para almacenar la llave, el certificado y el estado
-        String llave = "";
-        String cert = "";
+        String llave = CARACTER_VACIO;
+        String cert = CARACTER_VACIO;
         int est;
 
         String rfc = TenantContext.getCurrentRfc();
@@ -76,7 +76,8 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Si cualquiera de las rutas es null, devuelve un estado de error (4)
             if (rutaLlave == null || rutaCert == null) {
-                return Map.of("Llave", "", "Certificado", "", "Estatus", 4);
+                return Map.of(EMPRESA_CLAVEPRIVADA, CARACTER_VACIO, EMPRESA_CERTIFICADODIGITAL, CARACTER_VACIO,
+                        KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
             }
 
             // Convierte las rutas a objetos Path
@@ -99,19 +100,19 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Determina el estado basado en la existencia de los archivos
             if (keyExists && cerExists) {
-                est = 0; // Ambos archivos encontrados
+                est = CODIGO_EXITO; // Ambos archivos encontrados
             } else {
-                est = 4; // Al menos uno de los archivos no fue encontrado
+                est = CODIGO_SNCOINCIDENCIAS; // Al menos uno de los archivos no fue encontrado
             }
 
         } catch (Exception e) {
             // Manejo de errores: si ocurre una excepción, establece el estado en 4
-            est = 4;
+            est = CODIGO_SNCOINCIDENCIAS;
             logger.log(Level.SEVERE, "Error al consultar credenciales: " + e.getMessage(), e);
         }
 
         // Retorna un mapa con la información de la llave, certificado y estado
-        return Map.of("Llave", llave, "Certificado", cert, "Estatus", est);
+        return Map.of(EMPRESA_CLAVEPRIVADA, llave, EMPRESA_CERTIFICADODIGITAL, cert, KEY_ESTATUS, est);
     }
 
     /**
@@ -128,7 +129,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String tenantActual = TenantContext.getCurrentTenant();
         String rfc = TenantContext.getCurrentRfc();
 
-        if ("GENERAL".equals(rfc)) {
+        if (CADENA_GENERAL.equals(rfc)) {
             return Map.of(
                     "Estado", "5",
                     "Mensaje", "No ha seleccionado una empresa válida para subir las credenciales."
@@ -176,11 +177,11 @@ public class ConexionSATImpl implements ConexionSAT{
         String mensaje = procesosErrores.get(rfc);
 
         if(mensaje == null){
-            return Map.of("Estatus", "4");
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
 
         sessionServ.eliminarBot(rfc);
-        return Map.of("Estatus", "0", "Mensaje", mensaje);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, mensaje);
     }
 
     /**
@@ -193,27 +194,32 @@ public class ConexionSATImpl implements ConexionSAT{
         String rfc = TenantContext.getCurrentRfc();
 
         if(!sessionServ.isBotLoggedIn(rfc)){
-            return Map.of("Estatus", "4", "Mensaje", "No existe un bot activo de tu empresa.");
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe un bot activo de tu empresa.");
         }
 
         String idBot = sessionServ.getIdBot(rfc);
 
-        Long avance = isDescarga ? sessionServ.getAvanceDescargaBot(idBot) : sessionServ.getAvanceSubidaBot(idBot);
+        Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
+                sessionServ.getAvanceSubidaBot(idBot);
+        Integer descarga = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_DESCARGADOS) :
+                sessionServ.getAvanceSubidaBot(idBot);
+        Integer dia = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_UBICACION) :
+                sessionServ.getAvanceSubidaBot(idBot);
 
         if(avance == null){
-            return Map.of("Estatus", "6", "Mensaje", "El bot no se encuentra " +
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
                     (isDescarga ? "descargando" : "subiendo") + " nada.");
         }
 
-        return Map.of("Estatus", "0", "Porcentaje", avance);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, CADENA_DESCARGADOS, descarga,
+                CADENA_UBICACION, dia);
     }
 
-    /**
-     * Obtenemos el token del SAT por medio de nuestras credenciales
-     * @param certificado Certificado ya desencriptado,
-     * @param llave Llave desencriptada.
-     * @return
-     */
+//    /**
+//     * Obtenemos el token del SAT por medio de nuestras credenciales
+//     * @param certificado Certificado ya desencriptado,
+//     * @param llave Llave desencriptada.
+//     */
 //    @Override
 //    public String obtenerToken(String certificado, PrivateKey llave) {
 //        Autenticacion service = new Autenticacion();
@@ -227,16 +233,16 @@ public class ConexionSATImpl implements ConexionSAT{
 //        return "WRAP access_token=\"" + port.autentica() + "\"";
 //    }
 
-    /**
-     * Obtenemos el identificador de la solicitud que se realiza para luego proceder a su consulta y/o descarga.
-     * @param certificado Certificado del solicitante.
-     * @param llave Llave Privada del solicitante.
-     * @param inicio Fecha desde la que se consultaran los CFDIs.
-     * @param fin Fecha hasta la que se consultaran los CFDIs.
-     * @param token Token generado.
-     * @param rfc RFC del solicitante.
-     * @return Identificador de la solicitud.
-     */
+//    /**
+//     * Obtenemos el identificador de la solicitud que se realiza para luego proceder a su consulta y/o descarga.
+//     * @param certificado Certificado del solicitante.
+//     * @param llave Llave Privada del solicitante.
+//     * @param inicio Fecha desde la que se consultaran los CFDIs.
+//     * @param fin Fecha hasta la que se consultaran los CFDIs.
+//     * @param token Token generado.
+//     * @param rfc RFC del solicitante.
+//     * @return Identificador de la solicitud.
+//     */
 //    @Override
 //    public Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio,
 //                                              LocalDate fin, String token, String rfc)
@@ -273,14 +279,14 @@ public class ConexionSATImpl implements ConexionSAT{
 //        );
 //    }
 
-    /**
-     * Se encarga de mandar la solicitud de verificación al SAT.
-     * @param certificado Certificado del solicitante.
-     * @param llave Llave Privada del solicitante.
-     * @param idSolicitud Identificadir de la solicitud a verificar.
-     * @param token Token generado.
-     * @param rfc RFC del solicitante.
-     */
+//    /**
+//     * Se encarga de mandar la solicitud de verificación al SAT.
+//     * @param certificado Certificado del solicitante.
+//     * @param llave Llave Privada del solicitante.
+//     * @param idSolicitud Identificadir de la solicitud a verificar.
+//     * @param token Token generado.
+//     * @param rfc RFC del solicitante.
+//     */
 //    @Override
 //    public Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud,
 //                                                 String token, String rfc) throws Exception {
@@ -306,15 +312,15 @@ public class ConexionSATImpl implements ConexionSAT{
 //        );
 //    }
 
-    /**
-     * Se encarga de descargar los CFDIs por medio de una solicitud SOAP de descarga hacía el SAT.
-     * @param certificado Certificado del solicitante.
-     * @param llave Llave Privada del solicitante.
-     * @param idPaquete Identificador del paquete a descargar.
-     * @param token Token generado.
-     * @param rfc RFC del solicitante.
-     */
-//    @Override
+//    /**
+//     * Se encarga de descargar los CFDIs por medio de una solicitud SOAP de descarga hacía el SAT.
+//     * @param certificado Certificado del solicitante.
+//     * @param llave Llave Privada del solicitante.
+//     * @param idPaquete Identificador del paquete a descargar.
+//     * @param token Token generado.
+//     * @param rfc RFC del solicitante.
+//     */
+////    @Override
 //    public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
 //        Descarga descarga = new Descarga();
 //
@@ -325,17 +331,17 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> validacionesBot() {
         Map<String, Object> respuesta = new HashMap<>();
         String rfc = TenantContext.getCurrentRfc();
-        respuesta.put("Estatus", "0");
+        respuesta.put(KEY_ESTATUS, Integer.valueOf(CODIGO_EXITO));
 
-        if(rfc.equals("GENERAL")){
-            respuesta.put("Error", "Debes seleccionar una empresa valida.");
-            respuesta.put("Estatus", "2");
+        if(rfc.equals(CADENA_GENERAL)){
+            respuesta.put(KEY_ERROR, "Debes seleccionar una empresa valida.");
+            respuesta.put(KEY_ESTATUS, CODIGO_SNFORMATO);
         } else if(sessionServ.isBotLoggedIn(rfc)){
-            respuesta.put("Error", "Su empresa ya se encuentra usando un bot.");
-            respuesta.put("Estatus", "3");
+            respuesta.put(KEY_ERROR, "Su empresa ya se encuentra usando un bot.");
+            respuesta.put(KEY_ESTATUS, CODIGO_EXISTENTE);
         } else if(procesosActivos.size() >= limiteBots){
-            respuesta.put("Error", "Se ha alcanzado el limite de bots activos.");
-            respuesta.put("Estatus", "1");
+            respuesta.put(KEY_ERROR, "Se ha alcanzado el limite de bots activos.");
+            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
         }
         return respuesta;
     }
@@ -358,13 +364,13 @@ public class ConexionSATImpl implements ConexionSAT{
         Map<String, Object> body = new HashMap<>();
         String botId = UUID.randomUUID().toString();
 
-        String isMesCompleto = verificarRango(selectedYear, selectedMonth, diaInicio, diaFin);
+        String isMesCompleto = String.valueOf(verificarRango(selectedYear, selectedMonth, diaInicio, diaFin));
 
         try (InputStream inputStream = ConexionSATImpl.class.getClassLoader()
-                .getResourceAsStream("jsBot/Descarga_CFDIs_PortalSAT.js")) {
+                .getResourceAsStream(RUTA_JSBOT)) {
 
             // Crear archivo temporal para el script
-            File tempScript = File.createTempFile("Descarga_CFDIs_PortalSAT", ".js");
+            File tempScript = File.createTempFile(CADENA_JSTEMP, EXTENSION_JS);
             Files.copy(inputStream, tempScript.toPath(), StandardCopyOption.REPLACE_EXISTING);
             tempScript.deleteOnExit();  // Marcar para eliminación automática
 
@@ -373,12 +379,12 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Construcción del proceso
             ProcessBuilder processBuilder = new ProcessBuilder(
-                    "node", tempScript.getAbsolutePath(),
+                    CADENA_NODE, tempScript.getAbsolutePath(),
                     rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth, diaInicio, diaFin, rutaCom, botId, isMesCompleto
             );
 
-            processBuilder.environment().put("NODE_PATH", "C:\\git\\fch-luca-back\\node_modules");
-            processBuilder.directory(new File("C:\\git\\fch-luca-back")); // Ruta base
+            processBuilder.environment().put(KEY_NODEPATH, RUTA_LIBRERIAS_NODE);
+            processBuilder.directory(new File(RUTA_PROYECTO)); // Ruta base
 
             // Iniciar proceso y capturar salida
             sessionServ.registerBot(rfc, botId);
@@ -387,13 +393,13 @@ public class ConexionSATImpl implements ConexionSAT{
             procesosActivos.put(botId, process); // Guardar el proceso con su ID
 
             crearHiloAsincrono(diaInicio, diaFin, rfc, process, botId);
-            body.put("Estatus", "0");
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
         } catch (Exception e) {
             sessionServ.eliminarBot(rfc);
             procesosActivos.remove(botId);
             logger.log(Level.SEVERE, "Error en el bot: " + e.getMessage(), e);
-            body.put("Estatus", "5");
-            body.put("Error", e.getMessage());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_ERROR, e.getMessage());
         }
         return body;
     }
@@ -410,7 +416,9 @@ public class ConexionSATImpl implements ConexionSAT{
         executorService.submit(() -> {
             try {
                 manejarProceso(diaInicio, diaFin, rfc, process, botId);
-                sessionServ.registerSubidaBot(50, botId);
+                if((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100){
+                    sessionServ.registerSubidaBot(3, botId);
+                }
             } catch (IOException e) {
                 logger.log(Level.SEVERE, "Error de IO en el proceso: " + e.getMessage(), e);
             } catch (InterruptedException e) {
@@ -429,7 +437,7 @@ public class ConexionSATImpl implements ConexionSAT{
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
              BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
 
-            sessionServ.registerDescargaBot(3, botId);
+            sessionServ.registerDescargaBot(3, Integer.parseInt(diaInicio), 0, botId);
 
             leerSalidaProceso(reader, diaInicio, diaFin, rfc, botId);
             leerErroresProceso(errorReader, rfc, botId);
@@ -450,8 +458,9 @@ public class ConexionSATImpl implements ConexionSAT{
         String line;
         int totalElementos = 1;
         int nLinea = 1;
-        int porcentaje = 0;
-        int porcentajePorNotificacion = 3;
+        int porcentaje;
+        int ubicacion;
+        int diasTotales = Integer.parseInt(diaFin) - Integer.parseInt(diaInicio) + 1;
 
         while ((line = reader.readLine()) != null) {
             JSONObject jsnObj = new JSONObject(line);
@@ -461,11 +470,20 @@ public class ConexionSATImpl implements ConexionSAT{
 
             if (nLinea == 1) {
                 totalElementos = calcularTotalElementos(jsnObj, diaInicio, diaFin);
-                porcentajePorNotificacion = 100 / totalElementos;
             }
 
-            porcentaje += porcentajePorNotificacion;
-            sessionServ.registerDescargaBot(porcentaje, botId);
+            porcentaje = (int) Math.round((nLinea * 100.0) / totalElementos);
+
+            if(jsnObj.getInt(CADENA_ISFORDAY) == 1){
+                ubicacion = jsnObj.getInt(CADENA_DIAORPAG);
+            } else {
+                ubicacion = jsnObj.getInt(CADENA_TOTALPAG) == 0 ? diasTotales :
+                        (int) Math.round((double) jsnObj.getInt(CADENA_DIAORPAG) /
+                                jsnObj.getInt(CADENA_TOTALPAG) * diasTotales);
+                ubicacion = Math.max(1, ubicacion);
+            }
+
+            sessionServ.registerDescargaBot(porcentaje, ubicacion,  jsnObj.getInt(CADENA_DESCARGADOS), botId);
             nLinea++;
         }
     }
@@ -478,43 +496,43 @@ public class ConexionSATImpl implements ConexionSAT{
         String line = errorReader.readLine(); // Leer la primera línea de error
 
         if (line != null) {
-            procesosErrores.put(rfc, line.replace("Error: ", ""));
-            sessionServ.registerDescargaBot(-1, botId);
+            procesosErrores.put(rfc, line.replace(KEY_ERROR, CARACTER_VACIO));
+            sessionServ.registerDescargaBot(-1, 0, 0, botId);
         }
     }
 
 
     /**
      * Dependiendo de si el bot esta trabajando con la consulta por dia o por pagina determinaremos la cantidad
-     *  de respuestas que espramos obtener del bot para determinar el porcentaje de cada una.
+     *  de respuestas que esperamos obtener del bot para determinar el porcentaje de cada una.
      */
     private int calcularTotalElementos(JSONObject jsnObj, String diaInicio, String diaFin) {
-        if (jsnObj.getInt("isForDay") == 1) {
+        if (jsnObj.getInt(CADENA_ISFORDAY) == 1) {
             return (Integer.parseInt(diaFin) - Integer.parseInt(diaInicio)) + 1;
         } else {
-            return jsnObj.getInt("totalPag") + 1;
+            return jsnObj.getInt(CADENA_TOTALPAG) + 1;
         }
     }
 
     /**
-     * Verificamos si los días de inicio y fin cubren todo el mes del año seleccionado.
+     * Verificamos si los días de inicio y fin cubren el mes completo del año seleccionado.
      * @param selectedYear Año recibido con formato de 4 digitos.
      * @param selectedMonth Mes recibido en 1 o 2 digitos.
      * @param diaInicio Dia inicial recibido en formato de 1 o 2 digitos.
      * @param diaFin Dia final recibido en formato de 1 o 2 digitos.
      */
-    private static String verificarRango(String selectedYear, String selectedMonth, String diaInicio, String diaFin) {
+    private static boolean verificarRango(String selectedYear, String selectedMonth, String diaInicio, String diaFin) {
         // Normalizar la entrada de mes y días para tener 2 dígitos
-        selectedMonth = String.format("%02d", Integer.parseInt(selectedMonth));
-        diaInicio = String.format("%02d", Integer.parseInt(diaInicio));
-        diaFin = String.format("%02d", Integer.parseInt(diaFin));
+        selectedMonth = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(selectedMonth));
+        diaInicio = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(diaInicio));
+        diaFin = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(diaFin));
 
         // Crear las fechas de inicio y fin con el año y mes seleccionados
-        String fechaInicioStr = selectedYear + "-" + selectedMonth + "-" + diaInicio;
-        String fechaFinStr = selectedYear + "-" + selectedMonth + "-" + diaFin;
+        String fechaInicioStr = selectedYear + CARACTER_GUION + selectedMonth + CARACTER_GUION + diaInicio;
+        String fechaFinStr = selectedYear + CARACTER_GUION + selectedMonth + CARACTER_GUION + diaFin;
 
         // Parsear las fechas a objetos LocalDate
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_ISO8601);
         LocalDate fechaInicio = LocalDate.parse(fechaInicioStr, formatter);
         LocalDate fechaFin = LocalDate.parse(fechaFinStr, formatter);
 
@@ -522,12 +540,8 @@ public class ConexionSATImpl implements ConexionSAT{
         LocalDate primerDiaMes = LocalDate.of(Integer.parseInt(selectedYear), Integer.parseInt(selectedMonth), 1);
         LocalDate ultimoDiaMes = primerDiaMes.withDayOfMonth(primerDiaMes.lengthOfMonth());
 
-        // Verificar si el rango de fechas abarca todo el mes
-        if(fechaInicio.isEqual(primerDiaMes) && fechaFin.isEqual(ultimoDiaMes)){
-            return "true";
-        } else {
-            return "false";
-        }
+        // Verificar si el rango de fechas abarca el mes completo.
+        return fechaInicio.isEqual(primerDiaMes) && fechaFin.isEqual(ultimoDiaMes);
     }
 
     /**
@@ -537,7 +551,7 @@ public class ConexionSATImpl implements ConexionSAT{
      */
     private static String controlDeCarpetaDescargaMasiva(String rfc) {
         String rutaCom = FilesPath.pathGenerator(
-                String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, "DescargaMasivaTemp");
+                String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, CADENA_NOMBRE_CARPETACFDI);
         File carpeta = new File(rutaCom);
 
         if (carpeta.exists() && carpeta.isDirectory()){

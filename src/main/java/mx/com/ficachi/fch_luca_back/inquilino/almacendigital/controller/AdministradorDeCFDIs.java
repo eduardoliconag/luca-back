@@ -27,27 +27,27 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping( "/fch-luca/cfdi" )
 public class AdministradorDeCFDIs {
 
-    @Autowired
     private final CFDIService cfdiServ;
-    @Autowired
     private final ConexionSAT conexionSATServ;
-    @Autowired
-    private SessionService sessionServ;
-    @Autowired
-    EmpresaRepository empresaRepo;
-
-    @Autowired
-    UsuarioRepository usuarioRepo;
+    private final SessionService sessionServ;
+    private final EmpresaRepository empresaRepo;
+    private final UsuarioRepository usuarioRepo;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
-    public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ) {
+    public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ, SessionService sessionServ,
+                                EmpresaRepository empresaRepo, UsuarioRepository usuarioRepo) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
+        this.sessionServ = sessionServ;
+        this.empresaRepo = empresaRepo;
+        this.usuarioRepo = usuarioRepo;
     }
 
     /**
@@ -60,7 +60,7 @@ public class AdministradorDeCFDIs {
                 return ResponseEntity.badRequest().body(Map.of("Estado", 1, "Mensaje",
                         "Debe seleccionar el archivo .cer para continuar."));
             }
-            if(!certificado.getOriginalFilename().endsWith(".cer")){
+            if(!certificado.getOriginalFilename().endsWith(EXTENSION_CER)){
                 return ResponseEntity.badRequest().body(Map.of("Estado", 2, "Mensaje",
                         "Cargue un archivo con extensión .cer"));
             }
@@ -81,7 +81,7 @@ public class AdministradorDeCFDIs {
                 return ResponseEntity.badRequest().body(Map.of("Estado", 1, "Mensaje",
                         "Debe seleccionar el archivo .key para continuar."));
             }
-            if(!llave.getOriginalFilename().endsWith(".key")){
+            if(!llave.getOriginalFilename().endsWith(EXTENSION_KEY)){
                 return ResponseEntity.badRequest().body(Map.of("Estado", 2, "Mensaje",
                         "Cargue un archivo con extensión .key"));
             }
@@ -98,15 +98,16 @@ public class AdministradorDeCFDIs {
      */
     @GetMapping("/validar-credenciales")
     public ResponseEntity<?> existenCredencialesSAT() {
+        Map<String,Object> body = new HashMap<>();
         try {
-            Map<String,Object> body = new HashMap<String,Object>();
-
             body = conexionSATServ.buscarCredenciales();
 
             return ResponseEntity.ok(body);
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.status(500).body(e.getMessage());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.status(500).body(body);
         }
     }
 
@@ -120,10 +121,10 @@ public class AdministradorDeCFDIs {
 
             // Mapear archivos a sus respectivas variables
             Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
-                    .filter(cred -> cred.getOriginalFilename().endsWith(".key") ||
-                            cred.getOriginalFilename().endsWith(".cer"))
+                    .filter(cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ||
+                            cred.getOriginalFilename().endsWith(EXTENSION_CER))
                     .collect(Collectors.toMap(
-                            cred -> cred.getOriginalFilename().endsWith(".key") ? "llave" : "certificado",
+                            cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ? "llave" : "certificado",
                             cred -> cred
                     ));
 
@@ -160,13 +161,13 @@ public class AdministradorDeCFDIs {
                                                                  Map<String, MultipartFile> archivos) {
         // Validar que se reciban exactamente dos archivos
         if (credenciales == null || credenciales.length != 2) {
-            return Map.of("Estatus", 1, "Mensaje",
+            return Map.of(KEY_ESTATUS, 1, "Mensaje",
                     "Se requieren exactamente dos archivos (.key y .cer).");
         }
 
         // Validar que ambos archivos hayan sido proporcionados
         if (!archivos.containsKey("llave") || !archivos.containsKey("certificado")) {
-            return Map.of("Estatus", 2, "Mensaje", "Se requieren archivos con extensión .key y .cer.");
+            return Map.of(KEY_ESTATUS, 2, "Mensaje", "Se requieren archivos con extensión .key y .cer.");
         }
         return Map.of();
     }
@@ -459,20 +460,20 @@ public class AdministradorDeCFDIs {
      * Nos ayuda a visualizar las solicitudes y despuestas SOAP, para darles seguimiento, sin embargo cuando ya este
      *  finalizada la implementación podría borrarse.
      */
-    private static void borrarActivarDebuggers() {
-        // Activar logs para depuración
-        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dumpThreshold", "9999999");
-        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.dump", "true");
-        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.dump", "true");
-        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dump", "true");
-        System.setProperty("com.sun.xml.internal.ws.transport.http.HttpAdapter.dump", "true");
-        System.setProperty("com.sun.xml.ws.handler.dump", "true");
-        System.setProperty("com.sun.xml.internal.ws.handler.dump", "true");
-        System.setProperty("java.util.logging.ConsoleHandler.level", "ALL");
-        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.level", "ALL");
-        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
-
-    }
+//    private static void borrarActivarDebuggers() {
+//        // Activar logs para depuración
+//        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dumpThreshold", "9999999");
+//        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.dump", "true");
+//        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.dump", "true");
+//        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dump", "true");
+//        System.setProperty("com.sun.xml.internal.ws.transport.http.HttpAdapter.dump", "true");
+//        System.setProperty("com.sun.xml.ws.handler.dump", "true");
+//        System.setProperty("com.sun.xml.internal.ws.handler.dump", "true");
+//        System.setProperty("java.util.logging.ConsoleHandler.level", "ALL");
+//        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.level", "ALL");
+//        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
+//
+//    }
 
     /**
      * Se encarga de verificar que se pueda ejecutar el bot correctamente.
@@ -481,7 +482,7 @@ public class AdministradorDeCFDIs {
     public ResponseEntity<?> validarBot(){
         Map<String, Object> respuesta = conexionSATServ.validacionesBot();
 
-        if(respuesta.get("Estatus").equals("0")) {
+        if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.ok(respuesta);
         }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
@@ -497,32 +498,32 @@ public class AdministradorDeCFDIs {
         JSONObject jsonObject = new JSONObject(request);
         String rfc = TenantContext.getCurrentRfc();
 
-        if(!conexionSATServ.validacionesBot().get("Estatus").equals("0")){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("Estatus", "2",
-                    "Error", "No cumple con las validaciones."));
+        if(!conexionSATServ.validacionesBot().get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO,
+                    KEY_ERROR, "No cumple con las validaciones."));
         }
 
         try {
             String rutaKey = empresaRepo.obtenerRutaLlave(rfc);
             String rutaCert = empresaRepo.obtenerRutaCertificado(rfc);
-            String passwordFiel = jsonObject.getString("psw");
-            String selectedYear = jsonObject.getString("year");
-            String selectedMonth = jsonObject.getString("month");
-            String diaInicio = jsonObject.getString("dStart");
-            String diaFin = jsonObject.getString("dEnd");
+            String passwordFiel = jsonObject.getString(USUARIOGENERAL_PASSWORD);
+            String selectedYear = jsonObject.getString(CADENA_YEAR);
+            String selectedMonth = jsonObject.getString(CADENA_MONTH);
+            String diaInicio = jsonObject.getString(CADENA_INICIO);
+            String diaFin = jsonObject.getString(CADENA_FIN);
 
             respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth,
                     diaInicio, diaFin, rfc);
 
-            if(!respuesta.get("Estatus").equals("0")){
+            if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
             }
 
             return ResponseEntity.ok(respuesta);
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al cargar datos al bot: " + e.getMessage(), e);
-            respuesta.put("Error", e.getMessage());
-            respuesta.put("Estatus", "5");
+            respuesta.put(KEY_ERROR, e.getMessage());
+            respuesta.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
     }
@@ -549,11 +550,11 @@ public class AdministradorDeCFDIs {
      */
     @GetMapping("/obtener-mensaje")
     public ResponseEntity<?> revisarMensajeErrorBot() {
-        Map<String, Object> respuesta = new HashMap<>();
+        Map<String, Object> respuesta;
 
         respuesta = conexionSATServ.existeMensajeErrorBot();
 
-        if(!respuesta.get("Estatus").equals("0")){
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
         return ResponseEntity.ok(respuesta);
@@ -564,11 +565,11 @@ public class AdministradorDeCFDIs {
      */
     @GetMapping("/seguimiento-subida")
     public ResponseEntity<?> revisarProcesoSubida() {
-        Map<String, Object> respuesta = new HashMap<>();
+        Map<String, Object> respuesta;
 
         respuesta = conexionSATServ.seguirProceso(false);
 
-        if(!respuesta.get("Estatus").equals("0")){
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
         return ResponseEntity.ok(respuesta);
@@ -579,11 +580,11 @@ public class AdministradorDeCFDIs {
      */
     @GetMapping("/seguimiento-descarga")
     public ResponseEntity<?> revisarProcesoDescarga() {
-        Map<String, Object> respuesta = new HashMap<>();
+        Map<String, Object> respuesta;
 
         respuesta = conexionSATServ.seguirProceso(true);
 
-        if(!respuesta.get("Estatus").equals("0")){
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
         return ResponseEntity.ok(respuesta);
