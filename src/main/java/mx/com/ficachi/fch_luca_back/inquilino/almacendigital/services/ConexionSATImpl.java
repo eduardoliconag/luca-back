@@ -569,8 +569,8 @@ public class ConexionSATImpl implements ConexionSAT{
         String id = sessionServ.getIdBot(rfc);
 
         if(id == null){
-            return Map.of("Mensaje", "Bot no encontrado",
-                    "Estatus", "6");
+            return Map.of(KEY_MENSAJE, "Bot no encontrado",
+                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
         }
 
         Process proceso = procesosActivos.remove(id);
@@ -585,16 +585,16 @@ public class ConexionSATImpl implements ConexionSAT{
                     proceso.waitFor(3, TimeUnit.SECONDS);
                 }
 
-                return Map.of("Mensaje", "El bot (" + id + ") ha sido detenido correctamente.",
-                        "Estatus", "0");
+                return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
+                        KEY_ESTATUS, CODIGO_EXITO);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt(); // Restablecer la interrupción
-                return Map.of("Mensaje", "Error al detener el bot: " + e.getMessage(),
-                        "Estatus", "5");
+                return Map.of(KEY_MENSAJE, "Error al detener el bot: " + e.getMessage(),
+                        KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             }
         } else {
-            return Map.of("Mensaje", "Bot no encontrado",
-                    "Estatus", "4");
+            return Map.of(KEY_MENSAJE, "Bot no encontrado",
+                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
     }
 

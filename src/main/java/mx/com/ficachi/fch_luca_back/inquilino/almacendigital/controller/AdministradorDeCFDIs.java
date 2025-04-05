@@ -534,11 +534,11 @@ public class AdministradorDeCFDIs {
      */
     @PostMapping("/detener-bot")
     public ResponseEntity<?> detenerBot() {
-        Map<String, Object> respuesta = new HashMap<>();
+        Map<String, Object> respuesta;
 
         respuesta = conexionSATServ.detenerBot();
 
-        if(!respuesta.get("Estatus").equals("0")){
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
         return ResponseEntity.ok(respuesta);
