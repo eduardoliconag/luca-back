@@ -347,9 +347,11 @@ public final class Constantes {
     public static final String CADENA_RAZON_REGIMEN = "razon_regimen";
     public static final String CADENA_RAZONSOCIAL = "RazonSocial";
     public static final String CADENA_REGIMENFISCAL = "RegimenFiscal";
+    public static final String CADENA_REGIMENFISCALRECEPTOR = "RegimenFiscalReceptor";
     public static final String CADENA_CAPITAL_REGIMENSOCIETARIO = "RegimenSocietario";
     public static final String CADENA_REGIMENSOCIETARIO = "regimen_societario";
     public static final String CADENA_REQUERIDOS = "Requeridos";
+    public static final String CADENA_CAPITAL_RFC = "Rfc";
     public static final String CADENA_SEGUNDOAPELLIDO = "segundo_apellido";
     public static final String CADENA_TIPOEMPRESA = "TipoEmpresa";
     public static final String CADENA_TOTALPAG = "totalPag";
@@ -396,6 +398,7 @@ public final class Constantes {
     public static final String EXTENSION_PNG = ".png";
     public static final String EXTENSION_SQL = ".sql";
     public static final String EXTENSION_TXT = ".txt";
+    public static final String EXTENSION_XML = ".xml";
 
     // Tipos de contenido.
     public static final String TIPODECONTENIDO_BINARIO = "application/octet-stream";

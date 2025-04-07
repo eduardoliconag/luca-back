@@ -10,10 +10,10 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Detall
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.JerarquiaCFDIRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -24,28 +24,30 @@ import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.ARCHIVO_RUTA;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_NOMBREARCHIVO;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class CFDIServiceImpl implements CFDIService{
 
-    @Autowired
-    DatosCFDIXMLRepository datosCFDIXMLRepo;
-
-    @Autowired
-    CatalogoCFDIRepository catalogoCFDIRepo;
-
-    @Autowired
-    JerarquiaCFDIRepository jerarquiaCFDIRepo;
-
-    @Autowired
-    ArchivoRepository archivoRepo;
-
-    @Autowired
-    DetallesXMLRepository detallesXMLRepo;
+    private final DatosCFDIXMLRepository datosCFDIXMLRepo;
+    private final CatalogoCFDIRepository catalogoCFDIRepo;
+    private final JerarquiaCFDIRepository jerarquiaCFDIRepo;
+    private final ArchivoRepository archivoRepo;
+    private final DetallesXMLRepository detallesXMLRepo;
+    private final TipoRegimenServiceImpl tipoRegimenServ;
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
+
+    public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, CatalogoCFDIRepository catalogoCFDIRepo,
+                           JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
+                           DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ) {
+        this.datosCFDIXMLRepo = datosCFDIXMLRepo;
+        this.catalogoCFDIRepo = catalogoCFDIRepo;
+        this.jerarquiaCFDIRepo = jerarquiaCFDIRepo;
+        this.archivoRepo = archivoRepo;
+        this.detallesXMLRepo = detallesXMLRepo;
+        this.tipoRegimenServ = tipoRegimenServ;
+    }
 
     /**
      * Se hacen validaciones especificas para un archivo XML que contenga un CFDI, donde en caso que sea valido se subiran
@@ -93,7 +95,7 @@ public class CFDIServiceImpl implements CFDIService{
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
             guardarCatalogodeCFDI(uuidOriginal, false);
-            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + ".xml"));
+            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML));
             cfdi.setIdUsuarioGeneral(id);
             guardarDatosCFDI(cfdi);
             guardarRelaciones(cfdi, uuidOriginal);
@@ -164,6 +166,11 @@ public class CFDIServiceImpl implements CFDIService{
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
         nuevo.setFechaAlta(LocalDateTime.now().minusHours(6));
         nuevo.setRfcEmisor(cfdi.getEmisor().getRfc());
+        if(tipoRegimenServ.obtenerPorFisica(cfdi.getEmisor().getRegimen(), 0).isEmpty()){
+            nuevo.setRazonSocial(cfdi.getEmisor().getNombre());
+        } else {
+            nuevo.setNombreCompleto(cfdi.getEmisor().getNombre());
+        }
         nuevo.setRfcReceptor(cfdi.getReceptor().getRfc());
         nuevo.setTotal(cfdi.getTotal());
         nuevo.setEstatusSat(jerarquiaCFDIRepo.validarRelacionPorUUID(uuidActual));

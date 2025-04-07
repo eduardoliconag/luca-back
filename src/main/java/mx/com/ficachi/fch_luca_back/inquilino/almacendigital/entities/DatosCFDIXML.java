@@ -59,6 +59,14 @@ public class DatosCFDIXML {
     @JsonProperty ( DATOSCFDIXML_FECHAALTA)
     private LocalDateTime fechaAlta;
 
+    @Column(name = MORAL_RAZONSOCIAL)
+    @JsonProperty ( MORAL_RAZONSOCIAL)
+    private String razonSocial;
+
+    @Column(name = CADENA_NOMBRE_COMPLETO)
+    @JsonProperty ( CADENA_NOMBRE_COMPLETO)
+    private String nombreCompleto;
+
     @NotNull
     @Column(name = DATOSCFDIXML_RFCEMISOR)
     @JsonProperty ( DATOSCFDIXML_RFCEMISOR)

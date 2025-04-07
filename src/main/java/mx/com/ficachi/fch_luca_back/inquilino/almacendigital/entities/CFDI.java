@@ -81,7 +81,10 @@ public class CFDI {
                     Tipo de Comprobante = '%s',
                     UUID = '%s',
                     RFC Emisor = '%s',
+                    Nombre Emisor = '%s',
+                    RegimenFiscalEmisor = '%s',
                     RFC Receptor = '%s',
+                    Nombre Receptor = '%s',
                     Fecha de Timbrado = '%s',
                     Folio = '%s',
                     Serie = '%s',
@@ -92,8 +95,9 @@ public class CFDI {
                     Metodo de Pago = '%s',
                     Descuento = '%s',
                 """, version, tipoDeComprobante, complemento.getTimbreFiscalDigital().getUuid(),
-                emisor.getRfc(), receptor.getRfc(), complemento.getTimbreFiscalDigital().getFechaTimbrado(),
-                folio, serie, subTotal, moneda, formaPago, total, metodoPago, descuento
+                emisor.getRfc(), emisor.getNombre(), emisor.getRegimen(), receptor.getRfc(), receptor.getNombre(),
+                complemento.getTimbreFiscalDigital().getFechaTimbrado(), folio, serie, subTotal, moneda, formaPago,
+                total, metodoPago, descuento
         ));
 
         appendCfdiRelacionados(resultado);

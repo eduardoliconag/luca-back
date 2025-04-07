@@ -604,5 +604,4 @@ public class ConexionSATImpl implements ConexionSAT{
         }
     }
 
-
 }
