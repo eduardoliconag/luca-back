@@ -132,8 +132,8 @@ public class ConexionSATImpl implements ConexionSAT{
 
         if (CADENA_GENERAL.equals(rfc)) {
             return Map.of(
-                    "Estado", "5",
-                    "Mensaje", "No ha seleccionado una empresa válida para subir las credenciales."
+                    KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+                    KEY_MENSAJE, "No ha seleccionado una empresa válida para subir las credenciales."
             );
         }
 
@@ -145,15 +145,15 @@ public class ConexionSATImpl implements ConexionSAT{
         JSONObject bodyCer = FilesPath.saveFile(certificado, rutaBase + EXTENSION_CER, false);
 
         // Obtener estados de guardado
-        String estadoKey = bodyKey.getString(KEY_ESTATUS);
-        String estadoCer = bodyCer.getString(KEY_ESTATUS);
+        int estadoKey = bodyKey.getInt(KEY_ESTATUS);
+        int estadoCer = bodyCer.getInt(KEY_ESTATUS);
 
         // Si algún archivo falló, retornar estado de error
-        if (!Objects.equals(estadoKey, "0") || !Objects.equals(estadoCer, "0")) {
+        if (!Objects.equals(estadoKey, CODIGO_EXITO) || !Objects.equals(estadoCer, CODIGO_EXITO)) {
             return Map.of(
-                    "Estado", "5",
-                    "EstadoLlave", estadoKey,
-                    "EstadoCertificado", estadoCer
+                    KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+                    EMPRESA_CLAVEPRIVADA, estadoKey,
+                    EMPRESA_CERTIFICADODIGITAL, estadoCer
             );
         }
 
@@ -162,9 +162,9 @@ public class ConexionSATImpl implements ConexionSAT{
 
         // Retornar estados exitosos
         return Map.ofEntries(
-                Map.entry("Estado", "0"),
-                Map.entry("EstadoLlave", estadoKey),
-                Map.entry("EstadoCertificado", estadoCer)
+                Map.entry(KEY_ESTATUS, CODIGO_EXITO),
+                Map.entry(EMPRESA_CLAVEPRIVADA, estadoKey),
+                Map.entry(EMPRESA_CERTIFICADODIGITAL, estadoCer)
         );
     }
 

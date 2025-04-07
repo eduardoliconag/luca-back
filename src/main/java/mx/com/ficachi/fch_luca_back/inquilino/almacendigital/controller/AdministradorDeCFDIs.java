@@ -52,17 +52,18 @@ public class AdministradorDeCFDIs {
     public ResponseEntity<?> validarCertificado(@RequestParam("certificado") MultipartFile certificado) {
         try {
             if (certificado == null || !StringUtils.hasText(certificado.getOriginalFilename())){
-                return ResponseEntity.badRequest().body(Map.of("Estado", 1, "Mensaje",
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
                         "Debe seleccionar el archivo .cer para continuar."));
             }
             if(!certificado.getOriginalFilename().endsWith(EXTENSION_CER)){
-                return ResponseEntity.badRequest().body(Map.of("Estado", 2, "Mensaje",
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE,
                         "Cargue un archivo con extensión .cer"));
             }
-            return ResponseEntity.ok(Map.of("Estado", 0, "Mensaje", "Archivo Valido."));
+            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Archivo Valido."));
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al validar certificado", e);
-            return ResponseEntity.status(500).body(Map.of("Estado", 5, "Mensaje", "Error interno en la validación."));
+            return ResponseEntity.status(500).body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,
+                    "Error interno en la validación."));
         }
     }
 
@@ -73,17 +74,17 @@ public class AdministradorDeCFDIs {
     public ResponseEntity<?> validarLlave(@RequestParam("llave") MultipartFile llave) {
         try {
             if (llave == null || !StringUtils.hasText(llave.getOriginalFilename())){
-                return ResponseEntity.badRequest().body(Map.of("Estado", 1, "Mensaje",
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
                         "Debe seleccionar el archivo .key para continuar."));
             }
             if(!llave.getOriginalFilename().endsWith(EXTENSION_KEY)){
-                return ResponseEntity.badRequest().body(Map.of("Estado", 2, "Mensaje",
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE,
                         "Cargue un archivo con extensión .key"));
             }
-            return ResponseEntity.ok(Map.of("Estado", 0, "Mensaje", "Archivo Valido."));
+            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Archivo Valido."));
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al validar llave", e);
-            return ResponseEntity.status(500).body(Map.of("Estado", 5, "Mensaje", "Error interno en la validación."));
+            return ResponseEntity.status(500).body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Error interno en la validación."));
         }
     }
 
@@ -112,14 +113,15 @@ public class AdministradorDeCFDIs {
     @PostMapping("/subir-credenciales")
     public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
         try {
-            Map<String, Object> response = new HashMap<>();
+            Map<String, Object> response;
 
             // Mapear archivos a sus respectivas variables
             Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
                     .filter(cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ||
                             cred.getOriginalFilename().endsWith(EXTENSION_CER))
                     .collect(Collectors.toMap(
-                            cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ? "llave" : "certificado",
+                            cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ? EMPRESA_CLAVEPRIVADA
+                                    : EMPRESA_CERTIFICADODIGITAL,
                             cred -> cred
                     ));
 
@@ -132,11 +134,11 @@ public class AdministradorDeCFDIs {
 
             // Procesar credenciales con el servicio de conexión SAT
             response = conexionSATServ.subirCredenciales(
-                    archivos.get("llave").getInputStream(),
-                    archivos.get("certificado").getInputStream()
+                    archivos.get(EMPRESA_CLAVEPRIVADA).getInputStream(),
+                    archivos.get(EMPRESA_CERTIFICADODIGITAL).getInputStream()
             );
 
-            if(!response.get("Estado").equals("0")){
+            if(!response.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 return ResponseEntity.badRequest().body(response);
             }
 
@@ -156,13 +158,13 @@ public class AdministradorDeCFDIs {
                                                                  Map<String, MultipartFile> archivos) {
         // Validar que se reciban exactamente dos archivos
         if (credenciales == null || credenciales.length != 2) {
-            return Map.of(KEY_ESTATUS, 1, "Mensaje",
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
                     "Se requieren exactamente dos archivos (.key y .cer).");
         }
 
         // Validar que ambos archivos hayan sido proporcionados
-        if (!archivos.containsKey("llave") || !archivos.containsKey("certificado")) {
-            return Map.of(KEY_ESTATUS, 2, "Mensaje", "Se requieren archivos con extensión .key y .cer.");
+        if (!archivos.containsKey(EMPRESA_CLAVEPRIVADA) || !archivos.containsKey(EMPRESA_CERTIFICADODIGITAL)) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Se requieren archivos con extensión .key y .cer.");
         }
         return Map.of();
     }
@@ -187,7 +189,8 @@ public class AdministradorDeCFDIs {
             }
 
             for (MultipartFile file : files) {
-                if (validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario)) continue;
+                if (validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario)) {
+                }
             }
 
             body.put("Validos", archVali);
@@ -321,7 +324,7 @@ public class AdministradorDeCFDIs {
      *  sin embargo, solo es la estructura base, así que le hace falta darle un formato más modular para que se adapte al
      *  sistema, del mismo modo solicita muchos parametros ya que esta desarrollado para hacer pruebas, actualmente hay
      *  partes comentadas para evitar hacer solicitudes y solo deje la autenticación, verificación y descarga.
-     *  NOTA: Recomiendo que antes de mover algo te informes sobre todo este manejo de solicitudes ya que si se hace un uso
+     *  NOTA: Recomiendo que antes de mover algo te informes sobre este manejo de solicitudes ya que si se hace un uso
      *  incorrecto podría causar penitencias por parte del SAT, así que se debe interactuar con precaución.
      * @param certificado Archivo .pfx que es la combinación de los archivos .cer y .key.
      * @param password Contraseña asignada al .pfx para decifrarlo.
