@@ -27,4 +27,17 @@ public class Fechas {
         return new ArrayList<>(meses.subList(valorMes - 1, meses.size()));
     }
 
+    public static String obtenerNombreMes(int valorMes) {
+        if (valorMes < 1 || valorMes > 12) {
+            throw new IllegalArgumentException(MENSAJE_ERROR_IDFECHA);
+        }
+
+        List<String> meses = Arrays.asList(
+                MES_ENERO, MES_FEBRERO, MES_MARZO, MES_ABRIL, MES_MAYO, MES_JUNIO,
+                MES_JULIO, MES_AGOSTO, MES_SEPTIEMBRE, MES_OCTUBRE, MES_NOVIEMBRE, MES_DICIEMBRE
+        );
+
+        return meses.get(valorMes - 1);
+    }
+
 }

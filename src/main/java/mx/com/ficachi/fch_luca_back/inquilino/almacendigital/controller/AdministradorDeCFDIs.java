@@ -4,11 +4,9 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsa
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
-import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -19,7 +17,6 @@ import java.io.*;
 import java.nio.file.Files;
 import java.security.*;
 import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -35,17 +32,15 @@ public class AdministradorDeCFDIs {
 
     private final CFDIService cfdiServ;
     private final ConexionSAT conexionSATServ;
-    private final SessionService sessionServ;
     private final EmpresaRepository empresaRepo;
     private final UsuarioRepository usuarioRepo;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
-    public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ, SessionService sessionServ,
+    public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, UsuarioRepository usuarioRepo) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
-        this.sessionServ = sessionServ;
         this.empresaRepo = empresaRepo;
         this.usuarioRepo = usuarioRepo;
     }

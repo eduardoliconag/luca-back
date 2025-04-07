@@ -319,6 +319,7 @@ public final class Constantes {
     public static final String CADENA_GRUPO = "grupo";
     public static final String CADENA_CAPITAL_GRUPO = "Grupo";
     public static final String CADENA_GRUPOEMPRESA = "grupo_empresa";
+    public static final String CADENA_IDBOT = "idBot";
     public static final String CADENA_INICIO = "inicio";
     public static final String CADENA_ISFORDAY = "isForDay";
     public static final String CADENA_JSTEMP = "Descarga_CFDIs_PortalSAT";

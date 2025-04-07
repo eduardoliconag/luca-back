@@ -35,6 +35,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas.obtenerNombreMes;
 
 @Service
 public class ConexionSATImpl implements ConexionSAT{
@@ -197,7 +198,7 @@ public class ConexionSATImpl implements ConexionSAT{
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe un bot activo de tu empresa.");
         }
 
-        String idBot = sessionServ.getIdBot(rfc);
+        String idBot = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
         Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
                 sessionServ.getAvanceSubidaBot(idBot);
@@ -337,7 +338,9 @@ public class ConexionSATImpl implements ConexionSAT{
             respuesta.put(KEY_ERROR, "Debes seleccionar una empresa valida.");
             respuesta.put(KEY_ESTATUS, CODIGO_SNFORMATO);
         } else if(sessionServ.isBotLoggedIn(rfc)){
-            respuesta.put(KEY_ERROR, "Su empresa ya se encuentra usando un bot.");
+            Map<String, Object> info = sessionServ.getInfoBot(rfc);
+            respuesta.put(KEY_ERROR, "Su empresa ya se encuentra usando un bot en el periodo <strong>" +
+                    obtenerNombreMes((Integer) info.get(CADENA_MONTH)) + "</strong> y ejercicio <strong>" + info.get(CADENA_YEAR) + "</strong>.");
             respuesta.put(KEY_ESTATUS, CODIGO_EXISTENTE);
         } else if(procesosActivos.size() >= limiteBots){
             respuesta.put(KEY_ERROR, "Se ha alcanzado el limite de bots activos.");
@@ -387,12 +390,12 @@ public class ConexionSATImpl implements ConexionSAT{
             processBuilder.directory(new File(RUTA_PROYECTO)); // Ruta base
 
             // Iniciar proceso y capturar salida
-            sessionServ.registerBot(rfc, botId);
+            sessionServ.registerBot(rfc, botId, selectedMonth, selectedYear);
             procesosErrores.remove(rfc);
             Process process = processBuilder.start();
             procesosActivos.put(botId, process); // Guardar el proceso con su ID
 
-            crearHiloAsincrono(diaInicio, diaFin, rfc, process, botId);
+            crearHiloAsincrono(diaInicio, diaFin, rfc, process, botId, selectedMonth, selectedYear);
             body.put(KEY_ESTATUS, CODIGO_EXITO);
         } catch (Exception e) {
             sessionServ.eliminarBot(rfc);
@@ -412,10 +415,11 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param process Proceso donde se esta ejecutando el bot en cuestión.
      * @param botId Identificador del bot dueño del proceso.
      */
-    private void crearHiloAsincrono(String diaInicio, String diaFin, String rfc, Process process, String botId) {
+    private void crearHiloAsincrono(String diaInicio, String diaFin, String rfc, Process process, String botId,
+                                    String selectedMonth, String selectedYear) {
         executorService.submit(() -> {
             try {
-                manejarProceso(diaInicio, diaFin, rfc, process, botId);
+                manejarProceso(diaInicio, diaFin, rfc, process, botId, selectedMonth, selectedYear);
                 if((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100){
                     sessionServ.registerSubidaBot(3, botId);
                 }
@@ -432,14 +436,15 @@ public class ConexionSATImpl implements ConexionSAT{
      * Como su nombre lo indica se encarga de llevar el control del proceso, del mismo modo crea los lectores de las
      *  respuestas que recibimos del bot.
      */
-    private void manejarProceso(String diaInicio, String diaFin, String rfc, Process process, String botId) throws
+    private void manejarProceso(String diaInicio, String diaFin, String rfc, Process process, String botId,
+                                String selectedMonth, String selectedYear) throws
             IOException, InterruptedException {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
              BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
 
             sessionServ.registerDescargaBot(3, Integer.parseInt(diaInicio), 0, botId);
 
-            leerSalidaProceso(reader, diaInicio, diaFin, rfc, botId);
+            leerSalidaProceso(reader, diaInicio, diaFin, rfc, botId, selectedMonth, selectedYear);
             leerErroresProceso(errorReader, rfc, botId);
 
             procesosActivos.remove(botId);
@@ -453,7 +458,8 @@ public class ConexionSATImpl implements ConexionSAT{
     /**
      * Se encarga de revisar las respuestas que recibimos del bot para poder llevar un control del avance del proceso.
      */
-    private void leerSalidaProceso(BufferedReader reader, String diaInicio, String diaFin, String rfc, String botId)
+    private void leerSalidaProceso(BufferedReader reader, String diaInicio, String diaFin, String rfc, String botId,
+                                   String selectedMonth, String selectedYear)
             throws IOException {
         String line;
         int totalElementos = 1;
@@ -466,7 +472,7 @@ public class ConexionSATImpl implements ConexionSAT{
             JSONObject jsnObj = new JSONObject(line);
 
             System.out.println(" Actualización Bot (" + rfc.toUpperCase() + "): " + line);
-            sessionServ.registerBot(rfc, botId);
+            sessionServ.registerBot(rfc, botId, selectedMonth, selectedYear);
 
             if (nLinea == 1) {
                 totalElementos = calcularTotalElementos(jsnObj, diaInicio, diaFin);
@@ -566,7 +572,7 @@ public class ConexionSATImpl implements ConexionSAT{
     @Override
     public Map<String, Object> detenerBot() {
         String rfc = TenantContext.getCurrentRfc();
-        String id = sessionServ.getIdBot(rfc);
+        String id = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
         if(id == null){
             return Map.of(KEY_MENSAJE, "Bot no encontrado",

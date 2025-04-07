@@ -168,8 +168,9 @@ public class SessionService {
      * @param rfc RFC del propietario.
      * @param id Identificador asociado al bot.
      */
-    public void registerBot(String rfc, String id) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, id,
+    public void registerBot(String rfc, String id, String month, String year) {
+        String armado = id + CARACTER_ARROBA + month + CARACTER_ARROBA + year;
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
 
@@ -217,7 +218,7 @@ public class SessionService {
      * Se encarga de eliminar el registro del Bot asociado al RFC dado.
      */
     public void eliminarBot(String rfc) {
-        String id = getIdBot(rfc);
+        String id = getInfoBot(rfc).get(CADENA_IDBOT).toString();
         redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
         redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
@@ -239,8 +240,31 @@ public class SessionService {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + RECUPERACION);
     }
 
-    public String getIdBot(String rfc) {
-        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+    public Map<String, Object> getInfoBot(String rfc) {
+        String key = USER_SESSION_PREFIX + rfc.toUpperCase() + BOT;
+        Object value = redisTemplate.opsForValue().get(key);
+
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+
+            if (partes.length == 3) {
+                try {
+                    resultado.put(CADENA_IDBOT, partes[0]);
+                    resultado.put(CADENA_MONTH, Integer.parseInt(partes[1]));
+                    resultado.put(CADENA_YEAR, Integer.parseInt(partes[2]));
+                } catch (NumberFormatException e) {
+                    resultado.put(KEY_ERROR, "Error al parsear valores de Redis.");
+                }
+            } else {
+                resultado.put(KEY_ERROR, "Formato inesperado en Redis.");
+            }
+        } else {
+            resultado.put(KEY_ERROR, "No se encontró información de avance.");
+        }
+
+        return resultado;
     }
 
     public Map<String, Object> getAvanceDescargaBot(String id) {
