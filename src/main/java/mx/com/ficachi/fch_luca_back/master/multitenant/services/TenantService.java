@@ -3,28 +3,36 @@ package mx.com.ficachi.fch_luca_back.master.multitenant.services;
 import mx.com.ficachi.fch_luca_back.master.multitenant.config.DataSourceConfig;
 import mx.com.ficachi.fch_luca_back.master.multitenant.config.TenantRoutingDataSource;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TENANTCONTEXT_USUARIO;
 
 @Service
 @Lazy
 public class TenantService {
 
-    @Autowired
-    private DataSourceConfig DSConfig;
+    private final DataSourceConfig dsConfig;
+
+    Logger logger = Logger.getLogger(TenantService.class.getName());
+
+    public TenantService(DataSourceConfig dsConfig) {
+        this.dsConfig = dsConfig;
+    }
 
     public void changeTenant(String url){
         DataSource existingDS =
-                ((TenantRoutingDataSource) DSConfig.dataSource())
+                ((TenantRoutingDataSource) dsConfig.dataSource())
                         .getResolvedDataSources()
                         .get(url);
     if(existingDS == null){
-        DSConfig.getRoutingDataSource().addDataSource(url, DSConfig.createAndAddDataSource(url));
+        dsConfig.getRoutingDataSource().addDataSource(url, dsConfig.createAndAddDataSource(url));
     }
-        System.out.print(" INTERACCIÓN DEL USUARIO 'Cambiar Tenant a "+ url +"' ");
+        logger.log(Level.INFO, TENANTCONTEXT_USUARIO + "'Cambiar Tenant a "+ url +"'");
         TenantContext.setCurrentTenant(url);
     }
 

@@ -10,8 +10,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_CLASEDEUTILERIA;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TENANTCONTEXT_GENERALDB;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 /**
  * Clase que contiene información del usuario actual.
@@ -66,7 +65,7 @@ public class TenantContext {
                 usuario, tenantAnterior, tenantActual
         );
 
-        logger.log(Level.SEVERE, mensaje);
+        logger.log(Level.INFO, mensaje);
     }
 
     /**
@@ -123,7 +122,7 @@ public class TenantContext {
      */
     public static void regresarAGeneral(){
         setLastCurrentTenant();
-        logger.log(Level.SEVERE, " INTERACCIÓN AUTOMATICA 'Regresar a General' ");
+        logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_REGRESARGENERAL);
         setCurrentTenant(TENANTCONTEXT_GENERALDB);
     }
 
@@ -131,7 +130,7 @@ public class TenantContext {
      * Se usa para cuando estamos en la BD General nos retorne a la BD de la empresa.
      */
     public static void regresarALastTenant(){
-        logger.log(Level.SEVERE, " INTERACCIÓN AUTOMATICA 'Regresar al Tenant anterior' ");
+        logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_REGRESARANTERIOR);
         setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()).toString());
         getLastCurrentTenantList().remove(getCurrentUser());
     }

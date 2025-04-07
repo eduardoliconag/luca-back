@@ -23,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TENANTCONTEXT_GENERALDB;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -92,7 +92,7 @@ public class EmailServiceImpl implements EmailService {
                 String codigoCadena = Integer.toString( codigo );
                 usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
 
-                System.out.print(" INTERACCIÓN AUTOMATICA 'Generación de código de acceso' ");
+                logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_CODIGOACCESO);
                 TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
                 usuarioRepo.save( usuarioUpdate );
 
@@ -189,7 +189,7 @@ public class EmailServiceImpl implements EmailService {
 
         TenantContext.setCurrentUserByCorreo(correo);
         usuarioOptional.get().setCodigoAcceso(null);
-        System.out.print(" INTERACCIÓN AUTOMATICA 'Validación de código de acceso' ");
+        logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_VALIDACIONCODIGO);
         TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         usuarioRepo.save(usuarioOptional.get());
         String tkn = TokenJwtConfig.generateRecpToken(correo);
@@ -226,7 +226,7 @@ public class EmailServiceImpl implements EmailService {
         }
 
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
-        System.out.print(" INTERACCIÓN AUTOMATICA 'Cambio de contraseña' ");
+        logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_CAMBIOCONTRASENA);
         TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         usuarioRepo.save(usuario);
         sessionServ.logoutUser(TenantContext.getCurrentUser());

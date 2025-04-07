@@ -1,7 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
-import org.opensaml.xmlsec.signature.P;
-
 /**
  * Clase que solo tiene Constantes para tener un código limpio y uniforme.
  */
@@ -263,8 +261,18 @@ public final class Constantes {
 
     // Llaves usadas para el objeto 'TENANTCONTEXT'.
     public static final String TENANTCONTEXT_GENERALDB = "fch_luca_general";
-    public static final String TENANTCONTEXT_CAMBIODETENANT = " CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ";
-    public static final String TENANTCONTEXT_CAMBIODETENANT_SAT = " CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ";
+    public static final String TENANTCONTEXT_CAMBIODETENANT = "CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ";
+    public static final String TENANTCONTEXT_CAMBIODETENANT_SAT = "CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ";
+    public static final String TENANTCONTEXT_AUTOMATICA = "INTERACCIÓN AUTOMATICA ";
+    public static final String TENANTCONTEXT_USUARIO = "INTERACCIÓN DEL USUARIO ";
+    public static final String TENANTCONTEXT_CODIGOACCESO = "'Generación de código de acceso'";
+    public static final String TENANTCONTEXT_VALIDACIONCODIGO = "'Validación de código de acceso'";
+    public static final String TENANTCONTEXT_REGRESARGENERAL = "'Regresar a General'";
+    public static final String TENANTCONTEXT_REGRESARANTERIOR = "'Regresar al Tenant anterior'";
+    public static final String TENANTCONTEXT_CAMBIOCONTRASENA = "'Cambio de contraseña'";
+    public static final String TENANTCONTEXT_DEFAULT = "'Tenant Default (Solicitud)'";
+    public static final String TENANTCONTEXT_LISTADO = "'Tenant Listado (Solicitud)'";
+    public static final String TENANTCONTEXT_RECONEXION = "**********  RECONEXIÓN  **********";
 
     // Llaves usadas para el objeto 'TIPOREGIMEN'.
     public static final String TIPOREGIMEN_ID = "id_tipo_regimen";

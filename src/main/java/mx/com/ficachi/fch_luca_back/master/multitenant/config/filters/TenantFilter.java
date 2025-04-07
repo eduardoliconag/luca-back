@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.TENANTCONTEXT_GENERALDB;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 /**
  * Filtro para gestionar el contexto del tenant, aquí pasan todas las solicitudes con excepción del login.
@@ -22,7 +22,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Component
 public class TenantFilter extends OncePerRequestFilter {
 
-    Logger logger = Logger.getLogger(TenantFilter.class.getName());
+    static Logger logger = Logger.getLogger(TenantFilter.class.getName());
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -63,11 +63,12 @@ public class TenantFilter extends OncePerRequestFilter {
      */
     private static void asignarTenantDelUsuarioActual() {
         if (TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()) == null) {
-            System.out.print("'Tenant Default (Solicitud)' ");
+
+            logger.log(Level.INFO, TENANTCONTEXT_DEFAULT);
             TenantContext.setCurrentInteraction(true);
             TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         } else {
-            System.out.print("'Tenant Listado (Solicitud)' ");
+            logger.log(Level.INFO, TENANTCONTEXT_LISTADO);
             TenantContext.setCurrentTenant(TenantContext.getListaDeConexiones().get(
                     TenantContext.getCurrentUser()).toString());
         }
@@ -80,16 +81,16 @@ public class TenantFilter extends OncePerRequestFilter {
      */
     private static void asignarCorreoDelUsuarioActual(String url, String token) {
         if(url.contains("reconexion")){
-            System.out.println("**********  RECONEXIÓN  **********");
-            int firstAt = token.indexOf("@");
-            int secondAt = token.indexOf("@", firstAt + 1);
+            logger.log(Level.INFO, TENANTCONTEXT_RECONEXION);
+            int firstAt = token.indexOf(CARACTER_ARROBA);
+            int secondAt = token.indexOf(CARACTER_ARROBA, firstAt + 1);
 
             TenantContext.setCurrentUserByCorreo(token.substring(0, secondAt));
         } else {
             if(url.contains("/token/generar")){
-                System.out.print(" INTERACCIÓN AUTOMATICA ");
+                logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA);
             } else {
-                System.out.print(" INTERACCIÓN DEL USUARIO ");
+                logger.log(Level.INFO, TENANTCONTEXT_USUARIO);
             }
             TenantContext.setCurrentUser(token);
         }
@@ -100,7 +101,7 @@ public class TenantFilter extends OncePerRequestFilter {
      */
     private void sendErrorResponse(HttpServletResponse response, int statusCode, String message) throws IOException {
         response.setStatus(statusCode);
-        response.setContentType("application/json");
+        response.setContentType(TIPODECONTENIDO_JSON);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{ \"error\": \"" + message + "\" }");
     }
