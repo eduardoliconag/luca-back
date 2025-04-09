@@ -269,39 +269,39 @@ public class EmailServiceImpl implements EmailService {
     public Map<String, Object> cambiarContrasena(String currentPsw, String newPsw, String confPsw) {
         Usuario usuario = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser()).orElse(null);
         Map<String, Object> resultado = new HashMap<>();
-        resultado.put("Estado", 5);
+        resultado.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
 
         int validCurrent = ComDatosGen.comprobarCadenaPassword(currentPsw);
         int validNew = ComDatosGen.comprobarCadenaPassword(newPsw);
         int validConfirm = ComDatosGen.comprobarCadenaPassword(confPsw);
 
-        resultado.put("Actual", validCurrent);
-        resultado.put("Nueva", validNew);
-        resultado.put("Confirmacion", validConfirm);
+        resultado.put(CADENA_ACTUAL, validCurrent);
+        resultado.put(CADENA_NUEVA, validNew);
+        resultado.put(CADENA_CONFIRMACION, validConfirm);
 
-        if (usuario == null || validCurrent != 0 || validNew != 0 || validConfirm != 0) {
+        if (usuario == null || validCurrent != CODIGO_EXITO || validNew != CODIGO_EXITO || validConfirm != CODIGO_EXITO) {
             return resultado;
         }
 
         if (!BCrypt.checkpw(currentPsw, usuario.getPassword())) {
-            resultado.put("Actual", 4);
+            resultado.put(CADENA_ACTUAL, CODIGO_SNCOINCIDENCIAS);
             return resultado;
         }
 
         if (currentPsw.equals(newPsw)) {
-            resultado.put("Nueva", 3);
+            resultado.put(CADENA_NUEVA, CODIGO_EXISTENTE);
             return resultado;
         }
 
         if (!newPsw.equals(confPsw)) {
-            resultado.put("Confirmacion", 4);
+            resultado.put(CADENA_CONFIRMACION, CODIGO_SNCOINCIDENCIAS);
             return resultado;
         }
         usuario.setPassword(BCrypt.hashpw(confPsw, BCrypt.gensalt(14)));
         TenantContext.regresarAGeneral();
         usuarioRepo.save(usuario);
         TenantContext.regresarALastTenant();
-        resultado.put("Estado", 0);
+        resultado.put(KEY_ESTATUS, CODIGO_EXITO);
         return resultado;
     }
 

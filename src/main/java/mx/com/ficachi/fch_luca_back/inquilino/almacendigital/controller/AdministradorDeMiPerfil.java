@@ -4,7 +4,6 @@ import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,13 +11,13 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping( "/fch-luca/mi-perfil" )
 public class AdministradorDeMiPerfil {
 
-    @Autowired
     private final EmailService emailServ;
-    @Autowired
     private final SessionService sessionServ;
 
     Logger logger = Logger.getLogger(AdministradorDeMiPerfil.class.getName());
@@ -40,25 +39,25 @@ public class AdministradorDeMiPerfil {
         try{
             JSONObject json = new JSONObject(datos);
 
-            String actual = json.getString("pswActual");
-            String nueva = json.getString("pswNueva");
-            String confirmacion = json.getString("pswConfirmacion");
+            String actual = json.getString(CADENA_ACTUAL);
+            String nueva = json.getString(CADENA_NUEVA);
+            String confirmacion = json.getString(CADENA_CONFIRMACION);
             Map<String,Object> body = emailServ.cambiarContrasena(actual, nueva, confirmacion);
 
-            if(body.get("Estado").equals(0)){
+            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 return ResponseEntity.ok().body(body);
             }
             return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+                    KEY_MENSAJE, e.getMessage()));
         }
 
     }
 
     /**
      * Permite cerrar la sesión del usuario que mando la solicitud.
-     * @return
      */
     @GetMapping("/cerrarSesion")
     public ResponseEntity<?> cerrarSesionDelUsuario() {

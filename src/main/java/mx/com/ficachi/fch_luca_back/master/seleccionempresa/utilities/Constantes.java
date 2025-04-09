@@ -304,6 +304,7 @@ public final class Constantes {
     public static final String USUARIOGENERAL_TIPOUSUARIO_FABRICA = "Fábrica";
 
     // Llaves compartidas.
+    public static final String CADENA_ACTUAL = "actual";
     public static final String CADENA_ARCHIVO = "archivo";
     public static final String CADENA_CAMPO = "campo";
     public static final String CADENA_CARPETASISTEMA = "luca_files";
@@ -313,6 +314,7 @@ public final class Constantes {
     public static final String CADENA_CLIENTE = "cliente";
     public static final String CADENA_CAPITAL_CLIENTE = "Cliente";
     public static final String CADENA_CODIGO = "codigo";
+    public static final String CADENA_CONFIRMACION = "confirmacion";
     public static final String CADENA_CORREO = "correo";
     public static final String CADENA_CORREOELECTRONICO = "correo_electronico";
     public static final String CADENA_CORREOELECTRONICODUPLICADO = "CorreoElectronicoDuplicado";
@@ -344,6 +346,7 @@ public final class Constantes {
     public static final String CADENA_NOMBRE_CARPETACFDI = "DescargaMasivaTemp";
     public static final String CADENA_NOMBRES = "nombres";
     public static final String CADENA_NOMBRE_COMPLETO = "nombre_completo";
+    public static final String CADENA_NUEVA = "nueva";
     public static final String CADENA_NULL = "null";
     public static final String CADENA_PERSONA = "persona";
     public static final String CADENA_PORCENTAJE = "porcentaje";
