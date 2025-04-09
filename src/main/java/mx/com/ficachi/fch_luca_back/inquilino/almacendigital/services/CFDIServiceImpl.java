@@ -12,10 +12,10 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Arch
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,7 +26,9 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -43,14 +45,16 @@ public class CFDIServiceImpl implements CFDIService{
     private final DetallesXMLRepository detallesXMLRepo;
     private final TipoRegimenServiceImpl tipoRegimenServ;
     private final UsuarioRepository usuarioRepo;
+    private final SessionService sessionServ;
 
-    private static final Map<String, Map<String,Object>> salidas = new ConcurrentHashMap<>();
+    private final ExecutorService executorService = Executors.newCachedThreadPool();
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
     public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, CatalogoCFDIRepository catalogoCFDIRepo,
                            JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
-                           DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ, UsuarioRepository usuarioRepo) {
+                           DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ,
+                           UsuarioRepository usuarioRepo, SessionService sessionServ) {
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
         this.catalogoCFDIRepo = catalogoCFDIRepo;
         this.jerarquiaCFDIRepo = jerarquiaCFDIRepo;
@@ -58,42 +62,53 @@ public class CFDIServiceImpl implements CFDIService{
         this.detallesXMLRepo = detallesXMLRepo;
         this.tipoRegimenServ = tipoRegimenServ;
         this.usuarioRepo = usuarioRepo;
+        this.sessionServ = sessionServ;
     }
 
     @Override
-    public void subirCFDIs(MultipartFile[] files, String month, String year) { // Lo debemos adaptar para poder detener el proceso y darle seguimiento.
+    public void subirCFDIs(MultipartFile[] files, String month, String year) {
         String rfc = TenantContext.getCurrentRfc();
-//        try {
-//            Map<String,Object> body = new HashMap<>();
-//            List<String> archInva = new ArrayList<>();
-//            List<String> archVali = new ArrayList<>();
-//            Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
-//            String botId = UUID.randomUUID().toString();
-//
-//            int total = files.length;
-//            int i = 0;
-//            sessionServ.registerBot(rfc, botId, month, year);
-//
-//            for (MultipartFile file : files) {
-//                cfdiServ.validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario,
-//                        month, year);
-//                sessionServ.registerBot(rfc, botId, month, year);
-//                i ++;
-//                int porcentaje = (int) Math.round((i * 100.0) / total);
-//                sessionServ.registerSubidaBot(porcentaje, i, total, botId);
-//            }
-//
-//            body.put(KEY_VALIDO, archVali);
-//            body.put(KEY_INVALIDO, archInva);
-//            sessionServ.eliminarBot(rfc);
-//            salidas.put(rfc, body);
-//
-//            return ResponseEntity.ok(body);
-//        } catch (Exception e) {
-//            sessionServ.eliminarBot(rfc);
-//            logger.log(Level.SEVERE,e.getMessage(),e);
-//            return ResponseEntity.status(500).body(e.getMessage());
-//        }
+        String botId = UUID.randomUUID().toString();
+        ConexionSATImpl.eliminarResultadoPorRFC(rfc);
+
+        Future<?> hilo = executorService.submit(() -> {
+            Map<String,Object> body = new HashMap<>();
+            List<String> archInva = new ArrayList<>();
+            List<String> archVali = new ArrayList<>();
+            String usuario = TenantContext.getCurrentUser();
+            Long idUsuario = usuarioRepo.findIDPorCorreo(usuario);
+            int total = files.length;
+            int i = 0;
+
+            try {
+                sessionServ.registerBot(rfc, botId, month, year);
+
+                for (MultipartFile file : files) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        ConexionSATImpl.setErrorDeProceso(rfc, "La subida de CFDIs fue detenida de manera manual.");
+                        return;
+                    }
+
+                    validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario, month, year);
+                    sessionServ.registerBot(rfc, botId, month, year);
+                    i++;
+                    int porcentaje = (int) Math.round((i * 100.0) / total);
+                    sessionServ.registerSubidaBot(porcentaje, i, total, botId);
+                }
+
+                body.put(KEY_VALIDO, archVali);
+                body.put(KEY_INVALIDO, archInva);
+                ConexionSATImpl.setResultado(rfc, body);
+            } catch (IOException e) {
+                logger.log(Level.SEVERE, e.getMessage(), e);
+                ConexionSATImpl.setErrorDeProceso(rfc, "Ocurrio un error al subir los CFDIs.");
+            } finally {
+                sessionServ.eliminarBot(rfc);
+                ConexionSATImpl.eliminarHiloPorId(botId);
+            }
+        });
+
+        ConexionSATImpl.setHilo(botId, hilo);
     }
 
     @Override

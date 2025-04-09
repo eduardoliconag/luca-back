@@ -4,7 +4,6 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.ClienteRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,7 +31,7 @@ public class ClienteServiceImpl implements ClienteService{
     @Override
     public List<Map<String, Object>> buscarClientePorNombre(String nombre, int pagina) {
         Pageable pageable = PageRequest.of(pagina,10);
-        return clienteRepository.findByNombreClienteContainingAndEstatus(nombre,1, pageable).getContent();
+        return clienteRepository.findByNombreClienteYEstatus(nombre,1, pageable).getContent();
     }
 
     /**

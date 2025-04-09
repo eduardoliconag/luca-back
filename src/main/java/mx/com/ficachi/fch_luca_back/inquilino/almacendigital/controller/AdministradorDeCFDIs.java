@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServic
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -176,25 +177,33 @@ public class AdministradorDeCFDIs {
                                        @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        if (files == null || files.length == 0) {
+        if(!conexionSATServ.validacionesBot().get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO,
+                    KEY_ERROR, "No cumple con las validaciones."));
+        }
+
+        int codigoMonth = ComDatosGen.comprobarCadenasNum10Dig(month);
+        int codigoYear = ComDatosGen.comprobarCadenasNum10Dig(year);
+
+        if (files == null || Objects.requireNonNull(Arrays.stream(files).findFirst().get().getOriginalFilename()).isEmpty()) {
             respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
             respuesta.put(KEY_MENSAJE, "No se recibieron archivos.");
             return ResponseEntity.badRequest().body(respuesta);
         }
 
-        if(month == null || month.isEmpty()){
-            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
-            respuesta.put(KEY_MENSAJE, "No se recibió el periodo.");
+        if(codigoMonth != CODIGO_EXITO){
+            respuesta.put(KEY_ESTATUS, codigoMonth);
+            respuesta.put(KEY_MENSAJE, "Error en el periodo.");
             return ResponseEntity.badRequest().body(respuesta);
         }
 
-        if(year == null || year.isEmpty()){
-            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
-            respuesta.put(KEY_MENSAJE, "No se recibió el ejercicio.");
+        if(codigoYear != CODIGO_EXITO){
+            respuesta.put(KEY_ESTATUS, codigoYear);
+            respuesta.put(KEY_MENSAJE, "Error en el ejercicio.");
             return ResponseEntity.badRequest().body(respuesta);
         }
         cfdiServ.subirCFDIs(files, month, year);
-        return ResponseEntity.ok(Map.of(KEY_ESTATUS, 0));
+        return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
     }
 
     /**
@@ -532,6 +541,21 @@ public class AdministradorDeCFDIs {
         Map<String, Object> respuesta;
 
         respuesta = conexionSATServ.seguirProceso(true);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Método que obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
+     */
+    @GetMapping("/obtener-resultado")
+    public ResponseEntity<?> revisarResultado() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.existeResultado();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);

@@ -180,9 +180,11 @@ public class ComDatosGen {
         Matcher matcher=pattern.matcher(cadena);
         if (cadena != null && !cadena.isEmpty()){
             if (matcher.find()){
-                return 0;
-            }return 2;
-        }return 1;
+                return CODIGO_EXITO;
+            }
+            return CODIGO_SNFORMATO;
+        }
+        return CODIGO_VACIO;
     }
 
     /**

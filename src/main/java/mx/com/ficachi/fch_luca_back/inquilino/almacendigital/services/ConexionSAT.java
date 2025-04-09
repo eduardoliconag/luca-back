@@ -33,5 +33,7 @@ public interface ConexionSAT {
 
     Map<String, Object> existeMensajeErrorBot();
 
+    Map<String, Object> existeResultado();
+
     Map<String, Object> seguirProceso(Boolean isDescarga);
 }

@@ -27,10 +27,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -44,6 +41,8 @@ public class ConexionSATImpl implements ConexionSAT{
     private final EmpresaRepository empresaRepo;
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
+    private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String,Object>> resultadosHilos = new ConcurrentHashMap<>();
     private static final Map<String, String> procesosErrores = new ConcurrentHashMap<>();
     private static final int limiteBots = 5;
 
@@ -183,6 +182,22 @@ public class ConexionSATImpl implements ConexionSAT{
 
         sessionServ.eliminarBot(rfc);
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, mensaje);
+    }
+
+    /**
+     * Se encarga por medio del RFC de la empresa actual revisar si hay algún resultado sin revisar.
+     */
+    @Override
+    public Map<String, Object> existeResultado() {
+        String rfc = TenantContext.getCurrentRfc();
+        Map<String, Object> resultado = resultadosHilos.get(rfc);
+
+        if(resultado == null){
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        }
+
+        sessionServ.eliminarBot(rfc);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado);
     }
 
     /**
@@ -332,7 +347,7 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> validacionesBot() {
         Map<String, Object> respuesta = new HashMap<>();
         String rfc = TenantContext.getCurrentRfc();
-        respuesta.put(KEY_ESTATUS, Integer.valueOf(CODIGO_EXITO));
+        respuesta.put(KEY_ESTATUS, CODIGO_EXITO);
 
         if(rfc.equals(CADENA_GENERAL)){
             respuesta.put(KEY_ERROR, "Debes seleccionar una empresa valida.");
@@ -342,7 +357,7 @@ public class ConexionSATImpl implements ConexionSAT{
             respuesta.put(KEY_ERROR, "Su empresa ya se encuentra usando un bot en el periodo <strong>" +
                     obtenerNombreMes((Integer) info.get(CADENA_MONTH)) + "</strong> y ejercicio <strong>" + info.get(CADENA_YEAR) + "</strong>.");
             respuesta.put(KEY_ESTATUS, CODIGO_EXISTENTE);
-        } else if(procesosActivos.size() >= limiteBots){
+        } else if((procesosActivos.size() + hilosActivos.size()) >= limiteBots){
             respuesta.put(KEY_ERROR, "Se ha alcanzado el limite de bots activos.");
             respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
         }
@@ -584,7 +599,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
         if (proceso != null) {
             try {
-                procesosErrores.put(rfc,"El bot fue detenido de manera manual.");
+                procesosErrores.put(rfc, "El bot fue detenido de manera manual.");
                 sessionServ.eliminarBot(rfc);
                 proceso.destroy();
                 if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
@@ -603,6 +618,34 @@ public class ConexionSATImpl implements ConexionSAT{
             return Map.of(KEY_MENSAJE, "Bot no encontrado",
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
+    }
+
+    public static void setHilo(String id, Future<?> hilo){
+        hilosActivos.put(id, hilo);
+    }
+
+    public static void setResultado(String rfc, Map<String,Object> resultado){
+        resultadosHilos.put(rfc, resultado);
+    }
+
+    public static void detenerHiloPorId(String id){
+        Future<?> tarea = hilosActivos.get(id);
+        if (tarea != null && !tarea.isDone()) {
+            tarea.cancel(true);
+            eliminarHiloPorId(id);
+        }
+    }
+
+    public static void eliminarHiloPorId(String id){
+            hilosActivos.remove(id);
+    }
+
+    public static void setErrorDeProceso (String rfc, String mensaje){
+        procesosErrores.put(rfc, mensaje);
+    }
+
+    public static void eliminarResultadoPorRFC(String rfc){
+        resultadosHilos.remove(rfc);
     }
 
 }

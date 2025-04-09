@@ -197,6 +197,7 @@ public class SessionService {
      */
     public void registerSubidaBot(int porcentaje, int ubicacion, int total, String id) {
         String armado = porcentaje + CARACTER_ARROBA + ubicacion + CARACTER_ARROBA + total;
+
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
