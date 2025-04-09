@@ -20,14 +20,19 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping ( "/fch-luca/s-validation")
 public class EmailController {
 
     Logger logger = Logger.getLogger(EmailController.class.getName());
 
-    @Autowired
-    private EmailService emailService;
+    private final EmailService emailService;
+
+    public EmailController(EmailService emailService) {
+        this.emailService = emailService;
+    }
 
     /**
      * Este método confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
@@ -36,33 +41,29 @@ public class EmailController {
     public ResponseEntity<?> compareCode(@RequestBody String request){
         try {
             JSONObject json = new JSONObject(request);
-            String correo = json.optString("correo", "");
-            String codigoAcceso = json.optString("codigoAcceso", "");
-
-            Map <String, Object> body = new HashMap<>();
-            String status;
+            String correo = json.optString(CADENA_CORREO, CARACTER_VACIO);
+            String codigoAcceso = json.optString(USUARIOGENERAL_CODIGOACCESO, CARACTER_VACIO);
+            Map <String, Object> body;
 
             if(correo.isBlank() || codigoAcceso.isBlank()){
-                status = "1";
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO));
             } else {
-                status = emailService.codigoAccesoValido(correo,codigoAcceso);
+                body = emailService.codigoAccesoValido(correo,codigoAcceso);
             }
 
-            if(status.length() > 1) {
-                body.put("TokenRecuperacion", status);
+            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
                 return ResponseEntity.ok().body(body);
-            }else{
-                body.put("Estatus", status);
+            } else {
                 return ResponseEntity.badRequest().body(body);
             }
         } catch (JSONException e) {
             logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap("Mensaje", "Formato de JSON inválido."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, "Formato de JSON inválido."));
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap("Mensaje", "Error interno del servidor."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, "Error interno del servidor."));
         }
     }
 
@@ -76,24 +77,24 @@ public class EmailController {
         try {
 
             JSONObject json = new JSONObject(request);
-            String destinatario = json.optString("destinatario", "");
+            String destinatario = json.optString(CADENA_DESTINATARIO, CARACTER_VACIO);
             Map<String, Object> body = new HashMap<>();
-            String status = emailService.sendMailWithTemplate(destinatario);
+            int status = emailService.sendMailWithTemplate(destinatario);
 
-            if(status.equals("0")) {
-                body.put("Estatus", status);
+            if(status == CODIGO_EXITO) {
+                body.put(KEY_ESTATUS, status);
                 return ResponseEntity.ok().body(body);
             }
-            body.put("Estatus", status);
+            body.put(KEY_ESTATUS, status);
             return ResponseEntity.badRequest().body(body);
         } catch (JSONException e) {
             logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap("Mensaje", "Formato de JSON inválido."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, "Formato de JSON inválido."));
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap("Mensaje", "Error interno del servidor."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, "Error interno del servidor."));
         }
     }
 
@@ -108,24 +109,25 @@ public class EmailController {
    public ResponseEntity<?> resetPassword(@RequestBody String request){
        try {
            JSONObject json = new JSONObject(request);
-           String password = json.optString("password", "");
+           String password = json.optString(USUARIOGENERAL_PASSWORD, CARACTER_VACIO);
             Integer status = emailService.resetPassword(password);
             Map<String, Object> body = new HashMap<>();
 
-            if (status == 0) {
-               body.put("Estatus", status);
+           body.put(KEY_ESTATUS, status);
+
+            if (status == CODIGO_EXITO) {
                return ResponseEntity.ok().body(body);
             }
-            body.put("Estatus", status);
+
             return ResponseEntity.badRequest().body(body);
        } catch (JSONException e) {
            logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
            return ResponseEntity.badRequest()
-                   .body(Collections.singletonMap("Mensaje", "Formato de JSON inválido."));
+                   .body(Collections.singletonMap(KEY_MENSAJE, "Formato de JSON inválido."));
        } catch (Exception e) {
            logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                   .body(Collections.singletonMap("Mensaje", "Error interno del servidor."));
+                   .body(Collections.singletonMap(KEY_MENSAJE, "Error interno del servidor."));
        }
    }
 
@@ -134,22 +136,21 @@ public class EmailController {
      * @return Sí existe el usuario retorna su nombre, sino retorna un número de error.
      */
    @GetMapping( "/obtenerNombre" )
-    public ResponseEntity <?> obtenerNombre () throws JsonProcessingException {
+    public ResponseEntity <?> obtenerNombre () {
        Map<String, Object> body = new HashMap<>();
 
        try {
            String correo = TenantContext.getCurrentUser();
-           HashMap usuario = (HashMap) emailService.obtenerDatosUsuario(correo);
-           if (usuario.get("Estado").equals(0)) {
-               body.put("nombre", usuario.get("nombre"));
-               body.put("idCliente", usuario.get("idCliente"));
+           body = emailService.obtenerDatosUsuario(correo);
 
+           if (body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
                return ResponseEntity.ok().body(body);
            }
-           body.put("Estado", 4);
+
            return ResponseEntity.badRequest().body(body);
        }catch (Exception e) {
-           body.put("error", e.getMessage());
+           body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+           body.put(KEY_MENSAJE, e.getMessage());
            return ResponseEntity.badRequest().body(body);
        }
    }

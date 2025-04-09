@@ -178,9 +178,12 @@ public class SessionService {
      * Actualizar/Crea en redis un registro para controlar el progreso de la decarga de un bot en especifico.
      * @param porcentaje Progreso que se tiene en valor númerico.
      * @param id Identificador asociado al bot.
+     * @param ubicacion En que día se encuentra el bot.
+     * @param descargados Número de CFDIs descargados hasta el momento.
      */
     public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, String id) {
         String armado = porcentaje + CARACTER_ARROBA + ubicacion + CARACTER_ARROBA + descargados;
+
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
@@ -189,9 +192,12 @@ public class SessionService {
      * Actualizar/Crea en redis un registro para controlar el progreso de la subida de un bot en especifico.
      * @param porcentaje Progreso que se tiene en valor númerico.
      * @param id Identificador asociado al bot.
+     * @param ubicacion Es el número de archivo que se esta subiendo en ese momento.
+     * @param total Cantidad total de archivos a subir.
      */
-    public void registerSubidaBot(int porcentaje, String id) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, porcentaje,
+    public void registerSubidaBot(int porcentaje, int ubicacion, int total, String id) {
+        String armado = porcentaje + CARACTER_ARROBA + ubicacion + CARACTER_ARROBA + total;
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
 
@@ -294,10 +300,31 @@ public class SessionService {
         return resultado;
     }
 
+    public Map<String, Object> getAvanceSubidaBot(String id) {
 
-    public Integer getAvanceSubidaBot(String id) {
-        Object value = redisTemplate.opsForValue().get(USER_SESSION_PREFIX + id + SUBIDA);
-        return value != null ? Integer.parseInt(value.toString()) : null;
+        String key = USER_SESSION_PREFIX + id + SUBIDA;
+        Object value = redisTemplate.opsForValue().get(key);
+
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+
+            if (partes.length == 3) {
+                try {
+                    resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
+                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
+                    resultado.put(DATOSCFDIXML_TOTAL, Integer.parseInt(partes[2]));
+                } catch (NumberFormatException e) {
+                    resultado.put(KEY_ERROR, "Error al parsear valores de Redis.");
+                }
+            } else {
+                resultado.put(KEY_ERROR, "Formato inesperado en Redis.");
+            }
+        } else {
+            resultado.put(KEY_ERROR, "No se encontró información de avance.");
+        }
+        return resultado;
     }
 
     /**
@@ -306,7 +333,7 @@ public class SessionService {
      * @param isMn Indica que tipo de token quieres revisar.
      * @return TTL en segundos, o -2 si la clave no existe, -1 si no expira.
      */
-    public Long getSessionTTL(String correo, Boolean isMn) {
+    public Long getSessionTTL(String correo, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
         String key = USER_SESSION_PREFIX + correo + tipo;
 

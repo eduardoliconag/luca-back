@@ -18,6 +18,7 @@ public final class Constantes {
     public static final String KEY_ERROR = "error";
     public static final String KEY_ERROR_JWT = "errorjwt";
     public static final String KEY_ESTATUS = "estatus";
+    public static final String KEY_INVALIDO = "invalidos";
     public static final String KEY_MENSAJE = "mensaje";
     public static final String KEY_NODEPATH = "NODE_PATH";
     public static final String KEY_NOMBREARCHIVO = "nombre_archivo";
@@ -25,6 +26,8 @@ public final class Constantes {
     public static final String KEY_TOKENTEMPORAL = "tokentemporal";
     public static final String KEY_TOKENPRINCIPAL = "tokenprincipal";
     public static final String KEY_TOKENPRINCIPAL_TIME = "tokenprincipaltime";
+    public static final String KEY_TOKENRECUPERACION = "tokenrecuperacion";
+    public static final String KEY_VALIDO = "validos";
 
     // Mensajes predeterminados para las respuestas de las APIs.
     public static final String MENSAJE_ERROR = "ERROR";
@@ -309,10 +312,12 @@ public final class Constantes {
     public static final String CADENA_CLASEDEUTILERIA = "Utility class";
     public static final String CADENA_CLIENTE = "cliente";
     public static final String CADENA_CAPITAL_CLIENTE = "Cliente";
+    public static final String CADENA_CODIGO = "codigo";
     public static final String CADENA_CORREO = "correo";
     public static final String CADENA_CORREOELECTRONICO = "correo_electronico";
     public static final String CADENA_CORREOELECTRONICODUPLICADO = "CorreoElectronicoDuplicado";
     public static final String CADENA_DESCARGADOS = "descargados";
+    public static final String CADENA_DESTINATARIO = "destinatario";
     public static final String CADENA_DIAORPAG = "diaOrPag";
     public static final String CADENA_DOMICILIO = "domicilio";
     public static final String CADENA_CAPITAL_DOMICILIO = "Domicilio";
@@ -399,6 +404,7 @@ public final class Constantes {
     public static final String EXTENSION_SQL = ".sql";
     public static final String EXTENSION_TXT = ".txt";
     public static final String EXTENSION_XML = ".xml";
+    public static final String EXTENSION_ZIP = ".zip";
 
     // Tipos de contenido.
     public static final String TIPODECONTENIDO_BINARIO = "application/octet-stream";
@@ -451,6 +457,72 @@ public final class Constantes {
     public static final String PLANTILLA_NOMBRECOLUMNA_CORREOELECTRONICO = "correo electronico";
     public static final String PLANTILLA_NOMBRECOLUMNA_PERSONAENCARGADA = "persona encargada";
     public static final String PLANTILLA_CABECERADESCARGAARCHIVOCLIENTE = "attachment; filename=Empresas Luca.xlsx";
+
+    // Correos
+    public static final String CORREO_ASUNTO_RECUPERACION = "Recuperación de contraseña en Luca - Código de Verificación";
+    public static final String CORREO_PLANTILLA_RECUPERACION = "correoRecuperacion.html";
+
+    // Permisos
+    public static final String PEMISOS_FALSE = "{" +
+            "    \"permisos\": [" +
+            "        {" +
+            "            \"name\": \"Configuracion\"," +
+            "            \"children\": [" +
+            "                {" +
+            "                    \"name\": \"Empresas\"," +
+            "                    \"children\": [" +
+            "                        {" +
+            "                            \"name\": \"Crear Empresa\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Editar Empresa\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Eliminar Empresa\"," +
+            "                            \"permission\": false" +
+            "                        }" +
+            "                    ]" +
+            "                }," +
+            "                {" +
+            "                    \"name\": \"Usuarios\"," +
+            "                    \"children\": [" +
+            "                        {" +
+            "                            \"name\": \"Crear Usuarios\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Editar Usuarios\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Eliminar Usuarios\"," +
+            "                            \"permission\": false" +
+            "                        }" +
+            "                    ]" +
+            "                }," +
+            "                {" +
+            "                    \"name\": \"Grupos\"," +
+            "                    \"children\": [" +
+            "                        {" +
+            "                            \"name\": \"Crear Grupos\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Editar Grupos\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Eliminar Grupos\"," +
+            "                            \"permission\": false" +
+            "                        }" +
+            "                    ]" +
+            "                }" +
+            "            ]" +
+            "        }" +
+            "    ]" +
+            "}";
 
     /**
      * Evitamos cualquier instanciación.

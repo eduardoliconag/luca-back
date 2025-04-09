@@ -201,19 +201,19 @@ public class ConexionSATImpl implements ConexionSAT{
         String idBot = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
         Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
-                sessionServ.getAvanceSubidaBot(idBot);
+                (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_PORCENTAJE);
         Integer descarga = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_DESCARGADOS) :
-                sessionServ.getAvanceSubidaBot(idBot);
+                (Integer) sessionServ.getAvanceSubidaBot(idBot).get(DATOSCFDIXML_TOTAL);
         Integer dia = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_UBICACION) :
-                sessionServ.getAvanceSubidaBot(idBot);
+                (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_UBICACION);
 
         if(avance == null){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
                     (isDescarga ? "descargando" : "subiendo") + " nada.");
         }
 
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, CADENA_DESCARGADOS, descarga,
-                CADENA_UBICACION, dia);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
+                DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia);
     }
 
 //    /**
@@ -421,7 +421,8 @@ public class ConexionSATImpl implements ConexionSAT{
             try {
                 manejarProceso(diaInicio, diaFin, rfc, process, botId, selectedMonth, selectedYear);
                 if((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100){
-                    sessionServ.registerSubidaBot(3, botId);
+                    sessionServ.registerSubidaBot(1, 0,
+                            (Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_DESCARGADOS), botId);
                 }
             } catch (IOException e) {
                 logger.log(Level.SEVERE, "Error de IO en el proceso: " + e.getMessage(), e);

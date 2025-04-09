@@ -37,6 +37,7 @@ public class SpringSecurityConfig {
      */
     @Autowired
     private AuthenticationConfiguration authenticationConfiguration;
+
     /**
      * Inyección de la clase para la comunicación con Redis.
      */

@@ -173,16 +173,16 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public Map<String, Object> obtenerPermisosByCorreo() throws JsonProcessingException {
         Map<String, Object> resultado = new HashMap<>();
+        ObjectMapper objectMapper = new ObjectMapper();
         resultado.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-        resultado.put(KEY_PERMISOS, Collections.emptyMap());
+        resultado.put(KEY_PERMISOS, objectMapper.readTree(PEMISOS_FALSE));
 
         try {
             Optional<Usuario> userOpt = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser());
 
             if (userOpt.isPresent()) {
                 Usuario usuario = userOpt.get();
-                if (usuario.getPermisos() != null) {
-                    ObjectMapper objectMapper = new ObjectMapper();
+                if (usuario.getPermisos() != null && !usuario.getPermisos().equals(CADENA_NULL)) {
                     JsonNode permisosJson = objectMapper.readTree(usuario.getPermisos());
 
                     resultado.put(KEY_ESTATUS, CODIGO_EXITO);

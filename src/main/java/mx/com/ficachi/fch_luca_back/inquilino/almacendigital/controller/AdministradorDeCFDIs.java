@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Main;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
-import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.json.JSONObject;
@@ -33,16 +32,14 @@ public class AdministradorDeCFDIs {
     private final CFDIService cfdiServ;
     private final ConexionSAT conexionSATServ;
     private final EmpresaRepository empresaRepo;
-    private final UsuarioRepository usuarioRepo;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
-                                EmpresaRepository empresaRepo, UsuarioRepository usuarioRepo) {
+                                EmpresaRepository empresaRepo) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
-        this.usuarioRepo = usuarioRepo;
     }
 
     /**
@@ -175,70 +172,29 @@ public class AdministradorDeCFDIs {
      * @param files Archivos a subir.
      */
     @PostMapping("/subir-cfdi")
-    public ResponseEntity<?> subirCFDI(@RequestParam("files") MultipartFile[] files) {
-        try {
-            Map<String,Object> body = new HashMap<String,Object>();
-            List<String> archInva = new ArrayList<>();
-            List<String> archVali = new ArrayList<>();
-            Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
+    public ResponseEntity<?> subirCFDI(@RequestParam("files") MultipartFile[] files,
+                                       @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
+        Map<String, Object> respuesta = new HashMap<>();
 
-            if (files == null || files.length == 0) {
-                body.put("Estatus", 1);
-                body.put("Detalle", "No se recibieron archivos.");
-                return ResponseEntity.badRequest().body(body);
-            }
-
-            for (MultipartFile file : files) {
-                if (validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario)) {
-                }
-            }
-
-            body.put("Validos", archVali);
-            body.put("Invalidos", archInva);
-
-            return ResponseEntity.ok(body);
-        } catch (Exception e) {
-            logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.status(500).body(e.getMessage());
-        }
-    }
-
-    /**
-     * Se hacen las validaciones iniciales que nos permiten asegurar que el archivo subido sea valido para luego
-     *  revisarlo como un CFDI.
-     * @param suelto Archivo a revisar donde se procedencia es de un MultiPartFile.
-     * @param comprimido Archivo a revisar que procede de un File.
-     * @param archInva Lista que almacena cadenas referentes a archivos invalidos.
-     * @param archVali Lista que almacena cadenas referentes a archivos validos.
-     * @param id Identificador del usuario general que subio el archivo.
-     * @return <li>True - No es valido.</li> <li>False - Es valido.</li>
-     */
-    private boolean validacionesDeCFDI(MultipartFile suelto, File comprimido, String fileName, List<String> archInva,
-                                       List<String> archVali, Long id) throws IOException {
-        String resultado;
-        if (fileName == null || fileName.isBlank()) {
-            archInva.add("No se recibío el archivo.");
-            return true;
-        }
-        if (!fileName.endsWith(".xml")) {
-            archInva.add("El archivo <strong>" + fileName + "</strong> no es de tipo '<strong>XML</strong>'.");
-            return true;
+        if (files == null || files.length == 0) {
+            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
+            respuesta.put(KEY_MENSAJE, "No se recibieron archivos.");
+            return ResponseEntity.badRequest().body(respuesta);
         }
 
-        if(suelto == null){
-            resultado = cfdiServ.subirCFDI(convertirFileAInputStream(comprimido), convertirFileAInputStream(comprimido),
-                    fileName, id);
-        } else {
-            resultado = cfdiServ.subirCFDI(suelto.getInputStream(), suelto.getInputStream(), fileName, id);
+        if(month == null || month.isEmpty()){
+            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
+            respuesta.put(KEY_MENSAJE, "No se recibió el periodo.");
+            return ResponseEntity.badRequest().body(respuesta);
         }
 
-        if(resultado == null){
-
-            archVali.add("El archivo <strong>" + fileName + "</strong> se subió correctamente.");
-        } else {
-            archInva.add(resultado);
+        if(year == null || year.isEmpty()){
+            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
+            respuesta.put(KEY_MENSAJE, "No se recibió el ejercicio.");
+            return ResponseEntity.badRequest().body(respuesta);
         }
-        return false;
+        cfdiServ.subirCFDIs(files, month, year);
+        return ResponseEntity.ok(Map.of(KEY_ESTATUS, 0));
     }
 
     /**
@@ -246,34 +202,37 @@ public class AdministradorDeCFDIs {
      * @param zipFile Archivo de tipo ZIP.
      */
     @PostMapping("/subir-cfdi-zip")
-    public ResponseEntity<?> subirCFDIDesdeZip(@RequestParam("file") MultipartFile zipFile) {
+    public ResponseEntity<?> subirCFDIDesdeZip(@RequestParam("file") MultipartFile zipFile,
+                                               @RequestParam(CADENA_MONTH) String month,
+                                               @RequestParam(CADENA_YEAR) String year) {
+        Map<String, Object> body = new HashMap<>();
+        String name = zipFile.getOriginalFilename();
+
+        if (zipFile.isEmpty()) {
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
+            body.put(KEY_MENSAJE, "No se recibio el archivo.");
+            return ResponseEntity.badRequest().body(body);
+        }
+        if (!name.endsWith(EXTENSION_ZIP)) {
+            body.put(KEY_ESTATUS, CODIGO_SNFORMATO);
+            body.put(KEY_MENSAJE, "El archivo <strong>" + name + "</strong> no es de tipo '<strong>ZIP</strong>'.");
+            return ResponseEntity.badRequest().body(body);
+        }
+        if(month == null || month.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
+            body.put(KEY_MENSAJE, "No se recibió el periodo.");
+            return ResponseEntity.badRequest().body(body);
+        }
+
+        if(year == null || year.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
+            body.put(KEY_MENSAJE, "No se recibió el ejercicio.");
+            return ResponseEntity.badRequest().body(body);
+        }
         try {
-            Map<String, Object> body = new HashMap<>();
-            String name = zipFile.getOriginalFilename();
-
-            if (zipFile.isEmpty()) {
-                body.put("Estatus", 1);
-                body.put("Detalle", "No se recibio el archivo.");
-                return ResponseEntity.badRequest().body(body);
-            }
-            if (!name.endsWith(".zip")) {
-                body.put("Estatus", 2);
-                body.put("Detalle", "El archivo <strong>" + name + "</strong> no es de tipo '<strong>ZIP</strong>'.");
-                return ResponseEntity.badRequest().body(body);
-            }
-
             List<File> extractedFiles = unzip(zipFile);
-            List<String> archInva = new ArrayList<>();
-            List<String> archVali = new ArrayList<>();
-            Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
 
-            for (File file : extractedFiles) {
-                if (validacionesDeCFDI(null, file, file.getName(), archInva, archVali, idUsuario)) continue;
-            }
-
-            body.put("Validos", archVali);
-            body.put("Invalidos", archInva);
-
+            cfdiServ.subirZip(extractedFiles, month, year);
             return ResponseEntity.ok(body);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
@@ -309,14 +268,6 @@ public class AdministradorDeCFDIs {
             }
         }
         return extractedFiles;
-    }
-
-    /**
-     * Convierte un objeto de File a InputStream.
-     * @param file Objeto a convertir.
-     */
-    public static InputStream convertirFileAInputStream(File file) throws IOException {
-        return Files.newInputStream(file.toPath());
     }
 
     /**

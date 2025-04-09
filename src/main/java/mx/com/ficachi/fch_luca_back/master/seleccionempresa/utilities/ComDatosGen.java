@@ -195,14 +195,15 @@ public class ComDatosGen {
     public static int comprobarCadenaPassword(String psw){
         Pattern pattern = Pattern.compile("^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$");
         Matcher matcher = pattern.matcher(psw);
+
         if(psw.isBlank()){
-            return 1;
+            return CODIGO_VACIO;
         }
         if(!matcher.find()){
-            return 2;
+            return CODIGO_SNFORMATO;
         }
 
-        return 0;
+        return CODIGO_EXITO;
     }
 
 }

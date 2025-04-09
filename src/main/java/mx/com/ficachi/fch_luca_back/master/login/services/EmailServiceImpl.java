@@ -7,7 +7,6 @@ import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -27,18 +26,11 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 @Service
 public class EmailServiceImpl implements EmailService {
-    
-	@Autowired
-    private JavaMailSender javaMailSender; // Creador de correos
 
-    @Autowired
-    private TemplateEngine templateEngine; // Para utilizar el template
-
-    @Autowired
-    private UsuarioRepository usuarioRepo;
-
-    @Autowired
-    private SessionService sessionServ;
+    private final JavaMailSender javaMailSender; // Creador de correos
+    private final TemplateEngine templateEngine; // Para utilizar el template
+    private final UsuarioRepository usuarioRepo;
+    private final SessionService sessionServ;
     
     @Value("${spring.mail.username}") // Asignación de remitente
     private String sender;
@@ -46,6 +38,13 @@ public class EmailServiceImpl implements EmailService {
     Logger logger = Logger.getLogger(EmailServiceImpl.class.getName());
     
     SecureRandom rnd = new SecureRandom(); // Objeto para la generacion de codigo de recuperacion
+
+    public EmailServiceImpl(JavaMailSender javaMailSender, TemplateEngine templateEngine, UsuarioRepository usuarioRepo, SessionService sessionServ) {
+        this.javaMailSender = javaMailSender;
+        this.templateEngine = templateEngine;
+        this.usuarioRepo = usuarioRepo;
+        this.sessionServ = sessionServ;
+    }
 
     /**
      * Se encarga de generar un codigo de verificación para recuperar una cuenta y este mismo se le envia al asignado
@@ -59,16 +58,16 @@ public class EmailServiceImpl implements EmailService {
      */
     @SuppressWarnings("null")
     @Override
-    public String sendMailWithTemplate(String destinatario) throws MessagingException {
+    public int sendMailWithTemplate(String destinatario) throws MessagingException {
         if(destinatario.isBlank()){
-            return "1";
+            return CODIGO_VACIO;
         }
         Context context = new Context();
         Optional <Usuario> usuario = usuarioRepo.findPorCorreo(destinatario);
 
         if(usuario.isPresent()) {
             if(sessionServ.isUserLoggedIn(destinatario, false)){
-                return "3";
+                return CODIGO_EXISTENTE;
             }
             try {
                 TenantContext.setCurrentUserByCorreo(destinatario);
@@ -77,13 +76,13 @@ public class EmailServiceImpl implements EmailService {
                 MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
                 // Generacion de codigo de recuperacion
                 int codigo = ThreadLocalRandom.current().nextInt(1000000, 9999999);
-                context.setVariable("codigo", String.valueOf(codigo));
+                context.setVariable(CADENA_CODIGO, String.valueOf(codigo));
 
                 helper.setFrom( sender ); // Remitente
                 helper.setTo( destinatario ); // Destinatario
-                mailMessage.setSubject( "Cambio de contraseña – FCH Luca" ); // Asunto
+                mailMessage.setSubject( CORREO_ASUNTO_RECUPERACION ); // Asunto
 
-                String htmlContent = templateEngine.process( "correoRecuperacion.html", context ); // Uso de template
+                String htmlContent = templateEngine.process( CORREO_PLANTILLA_RECUPERACION, context ); // Uso de template
                 helper.setText( htmlContent, true );
 
                 attachInlineImages(helper, false);
@@ -98,14 +97,14 @@ public class EmailServiceImpl implements EmailService {
 
                 javaMailSender.send( mailMessage ); // Envío de email
                 sessionServ.registerSessionRecp(destinatario, usuarioUpdate.getNombre()); // Activamos o Actualizamos en redis el tokenRecuperacion.
-                return "0";
+                return CODIGO_EXITO;
 
             } catch (Exception e) {
                 logger.log(Level.SEVERE, "Error al enviar el 'Cambio de contraseña – FCH Luca' a " + destinatario + ": " + e.getMessage(), e);
-                return "5";
+                return CODIGO_ERRORINESPERADO;
             }
         }
-        return "4";
+        return CODIGO_SNCOINCIDENCIAS;
     }
 
     /**
@@ -175,16 +174,17 @@ public class EmailServiceImpl implements EmailService {
      * <li>tkn - Se genero correctamente el tokenRecuperación.</li>
      */
     @Override
-    public String codigoAccesoValido( String correo, String codigoAcceso){
+    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso){
         Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
-        if(!usuarioOptional.isPresent() ) {
-            return "4";
+
+        if(!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
         if(!sessionServ.isRecuperacionLoggedIn(correo)){
-            return "6";
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
         }
         if(!usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)){
-            return "2";
+            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
         }
 
         TenantContext.setCurrentUserByCorreo(correo);
@@ -195,7 +195,7 @@ public class EmailServiceImpl implements EmailService {
         String tkn = TokenJwtConfig.generateRecpToken(correo);
 
         sessionServ.registerSessionRecp(correo, tkn);
-        return tkn; //El código paso con éxito
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TOKENRECUPERACION, tkn);
     }
 
     /**
@@ -212,17 +212,17 @@ public class EmailServiceImpl implements EmailService {
         Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser());
         int validCurrent = ComDatosGen.comprobarCadenaPassword(password);
 
-        if(!usuarioOptional.isPresent()){
-            return 4;
+        if(usuarioOptional.isEmpty()){
+            return CODIGO_SNCOINCIDENCIAS;
         }
 
-        if(validCurrent != 0){
+        if(validCurrent != CODIGO_EXITO){
             return validCurrent;
         }
         Usuario usuario = usuarioOptional.get();
 
         if (BCrypt.checkpw(password, usuario.getPassword())) {
-            return 3;
+            return CODIGO_EXISTENTE;
         }
 
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
@@ -231,7 +231,7 @@ public class EmailServiceImpl implements EmailService {
         usuarioRepo.save(usuario);
         sessionServ.logoutUser(TenantContext.getCurrentUser());
         TenantContext.limpiarListasPorLogOut();
-        return 0; //usuario se guardo con éxito
+        return CODIGO_EXITO; //usuario se guardo con éxito
     }
 
     /**
@@ -241,21 +241,16 @@ public class EmailServiceImpl implements EmailService {
      * @return regresa el nombre o regresa nulo
      */
     @Override
-    public Object obtenerDatosUsuario(String correo){
+    public Map<String, Object> obtenerDatosUsuario(String correo){
         Optional<Usuario> usuariotemp = usuarioRepo.findPorCorreo( correo );
         Usuario usuario;
-        Map<String, Object> body = new HashMap<>();
 
         if(usuariotemp.isPresent()){
              usuario = usuariotemp.get();
-            body.put("nombre", usuario.getNombre());
-            body.put("idCliente", usuario.getIdCliente());
-            body.put("Estado", 0);
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_NOMBRE,  usuario.getNombre(), CLIENTE_ID, usuario.getIdCliente());
         } else {
-            body.put("Estado", 4);
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
-        
-        return body;
     }
 
     /**

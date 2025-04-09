@@ -11,20 +11,27 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Jerarq
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.time.LocalDateTime;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas.obtenerNombreMes;
 
 @Service
 public class CFDIServiceImpl implements CFDIService{
@@ -35,18 +42,132 @@ public class CFDIServiceImpl implements CFDIService{
     private final ArchivoRepository archivoRepo;
     private final DetallesXMLRepository detallesXMLRepo;
     private final TipoRegimenServiceImpl tipoRegimenServ;
+    private final UsuarioRepository usuarioRepo;
+
+    private static final Map<String, Map<String,Object>> salidas = new ConcurrentHashMap<>();
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
     public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, CatalogoCFDIRepository catalogoCFDIRepo,
                            JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
-                           DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ) {
+                           DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ, UsuarioRepository usuarioRepo) {
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
         this.catalogoCFDIRepo = catalogoCFDIRepo;
         this.jerarquiaCFDIRepo = jerarquiaCFDIRepo;
         this.archivoRepo = archivoRepo;
         this.detallesXMLRepo = detallesXMLRepo;
         this.tipoRegimenServ = tipoRegimenServ;
+        this.usuarioRepo = usuarioRepo;
+    }
+
+    @Override
+    public void subirCFDIs(MultipartFile[] files, String month, String year) { // Lo debemos adaptar para poder detener el proceso y darle seguimiento.
+        String rfc = TenantContext.getCurrentRfc();
+//        try {
+//            Map<String,Object> body = new HashMap<>();
+//            List<String> archInva = new ArrayList<>();
+//            List<String> archVali = new ArrayList<>();
+//            Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
+//            String botId = UUID.randomUUID().toString();
+//
+//            int total = files.length;
+//            int i = 0;
+//            sessionServ.registerBot(rfc, botId, month, year);
+//
+//            for (MultipartFile file : files) {
+//                cfdiServ.validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario,
+//                        month, year);
+//                sessionServ.registerBot(rfc, botId, month, year);
+//                i ++;
+//                int porcentaje = (int) Math.round((i * 100.0) / total);
+//                sessionServ.registerSubidaBot(porcentaje, i, total, botId);
+//            }
+//
+//            body.put(KEY_VALIDO, archVali);
+//            body.put(KEY_INVALIDO, archInva);
+//            sessionServ.eliminarBot(rfc);
+//            salidas.put(rfc, body);
+//
+//            return ResponseEntity.ok(body);
+//        } catch (Exception e) {
+//            sessionServ.eliminarBot(rfc);
+//            logger.log(Level.SEVERE,e.getMessage(),e);
+//            return ResponseEntity.status(500).body(e.getMessage());
+//        }
+    }
+
+    @Override
+    public void subirZip(List<File> files, String month, String year) {  // Lo debemos adaptar para poder detener el proceso y darle seguimiento.
+        String rfc = TenantContext.getCurrentRfc();
+//        List<String> archInva = new ArrayList<>();
+//        List<String> archVali = new ArrayList<>();
+//        Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
+//        String botId = UUID.randomUUID().toString();
+//        int total = extractedFiles.size();
+//        int i = 0;
+//
+//        sessionServ.registerBot(rfc, botId, month, year);
+//
+//        for (File file : extractedFiles) {
+//            cfdiServ.validacionesDeCFDI(null, file, file.getName(), archInva, archVali, idUsuario, month, year);
+//            sessionServ.registerBot(rfc, botId, month, year);
+//            i ++;
+//            int porcentaje = (int) Math.round((i * 100.0) / total);
+//            sessionServ.registerSubidaBot(porcentaje, i, total, botId);
+//        }
+//
+//        body.put(KEY_VALIDO, archVali);
+//        body.put(KEY_INVALIDO, archInva);
+//
+//        sessionServ.eliminarBot(rfc);
+//        salidas.put(rfc, body);
+    }
+
+    /**
+     * Se hacen las validaciones iniciales que nos permiten asegurar que el archivo subido sea valido para luego
+     * revisarlo como un CFDI.
+     *
+     * @param suelto     Archivo a revisar donde se procedencia es de un MultiPartFile.
+     * @param comprimido Archivo a revisar que procede de un File.
+     * @param archInva   Lista que almacena cadenas referentes a archivos invalidos.
+     * @param archVali   Lista que almacena cadenas referentes a archivos validos.
+     * @param id         Identificador del usuario general que subio el archivo.
+     */
+    @Override
+    public void validacionesDeCFDI(MultipartFile suelto, File comprimido, String fileName, List<String> archInva,
+                                   List<String> archVali, Long id, String month, String year) throws IOException {
+        String resultado;
+
+        if (fileName == null || fileName.isBlank()) {
+            archInva.add("No se recibío el archivo.");
+            return;
+        }
+        if (!fileName.endsWith(EXTENSION_XML)) {
+            archInva.add("El archivo <strong>" + fileName + "</strong> no es de tipo '<strong>XML</strong>'.");
+            return;
+        }
+
+        if(suelto == null){
+            resultado = subirCFDI(convertirFileAInputStream(comprimido), convertirFileAInputStream(comprimido),
+                    fileName, id, month, year);
+        } else {
+            resultado = subirCFDI(suelto.getInputStream(), suelto.getInputStream(), fileName, id, month, year);
+        }
+
+        if(resultado == null){
+
+            archVali.add("El archivo <strong>" + fileName + "</strong> se subió correctamente.");
+        } else {
+            archInva.add(resultado);
+        }
+    }
+
+    /**
+     * Convierte un objeto de File a InputStream.
+     * @param file Objeto a convertir.
+     */
+    public static InputStream convertirFileAInputStream(File file) throws IOException {
+        return Files.newInputStream(file.toPath());
     }
 
     /**
@@ -60,8 +181,9 @@ public class CFDIServiceImpl implements CFDIService{
      *  invalido.</li>
      */
     @Override
-    public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id) throws IOException {
-        String resultado = null;
+    public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id, String month,  String year)
+            throws IOException {
+        String resultado;
         XmlMapper mapeoDeXML = new XmlMapper();
         mapeoDeXML.registerModule(new JavaTimeModule());
         Set<String> tiposValidos = Set.of("I", "E", "P");
@@ -69,8 +191,7 @@ public class CFDIServiceImpl implements CFDIService{
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
-            System.out.println();
-            System.out.println(cfdi.toString());
+            logger.log(Level.INFO, cfdi.toString());
 
             if(!cfdi.getVersion().equals("4.0")){
                 resultado = nameNegrita + " : El CFDI no es versión 4.0.";
@@ -82,10 +203,22 @@ public class CFDIServiceImpl implements CFDIService{
                 return resultado;
             }
 
-            if(datosCFDIXMLRepo.existPorUUID(cfdi.getComplemento().getTimbreFiscalDigital().getUuid()) != 0){
-                resultado = nameNegrita + " : El CFDI ya existe en la BD.";
+            String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
+
+            if(!fecha.substring(0, 4).equals(year)){
+                resultado = nameNegrita + " : El ejercicio no correponde con el seleccionado en la tabla.";
                 return resultado;
             }
+
+            if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
+                resultado = nameNegrita + " : El periodo no corresponde con el seleccionado en la tabla";
+                return resultado;
+            }
+
+           if(datosCFDIXMLRepo.existPorUUID(cfdi.getComplemento().getTimbreFiscalDigital().getUuid()) != 0){
+//                resultado = nameNegrita + " : El CFDI ya existe en la BD.";
+               return null;
+           }
 
             if(!tiposValidos.contains(cfdi.getTipoDeComprobante())){
                 resultado = nameNegrita + " : El tipo de comprobante del CFDI ingresado no es admitido.";
@@ -95,11 +228,11 @@ public class CFDIServiceImpl implements CFDIService{
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
             guardarCatalogodeCFDI(uuidOriginal, false);
-            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML));
+            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi));
             cfdi.setIdUsuarioGeneral(id);
             guardarDatosCFDI(cfdi);
             guardarRelaciones(cfdi, uuidOriginal);
-            return resultado;
+            return null;
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
             return nameNegrita + " : No es un archivo XML valido.";
@@ -138,9 +271,11 @@ public class CFDIServiceImpl implements CFDIService{
      * @param name Nombre que se le va a asignar al documento ('UUID' + .xml).
      * @return Identificaodr de la tabla archivos que ahora tiene el archivo subido.
      */
-    private Long guardarArchivoCFDI(InputStream inputStream, String name) throws IOException {
+    private Long guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi) throws IOException {
+        String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
         String rutaCom = FilesPath.pathGenerator(TenantContext.getCurrentRfc(),
-                "M01", "M01-AL", "M01-AL01", name);
+                "M01", "M01-AL", "M01-AL01", fecha.substring(0, 4),
+                obtenerNombreMes(Integer.valueOf(fecha.substring(5, 7))), CFDI_RECEPTOR, name);
         JSONObject body = FilesPath.saveFile(inputStream, rutaCom, false);
         Archivo nuevo = new Archivo();
 
@@ -183,8 +318,6 @@ public class CFDIServiceImpl implements CFDIService{
         Impuestos imps = cfdi.getImpuestos();
 
         if(imps != null){
-            BigDecimal retTot = imps.getTotalImpuestosRetenidos();
-            BigDecimal trasTot = imps.getTotalImpuestosTrasladados();
             Retencion reten = imps.getRetencion();
             Traslado trasl = imps.getTrasladado();
 

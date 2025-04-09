@@ -107,7 +107,7 @@ public class EmpresaController {
     public ResponseEntity<?> obtenerPermisos(){
         try{
             Map<String,Object> body = usuarioServ.obtenerPermisosByCorreo();
-            if(body.get(KEY_ESTATUS).equals(0)) {
+            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
                 return ResponseEntity.ok().body(body);
             }
             return ResponseEntity.badRequest().body(body);
