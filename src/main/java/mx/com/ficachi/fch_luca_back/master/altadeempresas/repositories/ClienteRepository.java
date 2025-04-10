@@ -46,7 +46,7 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
             
             SELECT *
             FROM fch_luca_general.clientes c
-            WHERE c.nombre_cliente LIKE 
+            WHERE c.nombre_cliente LIKE
             CONCAT('%', :nombre, '%') AND c.estatus = :estatus
             ORDER BY c.nombre_cliente
             """, nativeQuery = true)

@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import org.springframework.stereotype.Service;
 
 import javax.xml.datatype.DatatypeConfigurationException;
@@ -23,15 +24,15 @@ public interface ConexionSAT {
 
     Map<String, Object> validacionesBot();
 
-    Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, String passwordFiel, String selectedYear, String selectedMonth,
-                                     String diaInicio, String diaFin, String rfc);
+    Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud, String rfc);
+
     Map<String, Object> detenerBot();
 
     Map<String, Object> buscarCredenciales();
 
     Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado) throws IOException;
 
-    Map<String, Object> existeMensajeErrorBot();
+    Map<String, Object> existeMensajeErrorBot(String month,  String year);
 
     Map<String, Object> existeResultado();
 

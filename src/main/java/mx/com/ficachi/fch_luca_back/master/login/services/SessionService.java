@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -10,9 +11,12 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -58,6 +62,8 @@ public class SessionService {
      */
     public static final long BOT_TIMEOUT = 2;
 
+    Logger logger = Logger.getLogger(SessionService.class.getName());
+
     /**
      * Contiene todos los valores de redis.
      */
@@ -72,7 +78,7 @@ public class SessionService {
      * @param email Correo del usuario a validar.
      * @param isMn Indica que tipo de token quieres revisar.
      */
-    public boolean isUserLoggedIn(String email, Boolean isMn) {
+    public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
 
         return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
@@ -152,15 +158,9 @@ public class SessionService {
      * @param dispositivo Dispositivo del usuario.
      */
     public void registerSessionFusion(String mn, String tmp, String dispositivo, String correo) {
-        StringBuilder fusion = new StringBuilder();
+        String fusion = String.format(CONCATENACIONCONARROBA_3_VALORES, mn, dispositivo, tmp);
 
-        fusion.append(mn);
-        fusion.append(CARACTER_ARROBA);
-        fusion.append(dispositivo);
-        fusion.append(CARACTER_ARROBA);
-        fusion.append(tmp);
-
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion.toString(), FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
     }
 
     /**
@@ -169,7 +169,8 @@ public class SessionService {
      * @param id Identificador asociado al bot.
      */
     public void registerBot(String rfc, String id, String month, String year) {
-        String armado = id + CARACTER_ARROBA + month + CARACTER_ARROBA + year;
+        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, id, month, year);
+
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
@@ -182,7 +183,7 @@ public class SessionService {
      * @param descargados Número de CFDIs descargados hasta el momento.
      */
     public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, String id) {
-        String armado = porcentaje + CARACTER_ARROBA + ubicacion + CARACTER_ARROBA + descargados;
+        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, porcentaje, ubicacion, descargados);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
@@ -196,7 +197,7 @@ public class SessionService {
      * @param total Cantidad total de archivos a subir.
      */
     public void registerSubidaBot(int porcentaje, int ubicacion, int total, String id) {
-        String armado = porcentaje + CARACTER_ARROBA + ubicacion + CARACTER_ARROBA + total;
+        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, porcentaje, ubicacion, total);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
@@ -226,6 +227,7 @@ public class SessionService {
      */
     public void eliminarBot(String rfc) {
         String id = getInfoBot(rfc).get(CADENA_IDBOT).toString();
+
         redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
         redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
@@ -261,17 +263,18 @@ public class SessionService {
                     resultado.put(CADENA_IDBOT, partes[0]);
                     resultado.put(CADENA_MONTH, Integer.parseInt(partes[1]));
                     resultado.put(CADENA_YEAR, Integer.parseInt(partes[2]));
+                    return resultado;
                 } catch (NumberFormatException e) {
-                    resultado.put(KEY_ERROR, "Error al parsear valores de Redis.");
+                    logger.log(Level.SEVERE, "Error al parsear valores de Redis.");
                 }
             } else {
-                resultado.put(KEY_ERROR, "Formato inesperado en Redis.");
+                logger.log(Level.SEVERE, "Formato inesperado en Redis.");
             }
         } else {
-            resultado.put(KEY_ERROR, "No se encontró información de avance.");
+            logger.log(Level.SEVERE, "No se encontró información de avance.");
         }
 
-        return resultado;
+        return Collections.emptyMap();
     }
 
     public Map<String, Object> getAvanceDescargaBot(String id) {
@@ -288,17 +291,18 @@ public class SessionService {
                     resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
                     resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
                     resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
+                    return resultado;
                 } catch (NumberFormatException e) {
-                    resultado.put(KEY_ERROR, "Error al parsear valores de Redis.");
+                    logger.log(Level.SEVERE, "Error al parsear valores de Redis.");
                 }
             } else {
-                resultado.put(KEY_ERROR, "Formato inesperado en Redis.");
+                logger.log(Level.SEVERE, "Formato inesperado en Redis.");
             }
         } else {
-            resultado.put(KEY_ERROR, "No se encontró información de avance.");
+            logger.log(Level.SEVERE, "No se encontró información de avance.");
         }
 
-        return resultado;
+        return Collections.emptyMap();
     }
 
     public Map<String, Object> getAvanceSubidaBot(String id) {
@@ -316,16 +320,18 @@ public class SessionService {
                     resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
                     resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
                     resultado.put(DATOSCFDIXML_TOTAL, Integer.parseInt(partes[2]));
+                    return resultado;
                 } catch (NumberFormatException e) {
-                    resultado.put(KEY_ERROR, "Error al parsear valores de Redis.");
+                    logger.log(Level.SEVERE, "Error al parsear valores de Redis.");
                 }
             } else {
-                resultado.put(KEY_ERROR, "Formato inesperado en Redis.");
+                logger.log(Level.SEVERE, "Formato inesperado en Redis.");
             }
         } else {
-            resultado.put(KEY_ERROR, "No se encontró información de avance.");
+            logger.log(Level.SEVERE, "No se encontró información de avance.");
         }
-        return resultado;
+
+        return Collections.emptyMap();
     }
 
     /**
@@ -394,18 +400,10 @@ public class SessionService {
      */
     public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo) {
         Map<String, Object> body = new HashMap<>();
-
-        StringBuilder fusionActual = new StringBuilder();
-
-        fusionActual.append(mn);
-        fusionActual.append(CARACTER_ARROBA);
-        fusionActual.append(dispositivo);
-        fusionActual.append(CARACTER_ARROBA);
-        fusionActual.append(tmp);
-
+        String fusionActual = String.format(CONCATENACIONCONARROBA_3_VALORES, mn, dispositivo, tmp);
         String fusionRedis = getFusionToken(correo);
 
-        if(fusionRedis.equals(fusionActual.toString())){ // Validamos que el token Fusion recibido y el de Redis sean iguales.
+        if(fusionRedis.equals(fusionActual)){ // Validamos que el token Fusion recibido y el de Redis sean iguales.
             crearTokens(correo, body, tmp);
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
                 body.put(KEY_TOKENPRINCIPAL, mn);

@@ -164,7 +164,7 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
 
             if (visible) {
                 const mensajeError = await page.$eval(selectorError, el => el.innerText.trim());
-                throw new Error(`${mensajeError}`);
+                throw new Error(`login${mensajeError}`);
             }
         }
 
@@ -266,7 +266,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
         }, selector, valor);
 
         if (!existeOpcion) {
-            throw new Error(`El valor "${valor}" no está disponible en ${selector}.`);
+            throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
         }
 
         // Seleccionar la opción dentro del `<select>`

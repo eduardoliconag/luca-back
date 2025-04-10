@@ -1,6 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Main;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -15,8 +15,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.file.Files;
-import java.security.*;
-import java.security.cert.CertificateException;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -280,6 +278,143 @@ public class AdministradorDeCFDIs {
     }
 
     /**
+     * Se encarga de verificar que se pueda ejecutar el bot correctamente.
+     */
+    @GetMapping("/validar-bot")
+    public ResponseEntity<?> validarBot(){
+        Map<String, Object> respuesta = conexionSATServ.validacionesBot();
+
+        if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.ok(respuesta);
+        }
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+    }
+
+    /**
+     * Se encarga de crear el bot si cumple las validaciones.
+     * @param solicitud Parámetros recibidos.
+     */
+    @PostMapping("/usar-bot")
+    public ResponseEntity<?> activarBot(@RequestBody SolicitudCrearBotDTO solicitud) {
+        Map<String, Object> respuesta = new HashMap<>();
+        String rfc = TenantContext.getCurrentRfc();
+
+        // Realizar validación del bot antes de continuar
+        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+
+        if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
+        }
+
+        try {
+            // Obtener rutas de certificados y llaves
+            String rutaKey = empresaRepo.obtenerRutaLlave(rfc);
+            String rutaCert = empresaRepo.obtenerRutaCertificado(rfc);
+
+            // Crear el bot y obtener la respuesta
+            respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud, rfc);
+
+            if (!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            // Manejo de excepciones
+            logger.log(Level.SEVERE, String.format("Error al cargar datos al bot: %s", e.getMessage()), e);
+            respuesta.put(KEY_ERROR, e.getMessage());
+            respuesta.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+    }
+
+    /**
+     * Método que puede detener un bot activo, debido a que solo se puede tener un bot por empresa no es necesario
+     *  indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
+     */
+    @PostMapping("/detener-bot")
+    public ResponseEntity<?> detenerBot() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.detenerBot();
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Endpoint que revisa si hay algún mensaje de error pendiente o un bot activo
+     * para el usuario y fechas proporcionadas.
+     *
+     * @param month Mes de interés
+     * @param year Año de interés
+     * @return Respuesta según el estado encontrado:
+     *         - 200 OK si hay mensaje o bot activo.
+     *         - 500 si no hay mensaje ni bot en esas fechas.
+     */
+    @GetMapping("/obtener-mensaje")
+    public ResponseEntity<?> revisarMensajeErrorBot(@RequestParam(CADENA_MONTH) String month,
+                                                    @RequestParam(CADENA_YEAR) String year) {
+        Map<String, Object> respuesta = conexionSATServ.existeMensajeErrorBot(month, year);
+
+        // Si no hay coincidencias (ni bot ni mensaje), devolver error 500
+        if (respuesta.get(KEY_ESTATUS).equals(CODIGO_SNCOINCIDENCIAS)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+
+        // Si hay mensaje de error o un bot activo, devolver 200 OK
+        return ResponseEntity.ok(respuesta);
+    }
+
+
+    /**
+     * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.
+     */
+    @GetMapping("/seguimiento-subida")
+    public ResponseEntity<?> revisarProcesoSubida() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.seguirProceso(false);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Nos permite consulta el porcentaje de avance que lleva el proceso de descarga del bot creado.
+     */
+    @GetMapping("/seguimiento-descarga")
+    public ResponseEntity<?> revisarProcesoDescarga() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.seguirProceso(true);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Método que obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
+     */
+    @GetMapping("/obtener-resultado")
+    public ResponseEntity<?> revisarResultado() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.existeResultado();
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
      * Este método es el que hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
      *  sin embargo, solo es la estructura base, así que le hace falta darle un formato más modular para que se adapte al
      *  sistema, del mismo modo solicita muchos parametros ya que esta desarrollado para hacer pruebas, actualmente hay
@@ -373,46 +508,46 @@ public class AdministradorDeCFDIs {
      * @param password Contraseña para poder manipular el archivo.
      * @param keyStore Objeto para desencriptar el archivo.
      */
-    private static String obtenerAliasDelPFX(MultipartFile certificado, String password, KeyStore keyStore) throws IOException, NoSuchAlgorithmException, CertificateException, KeyStoreException {
-        try (InputStream pfxInputStream = certificado.getInputStream()) {
-            keyStore.load(pfxInputStream, password.toCharArray());
-        }
-
-        // Obtener alias correcto del certificado
-        String alias = null;
-        for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
-            String currentAlias = e.nextElement();
-            if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
-                alias = currentAlias;
-                break;
-            }
-        }
-        if (alias == null) {
-            throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
-        }
-        return alias;
-    }
+//    private static String obtenerAliasDelPFX(MultipartFile certificado, String password, KeyStore keyStore) throws IOException, NoSuchAlgorithmException, CertificateException, KeyStoreException {
+//        try (InputStream pfxInputStream = certificado.getInputStream()) {
+//            keyStore.load(pfxInputStream, password.toCharArray());
+//        }
+//
+//        // Obtener alias correcto del certificado
+//        String alias = null;
+//        for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
+//            String currentAlias = e.nextElement();
+//            if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
+//                alias = currentAlias;
+//                break;
+//            }
+//        }
+//        if (alias == null) {
+//            throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
+//        }
+//        return alias;
+//    }
 
     /**
      * Hacemos uso de un proyecto de git adaptado aqui para probar que los métodos desarrollados funcionen como se espera,
      *  lo ideal sería cuando la implementación propia este finalizada se elimine este método.
      * @param certificado Archivo .pfx.
      */
-    private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {
-        String token;
-        Main mn = new Main();
-        mn.setCertificate(mn.getCertificate(certificado.getInputStream()));
-        mn.setPrivateKey(mn.getPrivateKey(certificado.getInputStream()));
-
-        // Get Token
-        token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
-        System.out.println("Token: " + token);
-        String id = mn.getRequest(token);
-        System.out.println("ID: " + id);
-        String idP = mn.getVerifyRequest(token, id);
-        System.out.println("ID Pack: " + idP);
-        System.out.println("Descarga: " + mn.getDownload(token, idP));
-    }
+//    private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {
+//        String token;
+//        Main mn = new Main();
+//        mn.setCertificate(mn.getCertificate(certificado.getInputStream()));
+//        mn.setPrivateKey(mn.getPrivateKey(certificado.getInputStream()));
+//
+//        // Get Token
+//        token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
+//        System.out.println("Token: " + token);
+//        String id = mn.getRequest(token);
+//        System.out.println("ID: " + id);
+//        String idP = mn.getVerifyRequest(token, id);
+//        System.out.println("ID Pack: " + idP);
+//        System.out.println("Descarga: " + mn.getDownload(token, idP));
+//    }
 
     /**
      * Nos ayuda a visualizar las solicitudes y despuestas SOAP, para darles seguimiento, sin embargo cuando ya este
@@ -432,135 +567,4 @@ public class AdministradorDeCFDIs {
 //        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
 //
 //    }
-
-    /**
-     * Se encarga de verificar que se pueda ejecutar el bot correctamente.
-     */
-    @GetMapping("/validar-bot")
-    public ResponseEntity<?> validarBot(){
-        Map<String, Object> respuesta = conexionSATServ.validacionesBot();
-
-        if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
-            return ResponseEntity.ok(respuesta);
-        }
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-    }
-
-    /**
-     * Método que crea un bot por medio de JS y de esa manera agiliza la descarga de CFDIs desde el Portal del SAT.
-     * @param request Incluye los parametros necesarios para usar el BOT.
-     */
-    @PostMapping("/usar-bot")
-    public ResponseEntity<?> activarBot(@RequestBody String request) {
-        Map<String, Object> respuesta = new HashMap<>();
-        JSONObject jsonObject = new JSONObject(request);
-        String rfc = TenantContext.getCurrentRfc();
-
-        if(!conexionSATServ.validacionesBot().get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO,
-                    KEY_ERROR, "No cumple con las validaciones."));
-        }
-
-        try {
-            String rutaKey = empresaRepo.obtenerRutaLlave(rfc);
-            String rutaCert = empresaRepo.obtenerRutaCertificado(rfc);
-            String passwordFiel = jsonObject.getString(USUARIOGENERAL_PASSWORD);
-            String selectedYear = jsonObject.getString(CADENA_YEAR);
-            String selectedMonth = jsonObject.getString(CADENA_MONTH);
-            String diaInicio = jsonObject.getString(CADENA_INICIO);
-            String diaFin = jsonObject.getString(CADENA_FIN);
-
-            respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, passwordFiel, selectedYear, selectedMonth,
-                    diaInicio, diaFin, rfc);
-
-            if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-            }
-
-            return ResponseEntity.ok(respuesta);
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al cargar datos al bot: " + e.getMessage(), e);
-            respuesta.put(KEY_ERROR, e.getMessage());
-            respuesta.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-        }
-    }
-
-    /**
-     * Método que puede detener un bot activo, debido a que solo se puede tener un bot por empresa no es necesario
-     *  indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
-     */
-    @PostMapping("/detener-bot")
-    public ResponseEntity<?> detenerBot() {
-        Map<String, Object> respuesta;
-
-        respuesta = conexionSATServ.detenerBot();
-
-        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-        }
-        return ResponseEntity.ok(respuesta);
-    }
-
-    /**
-     * Método que obtiene en caso de existir el mensaje de error que se guarda cuando hubo un fallo en el bot de la
-     *  empresa donde esta loggeado.
-     */
-    @GetMapping("/obtener-mensaje")
-    public ResponseEntity<?> revisarMensajeErrorBot() {
-        Map<String, Object> respuesta;
-
-        respuesta = conexionSATServ.existeMensajeErrorBot();
-
-        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-        }
-        return ResponseEntity.ok(respuesta);
-    }
-
-    /**
-     * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.
-     */
-    @GetMapping("/seguimiento-subida")
-    public ResponseEntity<?> revisarProcesoSubida() {
-        Map<String, Object> respuesta;
-
-        respuesta = conexionSATServ.seguirProceso(false);
-
-        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-        }
-        return ResponseEntity.ok(respuesta);
-    }
-
-    /**
-     * Nos permite consulta el porcentaje de avance que lleva el proceso de descarga del bot creado.
-     */
-    @GetMapping("/seguimiento-descarga")
-    public ResponseEntity<?> revisarProcesoDescarga() {
-        Map<String, Object> respuesta;
-
-        respuesta = conexionSATServ.seguirProceso(true);
-
-        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-        }
-        return ResponseEntity.ok(respuesta);
-    }
-
-    /**
-     * Método que obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
-     */
-    @GetMapping("/obtener-resultado")
-    public ResponseEntity<?> revisarResultado() {
-        Map<String, Object> respuesta;
-
-        respuesta = conexionSATServ.existeResultado();
-
-        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-        }
-        return ResponseEntity.ok(respuesta);
-    }
-
 }

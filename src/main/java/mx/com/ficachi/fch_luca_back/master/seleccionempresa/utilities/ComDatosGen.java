@@ -1,15 +1,9 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
 import jakarta.validation.constraints.NotNull;
-import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
-import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
-import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCrypt;
 
 import java.text.Normalizer;
 import java.util.Arrays;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;

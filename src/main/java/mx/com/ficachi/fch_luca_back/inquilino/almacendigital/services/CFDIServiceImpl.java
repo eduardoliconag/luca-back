@@ -70,6 +70,7 @@ public class CFDIServiceImpl implements CFDIService{
         String rfc = TenantContext.getCurrentRfc();
         String botId = UUID.randomUUID().toString();
         ConexionSATImpl.eliminarResultadoPorRFC(rfc);
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc.toUpperCase(), TenantContext.getCurrentUser());
 
         Future<?> hilo = executorService.submit(() -> {
             Map<String,Object> body = new HashMap<>();
@@ -85,7 +86,8 @@ public class CFDIServiceImpl implements CFDIService{
 
                 for (MultipartFile file : files) {
                     if (Thread.currentThread().isInterrupted()) {
-                        ConexionSATImpl.setErrorDeProceso(rfc, "La subida de CFDIs fue detenida de manera manual.");
+                        ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                                botId, "La subida de CFDIs fue detenida de manera manual."));
                         return;
                     }
 
@@ -101,7 +103,8 @@ public class CFDIServiceImpl implements CFDIService{
                 ConexionSATImpl.setResultado(rfc, body);
             } catch (IOException e) {
                 logger.log(Level.SEVERE, e.getMessage(), e);
-                ConexionSATImpl.setErrorDeProceso(rfc, "Ocurrio un error al subir los CFDIs.");
+                ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                        botId, "Ocurrio un error al subir los CFDIs."));
             } finally {
                 sessionServ.eliminarBot(rfc);
                 ConexionSATImpl.eliminarHiloPorId(botId);

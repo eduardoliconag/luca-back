@@ -38,6 +38,9 @@ public final class Constantes {
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en ";
     public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: ";
     public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: ";
+    public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
+    public static final String LOGGER_ERROR_INTERRUPCIONBOT = "El bot (%s) se detuvo: %s";
+    public static final String LOGGER_ERROR_NOCONTROLADOBOT = "Error no controlado en el bot (%s): %s";
 
     // Mensajes de error.
     public static final String MENSAJE_ERROR_RUTACONTENEDOR = "Falló al crear la ruta contenedora.";
@@ -54,6 +57,9 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_VALIDARROKENS_RECONEXION = "Valores inválidos, reconexión no válida.";
     public static final String MENSAJE_ERROR_TOKENAUTENTICACION = "El token de autenticación es invalido.";
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
+    public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
+    public static final String MENSAJE_ERROR_BOT = "El bot no termino su descarga correctamente.";
+
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'
     public static final String ACENTAMIENTO_ID = "id_acentamiento";
@@ -370,6 +376,11 @@ public final class Constantes {
     public static final String CADENA_USUARIO = "usuario";
     public static final String CADENA_UUID = "UUID";
     public static final String CADENA_YEAR = "year";
+
+    // Formatos para concatenacion de cadenas.
+    public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
+    public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
+    public static final String CONCATENACIONCONARROBA_4_VALORES = "%s@%s@%s@%s";
 
     // Caracterés en formato de texto.
     public static final String CARACTER_ARROBA = "@";

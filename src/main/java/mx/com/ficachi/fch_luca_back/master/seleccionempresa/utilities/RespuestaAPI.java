@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
