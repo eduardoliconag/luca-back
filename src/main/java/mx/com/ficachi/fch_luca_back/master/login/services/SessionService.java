@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -265,13 +264,13 @@ public class SessionService {
                     resultado.put(CADENA_YEAR, Integer.parseInt(partes[2]));
                     return resultado;
                 } catch (NumberFormatException e) {
-                    logger.log(Level.SEVERE, "Error al parsear valores de Redis.");
+                    logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);
                 }
             } else {
-                logger.log(Level.SEVERE, "Formato inesperado en Redis.");
+                logger.log(Level.SEVERE, LOGGER_ERROR_FORMATOREDIS);
             }
         } else {
-            logger.log(Level.SEVERE, "No se encontró información de avance.");
+            logger.log(Level.SEVERE, "No se encontró el bot.");
         }
 
         return Collections.emptyMap();
@@ -293,13 +292,13 @@ public class SessionService {
                     resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
                     return resultado;
                 } catch (NumberFormatException e) {
-                    logger.log(Level.SEVERE, "Error al parsear valores de Redis.");
+                    logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);
                 }
             } else {
-                logger.log(Level.SEVERE, "Formato inesperado en Redis.");
+                logger.log(Level.SEVERE, LOGGER_ERROR_FORMATOREDIS);
             }
         } else {
-            logger.log(Level.SEVERE, "No se encontró información de avance.");
+            logger.log(Level.SEVERE, LOGGER_ERROR_AVANCEREDIS);
         }
 
         return Collections.emptyMap();
@@ -322,13 +321,13 @@ public class SessionService {
                     resultado.put(DATOSCFDIXML_TOTAL, Integer.parseInt(partes[2]));
                     return resultado;
                 } catch (NumberFormatException e) {
-                    logger.log(Level.SEVERE, "Error al parsear valores de Redis.");
+                    logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);
                 }
             } else {
-                logger.log(Level.SEVERE, "Formato inesperado en Redis.");
+                logger.log(Level.SEVERE, LOGGER_ERROR_FORMATOREDIS);
             }
         } else {
-            logger.log(Level.SEVERE, "No se encontró información de avance.");
+            logger.log(Level.SEVERE, LOGGER_ERROR_AVANCEREDIS);
         }
 
         return Collections.emptyMap();

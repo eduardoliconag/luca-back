@@ -41,6 +41,9 @@ public final class Constantes {
     public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
     public static final String LOGGER_ERROR_INTERRUPCIONBOT = "El bot (%s) se detuvo: %s";
     public static final String LOGGER_ERROR_NOCONTROLADOBOT = "Error no controlado en el bot (%s): %s";
+    public static final String LOGGER_ERROR_PARSEARVALORESREDIS = "Error al parsear valores de Redis.";
+    public static final String LOGGER_ERROR_FORMATOREDIS = "Formato inesperado en Redis.";
+    public static final String LOGGER_ERROR_AVANCEREDIS = "No se encontró información de avance.";
 
     // Mensajes de error.
     public static final String MENSAJE_ERROR_RUTACONTENEDOR = "Falló al crear la ruta contenedora.";
