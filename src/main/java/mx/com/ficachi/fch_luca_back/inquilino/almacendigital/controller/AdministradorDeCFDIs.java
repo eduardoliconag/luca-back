@@ -6,7 +6,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSA
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;

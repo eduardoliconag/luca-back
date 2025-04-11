@@ -176,7 +176,8 @@ public class ConexionSATImpl implements ConexionSAT{
     @Override
     public Map<String, Object> existeMensajeErrorBot(String month, String year) {
         String rfc = TenantContext.getCurrentRfc();
-        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, TenantContext.getCurrentUser());
+        String usuario = TenantContext.getCurrentUser();
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, usuario);
 
         // Recuperar mensaje de error pendiente (formato: "idBot@mensaje")
         String mensajeCifrado = procesosErrores.get(key);
@@ -196,12 +197,13 @@ public class ConexionSATImpl implements ConexionSAT{
                     info.get(CADENA_YEAR).equals(Integer.parseInt(year))) { // El bot se esta ejecutando en la fecha actual
 
                 String idBotActivo = (String) info.get(CADENA_IDBOT);
+                String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, idBotActivo, usuario);
 
                 if (mensajeCifrado != null && idBotActivo.equals(idBotMensaje)) { // El bot ejecutandose es el que mando el mensaje
                     return manejarBotConErrorPendiente(rfc, idBotMensaje, mensaje, key);
                 }
 
-                return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "Hay un bot ejecutándose."); // No hay mensaje pero si un bot ejecutandose
+                return propiedadBotExistente(keyProceso); // No hay un mensaje pero si se está ejecutando un bot.
             }
         }
 
@@ -210,6 +212,23 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
         return manejarBotConErrorPendiente(rfc, idBotMensaje, mensaje, key);
+    }
+
+    /**
+     * Determina si el bot existente es propiedad del que mando la solicitud o es de alguien más.
+     * @param keyProceso Key cifrada (id@correo) que se relaciona con el proceso en curso.
+     */
+    private Map<String, Object> propiedadBotExistente(String keyProceso) {
+        Map<String, Object> resultado = new HashMap<>();
+        resultado.put(KEY_ESTATUS, CODIGO_EXISTENTE);
+        resultado.put(KEY_MENSAJE, "Hay un bot ejecutándose.");
+
+        if(procesosActivos.containsKey(keyProceso)){
+            resultado.put(KEY_PROPIEDAD, CODIGO_EXITO); // El bot le pertenece al solicitante.
+        } else {
+            resultado.put(KEY_PROPIEDAD, CODIGO_VACIO); // El bot no le pertenece al solicitante.
+        }
+        return resultado;
     }
 
     /**
@@ -250,7 +269,7 @@ public class ConexionSATImpl implements ConexionSAT{
      *                   <li>False - Consultar Subida</li>
      */
     @Override
-    public Map<String, Object> seguirProceso(Boolean isDescarga) {
+    public Map<String, Object> seguirProceso(boolean isDescarga) {
         String rfc = TenantContext.getCurrentRfc();
 
         if(!sessionServ.isBotLoggedIn(rfc)){

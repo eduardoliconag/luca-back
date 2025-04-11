@@ -29,6 +29,7 @@ public final class Constantes {
     public static final String KEY_TOKENPRINCIPAL_TIME = "tokenprincipaltime";
     public static final String KEY_TOKENRECUPERACION = "tokenrecuperacion";
     public static final String KEY_VALIDO = "validos";
+    public static final String KEY_PROPIEDAD = "propiedad";
 
     // Mensajes predeterminados para las respuestas de las APIs.
     public static final String MENSAJE_ERROR = "ERROR";

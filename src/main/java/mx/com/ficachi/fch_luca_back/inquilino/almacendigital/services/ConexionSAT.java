@@ -36,5 +36,5 @@ public interface ConexionSAT {
 
     Map<String, Object> existeResultado();
 
-    Map<String, Object> seguirProceso(Boolean isDescarga);
+    Map<String, Object> seguirProceso(boolean isDescarga);
 }
