@@ -343,6 +343,10 @@ public class ConexionSATImpl implements ConexionSAT{
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR, "Hay un mensaje de error sin consultar");
         }
 
+        if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_ERROR, "Existen resultados sin consultar");
+        }
+
         if(sessionServ.isBotLoggedIn(rfc)){ // La empresa actual ya esta ejecutando un bot.
             Map<String, Object> info = sessionServ.getInfoBot(rfc);
             String error = "Su empresa ya se encuentra usando un bot en el periodo <strong>%s</strong> y ejercicio <strong>%s</strong>.";

@@ -64,6 +64,9 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
     public static final String MENSAJE_ERROR_BOT = "El bot no termino su descarga correctamente.";
+    public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
+    public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
+    public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
 
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'

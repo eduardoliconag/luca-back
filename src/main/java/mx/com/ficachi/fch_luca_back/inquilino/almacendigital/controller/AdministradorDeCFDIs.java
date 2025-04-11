@@ -186,22 +186,22 @@ public class AdministradorDeCFDIs {
 
         if (files == null || files.length == 0 || files[0].isEmpty()) {
             respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
-            respuesta.put(KEY_MENSAJE, "No se recibieron archivos.");
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_RECIBIRARCHIVOS);
             return ResponseEntity.badRequest().body(respuesta);
         }
 
         if(codigoMonth != CODIGO_EXITO){
             respuesta.put(KEY_ESTATUS, codigoMonth);
-            respuesta.put(KEY_MENSAJE, "Error en el periodo.");
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_PERIODO);
             return ResponseEntity.badRequest().body(respuesta);
         }
 
         if(codigoYear != CODIGO_EXITO){
             respuesta.put(KEY_ESTATUS, codigoYear);
-            respuesta.put(KEY_MENSAJE, "Error en el ejercicio.");
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
             return ResponseEntity.badRequest().body(respuesta);
         }
-        cfdiServ.subirCFDIs(files, month, year);
+        cfdiServ.subirCFDIs(files, null, month, year);
         return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
     }
 
@@ -214,11 +214,17 @@ public class AdministradorDeCFDIs {
                                                @RequestParam(CADENA_MONTH) String month,
                                                @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> body = new HashMap<>();
+
+        // Realizar validación del bot antes de continuar
+        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+
+        if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
+        }
         String name = zipFile.getOriginalFilename();
 
         if (zipFile.isEmpty()) {
-            body.put(KEY_ESTATUS, CODIGO_VACIO);
-            body.put(KEY_MENSAJE, "No se recibio el archivo.");
+            body.put(KEY_ESTATUS, MENSAJE_ERROR_RECIBIRARCHIVOS);
             return ResponseEntity.badRequest().body(body);
         }
         if (!name.endsWith(EXTENSION_ZIP)) {
@@ -228,20 +234,21 @@ public class AdministradorDeCFDIs {
         }
         if(month == null || month.isEmpty()){
             body.put(KEY_ESTATUS, CODIGO_VACIO);
-            body.put(KEY_MENSAJE, "No se recibió el periodo.");
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERIODO);
             return ResponseEntity.badRequest().body(body);
         }
 
         if(year == null || year.isEmpty()){
             body.put(KEY_ESTATUS, CODIGO_VACIO);
-            body.put(KEY_MENSAJE, "No se recibió el ejercicio.");
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
             return ResponseEntity.badRequest().body(body);
         }
         try {
             List<File> extractedFiles = unzip(zipFile);
 
-            cfdiServ.subirZip(extractedFiles, month, year);
-            return ResponseEntity.ok(body);
+            cfdiServ.subirCFDIs(null, extractedFiles, month, year);
+
+            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.status(500).body(e.getMessage());
@@ -368,7 +375,6 @@ public class AdministradorDeCFDIs {
         // Si hay mensaje de error o un bot activo, devolver 200 OK
         return ResponseEntity.ok(respuesta);
     }
-
 
     /**
      * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.

@@ -68,17 +68,18 @@ public class CFDIServiceImpl implements CFDIService{
     /**
      * Procesa la subida de CFDIs de manera asíncrona.
      * <p>
-     * - Clona los archivos MultipartFile recibidos a archivos temporales.
-     * - Inicia un hilo que se encarga de validar y subir los CFDIs.
-     * - Reporta el progreso al sistema de sesión.
-     * - Al finalizar, limpia los archivos temporales.
+     * <li>Clona los archivos MultipartFile recibidos a archivos temporales o usa los que vienen de un zip.</li>
+     * <li>Inicia un hilo que se encarga de validar y subir los CFDIs.</li>
+     * <li>Reporta el progreso al sistema de sesión.</li>
+     * <li>Al finalizar, limpia los archivos temporales.</li>
      *
      * @param files Archivos XML recibidos vía Multipart.
+     * @param filesZip Archivos persistentes extraidos desde un zip.
      * @param month Mes a procesar.
      * @param year  Año a procesar.
      */
     @Override
-    public void subirCFDIs(MultipartFile[] files, String month, String year) {
+    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year) {
         // Se obtienen datos del usuario actual
         String rfc = TenantContext.getCurrentRfc();
         String botId = UUID.randomUUID().toString();
@@ -91,11 +92,8 @@ public class CFDIServiceImpl implements CFDIService{
         // Limpieza previa de resultados anteriores
         ConexionSATImpl.eliminarResultado(key);
 
-        // Registro inicial del proceso de subida
-        sessionServ.registerSubidaBot(1, 0, files.length, botId);
-
         // Conversión de MultipartFile a archivos temporales
-        List<File> archivosTemporales = clonarArchivosTemporales(files);
+        List<File> archivosTemporales = filesZip == null ? clonarArchivosTemporales(files) : filesZip;
 
         // Actualización del total real de archivos procesables
         sessionServ.registerSubidaBot(1, 0, archivosTemporales.size(), botId);
@@ -187,34 +185,6 @@ public class CFDIServiceImpl implements CFDIService{
         }
 
         return archivosTemporales;
-    }
-
-
-    @Override
-    public void subirZip(List<File> files, String month, String year) {  // Lo debemos adaptar para poder detener el proceso y darle seguimiento.
-        String rfc = TenantContext.getCurrentRfc();
-//        List<String> archInva = new ArrayList<>();
-//        List<String> archVali = new ArrayList<>();
-//        Long idUsuario = usuarioRepo.findIDPorCorreo(TenantContext.getCurrentUser());
-//        String botId = UUID.randomUUID().toString();
-//        int total = extractedFiles.size();
-//        int i = 0;
-//
-//        sessionServ.registerBot(rfc, botId, month, year);
-//
-//        for (File file : extractedFiles) {
-//            cfdiServ.validacionesDeCFDI(null, file, file.getName(), archInva, archVali, idUsuario, month, year);
-//            sessionServ.registerBot(rfc, botId, month, year);
-//            i ++;
-//            int porcentaje = (int) Math.round((i * 100.0) / total);
-//            sessionServ.registerSubidaBot(porcentaje, i, total, botId);
-//        }
-//
-//        body.put(KEY_VALIDO, archVali);
-//        body.put(KEY_INVALIDO, archInva);
-//
-//        sessionServ.eliminarBot(rfc);
-//        salidas.put(rfc, body);
     }
 
     /**
