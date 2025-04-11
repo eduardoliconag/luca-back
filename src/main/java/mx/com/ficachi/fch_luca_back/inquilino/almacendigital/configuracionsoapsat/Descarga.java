@@ -19,7 +19,7 @@ import java.util.Map;
 public class Descarga {
 
     /**
-     * Este método se encarga del formato de la solicitud SOAP para descargar un paquete de CFDIs.
+     * Se encarga del formato de la solicitud SOAP para descargar un paquete de CFDIs.
      * @param certificate Certificado del interesado.
      * @param privateKey Llave privada del interesado.
      * @param rfcSolicitante RFC del interesado.
@@ -88,8 +88,7 @@ public class Descarga {
 
     /**
      * Debido a que la pagina wsdl para descargar los stubs de la descarga masiva no se encuentra funcional a día de hoy,
-     *  me vi en la necesidad de crear mi propio cliente que sonsumiera este servicio y eso a grandes razgos es lo que
-     *  es este método.
+     *  me vi en la necesidad de crear mi propio cliente que consumiera este servicio.
      * @param xml Estructura de la solicitud completa.
      * @param authorization Token de autenticación.
      * @param nombre Nombre del archivo zip que contiene los CFDIs.

@@ -174,15 +174,17 @@ public class AdministradorDeCFDIs {
                                        @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        if(!conexionSATServ.validacionesBot().get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO,
-                    KEY_ERROR, "No cumple con las validaciones."));
+        // Realizar validación del bot antes de continuar
+        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+
+        if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
         }
 
         int codigoMonth = ComDatosGen.comprobarCadenasNum10Dig(month);
         int codigoYear = ComDatosGen.comprobarCadenasNum10Dig(year);
 
-        if (files == null || Objects.requireNonNull(Arrays.stream(files).findFirst().get().getOriginalFilename()).isEmpty()) {
+        if (files == null || files.length == 0 || files[0].isEmpty()) {
             respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
             respuesta.put(KEY_MENSAJE, "No se recibieron archivos.");
             return ResponseEntity.badRequest().body(respuesta);
@@ -328,7 +330,7 @@ public class AdministradorDeCFDIs {
     }
 
     /**
-     * Método que puede detener un bot activo, debido a que solo se puede tener un bot por empresa no es necesario
+     * Permite detener un bot activo, debido a que solo se puede tener un bot por empresa no es necesario
      *  indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
      */
     @PostMapping("/detener-bot")
@@ -399,22 +401,21 @@ public class AdministradorDeCFDIs {
     }
 
     /**
-     * Método que obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
+     * Obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
      */
     @GetMapping("/obtener-resultado")
     public ResponseEntity<?> revisarResultado() {
-        Map<String, Object> respuesta;
-
-        respuesta = conexionSATServ.existeResultado();
+        Map<String, Object> respuesta = conexionSATServ.existeResultado();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
+
         return ResponseEntity.ok(respuesta);
     }
 
     /**
-     * Este método es el que hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
+     * Aqui se hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
      *  sin embargo, solo es la estructura base, así que le hace falta darle un formato más modular para que se adapte al
      *  sistema, del mismo modo solicita muchos parametros ya que esta desarrollado para hacer pruebas, actualmente hay
      *  partes comentadas para evitar hacer solicitudes y solo deje la autenticación, verificación y descarga.
@@ -528,8 +529,8 @@ public class AdministradorDeCFDIs {
 //    }
 
     /**
-     * Hacemos uso de un proyecto de git adaptado aqui para probar que los métodos desarrollados funcionen como se espera,
-     *  lo ideal sería cuando la implementación propia este finalizada se elimine este método.
+     * Hacemos uso de un proyecto de git adaptado aqui para probar las Apis y saber que funcionen como se espera,
+     *  lo ideal sería cuando la implementación propia este finalizada se elimine.
      * @param certificado Archivo .pfx.
      */
 //    private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {

@@ -65,54 +65,130 @@ public class CFDIServiceImpl implements CFDIService{
         this.sessionServ = sessionServ;
     }
 
+    /**
+     * Procesa la subida de CFDIs de manera asíncrona.
+     * <p>
+     * - Clona los archivos MultipartFile recibidos a archivos temporales.
+     * - Inicia un hilo que se encarga de validar y subir los CFDIs.
+     * - Reporta el progreso al sistema de sesión.
+     * - Al finalizar, limpia los archivos temporales.
+     *
+     * @param files Archivos XML recibidos vía Multipart.
+     * @param month Mes a procesar.
+     * @param year  Año a procesar.
+     */
     @Override
     public void subirCFDIs(MultipartFile[] files, String month, String year) {
+        // Se obtienen datos del usuario actual
         String rfc = TenantContext.getCurrentRfc();
         String botId = UUID.randomUUID().toString();
-        ConexionSATImpl.eliminarResultadoPorRFC(rfc);
-        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc.toUpperCase(), TenantContext.getCurrentUser());
+        String usuario = TenantContext.getCurrentUser();
 
+        // Claves para identificar el proceso actual
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc.toUpperCase(), usuario);
+        String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, botId, usuario);
+
+        // Limpieza previa de resultados anteriores
+        ConexionSATImpl.eliminarResultado(key);
+
+        // Registro inicial del proceso de subida
+        sessionServ.registerSubidaBot(1, 0, files.length, botId);
+
+        // Conversión de MultipartFile a archivos temporales
+        List<File> archivosTemporales = clonarArchivosTemporales(files);
+
+        // Actualización del total real de archivos procesables
+        sessionServ.registerSubidaBot(1, 0, archivosTemporales.size(), botId);
+
+        // Hilo asíncrono para procesar la subida
         Future<?> hilo = executorService.submit(() -> {
-            Map<String,Object> body = new HashMap<>();
-            List<String> archInva = new ArrayList<>();
-            List<String> archVali = new ArrayList<>();
-            String usuario = TenantContext.getCurrentUser();
+            TenantContext.setCurrentUserByCorreo(usuario); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
+            TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
+            Map<String, Object> body = new HashMap<>();
+            List<String> archivosInvalidos = new ArrayList<>();
+            List<String> archivosValidos = new ArrayList<>();
             Long idUsuario = usuarioRepo.findIDPorCorreo(usuario);
-            int total = files.length;
+            int total = archivosTemporales.size();
             int i = 0;
 
             try {
                 sessionServ.registerBot(rfc, botId, month, year);
 
-                for (MultipartFile file : files) {
+                for (File file : archivosTemporales) {
+                    // Verifica si el proceso fue detenido
                     if (Thread.currentThread().isInterrupted()) {
                         ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                                 botId, "La subida de CFDIs fue detenida de manera manual."));
                         return;
                     }
 
-                    validacionesDeCFDI(file, null, file.getOriginalFilename(), archInva, archVali, idUsuario, month, year);
+                    // Extrae el nombre original para mostrarlo al usuario
+                    int firstAt = file.getName().indexOf(CARACTER_ARROBA);
+                    String nombreOriginal = file.getName().substring(firstAt + 1);
+
+                    // Valida el archivo CFDI
+                    validacionesDeCFDI(file, null, nombreOriginal, archivosInvalidos, archivosValidos,
+                            idUsuario, month, year, rfc);
+
+                    // Registro del progreso
                     sessionServ.registerBot(rfc, botId, month, year);
                     i++;
                     int porcentaje = (int) Math.round((i * 100.0) / total);
                     sessionServ.registerSubidaBot(porcentaje, i, total, botId);
                 }
 
-                body.put(KEY_VALIDO, archVali);
-                body.put(KEY_INVALIDO, archInva);
-                ConexionSATImpl.setResultado(rfc, body);
+                // Resultado final de archivos válidos e inválidos
+                body.put(KEY_VALIDO, archivosValidos);
+                body.put(KEY_INVALIDO, archivosInvalidos);
+                body.put(CADENA_IDBOT, botId);
+                body.put(CADENA_YEAR, year);
+                body.put(CADENA_MONTH, obtenerNombreMes(Integer.parseInt(month)));
+                ConexionSATImpl.setResultado(key, body);
+
             } catch (IOException e) {
                 logger.log(Level.SEVERE, e.getMessage(), e);
+                sessionServ.registerSubidaBot(-1, 0, 0, botId);
                 ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, "Ocurrio un error al subir los CFDIs."));
+                        botId, "Ocurrió un error al subir los CFDIs."));
             } finally {
-                sessionServ.eliminarBot(rfc);
-                ConexionSATImpl.eliminarHiloPorId(botId);
+                // Limpieza de archivos temporales al terminar el proceso
+                for (File temp : archivosTemporales) {
+                    if (temp.exists()) temp.delete();
+                }
+                ConexionSATImpl.eliminarHiloPorId(keyProceso);
             }
         });
 
-        ConexionSATImpl.setHilo(botId, hilo);
+        // Registro del hilo en ejecución
+        ConexionSATImpl.setHilo(keyProceso, hilo);
     }
+
+    /**
+     * Clona los archivos MultipartFile a archivos temporales, agregando un UUID al nombre original.
+     *
+     * @param files Archivos Multipart recibidos.
+     * @return Lista de archivos temporales clonados.
+     */
+    private List<File> clonarArchivosTemporales(MultipartFile[] files) {
+        List<File> archivosTemporales = new ArrayList<>();
+
+        for (MultipartFile file : files) {
+            try {
+                String nombreOriginal = file.getOriginalFilename();
+                String nombreSeguro = String.format(CONCATENACIONCONARROBA_2_VALORES, UUID.randomUUID(), nombreOriginal);
+                File temp = new File(System.getProperty("java.io.tmpdir"), nombreSeguro);
+                file.transferTo(temp);
+                if (temp.exists()) {
+                    archivosTemporales.add(temp);
+                }
+            } catch (IOException e) {
+                logger.log(Level.SEVERE, String.format(LOGGER_ERROR_GUARDADODETEMPORAL, e.getMessage()), e);
+            }
+        }
+
+        return archivosTemporales;
+    }
+
 
     @Override
     public void subirZip(List<File> files, String month, String year) {  // Lo debemos adaptar para poder detener el proceso y darle seguimiento.
@@ -147,36 +223,37 @@ public class CFDIServiceImpl implements CFDIService{
      *
      * @param suelto     Archivo a revisar donde se procedencia es de un MultiPartFile.
      * @param comprimido Archivo a revisar que procede de un File.
-     * @param archInva   Lista que almacena cadenas referentes a archivos invalidos.
-     * @param archVali   Lista que almacena cadenas referentes a archivos validos.
+     * @param invalidos   Lista que almacena cadenas referentes a archivos invalidos.
+     * @param validos   Lista que almacena cadenas referentes a archivos validos.
      * @param id         Identificador del usuario general que subio el archivo.
      */
     @Override
-    public void validacionesDeCFDI(MultipartFile suelto, File comprimido, String fileName, List<String> archInva,
-                                   List<String> archVali, Long id, String month, String year) throws IOException {
+    public void validacionesDeCFDI(File suelto, File comprimido, String fileName, List<String> invalidos,
+                                   List<String> validos, Long id, String month, String year, String rfc) throws IOException {
         String resultado;
 
         if (fileName == null || fileName.isBlank()) {
-            archInva.add("No se recibío el archivo.");
+            invalidos.add("El archivo no se recibió correctamente.");
             return;
         }
         if (!fileName.endsWith(EXTENSION_XML)) {
-            archInva.add("El archivo <strong>" + fileName + "</strong> no es de tipo '<strong>XML</strong>'.");
+            invalidos.add("El archivo <strong>" + fileName + "</strong> no es de tipo '<strong>XML</strong>'.");
             return;
         }
 
         if(suelto == null){
             resultado = subirCFDI(convertirFileAInputStream(comprimido), convertirFileAInputStream(comprimido),
-                    fileName, id, month, year);
+                    fileName, id, month, year, rfc);
         } else {
-            resultado = subirCFDI(suelto.getInputStream(), suelto.getInputStream(), fileName, id, month, year);
+            resultado = subirCFDI(convertirFileAInputStream(suelto), convertirFileAInputStream(suelto),
+                    fileName, id, month, year, rfc);
         }
 
         if(resultado == null){
 
-            archVali.add("El archivo <strong>" + fileName + "</strong> se subió correctamente.");
+            validos.add("El archivo <strong>" + fileName + "</strong> se subió correctamente.");
         } else {
-            archInva.add(resultado);
+            invalidos.add(resultado);
         }
     }
 
@@ -199,7 +276,8 @@ public class CFDIServiceImpl implements CFDIService{
      *  invalido.</li>
      */
     @Override
-    public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id, String month,  String year)
+    public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id, String month,  String year,
+                            String rfc)
             throws IOException {
         String resultado;
         XmlMapper mapeoDeXML = new XmlMapper();
@@ -216,7 +294,7 @@ public class CFDIServiceImpl implements CFDIService{
                 return resultado;
             }
 
-            if(!cfdi.getReceptor().getRfc().equals(TenantContext.getCurrentRfc())){
+            if(!cfdi.getReceptor().getRfc().equals(rfc)){
                 resultado = nameNegrita + " : El RFC del receptor no coincide con la empresa actual.";
                 return resultado;
             }
@@ -246,7 +324,7 @@ public class CFDIServiceImpl implements CFDIService{
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
             guardarCatalogodeCFDI(uuidOriginal, false);
-            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi));
+            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
             cfdi.setIdUsuarioGeneral(id);
             guardarDatosCFDI(cfdi);
             guardarRelaciones(cfdi, uuidOriginal);
@@ -289,9 +367,9 @@ public class CFDIServiceImpl implements CFDIService{
      * @param name Nombre que se le va a asignar al documento ('UUID' + .xml).
      * @return Identificaodr de la tabla archivos que ahora tiene el archivo subido.
      */
-    private Long guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi) throws IOException {
+    private Long guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi, String rfc) throws IOException {
         String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
-        String rutaCom = FilesPath.pathGenerator(TenantContext.getCurrentRfc(),
+        String rutaCom = FilesPath.pathGenerator(rfc,
                 "M01", "M01-AL", "M01-AL01", fecha.substring(0, 4),
                 obtenerNombreMes(Integer.valueOf(fecha.substring(5, 7))), CFDI_RECEPTOR, name);
         JSONObject body = FilesPath.saveFile(inputStream, rutaCom, false);

@@ -113,7 +113,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     }
 
     /**
-     * En este método nos encargamos de añadirle el tiempo de vida que tendrá el token para efecturar las demás
+     * Aqui nos encargamos de añadirle el tiempo de vida que tendrá el token para efecturar las demás
      * solicitudes, siendo que implementamos las etiquetas necesarias y regresamos solo el formato en cadena para
      * su digestión.
      * @param security Elemento (Etiqueta) a la que agregaremos el tiempo de vida.

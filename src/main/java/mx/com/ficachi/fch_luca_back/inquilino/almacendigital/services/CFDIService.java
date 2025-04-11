@@ -16,9 +16,10 @@ public interface CFDIService {
 
     void subirZip(List<File> files, String month, String year);
 
-    void validacionesDeCFDI(MultipartFile suelto, File comprimido, String fileName, List<String> archInva,
-                              List<String> archVali, Long id, String month, String year) throws IOException;
+    void validacionesDeCFDI(File suelto, File comprimido, String fileName, List<String> archInva,
+                              List<String> archVali, Long id, String month, String year, String rfc) throws IOException;
 
-    String subirCFDI(InputStream fileRead, InputStream fileSave,String name, Long id, String month, String year) throws IOException;
+    String subirCFDI(InputStream fileRead, InputStream fileSave,String name, Long id, String month, String year,
+                     String rfc) throws IOException;
 
 }

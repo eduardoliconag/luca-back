@@ -25,7 +25,7 @@ public class Traslado {
     private BigDecimal total;
 
     /**
-     * Método que se debera mandar a llamar en caso que se quiera asignar valores a los impuestos por separado y sumarlos.
+     * Se debera mandar a llamar en caso que se quiera asignar valores a los impuestos por separado y sumarlos.
      */
     private void calcularImpuestosSeparados(){
         if(total != null){

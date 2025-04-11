@@ -38,6 +38,7 @@ public final class Constantes {
     // Mensajes de loggers.
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en ";
     public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: ";
+    public static final String LOGGER_ERROR_GUARDADODETEMPORAL = "Error al guardar el archivo remporal: %s";
     public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: ";
     public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
     public static final String LOGGER_ERROR_INTERRUPCIONBOT = "El bot (%s) se detuvo: %s";

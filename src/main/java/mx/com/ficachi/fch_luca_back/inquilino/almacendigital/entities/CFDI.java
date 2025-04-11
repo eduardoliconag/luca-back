@@ -135,7 +135,7 @@ public class CFDI {
     }
 
     /**
-     * Se imprimen todos los conceptos con el siguiente formato.
+     * Se imprimen los conceptos con el siguiente formato.
      *    CONCEPTO(S) [
      *       Descripción = ''
      *       ClaveUnidad = ''
@@ -231,7 +231,7 @@ public class CFDI {
     }
 
     /**
-     * En caso que existan impuestos se manda a llamar este método el cual se hará cargo de imprimirlos dependiendo si
+     * En caso que existan impuestos se manda a llamar, el cual se hará cargo de imprimirlos dependiendo si
      *  son por traslado o retención.
      */
     private void appendImpuestos(StringBuilder resultado) {

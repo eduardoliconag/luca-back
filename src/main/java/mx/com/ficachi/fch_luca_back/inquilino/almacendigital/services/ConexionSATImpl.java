@@ -223,7 +223,7 @@ public class ConexionSATImpl implements ConexionSAT{
         resultado.put(KEY_ESTATUS, CODIGO_EXISTENTE);
         resultado.put(KEY_MENSAJE, "Hay un bot ejecutándose.");
 
-        if(procesosActivos.containsKey(keyProceso)){
+        if(procesosActivos.containsKey(keyProceso) || hilosActivos.containsKey(keyProceso)){
             resultado.put(KEY_PROPIEDAD, CODIGO_EXITO); // El bot le pertenece al solicitante.
         } else {
             resultado.put(KEY_PROPIEDAD, CODIGO_VACIO); // El bot no le pertenece al solicitante.
@@ -248,18 +248,51 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /**
-     * Se encarga por medio del RFC de la empresa actual revisar si hay algún resultado sin revisar.
+     * Revisa si existen resultados de la ejecución de un bot para el RFC y usuario actuales.
+     * <li>Si hay un bot activo pero aún no hay resultados, retorna SNFORMATO.</li>
+     * <li>Si no hay bot ni resultados, retorna SNCOINCIDENCIAS.</li>
+     * <li>Si hay resultados y el bot pertenece al usuario, se eliminan y se retornan.</li>
+     *
+     * @return Mapa con estatus y, en su caso, los resultados disponibles.
      */
     @Override
     public Map<String, Object> existeResultado() {
+        // Datos del usuario actual
         String rfc = TenantContext.getCurrentRfc();
-        Map<String, Object> resultado = resultadosHilos.get(rfc);
+        String usuario = TenantContext.getCurrentUser();
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, usuario);
 
-        if(resultado == null){
+        // Intentamos obtener resultados previos
+        Map<String, Object> resultado = resultadosHilos.get(key);
+        boolean hayResultados = resultado != null;
+
+        // Verificamos si hay un bot activo para este RFC
+        if (sessionServ.isBotLoggedIn(rfc)) {
+            Map<String, Object> info = sessionServ.getInfoBot(rfc);
+            String idBotActivo = (String) info.get(CADENA_IDBOT);
+
+            // Si hay resultados, verificamos si pertenecen al mismo bot activo
+            if (hayResultados) {
+                Object idBotResultado = resultado.get(CADENA_IDBOT);
+                if (idBotResultado != null && idBotResultado.equals(idBotActivo)) {
+                    // El bot que generó los resultados aún está activo, se puede cerrar
+                    sessionServ.eliminarBot(rfc);
+                }
+            } else {
+                // Bot activo pero aún sin resultados
+                return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
+            }
+        }
+
+        // No hay resultados ni bot activo
+        if (!hayResultados) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
 
-        sessionServ.eliminarBot(rfc);
+        // Eliminamos los resultados ya entregados y el ID del bot
+        resultadosHilos.remove(key);
+        resultado.remove(CADENA_IDBOT);
+
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado);
     }
 
@@ -657,32 +690,57 @@ public class ConexionSATImpl implements ConexionSAT{
         }
     }
 
-    public static void setHilo(String id, Future<?> hilo){
-        hilosActivos.put(id, hilo);
+    /**
+     * Extensión de hilosActivos para crear hilos desde otras clases.
+     * @param key Cifrado de idBot@correo para identificar al hilo.
+     */
+    public static void setHilo(String key, Future<?> hilo){
+        hilosActivos.put(key, hilo);
     }
 
-    public static void setResultado(String rfc, Map<String,Object> resultado){
-        resultadosHilos.put(rfc, resultado);
+    /**
+     * Extensión de hilosActivos para registrar el resultado de un hilo.
+     * @param key Cifrado de rfc@correo para identificar al hilo.
+     */
+    public static void setResultado(String key, Map<String,Object> resultado){
+        resultadosHilos.put(key, resultado);
     }
 
-    public static void detenerHiloPorId(String id){
-        Future<?> tarea = hilosActivos.get(id);
+    /**
+     * Extensión de hilosActivos para detener y eliminar hilos desde otras clases.
+     * @param key Cifrado de idBot@correo para identificar al hilo.
+     */
+    public static void detenerHiloPorId(String key){
+        Future<?> tarea = hilosActivos.get(key);
         if (tarea != null && !tarea.isDone()) {
             tarea.cancel(true);
-            eliminarHiloPorId(id);
+            eliminarHiloPorId(key);
         }
     }
 
-    public static void eliminarHiloPorId(String id){
-            hilosActivos.remove(id);
+    /**
+     * Extensión de hilosActivos para eliminar hilos desde otras clases.
+     * @param key Cifrado de idBot@correo para identificar al hilo.
+     */
+    public static void eliminarHiloPorId(String key){
+            hilosActivos.remove(key);
     }
 
+    /**
+     * Extensión de procesosErrores para ser usado en otras clases.
+     * @param key Cifrado de rfc@correo para identificar a quien le pertenece el error.
+     * @param mensaje Mensaje cifrado idBot@Mensaje para identificar al bot que mando el error.
+     */
     public static void setErrorDeProceso (String key, String mensaje){
         procesosErrores.put(key, mensaje);
     }
 
-    public static void eliminarResultadoPorRFC(String rfc){
-        resultadosHilos.remove(rfc);
+    /**
+     * Extensión de resultadosHilos para ser usado en otras clases.
+     * @param key Cifrado de rfc@correo para identificar a quien le pertenece el error.
+     */
+    public static void eliminarResultado(String key){
+        resultadosHilos.remove(key);
     }
 
     //    /**

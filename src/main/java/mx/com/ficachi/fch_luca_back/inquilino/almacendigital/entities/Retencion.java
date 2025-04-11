@@ -27,7 +27,7 @@ public class Retencion {
     private BigDecimal total;
 
     /**
-     * Método que se debe mandar a llamar en caso que se quiera asignar valores a los impuestos por separado y sumarlos.
+     * Se debe mandar a llamar en caso que se quiera asignar valores a los impuestos por separado y sumarlos.
      */
     private void calcularImpuestosSeparados(){
         if(total != null){

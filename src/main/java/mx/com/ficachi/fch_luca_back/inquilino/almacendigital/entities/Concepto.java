@@ -70,7 +70,7 @@ public class Concepto {
     }
 
     /**
-     * Se debe utilizar este método si se desea asignarle un valor a la variable 'subTotal'.
+     * Se debe utilizar si se desea asignarle un valor a la variable 'subTotal'.
      */
     private void calcularSubTotal(){
         subTotal = cantidad.multiply(valorUnitario);
