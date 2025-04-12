@@ -121,6 +121,23 @@ public enum FilesPath {
     }
 
     /**
+     * Se encarga de generar una ruta para la carpeta que almacenará los CFDIs descargados y en caso de que ya exista
+     *  la elimina.
+     * @param rfc RFC de la empresa que va a crear una carpeta.
+     * @param conservar Indica si debe conservarse la carpeta en caso de que exista o debe eliminarse para reemplazarla.
+     */
+    public static String controlDeCarpetaDescargaMasiva(String rfc, boolean conservar) {
+        String rutaCom = FilesPath.pathGenerator(
+                String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, CADENA_NOMBRE_CARPETACFDI);
+        File carpeta = new File(rutaCom);
+
+        if (!conservar && carpeta.exists() && carpeta.isDirectory()){
+            FilesPath.eliminarCarpetaConContenido(carpeta);
+        }
+        return rutaCom;
+    }
+
+    /**
      * Elimina de manera recursiva todos los archivos y subdirectorios dentro de una carpeta,
      * y luego elimina la carpeta misma.
      *
@@ -135,7 +152,6 @@ public enum FilesPath {
      *
      * @param carpeta La carpeta que se desea eliminar, incluyendo su contenido.
      */
-
     public static void eliminarCarpetaConContenido(File carpeta) {
         if (carpeta.isDirectory()) {
             // Listar todos los archivos y subdirectorios dentro de la carpeta

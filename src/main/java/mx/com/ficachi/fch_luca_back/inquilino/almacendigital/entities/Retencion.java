@@ -40,9 +40,9 @@ public class Retencion {
         for (Impuesto imp : retenciones) {
             switch (imp.getImpuesto()) {
                 // Revisar po que no estamos usando un if/else o como minimo agregar un default.
-                case "001": isr = isr.add(imp.getImporte()); break;
-                case "002": iva = iva.add(imp.getImporte()); break;
-                case "003": ieps = ieps.add(imp.getImporte()); break;
+                case "001": isr = isr.add(imp.getImporteSeguro()); break;
+                case "002": iva = iva.add(imp.getImporteSeguro()); break;
+                case "003": ieps = ieps.add(imp.getImporteSeguro()); break;
             }
         }
 

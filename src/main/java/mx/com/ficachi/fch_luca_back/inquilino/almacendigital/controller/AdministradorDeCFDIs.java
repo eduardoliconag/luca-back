@@ -164,7 +164,6 @@ public class AdministradorDeCFDIs {
         return Map.of();
     }
 
-
     /**
      * Permite leer los archivos y filtrarlos para solo dejar los XML de CFDIs validos.
      * @param files Archivos a subir.
@@ -201,7 +200,7 @@ public class AdministradorDeCFDIs {
             respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
             return ResponseEntity.badRequest().body(respuesta);
         }
-        cfdiServ.subirCFDIs(files, null, month, year);
+        cfdiServ.subirCFDIs(files, null, month, year, false);
         return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
     }
 
@@ -246,7 +245,7 @@ public class AdministradorDeCFDIs {
         try {
             List<File> extractedFiles = unzip(zipFile);
 
-            cfdiServ.subirCFDIs(null, extractedFiles, month, year);
+            cfdiServ.subirCFDIs(null, extractedFiles, month, year, false);
 
             return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
         } catch (Exception e) {

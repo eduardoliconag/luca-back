@@ -18,7 +18,6 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
-
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,6 +39,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
     private final SessionService sessionServ;
     private final EmpresaRepository empresaRepo;
+    private final CFDIService cfdiServ;
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
@@ -51,9 +51,10 @@ public class ConexionSATImpl implements ConexionSAT{
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
 
-    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo) {
+    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ) {
         this.sessionServ = sessionServ;
         this.empresaRepo = empresaRepo;
+        this.cfdiServ = cfdiServ;
     }
 
     /**
@@ -394,7 +395,7 @@ public class ConexionSATImpl implements ConexionSAT{
             tempScript.deleteOnExit();  // Marcar para eliminación automática
 
             // Ruta de trabajo
-            String rutaCom = controlDeCarpetaDescargaMasiva(rfc);
+            String rutaCom = FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
 
             // Configurar el proceso
             ProcessBuilder processBuilder = new ProcessBuilder(
@@ -441,12 +442,15 @@ public class ConexionSATImpl implements ConexionSAT{
         // Usamos submit para enviar el trabajo al executorService
         executorService.submit(() -> {
             try {
+                TenantContext.setCurrentUserByCorreo(correoActual); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
+                TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
                 manejarProceso(solicitud, rfc, process, botId, key, keyProceso);
 
                 // Revisamos si el avance es del 100% y registramos la subida del bot
                 if ((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100) {
                     sessionServ.registerSubidaBot(1, 0,
                             (Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_DESCARGADOS), botId);
+                    iniciarSubidaBot(rfc, solicitud.getMonth(), solicitud.getYear());
                 }
 
             } catch (IOException e) {
@@ -474,6 +478,39 @@ public class ConexionSATImpl implements ConexionSAT{
         });
     }
 
+    /**
+     * Se encarga de terminar la segunda fase de usar el bot del PortalSAT, siendo que sube los archivos a la BD y a su
+     *  carpeta respectiva.
+     * @param rfc RFC de la empresa solicitante.
+     * @param month Número del 1 al 12 respectivo al mes seleccionado.
+     * @param year Año al que pertenecen los CFDIs.
+     */
+    private void iniciarSubidaBot(String rfc, String month, String year) {
+        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(rfc, true);
+        File carpeta = new File(rutaCFDIsSAT);
+        List<File> cfdisDescargados = obtenerArchivosDesdeCarpeta(carpeta);
+
+        cfdiServ.subirCFDIs(null, cfdisDescargados, month, year, true);
+    }
+
+    private List<File> obtenerArchivosDesdeCarpeta(File carpeta) {
+        List<File> archivos = new ArrayList<>();
+
+        if (carpeta.exists() && carpeta.isDirectory()) {
+            File[] contenidos = carpeta.listFiles();
+            if (contenidos != null) {
+                for (File archivo : contenidos) {
+                    if (archivo.isDirectory()) {
+                        archivos.addAll(obtenerArchivosDesdeCarpeta(archivo));
+                    } else {
+                        archivos.add(archivo);
+                    }
+                }
+            }
+        }
+
+        return archivos;
+    }
 
     /**
      * Como su nombre lo indica se encarga de llevar el control del proceso, del mismo modo crea los lectores de las
@@ -629,22 +666,6 @@ public class ConexionSATImpl implements ConexionSAT{
 
         // Verificar si el rango de fechas abarca el mes completo.
         return fechaInicio.isEqual(primerDiaMes) && fechaFin.isEqual(ultimoDiaMes);
-    }
-
-    /**
-     * Se encarga de generar una ruta para la carpeta que almacenará los CFDIs descargados y en caso de que ya exista
-     *  la elimina.
-     * @param rfc RFC de la empresa que va a crear una carpeta.
-     */
-    private static String controlDeCarpetaDescargaMasiva(String rfc) {
-        String rutaCom = FilesPath.pathGenerator(
-                String.valueOf(FilesPath.ABSOLUTE_PATH), rfc, CADENA_NOMBRE_CARPETACFDI);
-        File carpeta = new File(rutaCom);
-
-        if (carpeta.exists() && carpeta.isDirectory()){
-            FilesPath.eliminarCarpetaConContenido(carpeta);
-        }
-        return rutaCom;
     }
 
     /**

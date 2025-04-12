@@ -67,7 +67,6 @@ public class CFDIServiceImpl implements CFDIService{
 
     /**
      * Procesa la subida de CFDIs de manera asíncrona.
-     * <p>
      * <li>Clona los archivos MultipartFile recibidos a archivos temporales o usa los que vienen de un zip.</li>
      * <li>Inicia un hilo que se encarga de validar y subir los CFDIs.</li>
      * <li>Reporta el progreso al sistema de sesión.</li>
@@ -77,9 +76,10 @@ public class CFDIServiceImpl implements CFDIService{
      * @param filesZip Archivos persistentes extraidos desde un zip.
      * @param month Mes a procesar.
      * @param year  Año a procesar.
+     * @param esBot Bandera que indica si los archivos provienen de una descarga por medio de un bot.
      */
     @Override
-    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year) {
+    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, boolean esBot) {
         // Se obtienen datos del usuario actual
         String rfc = TenantContext.getCurrentRfc();
         String botId = UUID.randomUUID().toString();
@@ -149,16 +149,29 @@ public class CFDIServiceImpl implements CFDIService{
                 ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                         botId, "Ocurrió un error al subir los CFDIs."));
             } finally {
-                // Limpieza de archivos temporales al terminar el proceso
-                for (File temp : archivosTemporales) {
-                    if (temp.exists()) temp.delete();
-                }
+                limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
             }
         });
 
         // Registro del hilo en ejecución
         ConexionSATImpl.setHilo(keyProceso, hilo);
+    }
+
+    /**
+     * Dependiendo de si la subida fue hecha por un bot o de manera manual se eliminan los archivos temporales usados.
+     * @param archivosTemporales Listado de archivos a eliminar.
+     * @param esBot Indicador de si los archivos se subieron de manera manual o automatica.
+     * @param rfc RFC del solicitante.
+     */
+    private void limpiezaDeArchivosTemporales(List<File> archivosTemporales, boolean esBot, String rfc) {
+        if (esBot){
+            FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
+        } else {
+            for (File temp : archivosTemporales) {
+                if (temp.exists()) temp.delete();
+            }
+        }
     }
 
     /**

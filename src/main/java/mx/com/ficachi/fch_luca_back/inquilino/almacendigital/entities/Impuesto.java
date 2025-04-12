@@ -22,4 +22,8 @@ public class Impuesto {
     @JacksonXmlProperty(isAttribute = true, localName = CFDI_IMPORTE)
     private BigDecimal importe;
 
+    public BigDecimal getImporteSeguro() {
+        return importe != null ? importe : BigDecimal.ZERO;
+    }
+
 }
