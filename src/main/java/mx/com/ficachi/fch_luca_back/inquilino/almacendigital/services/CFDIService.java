@@ -12,7 +12,7 @@ import java.util.Map;
 @Service
 public interface CFDIService {
 
-    void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, boolean esBot);
+    void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, String idBotDescarga);
 
     void validacionesDeCFDI(File suelto, File comprimido, String fileName, List<String> archInva,
                               List<String> archVali, Long id, String month, String year, String rfc) throws IOException;

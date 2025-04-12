@@ -76,14 +76,16 @@ public class CFDIServiceImpl implements CFDIService{
      * @param filesZip Archivos persistentes extraidos desde un zip.
      * @param month Mes a procesar.
      * @param year  Año a procesar.
-     * @param esBot Bandera que indica si los archivos provienen de una descarga por medio de un bot.
+     * @param idBotDescarga Cuando el proceso se manda a llamar desde la descarga este valor no será null.
      */
     @Override
-    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, boolean esBot) {
+    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, String idBotDescarga) {
         // Se obtienen datos del usuario actual
         String rfc = TenantContext.getCurrentRfc();
-        String botId = UUID.randomUUID().toString();
+        boolean esBot = idBotDescarga != null;
+        String botId = esBot ? idBotDescarga : UUID.randomUUID().toString();
         String usuario = TenantContext.getCurrentUser();
+
 
         // Claves para identificar el proceso actual
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc.toUpperCase(), usuario);

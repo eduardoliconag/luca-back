@@ -200,7 +200,7 @@ public class AdministradorDeCFDIs {
             respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
             return ResponseEntity.badRequest().body(respuesta);
         }
-        cfdiServ.subirCFDIs(files, null, month, year, false);
+        cfdiServ.subirCFDIs(files, null, month, year, null);
         return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
     }
 
@@ -245,7 +245,7 @@ public class AdministradorDeCFDIs {
         try {
             List<File> extractedFiles = unzip(zipFile);
 
-            cfdiServ.subirCFDIs(null, extractedFiles, month, year, false);
+            cfdiServ.subirCFDIs(null, extractedFiles, month, year, null);
 
             return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
         } catch (Exception e) {

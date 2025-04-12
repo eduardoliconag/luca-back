@@ -450,7 +450,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 if ((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100) {
                     sessionServ.registerSubidaBot(1, 0,
                             (Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_DESCARGADOS), botId);
-                    iniciarSubidaBot(rfc, solicitud.getMonth(), solicitud.getYear());
+                    iniciarSubidaBot(rfc, solicitud.getMonth(), solicitud.getYear(), botId);
                 }
 
             } catch (IOException e) {
@@ -484,13 +484,14 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param rfc RFC de la empresa solicitante.
      * @param month Número del 1 al 12 respectivo al mes seleccionado.
      * @param year Año al que pertenecen los CFDIs.
+     * @param botId Identificador del bot de la descarga que se reutiliza para la subida.
      */
-    private void iniciarSubidaBot(String rfc, String month, String year) {
+    private void iniciarSubidaBot(String rfc, String month, String year, String botId) {
         String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(rfc, true);
         File carpeta = new File(rutaCFDIsSAT);
         List<File> cfdisDescargados = obtenerArchivosDesdeCarpeta(carpeta);
 
-        cfdiServ.subirCFDIs(null, cfdisDescargados, month, year, true);
+        cfdiServ.subirCFDIs(null, cfdisDescargados, month, year, botId);
     }
 
     private List<File> obtenerArchivosDesdeCarpeta(File carpeta) {
