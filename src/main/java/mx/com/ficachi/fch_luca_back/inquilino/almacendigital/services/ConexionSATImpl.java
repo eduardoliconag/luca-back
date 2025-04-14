@@ -442,8 +442,7 @@ public class ConexionSATImpl implements ConexionSAT{
         // Usamos submit para enviar el trabajo al executorService
         executorService.submit(() -> {
             try {
-                TenantContext.setCurrentUserByCorreo(correoActual); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
-                TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
+                TenantContext.setTenantContext(correoActual, rfc);
                 manejarProceso(solicitud, rfc, process, botId, key, keyProceso);
 
                 // Revisamos si el avance es del 100% y registramos la subida del bot
@@ -474,6 +473,8 @@ public class ConexionSATImpl implements ConexionSAT{
                 procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                         botId, MENSAJE_ERROR_BOT));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
+            } finally {
+                TenantContext.clear();
             }
         });
     }

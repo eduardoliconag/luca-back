@@ -159,4 +159,9 @@ public class TenantContext {
         currentInteractionList.remove(currentUser.get());
     }
 
+    public static void setTenantContext(String correo, String rfc) {
+        TenantContext.setCurrentUserByCorreo(correo);
+        TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc);
+    }
+
 }

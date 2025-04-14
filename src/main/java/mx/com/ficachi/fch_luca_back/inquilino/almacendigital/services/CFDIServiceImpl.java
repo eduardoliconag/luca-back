@@ -102,8 +102,7 @@ public class CFDIServiceImpl implements CFDIService{
 
         // Hilo asíncrono para procesar la subida
         Future<?> hilo = executorService.submit(() -> {
-            TenantContext.setCurrentUserByCorreo(usuario); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
-            TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc); // Probablemente sea necesario moverlos a más profundidad o setearlos en las consultas.
+            TenantContext.setTenantContext(usuario, rfc);
             Map<String, Object> body = new HashMap<>();
             List<String> archivosInvalidos = new ArrayList<>();
             List<String> archivosValidos = new ArrayList<>();
@@ -155,6 +154,7 @@ public class CFDIServiceImpl implements CFDIService{
                     ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                             botId, MENSAJE_ERROR_BOT));
                 }
+                TenantContext.clear();
             }
         });
 
