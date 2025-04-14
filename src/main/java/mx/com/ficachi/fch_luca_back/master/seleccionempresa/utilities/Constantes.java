@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import java.util.Set;
+
 /**
  * Clase que solo tiene Constantes para tener un código limpio y uniforme.
  */
@@ -71,6 +73,24 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CARACTERESESPECIALES = "El nombre del archivo no debe contener caracteres especiales.";
     public static final String MENSAJE_ERROR_EXISTENCIABOT = "El bot no se encontró.";
     public static final String MENSAJE_ERROR_DETENERBOTNOPROPIETARIO = "Solo el creador del bot puede detenerlo.";
+    public static final String MENSAJE_ERROR_SUBIDACFDIS = "Ocurrió un error al subir los CFDIs.";
+    public static final String MENSAJE_ERROR_ARCHIVOVACIO = "El archivo no se recibió correctamente.";
+
+    // Mensajes concatenados
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_XML = "El archivo <strong>%s</strong> no es de tipo " +
+            "'<strong>XML</strong>'.";
+    public static final String MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA = "El archivo <strong>%s</strong> se subió " +
+            "correctamente.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = "%s : El CFDI no es versión 4.0.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = "%s : El RFC del receptor no coincide con la " +
+            "empresa actual.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = "%s : El ejercicio no correponde con el " +
+            "seleccionado en la tabla.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = "%s : El periodo no corresponde con el " +
+            "seleccionado en la tabla.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = "%s : El CFDI ya existe en la BD.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = "%s : El tipo de comprobante del CFDI ingresado " +
+            "no es admitido.";
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'
     public static final String ACENTAMIENTO_ID = "id_acentamiento";
@@ -386,12 +406,14 @@ public final class Constantes {
     public static final String CADENA_USERAGENT = "User-Agent";
     public static final String CADENA_USUARIO = "usuario";
     public static final String CADENA_UUID = "UUID";
+    public static final String CADENA_VERSION4 = "4.0";
     public static final String CADENA_YEAR = "year";
 
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
     public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
     public static final String CONCATENACIONCONARROBA_4_VALORES = "%s@%s@%s@%s";
+    public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong%s</strong>";
 
     // Caracterés en formato de texto.
     public static final String CARACTER_ARROBA = "@";
@@ -453,6 +475,9 @@ public final class Constantes {
     public static final String MES_OCTUBRE = "Octubre";
     public static final String MES_NOVIEMBRE = "Noviembre";
     public static final String MES_DICIEMBRE = "Diciembre";
+
+    // Conjuntos de cadenas.
+    public static final Set<String> CONJUNTO_TIPOSCFDIVALIDOS = Set.of("I", "E", "P");
 
     // RUTAS
     public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";

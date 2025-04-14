@@ -146,7 +146,7 @@ public class CFDIServiceImpl implements CFDIService{
                 logger.log(Level.SEVERE, e.getMessage(), e);
                 sessionServ.registerSubidaBot(-1, 0, 0, botId);
                 ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, "Ocurrió un error al subir los CFDIs."));
+                        botId, MENSAJE_ERROR_SUBIDACFDIS));
             } finally {
                 limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
@@ -235,11 +235,11 @@ public class CFDIServiceImpl implements CFDIService{
         String resultado;
 
         if (fileName == null || fileName.isBlank()) {
-            invalidos.add("El archivo no se recibió correctamente.");
+            invalidos.add(MENSAJE_ERROR_ARCHIVOVACIO);
             return;
         }
         if (!fileName.endsWith(EXTENSION_XML)) {
-            invalidos.add("El archivo <strong>" + fileName + "</strong> no es de tipo '<strong>XML</strong>'.");
+            invalidos.add(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, fileName));
             return;
         }
 
@@ -253,7 +253,7 @@ public class CFDIServiceImpl implements CFDIService{
 
         if(resultado == null){
 
-            validos.add("El archivo <strong>" + fileName + "</strong> se subió correctamente.");
+            validos.add(String.format(MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA, fileName));
         } else {
             invalidos.add(resultado);
         }
@@ -279,47 +279,45 @@ public class CFDIServiceImpl implements CFDIService{
      */
     @Override
     public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id, String month,  String year,
-                            String rfc)
-            throws IOException {
+                            String rfc) {
         String resultado;
         XmlMapper mapeoDeXML = new XmlMapper();
         mapeoDeXML.registerModule(new JavaTimeModule());
-        Set<String> tiposValidos = Set.of("I", "E", "P");
-        String nameNegrita = "<strong>" + name + "</strong>";
+        String nameNegrita = String.format(CONCATENAMIENTO_NEGRITAHTML, name);
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
-            logger.log(Level.INFO, cfdi.toString());
+            logger.info(cfdi.toString());
 
-            if(!cfdi.getVersion().equals("4.0")){
-                resultado = nameNegrita + " : El CFDI no es versión 4.0.";
+            if(!cfdi.getVersion().equals(CADENA_VERSION4)){
+                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION, nameNegrita);
                 return resultado;
             }
 
             if(!cfdi.getReceptor().getRfc().equals(rfc)){
-                resultado = nameNegrita + " : El RFC del receptor no coincide con la empresa actual.";
+                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR, nameNegrita);
                 return resultado;
             }
 
             String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
 
             if(!fecha.substring(0, 4).equals(year)){
-                resultado = nameNegrita + " : El ejercicio no correponde con el seleccionado en la tabla.";
+                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO, nameNegrita);
                 return resultado;
             }
 
             if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
-                resultado = nameNegrita + " : El periodo no corresponde con el seleccionado en la tabla";
+                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO, nameNegrita);
                 return resultado;
             }
 
            if(datosCFDIXMLRepo.existPorUUID(cfdi.getComplemento().getTimbreFiscalDigital().getUuid()) != 0){
-//                resultado = nameNegrita + " : El CFDI ya existe en la BD.";
+//               resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE, nameNegrita);
                return null;
            }
 
-            if(!tiposValidos.contains(cfdi.getTipoDeComprobante())){
-                resultado = nameNegrita + " : El tipo de comprobante del CFDI ingresado no es admitido.";
+            if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(cfdi.getTipoDeComprobante())){
+                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_TIPO, nameNegrita);
                 return resultado;
             }
 
@@ -333,7 +331,7 @@ public class CFDIServiceImpl implements CFDIService{
             return null;
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return nameNegrita + " : No es un archivo XML valido.";
+            return String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, nameNegrita);
         }
     }
 
