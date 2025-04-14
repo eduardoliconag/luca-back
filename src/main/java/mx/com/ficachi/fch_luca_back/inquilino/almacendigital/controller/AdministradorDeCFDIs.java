@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
@@ -23,6 +24,7 @@ import java.util.zip.ZipInputStream;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
+@Slf4j
 @RestController
 @RequestMapping( "/fch-luca/cfdi" )
 public class AdministradorDeCFDIs {
@@ -226,11 +228,13 @@ public class AdministradorDeCFDIs {
             body.put(KEY_ESTATUS, MENSAJE_ERROR_RECIBIRARCHIVOS);
             return ResponseEntity.badRequest().body(body);
         }
+
         if (!name.endsWith(EXTENSION_ZIP)) {
             body.put(KEY_ESTATUS, CODIGO_SNFORMATO);
             body.put(KEY_MENSAJE, "El archivo <strong>" + name + "</strong> no es de tipo '<strong>ZIP</strong>'.");
             return ResponseEntity.badRequest().body(body);
         }
+
         if(month == null || month.isEmpty()){
             body.put(KEY_ESTATUS, CODIGO_VACIO);
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERIODO);
@@ -245,6 +249,10 @@ public class AdministradorDeCFDIs {
         try {
             List<File> extractedFiles = unzip(zipFile);
 
+            if(extractedFiles.isEmpty()){
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR,
+                        MENSAJE_ERROR_CARACTERESESPECIALES));
+            }
             cfdiServ.subirCFDIs(null, extractedFiles, month, year, null);
 
             return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
@@ -280,6 +288,9 @@ public class AdministradorDeCFDIs {
                 }
                 extractedFiles.add(newFile);
             }
+        } catch (IllegalArgumentException e){
+            logger.severe(MENSAJE_ERROR_CARACTERESESPECIALES);
+            return Collections.emptyList();
         }
         return extractedFiles;
     }

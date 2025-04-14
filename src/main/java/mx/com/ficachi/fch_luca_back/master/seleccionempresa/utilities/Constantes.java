@@ -67,6 +67,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
     public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
     public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
+    public static final String MENSAJE_ERROR_CARACTERESESPECIALES = "El nombre del archivo no debe contener caracteres especiales.";
 
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'
