@@ -46,6 +46,7 @@ public final class Constantes {
     public static final String LOGGER_ERROR_PARSEARVALORESREDIS = "Error al parsear valores de Redis.";
     public static final String LOGGER_ERROR_FORMATOREDIS = "Formato inesperado en Redis.";
     public static final String LOGGER_ERROR_AVANCEREDIS = "No se encontró información de avance.";
+    public static final String LOGGER_ERROR_DETENERBOTNOPROPIO = "El usuario %s intento detener el bot (%s)";
 
     // Mensajes de error.
     public static final String MENSAJE_ERROR_RUTACONTENEDOR = "Falló al crear la ruta contenedora.";
@@ -63,12 +64,13 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_TOKENAUTENTICACION = "El token de autenticación es invalido.";
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
-    public static final String MENSAJE_ERROR_BOT = "El bot no termino su descarga correctamente.";
+    public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso.";
     public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
     public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
     public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
     public static final String MENSAJE_ERROR_CARACTERESESPECIALES = "El nombre del archivo no debe contener caracteres especiales.";
-
+    public static final String MENSAJE_ERROR_EXISTENCIABOT = "El bot no se encontró.";
+    public static final String MENSAJE_ERROR_DETENERBOTNOPROPIETARIO = "Solo el creador del bot puede detenerlo.";
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'
     public static final String ACENTAMIENTO_ID = "id_acentamiento";

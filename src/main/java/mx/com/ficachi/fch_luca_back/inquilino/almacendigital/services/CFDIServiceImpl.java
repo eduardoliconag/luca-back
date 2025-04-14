@@ -116,11 +116,7 @@ public class CFDIServiceImpl implements CFDIService{
 
                 for (File file : archivosTemporales) {
                     // Verifica si el proceso fue detenido
-                    if (Thread.currentThread().isInterrupted()) {
-                        ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                                botId, "La subida de CFDIs fue detenida de manera manual."));
-                        return;
-                    }
+                    if (deteccionDeInterrupcionDeHilo(key, botId)) return;
 
                     // Extrae el nombre original para mostrarlo al usuario
                     int firstAt = file.getName().indexOf(CARACTER_ARROBA);
@@ -129,6 +125,8 @@ public class CFDIServiceImpl implements CFDIService{
                     // Valida el archivo CFDI
                     validacionesDeCFDI(file, null, nombreOriginal, archivosInvalidos, archivosValidos,
                             idUsuario, month, year, rfc);
+
+                    if (deteccionDeInterrupcionDeHilo(key, botId)) return;
 
                     // Registro del progreso
                     sessionServ.registerBot(rfc, botId, month, year);
@@ -153,11 +151,30 @@ public class CFDIServiceImpl implements CFDIService{
             } finally {
                 limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
+                if (Thread.currentThread().isInterrupted()) {
+                    ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                            botId, MENSAJE_ERROR_BOT));
+                }
             }
         });
 
         // Registro del hilo en ejecución
         ConexionSATImpl.setHilo(keyProceso, hilo);
+    }
+
+    /**
+     * Se encarga de estar al tanto de si el hilo ha recibido una interrupción para fabricar y guardar el registro del
+     *  error.
+     * @param key Identificador del hilo.
+     * @param botId Identificador del bot.
+     */
+    private boolean deteccionDeInterrupcionDeHilo(String key, String botId) {
+        if (Thread.currentThread().isInterrupted()) {
+            ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                    botId, MENSAJE_ERROR_BOT));
+            return true;
+        }
+        return false;
     }
 
     /**

@@ -347,14 +347,30 @@ public class AdministradorDeCFDIs {
     }
 
     /**
-     * Permite detener un bot activo, debido a que solo se puede tener un bot por empresa no es necesario
-     *  indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
+     * Permite detener un bot que se encuentre descargando CFDIs, debido a que solo se puede tener un bot por empresa
+     * no es necesario indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
      */
     @PostMapping("/detener-bot")
     public ResponseEntity<?> detenerBot() {
         Map<String, Object> respuesta;
 
         respuesta = conexionSATServ.detenerBot();
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Permite detener un bot que se encuentre subiendo CFDIs, debido a que solo se puede tener un bot por empresa no
+     * es necesario indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
+     */
+    @PostMapping("/detener-subida")
+    public ResponseEntity<?> detenerSubida() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.detenerHiloPorId();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);

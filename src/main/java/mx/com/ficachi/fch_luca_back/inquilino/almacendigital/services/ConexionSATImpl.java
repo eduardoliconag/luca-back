@@ -678,7 +678,7 @@ public class ConexionSATImpl implements ConexionSAT{
         Map<String, Object> botInfo = sessionServ.getInfoBot(rfc);
 
         if(botInfo.isEmpty()){
-            return Map.of(KEY_MENSAJE, "Bot no encontrado",
+            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
         }
 
@@ -687,8 +687,8 @@ public class ConexionSATImpl implements ConexionSAT{
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, id, correoActual);
 
         if(!procesosActivos.containsKey(keyProceso)){
-            logger.log(Level.INFO, String.format("El usuario %s intento detener el bot (%s)", correoActual, id));
-            return Map.of(KEY_MENSAJE, "Solo el creador del bot puede detenerlo",
+            logger.log(Level.INFO, String.format(LOGGER_ERROR_DETENERBOTNOPROPIO, correoActual, id));
+            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
                     KEY_ESTATUS, CODIGO_VACIO);
         }
 
@@ -711,7 +711,7 @@ public class ConexionSATImpl implements ConexionSAT{
                         KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             }
         } else {
-            return Map.of(KEY_MENSAJE, "Bot no encontrado",
+            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
     }
@@ -734,13 +734,39 @@ public class ConexionSATImpl implements ConexionSAT{
 
     /**
      * Extensión de hilosActivos para detener y eliminar hilos desde otras clases.
-     * @param key Cifrado de idBot@correo para identificar al hilo.
      */
-    public static void detenerHiloPorId(String key){
-        Future<?> tarea = hilosActivos.get(key);
+    @Override
+    public Map<String, Object> detenerHiloPorId(){
+        String rfc = TenantContext.getCurrentRfc();
+        Map<String, Object> info = sessionServ.getInfoBot(rfc);
+
+        if(info.isEmpty()){
+            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
+                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
+        }
+
+        String idBot = info.get(CADENA_IDBOT).toString();
+        String solicitante = TenantContext.getCurrentUser();
+        String keyHilo = String.format(CONCATENACIONCONARROBA_2_VALORES, idBot, solicitante);
+
+        if(!hilosActivos.containsKey(keyHilo)){
+            logger.log(Level.INFO, String.format(LOGGER_ERROR_DETENERBOTNOPROPIO, solicitante, idBot));
+            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
+                    KEY_ESTATUS, CODIGO_VACIO);
+        }
+
+        Future<?> tarea = hilosActivos.get(keyHilo);
+
         if (tarea != null && !tarea.isDone()) {
             tarea.cancel(true);
-            eliminarHiloPorId(key);
+            eliminarHiloPorId(keyHilo);
+            sessionServ.eliminarBot(rfc);
+            return Map.of(KEY_MENSAJE, "El bot (" + idBot + ") ha sido detenido correctamente.",
+                    KEY_ESTATUS, CODIGO_EXITO);
+        } else {
+
+            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
+                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
     }
 

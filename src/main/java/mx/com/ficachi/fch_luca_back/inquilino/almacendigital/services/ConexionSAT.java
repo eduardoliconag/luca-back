@@ -37,4 +37,6 @@ public interface ConexionSAT {
     Map<String, Object> existeResultado();
 
     Map<String, Object> seguirProceso(boolean isDescarga);
+
+    Map<String, Object> detenerHiloPorId();
 }
