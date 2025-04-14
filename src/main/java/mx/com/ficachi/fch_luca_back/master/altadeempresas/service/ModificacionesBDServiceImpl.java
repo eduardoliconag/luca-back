@@ -53,9 +53,8 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
     public Map<String, Object> subirNuevoArchivoSQL(InputStream archivo, String ip) throws IOException {
         // Obtener la ruta del archivo SQL actual y eliminarlo si existe
         Path filePath = Paths.get(FilesPath.pathGenerator(
-                String.valueOf(FilesPath.ABSOLUTE_PATH), CADENA_GENERAL, "Actualizacion_" +
-                modBDRepo.nombreDelArchivoSQLActual() + EXTENSION_SQL
-        ));
+                String.valueOf(FilesPath.ABSOLUTE_PATH), CADENA_GENERAL, modBDRepo.nombreDelArchivoSQLActual() +
+                        EXTENSION_SQL));
         Files.deleteIfExists(filePath);
 
         // Obtener y formatear la fecha actual en "ddMMyyyy"
