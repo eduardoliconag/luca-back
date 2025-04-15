@@ -32,6 +32,9 @@ public final class Constantes {
     public static final String KEY_TOKENRECUPERACION = "tokenrecuperacion";
     public static final String KEY_VALIDO = "validos";
     public static final String KEY_PROPIEDAD = "propiedad";
+    public static final String KEY_TOTALVALIDOS = "totalValidos";
+    public static final String KEY_TOTALINVALIDOS = "totalInvalidos";
+    public static final String KEY_TOTALPROCESADOS = "totalProcesados";
 
     // Mensajes predeterminados para las respuestas de las APIs.
     public static final String MENSAJE_ERROR = "ERROR";
@@ -49,6 +52,7 @@ public final class Constantes {
     public static final String LOGGER_ERROR_FORMATOREDIS = "Formato inesperado en Redis.";
     public static final String LOGGER_ERROR_AVANCEREDIS = "No se encontró información de avance.";
     public static final String LOGGER_ERROR_DETENERBOTNOPROPIO = "El usuario %s intento detener el bot (%s)";
+    public static final String LOGGER_ERROR_SUBIDACFDI = "Error en el guardado de CFDI (%s) : %s";
 
     // Mensajes de error.
     public static final String MENSAJE_ERROR_RUTACONTENEDOR = "Falló al crear la ruta contenedora.";
@@ -181,6 +185,7 @@ public final class Constantes {
     public static final String DATOSCFDIXML_DESCUENTO = "descuento";
     public static final String DATOSCFDIXML_ESTATUSSAT = "estatus_sat";
     public static final String DATOSCFDIXML_FECHAALTA = "fecha_alta";
+    public static final String DATOSCFDIXML_FECHAEMISION = "fecha_emision";
     public static final String DATOSCFDIXML_FECHATIMBRADO = "fecha_timbrado";
     public static final String DATOSCFDIXML_FOLIO = "folio";
     public static final String DATOSCFDIXML_ID = "id_dato_cfdi_xml";
@@ -364,6 +369,7 @@ public final class Constantes {
     public static final String CADENA_EMPRESA = "empresa";
     public static final String CADENA_ES = "es";
     public static final String CADENA_FECHA = "fecha";
+    public static final String CADENA_CAPITAL_FECHA = "Fecha";
     public static final String CADENA_FECHAS = "Fechas";
     public static final String CADENA_FECHATIMBRADO = "FechaTimbrado";
     public static final String CADENA_FIN = "fin";
@@ -413,7 +419,7 @@ public final class Constantes {
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
     public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
     public static final String CONCATENACIONCONARROBA_4_VALORES = "%s@%s@%s@%s";
-    public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong%s</strong>";
+    public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong>%s</strong>";
 
     // Caracterés en formato de texto.
     public static final String CARACTER_ARROBA = "@";

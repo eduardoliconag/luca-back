@@ -24,7 +24,7 @@ public interface ConexionSAT {
 
     Map<String, Object> validacionesBot();
 
-    Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud, String rfc);
+    Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud);
 
     Map<String, Object> detenerBot();
 

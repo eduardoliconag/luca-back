@@ -50,4 +50,16 @@ public class Generar {
                 .forEach(result::append);
         return result.toString();
     }
+
+    /**
+     * Se encarga de calcular el porcentaje del avance de la subida.
+     * @param actual Numero de archivo procesando (n de total).
+     * @param total Cantidad de veces que será llamado.
+     * @param inicio Porcentaje inicial.
+     * @param fin Porcentaje final.
+     * @return Porcentaje despues del calculo.
+     */
+    public static int calcularPorcentajeRango(int actual, int total, int inicio, int fin) {
+        return inicio + (int) Math.round((actual * (fin - inicio) * 1.0) / total);
+    }
 }

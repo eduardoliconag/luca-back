@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -34,4 +35,12 @@ public class  Archivo {
     @JsonProperty ( ARCHIVO_RUTA)
     private String ruta;
 
+    @Autowired
+    public Archivo() {
+    }
+
+    public Archivo(String ruta, String nombre) {
+        this.ruta = ruta;
+        this.nombre = nombre;
+    }
 }

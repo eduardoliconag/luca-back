@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDIProcesado;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -7,17 +9,16 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public interface CFDIService {
 
-    void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, String idBotDescarga);
+    void subirCFDIs(MultipartFile[] files, List<File> filesZip, SolicitudCrearBotDTO solicitud, String idBotDescarga);
 
-    void validacionesDeCFDI(File suelto, File comprimido, String fileName, List<String> archInva,
-                              List<String> archVali, Long id, String month, String year, String rfc) throws IOException;
+    CFDIProcesado validacionesDeCFDI(File suelto, File comprimido, String fileName, SolicitudCrearBotDTO solicitud)
+            throws IOException;
 
-    String subirCFDI(InputStream fileRead, InputStream fileSave,String name, Long id, String month, String year,
-                     String rfc) throws IOException;
+    CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave,String name, SolicitudCrearBotDTO solicitud)
+            throws IOException;
 
 }

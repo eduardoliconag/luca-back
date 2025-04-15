@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
@@ -8,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -26,6 +28,10 @@ public class CFDI {
 
     @JacksonXmlProperty(isAttribute = true, localName = CFDI_TIPODECOMPROBANTE)
     private String tipoDeComprobante;
+
+    @JacksonXmlProperty(isAttribute = true, localName = CADENA_CAPITAL_FECHA)
+    @JsonFormat(pattern = FECHA_ISO)
+    private LocalDateTime fecha;
 
     @JacksonXmlProperty(localName = CFDI_EMISOR)
     private RFC emisor;
@@ -86,6 +92,7 @@ public class CFDI {
                     RFC Receptor = '%s',
                     Nombre Receptor = '%s',
                     Fecha de Timbrado = '%s',
+                    Fecha Emisión = '%s',
                     Folio = '%s',
                     Serie = '%s',
                     Sub Total = '%s',
@@ -96,7 +103,7 @@ public class CFDI {
                     Descuento = '%s',
                 """, version, tipoDeComprobante, complemento.getTimbreFiscalDigital().getUuid(),
                 emisor.getRfc(), emisor.getNombre(), emisor.getRegimen(), receptor.getRfc(), receptor.getNombre(),
-                complemento.getTimbreFiscalDigital().getFechaTimbrado(), folio, serie, subTotal, moneda, formaPago,
+                complemento.getTimbreFiscalDigital().getFechaTimbrado(), fecha, folio, serie, subTotal, moneda, formaPago,
                 total, metodoPago, descuento
         ));
 

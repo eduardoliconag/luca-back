@@ -17,4 +17,17 @@ public class SolicitudCrearBotDTO {
     private String diaInicio;
     @JsonProperty(CADENA_FIN)
     private String diaFin;
+    private String rfc;
+
+    /**
+     * Constructor para los datos basicos generales.
+     * @param month Mes seleccionado.
+     * @param year Año seleccionado.
+     * @param rfc RFC del solicitante.
+     */
+    public SolicitudCrearBotDTO(String month, String year, String rfc) {
+        this.month = month;
+        this.year = year;
+        this.rfc = rfc;
+    }
 }

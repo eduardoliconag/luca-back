@@ -242,7 +242,7 @@ public class ConexionSATImpl implements ConexionSAT{
     private Map<String, Object> manejarBotConErrorPendiente(String rfc, String idBotMensaje, String mensaje, String key) {
         if (!sessionServ.getAvanceDescargaBot(idBotMensaje).isEmpty() ||
                 !sessionServ.getAvanceSubidaBot(idBotMensaje).isEmpty()) { // Si el bot dueño del mensaje aún tiene registros en redis.
-            sessionServ.eliminarBot(rfc);
+            sessionServ.eliminarRegistrosBot(rfc, idBotMensaje);
         }
         procesosErrores.remove(key);
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, mensaje);
@@ -277,7 +277,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 Object idBotResultado = resultado.get(CADENA_IDBOT);
                 if (idBotResultado != null && idBotResultado.equals(idBotActivo)) {
                     // El bot que generó los resultados aún está activo, se puede cerrar
-                    sessionServ.eliminarBot(rfc);
+                    sessionServ.eliminarRegistrosBot(rfc, null);
                 }
             } else {
                 // Bot activo pero aún sin resultados
@@ -370,13 +370,13 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param rutaCert Ubicación del archivo .cer del solicitante en el servidor.
      * @param rutaKey Ubicación del archivo .key del solicitante en el servidor.
      * @param solicitud Contiene los parámetros recibidos por parte del usuario.
-     * @param rfc RFC del solicitante.
      */
     @Override
-    public Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud, String rfc) {
+    public Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud) {
         Map<String, Object> body = new HashMap<>();
         String botId = UUID.randomUUID().toString();
         String correoActual = TenantContext.getCurrentUser();
+        String rfc = solicitud.getRfc();
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, botId, correoActual);
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, correoActual);
 
@@ -414,7 +414,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Guardar el proceso y crear hilo para seguimiento
             procesosActivos.put(keyProceso, process);
-            crearHiloAsincrono(solicitud, rfc, process, botId);
+            crearHiloAsincrono(solicitud, process, botId);
 
             // Resultado exitoso
             body.put(KEY_ESTATUS, CODIGO_EXITO);
@@ -430,12 +430,12 @@ public class ConexionSATImpl implements ConexionSAT{
     /**
      * Se encarga de crear un hilo para el manejo del proceso del bot de manera asincrona a la solicitud inicial.
      * @param solicitud Parametros recibidos.
-     * @param rfc RFC del solicitante.
      * @param process Proceso donde se esta ejecutando el bot en cuestión.
      * @param botId Identificador del bot dueño del proceso.
      */
-    private void crearHiloAsincrono(SolicitudCrearBotDTO solicitud, String rfc, Process process, String botId) {
+    private void crearHiloAsincrono(SolicitudCrearBotDTO solicitud, Process process, String botId) {
         String correoActual = TenantContext.getCurrentUser();
+        String rfc = solicitud.getRfc();
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, correoActual);
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, botId, correoActual);
 
@@ -443,7 +443,7 @@ public class ConexionSATImpl implements ConexionSAT{
         executorService.submit(() -> {
             try {
                 TenantContext.setTenantContext(correoActual, rfc);
-                manejarProceso(solicitud, rfc, process, botId, key, keyProceso);
+                manejarProceso(solicitud, process, botId, key, keyProceso);
 
                 // Revisamos si el avance es del 100% y registramos la subida del bot
                 if ((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100) {
@@ -492,9 +492,15 @@ public class ConexionSATImpl implements ConexionSAT{
         File carpeta = new File(rutaCFDIsSAT);
         List<File> cfdisDescargados = obtenerArchivosDesdeCarpeta(carpeta);
 
-        cfdiServ.subirCFDIs(null, cfdisDescargados, month, year, botId);
+        SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, rfc);
+
+        cfdiServ.subirCFDIs(null, cfdisDescargados, solicitud, botId);
     }
 
+    /**
+     * Extrae los archivos descargados por medio del bot del PortalDelSat.
+     * @param carpeta Ubicación de la carpeta.
+     */
     private List<File> obtenerArchivosDesdeCarpeta(File carpeta) {
         List<File> archivos = new ArrayList<>();
 
@@ -518,7 +524,7 @@ public class ConexionSATImpl implements ConexionSAT{
      * Como su nombre lo indica se encarga de llevar el control del proceso, del mismo modo crea los lectores de las
      *  respuestas que recibimos del bot.
      */
-    private void manejarProceso(SolicitudCrearBotDTO solicitud, String rfc, Process process, String botId, String key,
+    private void manejarProceso(SolicitudCrearBotDTO solicitud, Process process, String botId, String key,
                                 String keyProceso) throws
             IOException, InterruptedException {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
@@ -528,7 +534,7 @@ public class ConexionSATImpl implements ConexionSAT{
             sessionServ.registerDescargaBot(3, Integer.parseInt(solicitud.getDiaInicio()), 0, botId);
 
             // Lectura de salida y errores del proceso
-            leerSalidaProceso(reader, solicitud, rfc, botId, key);
+            leerSalidaProceso(reader, solicitud, botId, key);
             leerErroresProceso(errorReader, botId, key);
 
             // Esperar a que el proceso termine y obtener el código de salida
@@ -548,7 +554,7 @@ public class ConexionSATImpl implements ConexionSAT{
     /**
      * Se encarga de revisar las respuestas que recibimos del bot para poder llevar un control del avance del proceso.
      */
-    private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String rfc, String botId,
+    private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String botId,
                                    String key) throws IOException {
         String line;
         int totalElementos = 1;
@@ -556,6 +562,7 @@ public class ConexionSATImpl implements ConexionSAT{
         int porcentaje;
         int ubicacion;
         int diasTotales = Integer.parseInt(solicitud.getDiaFin()) - Integer.parseInt(solicitud.getDiaInicio()) + 1;
+        String rfc = solicitud.getRfc();
 
         // Leer cada línea de la salida del bot
         while ((line = reader.readLine()) != null) {
@@ -563,7 +570,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 JSONObject jsnObj = new JSONObject(line);
 
                 // Log con más contexto sobre el bot y el RFC
-                logger.log(Level.INFO, String.format("Actualización del Bot (RFC: %s, Bot ID: %s): %s", rfc.toUpperCase(), botId, line));
+                logger.info(String.format("Actualización del Bot (RFC: %s, Bot ID: %s): %s", rfc.toUpperCase(), botId, line));
 
                 // Registrar avance en el proceso del bot
                 sessionServ.registerBot(rfc, botId, solicitud.getMonth(), solicitud.getYear());
@@ -697,7 +704,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
         if (proceso != null) {
             try {
-                sessionServ.eliminarBot(rfc);
+                sessionServ.eliminarRegistrosBot(rfc, null);
                 proceso.destroy();
                 if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
                     proceso.destroyForcibly(); // Forzar si no se detuvo
@@ -761,7 +768,7 @@ public class ConexionSATImpl implements ConexionSAT{
         if (tarea != null && !tarea.isDone()) {
             tarea.cancel(true);
             eliminarHiloPorId(keyHilo);
-            sessionServ.eliminarBot(rfc);
+            sessionServ.eliminarRegistrosBot(rfc, null);
             return Map.of(KEY_MENSAJE, "El bot (" + idBot + ") ha sido detenido correctamente.",
                     KEY_ESTATUS, CODIGO_EXITO);
         } else {

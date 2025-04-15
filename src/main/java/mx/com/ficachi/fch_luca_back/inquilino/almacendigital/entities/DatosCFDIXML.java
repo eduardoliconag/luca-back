@@ -50,6 +50,11 @@ public class DatosCFDIXML {
     private Long idArchivo;
 
     @NotNull
+    @Column(name = DATOSCFDIXML_FECHAEMISION)
+    @JsonProperty ( DATOSCFDIXML_FECHAEMISION)
+    private LocalDateTime fechaEmision;
+
+    @NotNull
     @Column(name = DATOSCFDIXML_FECHATIMBRADO)
     @JsonProperty ( DATOSCFDIXML_FECHATIMBRADO)
     private LocalDateTime fechaTimbrado;

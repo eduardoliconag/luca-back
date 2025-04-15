@@ -4,17 +4,12 @@ import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.CatalogoCFDIRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.JerarquiaCFDIRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,9 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.nio.file.Files;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,30 +32,20 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fec
 public class CFDIServiceImpl implements CFDIService{
 
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
-    private final CatalogoCFDIRepository catalogoCFDIRepo;
-    private final JerarquiaCFDIRepository jerarquiaCFDIRepo;
-    private final ArchivoRepository archivoRepo;
-    private final DetallesXMLRepository detallesXMLRepo;
-    private final TipoRegimenServiceImpl tipoRegimenServ;
-    private final UsuarioRepository usuarioRepo;
     private final SessionService sessionServ;
+    private final CFDIGuardadoService cfdiGuardadoServ;
+    private final UsuarioRepository usuarioRepo;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
-    public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, CatalogoCFDIRepository catalogoCFDIRepo,
-                           JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
-                           DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ,
-                           UsuarioRepository usuarioRepo, SessionService sessionServ) {
+    public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, SessionService sessionServ,
+                           CFDIGuardadoService cfdiGuardadoServ, UsuarioRepository usuarioRepo) {
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
-        this.catalogoCFDIRepo = catalogoCFDIRepo;
-        this.jerarquiaCFDIRepo = jerarquiaCFDIRepo;
-        this.archivoRepo = archivoRepo;
-        this.detallesXMLRepo = detallesXMLRepo;
-        this.tipoRegimenServ = tipoRegimenServ;
-        this.usuarioRepo = usuarioRepo;
         this.sessionServ = sessionServ;
+        this.cfdiGuardadoServ = cfdiGuardadoServ;
+        this.usuarioRepo = usuarioRepo;
     }
 
     /**
@@ -74,77 +57,48 @@ public class CFDIServiceImpl implements CFDIService{
      *
      * @param files Archivos XML recibidos vía Multipart.
      * @param filesZip Archivos persistentes extraidos desde un zip.
-     * @param month Mes a procesar.
-     * @param year  Año a procesar.
+     * @param solicitud Contiene el mes, año y RFC del solicitante.
      * @param idBotDescarga Cuando el proceso se manda a llamar desde la descarga este valor no será null.
      */
     @Override
-    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, String month, String year, String idBotDescarga) {
-        // Se obtienen datos del usuario actual
-        String rfc = TenantContext.getCurrentRfc();
+    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, SolicitudCrearBotDTO solicitud, String idBotDescarga) {
         boolean esBot = idBotDescarga != null;
         String botId = esBot ? idBotDescarga : UUID.randomUUID().toString();
         String usuario = TenantContext.getCurrentUser();
+        String rfc = solicitud.getRfc();
+        String month = solicitud.getMonth();
+        String year = solicitud.getYear();
 
-
-        // Claves para identificar el proceso actual
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc.toUpperCase(), usuario);
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, botId, usuario);
 
-        // Limpieza previa de resultados anteriores
         ConexionSATImpl.eliminarResultado(key);
-
-        // Conversión de MultipartFile a archivos temporales
         List<File> archivosTemporales = filesZip == null ? clonarArchivosTemporales(files) : filesZip;
-
-        // Actualización del total real de archivos procesables
         sessionServ.registerSubidaBot(1, 0, archivosTemporales.size(), botId);
 
-        // Hilo asíncrono para procesar la subida
         Future<?> hilo = executorService.submit(() -> {
             TenantContext.setTenantContext(usuario, rfc);
             Map<String, Object> body = new HashMap<>();
             List<String> archivosInvalidos = new ArrayList<>();
             List<String> archivosValidos = new ArrayList<>();
+            List<CFDIProcesado> archivosProcesados = new ArrayList<>();
             Long idUsuario = usuarioRepo.findIDPorCorreo(usuario);
-            int total = archivosTemporales.size();
-            int i = 0;
 
             try {
                 sessionServ.registerBot(rfc, botId, month, year);
 
-                for (File file : archivosTemporales) {
-                    // Verifica si el proceso fue detenido
-                    if (deteccionDeInterrupcionDeHilo(key, botId)) return;
+                procesarArchivos(archivosTemporales, solicitud, archivosProcesados, archivosValidos, archivosInvalidos,
+                        key, botId);
 
-                    // Extrae el nombre original para mostrarlo al usuario
-                    int firstAt = file.getName().indexOf(CARACTER_ARROBA);
-                    String nombreOriginal = file.getName().substring(firstAt + 1);
+                cfdiGuardadoServ.guardarCFDIsProcesadosConRollback(archivosProcesados, archivosValidos, botId, idUsuario,
+                        archivosTemporales.size());
 
-                    // Valida el archivo CFDI
-                    validacionesDeCFDI(file, null, nombreOriginal, archivosInvalidos, archivosValidos,
-                            idUsuario, month, year, rfc);
-
-                    if (deteccionDeInterrupcionDeHilo(key, botId)) return;
-
-                    // Registro del progreso
-                    sessionServ.registerBot(rfc, botId, month, year);
-                    i++;
-                    int porcentaje = (int) Math.round((i * 100.0) / total);
-                    sessionServ.registerSubidaBot(porcentaje, i, total, botId);
-                }
-
-                // Resultado final de archivos válidos e inválidos
-                body.put(KEY_VALIDO, archivosValidos);
-                body.put(KEY_INVALIDO, archivosInvalidos);
-                body.put(CADENA_IDBOT, botId);
-                body.put(CADENA_YEAR, year);
-                body.put(CADENA_MONTH, obtenerNombreMes(Integer.parseInt(month)));
+                cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
                 ConexionSATImpl.setResultado(key, body);
 
-            } catch (IOException e) {
-                logger.log(Level.SEVERE, e.getMessage(), e);
-                sessionServ.registerSubidaBot(-1, 0, 0, botId);
+            } catch (Exception e) {
+                String mensajeDeError = e.getMessage();
+                logger.log(Level.SEVERE, mensajeDeError, e);
                 ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                         botId, MENSAJE_ERROR_SUBIDACFDIS));
             } finally {
@@ -158,8 +112,90 @@ public class CFDIServiceImpl implements CFDIService{
             }
         });
 
-        // Registro del hilo en ejecución
         ConexionSATImpl.setHilo(keyProceso, hilo);
+    }
+
+    /**
+     * Se encarga por completo del procesado de archivos.
+     * @param archivosTemporales Listado de archivos temporales.
+     * @param solicitud Contiene la fecha seleccionada y el rfc del solicitante.
+     * @param archivosProcesados Listado de archivos que se subiran a la BD.
+     * @param archivosValidos Registro de archivos que son validos.
+     * @param archivosInvalidos Registro de archivos que son invalidos.
+     * @param key Concatenación rfc@correo para ubicar el hilo.
+     * @param botId Identificador del bot.
+     */
+    private void procesarArchivos(List<File> archivosTemporales, SolicitudCrearBotDTO solicitud,
+                                  List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
+                                  List<String> archivosInvalidos, String key, String botId) throws IOException {
+        int total = archivosTemporales.size();
+        Set<String> uuidsProcesados = new HashSet<>();
+
+        for (int i = 0; i < total; i++) {
+            if (deteccionDeInterrupcionDeHilo(key, botId)) return;
+
+            File file = archivosTemporales.get(i);
+            int firstAt = file.getName().indexOf(CARACTER_ARROBA);
+            String nombreOriginal = file.getName().substring(firstAt + 1);
+
+            CFDIProcesado procesado = validacionesDeCFDI(file, null, nombreOriginal, solicitud);
+            procesado.setNombreOriginal(nombreOriginal);
+
+            filtroDeListados(archivosProcesados, procesado, archivosValidos, archivosInvalidos, uuidsProcesados);
+
+            if (deteccionDeInterrupcionDeHilo(key, botId)) return;
+
+            sessionServ.registerBot(solicitud.getRfc(), botId, solicitud.getMonth(), solicitud.getYear());
+            int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 90);
+            sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
+        }
+    }
+
+    /**
+     * Simplemente setea los datos para el resultado de la subdia.
+     * @param body Mapeo del resultado.
+     * @param archivosValidos Listado textual de archivos validos.
+     * @param archivosInvalidos Listado textual de archivos invalidos.
+     * @param botId Identificador del bot que se encargo del proceso.
+     * @param year Año seleccionado por el solicitante.
+     * @param month Mes seleccionado por el solicitante.
+     */
+    private void cargarResultadoFinal(Map<String, Object> body, List<String> archivosValidos,
+                                      List<String> archivosInvalidos, String botId,
+                                      String year, String month) {
+        body.put(KEY_VALIDO, archivosValidos);
+        body.put(KEY_INVALIDO, archivosInvalidos);
+        body.put(CADENA_IDBOT, botId);
+        body.put(CADENA_YEAR, year);
+        body.put(CADENA_MONTH, obtenerNombreMes(Integer.parseInt(month)));
+        body.put(KEY_TOTALVALIDOS, archivosValidos.size());
+        body.put(KEY_TOTALINVALIDOS, archivosInvalidos.size());
+        body.put(KEY_TOTALPROCESADOS, archivosValidos.size() + archivosInvalidos.size());
+    }
+
+    /**
+     * Se encarga de separar los archivos dependiendo de si son validos, invalidos o repetidos.
+     * @param archivosProcesados Archivos que ya fueron procesados y se subiran a la BD.
+     * @param procesado Archivo recién procesado.
+     * @param archivosValidos Listado textual de los archivos validos.
+     * @param archivosInvalidos Listado textual de los archivos invalidos.
+     * @param uuids Listado de uuids procesados para evitar duplicidad.
+     */
+    private static void filtroDeListados(List<CFDIProcesado> archivosProcesados, CFDIProcesado procesado,
+                                         List<String> archivosValidos, List<String> archivosInvalidos, Set<String> uuids) {
+        String uuidProcesado = procesado.getUuid();
+        boolean yaExiste = uuids.contains(uuidProcesado);
+
+        if(procesado.esValido()){
+            if(yaExiste || procesado.isExiste()){
+                archivosValidos.add(String.format(MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA, procesado.getNombreOriginal()));
+            } else {
+                archivosProcesados.add(procesado);
+                uuids.add(uuidProcesado);
+            }
+        } else {
+            archivosInvalidos.add(procesado.getMensajeError());
+        }
     }
 
     /**
@@ -225,37 +261,27 @@ public class CFDIServiceImpl implements CFDIService{
      *
      * @param suelto     Archivo a revisar donde se procedencia es de un MultiPartFile.
      * @param comprimido Archivo a revisar que procede de un File.
-     * @param invalidos   Lista que almacena cadenas referentes a archivos invalidos.
-     * @param validos   Lista que almacena cadenas referentes a archivos validos.
-     * @param id         Identificador del usuario general que subio el archivo.
+     * @param solicitud Contiene el mes y año seleccionados y el rfc del solicitante.
      */
     @Override
-    public void validacionesDeCFDI(File suelto, File comprimido, String fileName, List<String> invalidos,
-                                   List<String> validos, Long id, String month, String year, String rfc) throws IOException {
-        String resultado;
+    public CFDIProcesado validacionesDeCFDI(File suelto, File comprimido, String fileName, SolicitudCrearBotDTO solicitud)
+            throws IOException {
+        CFDIProcesado procesado = new CFDIProcesado();
 
         if (fileName == null || fileName.isBlank()) {
-            invalidos.add(MENSAJE_ERROR_ARCHIVOVACIO);
-            return;
+            procesado.setMensajeError(MENSAJE_ERROR_ARCHIVOVACIO);
+            return procesado;
         }
         if (!fileName.endsWith(EXTENSION_XML)) {
-            invalidos.add(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, fileName));
-            return;
+            procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, fileName));
+            return procesado;
         }
 
         if(suelto == null){
-            resultado = subirCFDI(convertirFileAInputStream(comprimido), convertirFileAInputStream(comprimido),
-                    fileName, id, month, year, rfc);
+            return subirCFDI(convertirFileAInputStream(comprimido), convertirFileAInputStream(comprimido),
+                    fileName, solicitud);
         } else {
-            resultado = subirCFDI(convertirFileAInputStream(suelto), convertirFileAInputStream(suelto),
-                    fileName, id, month, year, rfc);
-        }
-
-        if(resultado == null){
-
-            validos.add(String.format(MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA, fileName));
-        } else {
-            invalidos.add(resultado);
+            return subirCFDI(convertirFileAInputStream(suelto), convertirFileAInputStream(suelto), fileName, solicitud);
         }
     }
 
@@ -273,91 +299,67 @@ public class CFDIServiceImpl implements CFDIService{
      * @param fileRead Archivo a comprobar y extraer su información.
      * @param fileSave Archivo que se sube al servidor.
      * @param name Nombre original del archivo.
-     * @param id Identificador del usuario general que subio el archivo.
      * @return <li>null - Se subío correctamente.</li> <li>Otro mensaje - Indica el problema que hice que le archivo fuera
      *  invalido.</li>
      */
     @Override
-    public String subirCFDI(InputStream fileRead, InputStream fileSave, String name, Long id, String month,  String year,
-                            String rfc) {
-        String resultado;
+    public CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave, String name, SolicitudCrearBotDTO solicitud) {
         XmlMapper mapeoDeXML = new XmlMapper();
         mapeoDeXML.registerModule(new JavaTimeModule());
         String nameNegrita = String.format(CONCATENAMIENTO_NEGRITAHTML, name);
+        String rfc = solicitud.getRfc();
+        String month = solicitud.getMonth();
+        String year = solicitud.getYear();
+        CFDIProcesado procesado = new CFDIProcesado();
+
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
             logger.info(cfdi.toString());
 
             if(!cfdi.getVersion().equals(CADENA_VERSION4)){
-                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION, nameNegrita);
-                return resultado;
+                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION, nameNegrita));
+                return procesado;
             }
 
             if(!cfdi.getReceptor().getRfc().equals(rfc)){
-                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR, nameNegrita);
-                return resultado;
+                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR, nameNegrita));
+                return procesado;
             }
 
-            String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
+            String fecha = String.valueOf(cfdi.getFecha());
 
             if(!fecha.substring(0, 4).equals(year)){
-                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO, nameNegrita);
-                return resultado;
+                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO, nameNegrita));
+                return procesado;
             }
 
             if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
-                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO, nameNegrita);
-                return resultado;
-            }
-
-           if(datosCFDIXMLRepo.existPorUUID(cfdi.getComplemento().getTimbreFiscalDigital().getUuid()) != 0){
-//               resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE, nameNegrita);
-               return null;
-           }
-
-            if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(cfdi.getTipoDeComprobante())){
-                resultado = String.format(MENSAJE_ERROR_CONCATENADO_CFDI_TIPO, nameNegrita);
-                return resultado;
+                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO, nameNegrita));
+                return procesado;
             }
 
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
-            guardarCatalogodeCFDI(uuidOriginal, false);
-            cfdi.setIdArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
-            cfdi.setIdUsuarioGeneral(id);
-            guardarDatosCFDI(cfdi);
-            guardarRelaciones(cfdi, uuidOriginal);
-            return null;
-        } catch (Exception e) {
-            logger.log(Level.SEVERE,e.getMessage(),e);
-            return String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, nameNegrita);
-        }
-    }
+            if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0){
+//               procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE, nameNegrita));
+               procesado.setExiste(true);
+               return procesado;
+            }
 
-    /**
-     * Se verifica el tipo de comprobante para luego comprobar si cuenta con relaciones, donde en caso de ser así se
-     *  suben a catalogo_cfdi para luego relacionarlo en jerarquia_cfdi.
-     * @param cfdi Objeto que contiene toda la información extraida del CFDI.
-     * @param uuidOriginal Identificador del archivo que se esta subiendo ahora mismo.
-     */
-    private void guardarRelaciones(CFDI cfdi, String uuidOriginal) {
-        if(cfdi.getTipoDeComprobante().equals("P")){
-            if(cfdi.getComplemento().getPagos() != null){
-                cfdi.getComplemento().getPagos().getPago().getDoctoRelacionado().forEach(relacion -> {
-                    String uuidRelacion = relacion.getIdDocumento();
-                    guardarCatalogodeCFDI(uuidRelacion, true);
-                    guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, "P01");
-                });
+            if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(cfdi.getTipoDeComprobante())){
+                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_TIPO, nameNegrita));
+                return procesado;
             }
-        } else {
-            if(cfdi.getCfdiRelacionados() != null){
-                cfdi.getCfdiRelacionados().forEach(relacion -> {
-                    String uuidRelacion = relacion.getRelacionado().getUuid();
-                    guardarCatalogodeCFDI(uuidRelacion, true);
-                    guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, relacion.getTipoRelacion());
-                });
-            }
+            procesado.setUuid(uuidOriginal);
+            procesado.setCfdi(cfdi);
+            procesado.setRutaArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
+
+            return procesado;
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, nameNegrita));
+            return procesado;
         }
     }
 
@@ -367,162 +369,14 @@ public class CFDIServiceImpl implements CFDIService{
      * @param name Nombre que se le va a asignar al documento ('UUID' + .xml).
      * @return Identificaodr de la tabla archivos que ahora tiene el archivo subido.
      */
-    private Long guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi, String rfc) throws IOException {
-        String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
+    private String guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi, String rfc) throws IOException {
+        String fecha = String.valueOf(cfdi.getFecha());
         String rutaCom = FilesPath.pathGenerator(rfc,
                 "M01", "M01-AL", "M01-AL01", fecha.substring(0, 4),
                 obtenerNombreMes(Integer.valueOf(fecha.substring(5, 7))), CFDI_RECEPTOR, name);
         JSONObject body = FilesPath.saveFile(inputStream, rutaCom, false);
-        Archivo nuevo = new Archivo();
 
-        nuevo.setNombre(body.getString(KEY_NOMBREARCHIVO));
-        nuevo.setRuta(body.getString(ARCHIVO_RUTA));
-        archivoRepo.save(nuevo);
-        return nuevo.getIdArchivo();
-    }
-
-    /**
-     * Se encarga de extraer todos los datos necesarios del CFDI para subirlo a la tabla datos_cfdi_xml.
-     * @param cfdi Objeto que extrajo toda la información del CFDI.
-     */
-    private void guardarDatosCFDI(CFDI cfdi) {
-        DatosCFDIXML nuevo = new DatosCFDIXML();
-
-        String uuidActual = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
-        nuevo.setIdCatalogoCfdi(uuidActual);
-        nuevo.setIdMoneda(cfdi.getMoneda());
-        nuevo.setIdFormaPago(cfdi.getFormaPago());
-        nuevo.setIdArchivo(cfdi.getIdArchivo());
-        nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
-        nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
-        nuevo.setFechaAlta(LocalDateTime.now().minusHours(6));
-        nuevo.setRfcEmisor(cfdi.getEmisor().getRfc());
-        if(tipoRegimenServ.obtenerPorFisica(cfdi.getEmisor().getRegimen(), 0).isEmpty()){
-            nuevo.setRazonSocial(cfdi.getEmisor().getNombre());
-        } else {
-            nuevo.setNombreCompleto(cfdi.getEmisor().getNombre());
-        }
-        nuevo.setRfcReceptor(cfdi.getReceptor().getRfc());
-        nuevo.setTotal(cfdi.getTotal());
-        nuevo.setEstatusSat(jerarquiaCFDIRepo.validarRelacionPorUUID(uuidActual));
-        nuevo.setEstatus(nuevo.getEstatusSat());
-        nuevo.setSerie(cfdi.getSerie());
-        nuevo.setFolio(cfdi.getFolio());
-        nuevo.setTipoComprobante(cfdi.getTipoDeComprobante());
-        nuevo.setMetodoPago(cfdi.getMetodoPago());
-        nuevo.setSubtotal(cfdi.getSubTotal());
-        Impuestos imps = cfdi.getImpuestos();
-
-        if(imps != null){
-            Retencion reten = imps.getRetencion();
-            Traslado trasl = imps.getTrasladado();
-
-            if(reten != null){
-                nuevo.setImpuestoRetenidoIsr(reten.getIsr());
-                nuevo.setImpuestosRetenidoIva(reten.getIva());
-                nuevo.setImpuestoRetenidoIeps(reten.getIeps());
-            }
-            if(trasl != null){
-                nuevo.setImpuestosTrasladadoIva(trasl.getIva());
-                nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
-            }
-        }
-        ImpuestosLocales impsLoc = cfdi.getComplemento().getImpuestosLocales();
-
-        if(impsLoc != null){
-            BigDecimal retLoc = impsLoc.getTotaldeRetenciones();
-            BigDecimal trasLoc = impsLoc.getTotaldeTraslados();
-
-            if(retLoc != null){
-                nuevo.setImpuestosRetenidoLocal(retLoc);
-            }
-            if(trasLoc != null){
-                nuevo.setImpuestosTrasladadoLocal(trasLoc);
-            }
-        }
-
-        if(cfdi.getDescuento() != null) {
-            nuevo.setDescuento(cfdi.getDescuento());
-        }
-        datosCFDIXMLRepo.save(nuevo);
-        guardarDetallesXML(cfdi, nuevo.getIdDatoCfdiXml());
-    }
-
-    /**
-     * Se encarga de extraer todos los datos necesarios del CFDI para subirlo a la tabla detalles_xml.
-     * @param cfdi Objeto que extrajo toda la información del CFDI.
-     * @param id Identificador del objeto DatosCFDIXML.
-     */
-    private void guardarDetallesXML(CFDI cfdi, Long id) {
-        cfdi.getConcepto().getValores().forEach(ccpt -> {
-            DetallesXML nuevo = new DetallesXML();
-
-            nuevo.setIdDatoCfdiXml(id);
-            nuevo.setProducto(ccpt.getDescripcion());
-            nuevo.setIdUnidadMedida(ccpt.getClaveUnidad());
-            nuevo.setIdClaveProductoServicio(ccpt.getClaveProdServ());
-            nuevo.setCantidad(ccpt.getCantidad());
-            nuevo.setPrecioUnitario(ccpt.getValorUnitario());
-            nuevo.setSubtotal(ccpt.getSubTotal());
-            if(ccpt.getDescuento() != null){
-                nuevo.setDescuento(ccpt.getDescuento());
-            }
-            Impuestos imps = ccpt.getImpuestos();
-
-            if(imps != null){
-                Retencion reten = imps.getRetencion();
-                Traslado trasl = imps.getTrasladado();
-
-                if(trasl != null){
-                    nuevo.setImpuestoTrasladadoIva(trasl.getIva());
-                    nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
-                }
-                if(reten != null){
-                    nuevo.setImpuestoTrasladadoIva(reten.getIva());
-                    nuevo.setImpuestoRetenidoIsr(reten.getIsr());
-                    nuevo.setImpuestoTrasladadoIeps(reten.getIeps());
-                }
-            }
-            nuevo.setTotal(ccpt.getTotal());
-            detallesXMLRepo.save(nuevo);
-        });
-
-    }
-
-    /**
-     * Se encarga de subir un nuevo valor para la tabla catalogo_cfdi a partir de los pocos datos que se pueden extraer
-     *  de las relaciones en un CFDI, siendo que para asignarle el estatus se toma en cuenta primero si el nuevo valor
-     *  que se subira a la tabla proviene de una relación, en caso que sea así entonces se comprueba su existencia para
-     *  decidir el estatus que se le asignara, pero si no lo es entonces simplemente se le asigna un 1 indicando que
-     *  sus datos se encuentran en datos_cfdi_xml.
-     * @param uuid Identificador del CFDI.
-     * @param relacionado Valor que indica si el CFDI se obtuvo por relación o del propio CFDI que se esta subiendo.
-     */
-    private void guardarCatalogodeCFDI(String uuid, boolean relacionado) {
-        CatalogoCFDI nuevo = new CatalogoCFDI();
-
-        nuevo.setEstatus(relacionado ? catalogoCFDIRepo.getEstatusPorExistencia(uuid) : 1);
-        nuevo.setIdCatalogoCfdi(uuid);
-        catalogoCFDIRepo.save(nuevo);
-    }
-
-    /**
-     * Se encarga de guardar la relación entre 2 CFDIs con ayuda de sus identifacadores y el tipo de la relación que
-     *  tienen.
-     * @param uuidOr Identificador del CFDI que se esta leyendo actualmente.
-     * @param uuidRel Identificador del CFDI que esta relacionado al CFDI antes mencionado.
-     * @param tipo identificador del tipo de relación que tienen los CFDIs.
-     */
-    private void guardarJerarquiaCFDI(String uuidOr, String uuidRel, String tipo){
-        JerarquiaCFDI nuevo = new JerarquiaCFDI();
-
-        nuevo.setIdCatalogoCfdiSuperior(uuidRel);
-        nuevo.setIdCatalogoCfdi(uuidOr);
-        nuevo.setIdTipoRelacionCfdi(tipo);
-        if(tipo.equals("04") && datosCFDIXMLRepo.existPorUUID(uuidRel) > 0){
-            datosCFDIXMLRepo.actualizarEstatusSistemaANDSAT(uuidRel, 0);
-        }
-        jerarquiaCFDIRepo.save(nuevo);
+        return body.getString(ARCHIVO_RUTA);
     }
 
 }

@@ -223,9 +223,11 @@ public class SessionService {
 
     /**
      * Se encarga de eliminar el registro del Bot asociado al RFC dado.
+     * @param rfc RFC del solicitante.
+     * @param idBot identificador del bot, es opcional.
      */
-    public void eliminarBot(String rfc) {
-        String id = getInfoBot(rfc).get(CADENA_IDBOT).toString();
+    public void eliminarRegistrosBot(String rfc, String idBot) {
+        String id = idBot != null ? idBot : getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
         redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
         redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);

@@ -202,7 +202,10 @@ public class AdministradorDeCFDIs {
             respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
             return ResponseEntity.badRequest().body(respuesta);
         }
-        cfdiServ.subirCFDIs(files, null, month, year, null);
+
+        SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, TenantContext.getCurrentRfc());
+
+        cfdiServ.subirCFDIs(files, null, solicitud, null);
         return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
     }
 
@@ -253,7 +256,9 @@ public class AdministradorDeCFDIs {
                 return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR,
                         MENSAJE_ERROR_CARACTERESESPECIALES));
             }
-            cfdiServ.subirCFDIs(null, extractedFiles, month, year, null);
+            SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, TenantContext.getCurrentRfc());
+
+            cfdiServ.subirCFDIs(null, extractedFiles, solicitud, null);
 
             return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
         } catch (Exception e) {
@@ -315,7 +320,7 @@ public class AdministradorDeCFDIs {
     @PostMapping("/usar-bot")
     public ResponseEntity<?> activarBot(@RequestBody SolicitudCrearBotDTO solicitud) {
         Map<String, Object> respuesta = new HashMap<>();
-        String rfc = TenantContext.getCurrentRfc();
+        solicitud.setRfc(TenantContext.getCurrentRfc());
 
         // Realizar validación del bot antes de continuar
         Map<String, Object> validacion = conexionSATServ.validacionesBot();
@@ -326,11 +331,11 @@ public class AdministradorDeCFDIs {
 
         try {
             // Obtener rutas de certificados y llaves
-            String rutaKey = empresaRepo.obtenerRutaLlave(rfc);
-            String rutaCert = empresaRepo.obtenerRutaCertificado(rfc);
+            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc());
+            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc());
 
             // Crear el bot y obtener la respuesta
-            respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud, rfc);
+            respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud);
 
             if (!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);

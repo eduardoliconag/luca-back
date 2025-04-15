@@ -440,7 +440,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                         clientes.id_cliente,
                         clientes.nombre_cliente,
                         clientes.estatus AS estatus_cliente,
-                        clientes.correo_electronico,
                         clientes.persona_encargada,
                         personas.tipo AS tipo_persona,
                         personas.rfc,
