@@ -50,6 +50,11 @@ public class DatosCFDIXML {
     private Long idArchivo;
 
     @NotNull
+    @Column(name = CATALOGOUSOCFDI_ID)
+    @JsonProperty ( CATALOGOUSOCFDI_ID)
+    private String idCatalogoUsoCFDI;
+
+    @NotNull
     @Column(name = DATOSCFDIXML_FECHAEMISION)
     @JsonProperty ( DATOSCFDIXML_FECHAEMISION)
     private LocalDateTime fechaEmision;

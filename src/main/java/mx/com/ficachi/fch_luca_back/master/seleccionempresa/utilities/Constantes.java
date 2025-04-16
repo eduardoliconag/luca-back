@@ -116,6 +116,9 @@ public final class Constantes {
     // Llaves usadas para la entidad 'CATALOGOCFDI'
     public static final String CATALOGOCFDI_ID = "id_catalogo_cfdi";
 
+    // Llaves usadas para la entidad 'CATALOGOUSOCFDI'
+    public static final String CATALOGOUSOCFDI_ID = "id_catalogo_uso_cfdi";
+
     // Llaves usadas para la entidad 'CENTRODECOSTO'
     public static final String CENTRODECOSTO_CATEGORIASUPERIOR = "categoria_superior";
     public static final String CENTRODECOSTO_ID = "id_centro_de_costo";
@@ -157,6 +160,7 @@ public final class Constantes {
     public static final String CFDI_TOTALIMPUESTOSRETENIDOS = "TotalImpuestosRetenidos";
     public static final String CFDI_TOTALIMPUESTOSTRALADADOS = "TotalImpuestosTrasladados";
     public static final String CFDI_TRASLADOS = "Traslados";
+    public static final String CFDI_USOCFDI = "UsoCFDI";
     public static final String CFDI_VALORUNITARIO = "ValorUnitario";
     public static final String CFDI_VERSION = "Version";
 

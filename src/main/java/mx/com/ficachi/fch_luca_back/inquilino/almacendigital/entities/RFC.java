@@ -23,6 +23,11 @@ public class RFC {
     @JacksonXmlProperty(isAttribute = true, localName = CADENA_CAPITAL_NOMBRE)
     private String nombre;
 
+    @Setter
+    @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = CFDI_USOCFDI)
+    private String usoCFDI;
+
     public String getRfc() {
         return codigo;
     }

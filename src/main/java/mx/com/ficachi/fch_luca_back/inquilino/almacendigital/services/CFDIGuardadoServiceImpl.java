@@ -136,6 +136,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         nuevo.setIdMoneda(cfdi.getMoneda());
         nuevo.setIdFormaPago(cfdi.getFormaPago());
         nuevo.setIdArchivo(cfdi.getIdArchivo());
+        nuevo.setIdCatalogoUsoCFDI(cfdi.getReceptor().getUsoCFDI());
         nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
         nuevo.setFechaEmision(cfdi.getFecha());
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());

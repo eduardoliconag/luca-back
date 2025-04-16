@@ -27,7 +27,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private final SessionService sessionServ;
 
-    Logger logger = Logger.getLogger(JwtValidationFilter.class.getName());
+    Logger loggerJWT = Logger.getLogger(JwtValidationFilter.class.getName());
 
     public JwtValidationFilter(AuthenticationManager authenticationManager, SessionService sessionServ) {
         super(authenticationManager);
@@ -67,7 +67,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             String username = claims.getSubject(); // Correo de quien manda la solicitud.
 
-            if (!sessionServ.isUserLoggedIn(username, false)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
+            if (!esValidoTokenTemporal(username)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
                 mensajeDeError(response, 2,"Token Temporal Caducado, inicie sesion nuevamente.", 401);
                 return;
             }
@@ -83,9 +83,17 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             chain.doFilter(request, response);
         } catch(JwtException e) {
-            logger.log(Level.SEVERE, e.getMessage(), e);
+            loggerJWT.log(Level.SEVERE, e.getMessage(), e);
             mensajeDeError(response, 5, e.getMessage(), 401);
         }
+    }
+
+    /**
+     * Verifica si hay un token temporal activo para el usuario recibido.
+     * @param correo Dirección de correo del solicitante.
+     */
+    private boolean esValidoTokenTemporal(String correo){
+        return sessionServ.isUserLoggedIn(correo, false);
     }
 
     /**
@@ -130,7 +138,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
         String tokenValido = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
 
-        if (sessionServ.isUserLoggedIn(usuario, false)) { // Si el usuario tiene un Token Temporal activo en Redis.
+        if (esValidoTokenTemporal(usuario)) { // Si el usuario tiene un Token Temporal activo en Redis.
             mensajeDeError(response, 3, MENSAJE_ERROR_TOKENEXISTENTE, 200);
             return;
         }
@@ -173,7 +181,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 }
                 mensajeDeError(response, 4, "No existe un codigo de validación activo.", 401);
             } catch(JwtException e) {
-                logger.log(Level.SEVERE, e.getMessage(), e);
+                loggerJWT.log(Level.SEVERE, e.getMessage(), e);
                 mensajeDeError(response, 2, "El token recibido para el cambio de contraseña es invalido.", 401);
             }
             return;
