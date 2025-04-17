@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.NodeTree;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -14,8 +13,11 @@ import java.util.Map;
 @Service
 public class CentroDeCostoServiceImpl implements CentroDeCostoService{
 
-    @Autowired
-    CentroDeCostoRepository centroDeCostoRepo;
+    private final CentroDeCostoRepository centroDeCostoRepo;
+
+    public CentroDeCostoServiceImpl(CentroDeCostoRepository centroDeCostoRepo) {
+        this.centroDeCostoRepo = centroDeCostoRepo;
+    }
 
     /**
      * Obtenemos la lista completa de los centros de costos de la BD actual en formato de arbol.
@@ -45,6 +47,7 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
                 nuevo.setCategoriaSuperior(sup);
                 nuevo.setNivel(padre.getNivel() + 1);
             } else {
+                nuevo.setCategoriaSuperior(null);
                 nuevo.setNivel(1);
             }
             nuevo.setNombre(nom);

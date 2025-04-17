@@ -25,7 +25,7 @@ public class CentroDeCosto {
 
     @Column ( name = CENTRODECOSTO_CATEGORIASUPERIOR)
     @JsonProperty (CENTRODECOSTO_CATEGORIASUPERIOR)
-    private int categoriaSuperior;
+    private Integer categoriaSuperior;
 
     @Column ( name = CADENA_NOMBRE)
     @JsonProperty (CADENA_NOMBRE)
