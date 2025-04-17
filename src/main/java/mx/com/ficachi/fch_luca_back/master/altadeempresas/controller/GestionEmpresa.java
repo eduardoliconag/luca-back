@@ -171,7 +171,7 @@ public class GestionEmpresa {
      */
     @PostMapping("/subir-sql")
     public ResponseEntity<?> ingresarArchivoSQL(@RequestParam("sql") MultipartFile sql, HttpServletRequest request) {
-        Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response;
         try {
             // Obtener la IP del cliente
             String clientIp = request.getRemoteAddr();
@@ -184,11 +184,11 @@ public class GestionEmpresa {
                 response = modificacionesBDServ.subirNuevoArchivoSQL(sql.getInputStream(), clientIp);
             }
 
-            if(!response.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-                return ResponseEntity.badRequest().body(response);
+            if(CODIGO_EXITO == (int) response.get(KEY_ESTATUS)){
+                return ResponseEntity.ok(response);
             }
 
-            return ResponseEntity.ok(response);
+            return ResponseEntity.badRequest().body(response);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             response = Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());

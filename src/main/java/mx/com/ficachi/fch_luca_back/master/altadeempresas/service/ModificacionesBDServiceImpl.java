@@ -77,7 +77,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         TenantContext.regresarALastTenant();
 
         // Retornar el estado del guardado y el nombre del archivo
-        return Map.of(KEY_ESTATUS, bodyKey.getLong(KEY_ESTATUS), CADENA_ARCHIVO, bodyKey.getString(KEY_NOMBREARCHIVO));
+        return Map.of(KEY_ESTATUS, bodyKey.getInt(KEY_ESTATUS), CADENA_ARCHIVO, bodyKey.getString(KEY_NOMBREARCHIVO));
     }
 
     /**
