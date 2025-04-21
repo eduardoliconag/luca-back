@@ -17,5 +17,4 @@ public interface ModificacionesBDService {
 
     List<Map<String,Object>> obtenerListadoDeModificaciones(int elementos, Date filtroInicio, Date filtroFinal,
                                                             int pagina);
-
 }

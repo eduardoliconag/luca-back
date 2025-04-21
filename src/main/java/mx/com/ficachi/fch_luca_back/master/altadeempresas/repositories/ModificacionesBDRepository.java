@@ -31,7 +31,7 @@ public interface ModificacionesBDRepository extends JpaRepository<Modificaciones
      */
     @Transactional( readOnly = true )
     @Query(value = """
-            SELECT CONCAT('Actualizacion_', DATE_FORMAT(fecha_modificacion, '%d%m%Y')) AS fecha_formateada
+            SELECT CONCAT('Actualizacion_', DATE_FORMAT(DATE_SUB(reg.fecha_modificacion, INTERVAL 6 HOUR), '%d%m%Y')) AS fecha_formateada
             FROM fch_luca_general.modificaciones_bd
             ORDER BY id_modificacion_bd DESC
             LIMIT 1

@@ -140,7 +140,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
         nuevo.setFechaEmision(cfdi.getFecha());
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
-        nuevo.setFechaAlta(LocalDateTime.now().minusHours(6));
+        nuevo.setFechaAlta(LocalDateTime.now());
         nuevo.setRfcEmisor(cfdi.getEmisor().getRfc());
         if(tipoRegimenServ.obtenerPorFisica(cfdi.getEmisor().getRegimen(), 0).isEmpty()){
             nuevo.setRazonSocial(cfdi.getEmisor().getNombre());

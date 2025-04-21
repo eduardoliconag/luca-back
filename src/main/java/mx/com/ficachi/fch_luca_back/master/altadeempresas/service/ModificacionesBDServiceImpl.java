@@ -93,36 +93,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         Pageable pageable = PageRequest.of(pagina, elementos);
         List<Map<String, Object>> registros = modBDRepo.obtenerRegistros(filtroInicio, filtroFinal, pageable).getContent();
 
-        // Definir el formateador en español
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_SMALLDATETIME, new Locale(CADENA_ES, CADENA_ES.toUpperCase()));
-
-        // Crear una nueva lista para los resultados modificados
-        List<Map<String, Object>> registrosModificados = new ArrayList<>();
-
-        // Transformar las fechas en la lista
-        for (Map<String, Object> registro : registros) {
-            Map<String, Object> nuevoRegistro = new HashMap<>(registro); // Crear una nueva copia del registro
-
-            if (nuevoRegistro.containsKey(CADENA_FECHA) && nuevoRegistro.get(CADENA_FECHA) instanceof String) {
-                try {
-                    // Convertir la cadena a LocalDateTime
-                    LocalDateTime fechaOriginal = LocalDateTime.parse((String) nuevoRegistro.get(CADENA_FECHA),
-                            DateTimeFormatter.ofPattern(FECHA_SMALLDATETIME, Locale.ENGLISH));
-
-                    // Formatear la fecha en español
-                    String fechaFormateada = fechaOriginal.format(formatter);
-                    nuevoRegistro.put(CADENA_FECHA, fechaFormateada);
-                } catch (Exception e) {
-                    // Manejo de error si hay problemas con el parseo
-                    System.err.println("Error al convertir fecha: " + e.getMessage());
-                }
-            }
-
-            // Agregar el registro modificado a la nueva lista
-            registrosModificados.add(nuevoRegistro);
-        }
-
-        return registrosModificados;
+        return registros;
     }
 
 }
