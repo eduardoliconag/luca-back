@@ -121,6 +121,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             empresas.fecha_uso,
             empresas.correo_electronico,
             empresas.persona_encargada,
+            empresas.zona_horaria,
             fisica.nombre,
             fisica.nombres,
             fisica.primer_apellido,
@@ -182,6 +183,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 empresas.fecha_uso,
                 empresas.correo_electronico,
                 empresas.persona_encargada,
+                empresas.zona_horaria,
                 clientes.id_cliente,
                 clientes.nombre_cliente,
                 clientes.estatus,
@@ -212,6 +214,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 empresas.fecha_uso,
                 empresas.correo_electronico,
                 empresas.persona_encargada,
+                empresas.zona_horaria,
                 moral.id_moral,
                 moral.id_persona,
                 moral.id_regimen_societario,
@@ -262,9 +265,9 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 fch_luca_general.regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
                     LEFT JOIN
                 fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
-              
+         
                 WHERE empresas.id_empresa = :idEmpresa
-               
+         
                 GROUP BY
                     empresas.id_empresa,
                     empresas.url,
@@ -281,6 +284,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     empresas.fecha_uso,
                     empresas.correo_electronico,
                     empresas.persona_encargada,
+                    empresas.zona_horaria,
                     clientes.id_cliente,
                     clientes.nombre_cliente,
                     clientes.estatus,
@@ -298,107 +302,108 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     domicilios.estado,
                     domicilios.pais,
                     domicilios.referencia;
-            """, nativeQuery = true)
+         """, nativeQuery = true)
     Map<String,Object> obtenerAltaEmpresaMoral(@Param ("idEmpresa") Long idEmpresa);
 
     @Transactional (readOnly = true)
     @Query(value = """
             SELECT
-            		empresas.id_empresa,
-            		empresas.ejercicio_activo,
-            		empresas.url,
-            		empresas.ejercicio_activo,
-            		empresas.periodo_activo,
-            		empresas.correo_electronico,
-                    empresas.persona_encargada,
-            		fisica.id_fisica,
-            		fisica.nombre,
-            		fisica.nombres,
-            		fisica.primer_apellido,
-            		fisica.segundo_apellido,
-            		grupos_empresas.id_grupo_empresa,
-            		grupos_empresas.id_grupo,
-            		grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
-            		DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion,
-            		DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso,
-            		domicilios.id_domicilio,
-            		domicilios.calle,
-                    domicilios.no_exterior,
-                    domicilios.no_interior,
-                    domicilios.entre_entre,
-                    domicilios.colonia_fraccionamiento,
-                    domicilios.cp,
-                    domicilios.ciudad_poblacion_comunidad,
-                    domicilios.municipio_delegacion,
-                    domicilios.estado,
-                    domicilios.pais,
-                    domicilios.referencia,
-                    GROUP_CONCAT( DISTINCT tipos_regimenes.nombre_tipo) AS regimen_fiscal,
-                    GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
-                    IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general,
-            		clientes.id_cliente,
-            		clientes.nombre_cliente,
-            		clientes.estatus AS estatus_cliente,
-            		personas.tipo AS tipo_persona,
-            		personas.rfc,
-            		personas.id_persona,
-            		personas.nombre_comercial
-            		FROM
-            		fch_luca_general.empresas
-            		LEFT JOIN
-            		fch_luca_general.personas ON empresas.id_persona = personas.id_persona
-            		LEFT JOIN
-            		fch_luca_general.fisica ON personas.id_persona = fisica.id_persona
-            		LEFT JOIN
-            		fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
-            		LEFT JOIN
-            		fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
-            		LEFT JOIN
-            		fch_luca_general.usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
-            		LEFT JOIN
-            		fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
-                    LEFT JOIN
+                empress.id_empresa,
+                empresas.ejercicio_activo,
+                empresas.url,
+                empresas.ejercicio_activo,
+                empresas.periodo_activo,
+                empresas.correo_electronico,
+                empresas.persona_encargada,
+                fisica.id_fisica,
+                fisica.nombre,
+                fisica.nombres,
+                fisica.primer_apellido,
+                fisica.segundo_apellido,
+                grupos_empresas.id_grupo_empresa,
+                grupos_empresas.id_grupo,
+                grupos_empresas.id_empresa AS id_empresa_grupo_empresa,
+                DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion,
+                DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso,
+                domicilios.id_domicilio,
+                domicilios.calle,
+                domicilios.no_exterior,
+                domicilios.no_interior,
+                domicilios.entre_entre,
+                domicilios.colonia_fraccionamiento,
+                domicilios.cp,
+                domicilios.ciudad_poblacion_comunidad,
+                domicilios.municipio_delegacion,
+                domicilios.estado,
+                domicilios.pais,
+                domicilios.referencia,
+                GROUP_CONCAT( DISTINCT tipos_regimenes.nombre_tipo) AS regimen_fiscal,
+                GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+                IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general,
+                clientes.id_cliente,
+                clientes.nombre_cliente,
+                clientes.estatus AS estatus_cliente,
+                personas.tipo AS tipo_persona,
+                personas.rfc,
+                personas.id_persona,
+                personas.nombre_comercial
+            FROM
+                fch_luca_general.empresas
+                LEFT JOIN
+                    fch_luca_general.personas ON empresas.id_persona = personas.id_persona
+                LEFT JOIN
+                    fch_luca_general.fisica ON personas.id_persona = fisica.id_persona
+                LEFT JOIN
+                    fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+                LEFT JOIN
+                    fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
+                LEFT JOIN
+                    fch_luca_general.usuarios_empresas ON usuarios_empresas.id_empresa = empresas.id_empresa
+                LEFT JOIN
+                    fch_luca_general.clientes ON clientes.id_cliente = empresas.id_cliente
+                LEFT JOIN
                     fch_luca_general.domicilios ON domicilios.id_empresa = empresas.id_empresa
-                    LEFT JOIN
+                LEFT JOIN
                     fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
-            		WHERE empresas.id_empresa = :idEmpresa
-            		GROUP BY
-            		empresas.id_empresa,
-            		empresas.ejercicio_activo,
-            		empresas.url,
-            		empresas.ejercicio_activo,
-            		empresas.periodo_activo,
-            		grupos_empresas.id_grupo_empresa,
-            		grupos_empresas.id_grupo,
-            		grupos_empresas.id_empresa,
-            		empresas.fecha_operacion,
-            		empresas.fecha_uso,
-            		empresas.correo_electronico,
-                    empresas.persona_encargada,
-            		fisica.id_fisica,
-            		fisica.nombre,
-            		fisica.nombres,
-            		fisica.primer_apellido,
-            		fisica.segundo_apellido,
-            		clientes.id_cliente,
-            		clientes.nombre_cliente,
-            		clientes.estatus,
-            		personas.tipo,
-            		personas.rfc,
-            		personas.id_persona,
-            		personas.nombre_comercial,
-            		domicilios.id_domicilio,
-            		domicilios.calle,
-                    domicilios.no_exterior,
-                    domicilios.no_interior,
-                    domicilios.entre_entre,
-                    domicilios.colonia_fraccionamiento,
-                    domicilios.cp,
-                    domicilios.ciudad_poblacion_comunidad,
-                    domicilios.municipio_delegacion,
-                    domicilios.estado,
-                    domicilios.pais,
-                    domicilios.referencia
+            WHERE
+                empresas.id_empresa = :idEmpresa
+            GROUP BY
+                empresas.id_empresa,
+                empresas.ejercicio_activo,
+                empresas.url,
+                empresas.ejercicio_activo,
+                empresas.periodo_activo,
+                grupos_empresas.id_grupo_empresa,
+                grupos_empresas.id_grupo,
+                grupos_empresas.id_empresa,
+                empresas.fecha_operacion,
+                empresas.fecha_uso,
+                empresas.correo_electronico,
+                empresas.persona_encargada,
+                fisica.id_fisica,
+                fisica.nombre,
+                fisica.nombres,
+                fisica.primer_apellido,
+                fisica.segundo_apellido,
+                clientes.id_cliente,
+                clientes.nombre_cliente,
+                clientes.estatus,
+                personas.tipo,
+                personas.rfc,
+                personas.id_persona,
+                personas.nombre_comercial,
+                domicilios.id_domicilio,
+                domicilios.calle,
+                domicilios.no_exterior,
+                domicilios.no_interior,
+                domicilios.entre_entre,
+                domicilios.colonia_fraccionamiento,
+                domicilios.cp,
+                domicilios.ciudad_poblacion_comunidad,
+                domicilios.municipio_delegacion,
+                domicilios.estado,
+                domicilios.pais,
+                domicilios.referencia
             """, nativeQuery = true)
     Map<String,Object> obtenerEntidadesEmpresaFisica(@Param ("idEmpresa")Long idEmpresa);
 
