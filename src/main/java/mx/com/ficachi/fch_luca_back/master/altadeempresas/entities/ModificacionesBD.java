@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -33,7 +33,7 @@ public class ModificacionesBD {
     @NotNull
     @Column(name = MODIFICACIONBD_FECHAMODIFICACION)
     @JsonProperty (MODIFICACIONBD_FECHAMODIFICACION)
-    private LocalDateTime fechaModificacion;
+    private Instant fechaModificacion;
 
     @NotNull
     @Column(name = MODIFICACIONBD_DIRECCIONIP)

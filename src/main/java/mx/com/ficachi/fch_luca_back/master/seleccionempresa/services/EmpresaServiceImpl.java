@@ -62,6 +62,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     private final TipoRegimenService tipoRegimenServ;
     private final DomicilioRepository domicilioRepo;
     private final UsuarioEmpresaRepository usuarioEmpresaRepo;
+    private final ZonaHorariaService zonaHorariaServ;
 
     Logger logger = Logger.getLogger(EmpresaServiceImpl.class.getName());
 
@@ -73,7 +74,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                               CreacionBDService creacionBDService, DomicilioService domicilioService,
                               ClienteService clienteServ, RegimenSocietarioService regimenSocServ,
                               TipoRegimenService tipoRegimenServ, DomicilioRepository domicilioRepo,
-                              UsuarioEmpresaRepository usuarioEmpresaRepo) {
+                              UsuarioEmpresaRepository usuarioEmpresaRepo, ZonaHorariaService zonaHorariaServ) {
         this.empresaRepository = empresaRepository;
         this.usuarioRepository = usuarioRepository;
         this.tipoRegimenRepo = tipoRegimenRepo;
@@ -92,6 +93,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         this.tipoRegimenServ = tipoRegimenServ;
         this.domicilioRepo = domicilioRepo;
         this.usuarioEmpresaRepo = usuarioEmpresaRepo;
+        this.zonaHorariaServ = zonaHorariaServ;
     }
 
     @Override
@@ -155,32 +157,51 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     @Override
     public Map<String, Object> comprobarEmpresa(Empresa empresa) {
-        Map<String, Object> body = new HashMap<>();
         String encargado = empresa.getPersonaEncargada();
         String correo = empresa.getCorreoElectronico();
-
-        body.put(EMPRESA_PERSONAENCARGADA, CODIGO_EXITO);
-        body.put(CADENA_CORREOELECTRONICO, CODIGO_EXITO);
-
-        body.putAll(comprobarFechasEmpresa(empresa));
+        Map<String, Object> body = new HashMap<>(comprobarFechasEmpresa(empresa));
 
         Optional<Empresa> empresaActual = empresaRepository.findPorIdEmpresa(empresa.getIdEmpresa());
 
-        body.put(EMPRESA_PERSONAENCARGADA, empresaActual.isPresent() &&
-                empresaActual.get().getPersonaEncargada().equals(encargado) ?
-                    CODIGO_EXITO : ComDatosGen.comprobarCadenas(encargado));
-
-        int codCorreo = ComDatosGen.comprobarEmail(correo);
-
-        if(codCorreo != CODIGO_EXITO) {
-            body.put(CADENA_CORREOELECTRONICO, codCorreo);
-        }
-
-        if(codCorreo == CODIGO_EXITO && empresaActual.isPresent() && empresaActual.get().getCorreoElectronico().equals(correo)){
-            body.put(CADENA_CORREOELECTRONICO, CODIGO_EXISTENTE);
+        if(empresaActual.isPresent()){
+            body.putAll(comprobarCorreoYEncargadoActualizacion(correo, encargado, empresaActual.get()));
+        } else {
+            body.putAll(comprobarCorreoYEncargado(correo, encargado));
+            body.put(EMPRESA_ZONAHORARIA, comprobarZonaHoraria(empresa.getZonaHoraria()));
         }
 
         return body;
+    }
+
+    /**
+     * Se encarga de verificar que la Zona Horaria asignada sea valida.
+     * @param zonaHoraria Zona Horaria que se desea a asignar a la empresa.
+     */
+    private int comprobarZonaHoraria(String zonaHoraria) {
+        if(zonaHoraria == null || zonaHoraria.isEmpty()){
+            return CODIGO_VACIO;
+        }
+
+        if(!zonaHorariaServ.existeZona(zonaHoraria)){
+            return CODIGO_SNCOINCIDENCIAS;
+        }
+
+        return CODIGO_EXITO;
+    }
+
+    /**
+     * Se encarga de revisar si hubo modificaciones en los valores de empresa, en caso de que no se salta las validaciones.
+     * @param correo Correo Electronico de la empresa.
+     * @param encargado Nombre del encargado de la empresa.
+     * @param empresa Empresa la cual se busca actualizar.
+     */
+    private Map<String, Integer> comprobarCorreoYEncargadoActualizacion(String correo, String encargado, Empresa empresa) {
+
+        if(empresa.getPersonaEncargada().equals(encargado) && empresa.getCorreoElectronico().equals(correo)){
+            return Map.of(CADENA_CORREOELECTRONICO, CODIGO_EXITO, EMPRESA_PERSONAENCARGADA, CODIGO_EXITO);
+        } else {
+            return comprobarCorreoYEncargado(correo, encargado);
+        }
     }
 
     /**
@@ -222,7 +243,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         int numeroRFC = empresaRepository.repetidos(persona.getRfc());
 
         empresa.setIdPersona(persona.getIdPersona());
-        empresa.setIdCliente( cliente.getIdCliente());
+        empresa.setIdCliente(cliente.getIdCliente());
         empresa.setUrl(CADENA_PRETENANT + persona.getRfc() + ((numeroRFC>0) ? CARACTER_GUION + numeroRFC : CARACTER_VACIO));
         empresa.setEjercicioActivo(LocalDate.now().getYear());
         empresa.setPeriodoActivo(LocalDate.now().getMonthValue());
@@ -578,11 +599,13 @@ public class EmpresaServiceImpl implements EmpresaService{
     public void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa) {
         entidadesEmpresa.computeIfPresent(CADENA_EMPRESA, (key, valor) -> {
             Empresa empresaTemp = (Empresa) valor;
+
             empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
             empresaTemp.setFechaUso(empresa.getFechaUso());
             empresaTemp.setIdCliente(empresa.getIdCliente());
             empresaTemp.setCorreoElectronico(empresa.getCorreoElectronico());
             empresaTemp.setPersonaEncargada(empresa.getPersonaEncargada());
+            empresaTemp.setZonaHoraria(empresa.getZonaHoraria());
             empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
             empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
             empresaTemp.setEstatus(1);
@@ -1089,6 +1112,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         List<String> celdasInvalidasDomicilio = new ArrayList<>();
         List<String> celdasInvalidasCliente = new ArrayList<>();
         List<String> celdasInvalidasCorreoE = new ArrayList<>();
+        //         List<String> celdasInvalidasCZonaHoraria = new ArrayList<>(); Lista donde se almacenan las celdas con zonas horarias incorrectas.
 
         try (Workbook workbook = new XSSFWorkbook(inputStream)) {
             Sheet sheet = workbook.getSheet(PLANTILLA_NOMBREHOJA);
@@ -1104,7 +1128,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                 if(validarFila(row, celdasRequeridas, celdasInvalidasTipoEmpresa, celdasInvalidasNombre,
                         celdasInvalidasRazonS, celdasInvalidasRegimenS, celdasInvalidasRFC,
                         celdasInvalidasGrupo, celdasInvalidasFechas, celdasInvalidasRegimenF,
-                        celdasInvalidasDomicilio, celdasInvalidasCliente, celdasInvalidasCorreoE)){
+                        celdasInvalidasDomicilio, celdasInvalidasCliente, celdasInvalidasCorreoE)){ // Agregar la lista de zonas horarias.
                     prepararObjetosParaAltaExcel(row);
                 }
             }
@@ -1121,6 +1145,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             body.put(CADENA_CAPITAL_DOMICILIO, celdasInvalidasDomicilio.toString());
             body.put(CADENA_CAPITAL_CLIENTE, celdasInvalidasCliente.toString());
             body.put(CADENA_CORREOELECTRONICODUPLICADO, celdasInvalidasCorreoE.toString());
+            // body.put("ZonasHorarias", celdasInvalidasCZonaHoraria.toString()); Aqui se muestran las zonas horarias invalidas.
         } catch (IOException e) {
             body.put(KEY_ERROR, MENSAJE_ERROR_PROCESADODEARCHIVO + e.getMessage());
         }
@@ -1157,6 +1182,8 @@ public class EmpresaServiceImpl implements EmpresaService{
         empresa.setFechaUso(LocalDate.parse(convertToISODateFormat(fechaUStr), formatter));
         empresa.setPersonaEncargada(fila.getCell(27).getStringCellValue().trim());
         empresa.setCorreoElectronico(fila.getCell(26).getStringCellValue().trim().replaceAll("\\s{2,}", " "));
+//        empresa.setZonaHoraria(fila.getCell(28).getStringCellValue().trim()); Descomentar y borrar la siguiente linea cuando ya venga la zona horaria en el Excel de importación.
+        empresa.setZonaHoraria(FECHA_ZONA_MEXICO); // Zona horaria por default.
         Long idCliente = null;
         String nombreCliente = fila.getCell(25).getStringCellValue().trim().replaceAll("\\s{2,}", " ");
         Cliente cliente = clienteServ.extraerClientePorNombre(nombreCliente);
@@ -1242,6 +1269,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                 ), n);
         List<String> auxiliarCliente = validarCeldasCliente(row, false, n);
         List<String> auxiliarCorreoE = validarCeldasCliente(row, true, n);
+        // Aqui va el auxiliar del listado de zonas horarias.
 
         if (!auxiliarRequeridas.isEmpty()){
             lists[0].addAll(auxiliarRequeridas);
@@ -1362,6 +1390,9 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(fila.getCell(27).getStringCellValue().isBlank()){
             celdasInvalidas.add("AB" + n );
         }
+//        if(fila.getCell(28).getStringCellValue().isBlank()){ Creó que la columna 28 contendrá la zona horaria, en caso de que no solo ponerle la ubicación real y descomentar.
+//            celdasInvalidas.add("AC" + n );
+//        }
         return celdasInvalidas;
     }
 

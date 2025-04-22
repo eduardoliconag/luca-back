@@ -9,7 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.sql.Timestamp;
 import java.util.List;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -31,7 +31,7 @@ public class CFDI {
 
     @JacksonXmlProperty(isAttribute = true, localName = CADENA_CAPITAL_FECHA)
     @JsonFormat(pattern = FECHA_ISO)
-    private LocalDateTime fecha;
+    private Timestamp fecha;
 
     @JacksonXmlProperty(localName = CFDI_EMISOR)
     private RFC emisor;

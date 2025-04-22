@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.sql.Timestamp;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -57,17 +57,17 @@ public class DatosCFDIXML {
     @NotNull
     @Column(name = DATOSCFDIXML_FECHAEMISION)
     @JsonProperty ( DATOSCFDIXML_FECHAEMISION)
-    private LocalDateTime fechaEmision;
+    private Timestamp fechaEmision;
 
     @NotNull
     @Column(name = DATOSCFDIXML_FECHATIMBRADO)
     @JsonProperty ( DATOSCFDIXML_FECHATIMBRADO)
-    private LocalDateTime fechaTimbrado;
+    private Timestamp fechaTimbrado;
 
     @NotNull
     @Column(name = DATOSCFDIXML_FECHAALTA)
     @JsonProperty ( DATOSCFDIXML_FECHAALTA)
-    private LocalDateTime fechaAlta;
+    private Timestamp fechaAlta;
 
     @Column(name = MORAL_RAZONSOCIAL)
     @JsonProperty ( MORAL_RAZONSOCIAL)

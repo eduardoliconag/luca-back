@@ -80,6 +80,10 @@ public class Empresa {
     @JsonProperty ( EMPRESA_CERTIFICADODIGITAL )
     private String certificadoDigital;
 
+    @Column(name = EMPRESA_ZONAHORARIA)
+    @JsonProperty ( EMPRESA_ZONAHORARIA )
+    private String zonaHoraria;
+
     public  Empresa(){}
 
     public Empresa(LocalDate fechaOperacion, LocalDate fechaUso){

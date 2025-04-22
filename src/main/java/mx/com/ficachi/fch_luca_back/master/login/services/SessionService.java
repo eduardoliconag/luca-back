@@ -446,7 +446,7 @@ public class SessionService {
         body.put(KEY_TOKENTEMPORAL, newTokenTmp);
     }
 
-    public void actualizarUltimaConexión(String correo){
+    public void actualizarUltimaConexion(String correo){
         String fechaFormateada = LocalDate.now(ZoneId.of(FECHA_ZONA_MEXICO))
                 .format(DateTimeFormatter.ofPattern(FECHA_ISO8601));
         usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);

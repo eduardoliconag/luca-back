@@ -28,31 +28,36 @@ public interface ModificacionesBDRepository extends JpaRepository<Modificaciones
 
     /**
      * Obtenemos la fecha de la ultima modificación registrada y lo convertimos a String.
+     * @param zonaHoraria Zona Horaria para darle formato a las fechas extraidas.
      */
     @Transactional( readOnly = true )
     @Query(value = """
-            SELECT CONCAT('Actualizacion_', DATE_FORMAT(DATE_SUB(reg.fecha_modificacion, INTERVAL 6 HOUR), '%d%m%Y')) AS fecha_formateada
+            SELECT CONCAT('Actualizacion_', DATE_FORMAT(CONVERT_TZ(fecha_modificacion, 'UTC', :zonaHoraria), '%d%m%Y'))
+                AS fecha_formateada
             FROM fch_luca_general.modificaciones_bd
             ORDER BY id_modificacion_bd DESC
             LIMIT 1
             """,nativeQuery = true )
-    String nombreDelArchivoSQLActual();
+    String nombreDelArchivoSQLActual(@Param("zonaHoraria") String zonaHoraria);
 
     /**
      * Retorna la lista de registros de modificaciones del archivo SQL.
+     * @param filtroInicio Fecha de inicio seleccionada en el filtro.
+     * @param filtroFinal Fecha final seleccionada en el filtro.
+     * @param zonaHoraria Zona horaria a aplicar en los resultados.
      */
     @Transactional(readOnly = true)
     @Query(value = """
            SELECT CONCAT_WS(' ', us.nombre, us.nombres, us.primer_apellido, us.segundo_apellido) AS nombre,
-                  DATE_FORMAT(DATE_SUB(reg.fecha_modificacion, INTERVAL 6 HOUR), '%d-%b-%Y %H:%i:%s') AS fecha,
+                  DATE_FORMAT(CONVERT_TZ(reg.fecha_modificacion, 'UTC', :zonaHoraria), '%Y-%m-%d %T') AS fecha,
                   reg.direccion_ip
            FROM fch_luca_general.modificaciones_bd reg
            LEFT JOIN fch_luca_general.usuario_general us
                ON reg.id_usuario_general = us.id_usuario_general
-           WHERE DATE(DATE_SUB(reg.fecha_modificacion, INTERVAL 6 HOUR))
+           WHERE CONVERT_TZ(reg.fecha_modificacion, 'UTC', :zonaHoraria)
                  BETWEEN DATE(:filtroInicio) AND DATE(:filtroFinal);
         """, nativeQuery = true)
     Page<Map<String, Object>> obtenerRegistros(@Param("filtroInicio") @Temporal(TemporalType.TIMESTAMP) Date filtroInicio,
                                                @Param("filtroFinal") @Temporal(TemporalType.TIMESTAMP) Date filtroFinal,
-                                               Pageable pageable);
+                                               @Param("zonaHoraria") String zonaHoraria, Pageable pageable);
 }

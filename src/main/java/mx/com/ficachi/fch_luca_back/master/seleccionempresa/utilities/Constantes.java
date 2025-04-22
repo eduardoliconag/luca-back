@@ -240,6 +240,7 @@ public final class Constantes {
     public static final String EMPRESA_ID = "id_empresa";
     public static final String EMPRESA_PERIODOACTIVO = "periodo_activo";
     public static final String EMPRESA_PERSONAENCARGADA = "persona_encargada";
+    public static final String EMPRESA_ZONAHORARIA = "zona_horaria";
 
     // Llaves usadas para la entidad 'ESTADO'
     public static final String ESTADO_ID = "id_estado";
@@ -349,6 +350,9 @@ public final class Constantes {
     public static final String USUARIOGENERAL_TIPOUSUARIO = "tipo_usuario";
     public static final String USUARIOGENERAL_ULTIMACONEXION = "ultima_conexion";
     public static final String USUARIOGENERAL_TIPOUSUARIO_FABRICA = "Fábrica";
+
+    // Llaves usadas para el objeto 'ZONAHORARIA'.
+    public static final String ZONAHORARIA_ID = "id_zona_horaria";
 
     // Llaves compartidas.
     public static final String CADENA_ACTUAL = "actual";

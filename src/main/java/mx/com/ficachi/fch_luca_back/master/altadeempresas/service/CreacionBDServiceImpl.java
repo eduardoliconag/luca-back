@@ -1,7 +1,9 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.ModificacionesBDRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -22,11 +24,13 @@ public class CreacionBDServiceImpl implements CreacionBDService {
     private final JdbcTemplate jdbcTemplate;
     private final TenantService tenantService;
     private final Logger logger = Logger.getLogger(CreacionBDServiceImpl.class.getName());
+    private final EmpresaRepository empresaRepo;
 
-    public CreacionBDServiceImpl(ModificacionesBDRepository modBDRepo, JdbcTemplate jdbcTemplate, TenantService tenantService) {
+    public CreacionBDServiceImpl(ModificacionesBDRepository modBDRepo, JdbcTemplate jdbcTemplate, TenantService tenantService, EmpresaRepository empresaRepo) {
         this.modBDRepo = modBDRepo;
         this.jdbcTemplate = jdbcTemplate;
         this.tenantService = tenantService;
+        this.empresaRepo = empresaRepo;
     }
 
     /**
@@ -63,8 +67,13 @@ public class CreacionBDServiceImpl implements CreacionBDService {
      * @return Devuelve el contenido del archivo en formato de cadena.
      */
     private String leerArchivoSQL() throws IOException {
+        String tenantActual = TenantContext.getCurrentTenant();
+        // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
+        String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
+                empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
+
         String rutaArchivo = FilesPath.pathGenerator(String.valueOf(FilesPath.ABSOLUTE_PATH), CADENA_GENERAL,
-                modBDRepo.nombreDelArchivoSQLActual() + EXTENSION_SQL);
+                modBDRepo.nombreDelArchivoSQLActual(zonaHoraria) + EXTENSION_SQL);
         Path path = Paths.get(rutaArchivo);
         return Files.readString(path);
     }

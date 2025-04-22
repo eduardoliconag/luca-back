@@ -6,13 +6,11 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
-import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,70 +27,45 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @RequestMapping ( "/fch-luca/alta-empresas" )
 public class DarDeAltaController {
 
-    @Autowired
     private final MoralService moralService;
-    @Autowired
     private final FisicaService fisicaService;
-    @Autowired
     private final PersonaService personaService;
-    @Autowired
     private final GrupoService grupoService;
-    @Autowired
     private final EmpresaService empresaService;
-    @Autowired
-    private final RegimenFiscalService regimenFiscalService;
-    @Autowired
     private final TipoRegimenService tipoRegimenService;
-    @Autowired
     private final UsuarioService usuarioService;
-    @Autowired
-    private final UsuarioEmpresaService usuarioEmpresaService;
-    @Autowired
-    private final CreacionBDServiceImpl creacionBDServiceImpl;
-    @Autowired
     private final ClienteService clienteService;
-    @Autowired
     private final RegimenSocietarioService regimenSocietarioService;
-    @Autowired
-    private final TenantService tenantService;
-    @Autowired
     private final PaisService paisServ;
-    @Autowired
     private final EstadoService estadoServ;
-    @Autowired
     private final MunicipioService municipioServ;
-    @Autowired
     private final CiudadService ciudadServ;
-    @Autowired
     private final AcentamientoService acentamientoServ;
+    private final ZonaHorariaService zonaHorariaServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
     public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService,
                                GrupoService grupoService, EmpresaService empresaService,
-                               TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService,
-                               UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
-                               CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
-                               RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
-                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ, CiudadService ciudadServ, AcentamientoService acentamientoServ) {
+                               TipoRegimenService tipoRegimenService, UsuarioService usuarioService,
+                               ClienteService clienteService, RegimenSocietarioService regimenSocietarioService,
+                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ,
+                               CiudadService ciudadServ, AcentamientoService acentamientoServ, ZonaHorariaService zonaHorariaServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
         this.grupoService = grupoService;
         this.empresaService = empresaService;
-        this.regimenFiscalService = regimenFiscalService;
         this.tipoRegimenService = tipoRegimenService;
         this.usuarioService = usuarioService;
-        this.usuarioEmpresaService = usuarioEmpresaService;
-        this.creacionBDServiceImpl = creacionBDServiceImpl;
         this.clienteService = clienteService;
         this.regimenSocietarioService = regimenSocietarioService;
-        this.tenantService = tenantService;
         this.paisServ = paisServ;
         this.estadoServ = estadoServ;
         this.municipioServ = municipioServ;
         this.ciudadServ = ciudadServ;
         this.acentamientoServ = acentamientoServ;
+        this.zonaHorariaServ = zonaHorariaServ;
     }
 
     /**
@@ -168,7 +141,6 @@ public class DarDeAltaController {
      * 1 esta vacio
      * 2 no es un patron valido
      * 3 el valor no existe
-     *
      * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
      * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
@@ -620,5 +592,18 @@ public class DarDeAltaController {
             return ResponseEntity.ok().body(body);
         }
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite obtener las zonas horarias que coinciden con el filtro.
+     * @param filtro Cadena que funje como filtro.
+     * @param elementos Define la cantidad de elementos que contiene cada pagina.
+     * @param pagina Ubicación del solicitante en la paginación.
+     */
+    @GetMapping ("/obtener-zonas-horarias")
+    public ResponseEntity <?> obtenerGrupos(@RequestParam String filtro,
+                                            @RequestParam int pagina,
+                                            @RequestParam int elementos) {
+        return ResponseEntity.ok().body(zonaHorariaServ.obtenerZonas(filtro, elementos, pagina));
     }
 }

@@ -11,4 +11,4 @@ public class  FchLucaBackApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(FchLucaBackApplication.class, args);
 	}
-}
+} 

@@ -9,13 +9,13 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Arch
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.DateServer;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -31,13 +31,14 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final DetallesXMLRepository detallesXMLRepo;
     private final TipoRegimenServiceImpl tipoRegimenServ;
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
+    private final DateServer dateServer;
 
     Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
 
     public CFDIGuardadoServiceImpl(SessionService sessionServ, CatalogoCFDIRepository catalogoCFDIRepo,
                                    JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
                                    DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ,
-                                   DatosCFDIXMLRepository datosCFDIXMLRepo) {
+                                   DatosCFDIXMLRepository datosCFDIXMLRepo, DateServer dateServer) {
         this.sessionServ = sessionServ;
         this.catalogoCFDIRepo = catalogoCFDIRepo;
         this.jerarquiaCFDIRepo = jerarquiaCFDIRepo;
@@ -45,6 +46,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         this.detallesXMLRepo = detallesXMLRepo;
         this.tipoRegimenServ = tipoRegimenServ;
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
+        this.dateServer = dateServer;
     }
 
     /**
@@ -140,7 +142,10 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
         nuevo.setFechaEmision(cfdi.getFecha());
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
-        nuevo.setFechaAlta(LocalDateTime.now());
+        // IMPORTANTE: A diferencia de la Fecha Timbrado y Fecha Emisión donde las fechas se suben tal cual a la BD, aqui
+        //              con la Fecha Alta es diferente ya que se usa la Zona UTC y a la hora de hacer una consulta de este
+        //              dato será necesario formatearlo a la Zona escogida por la empresa.
+        nuevo.setFechaAlta(dateServer.getNTPDateTimestamp());
         nuevo.setRfcEmisor(cfdi.getEmisor().getRfc());
         if(tipoRegimenServ.obtenerPorFisica(cfdi.getEmisor().getRegimen(), 0).isEmpty()){
             nuevo.setRazonSocial(cfdi.getEmisor().getNombre());

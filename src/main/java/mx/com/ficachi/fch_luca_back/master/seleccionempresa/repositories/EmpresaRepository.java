@@ -686,6 +686,17 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT COUNT(*) > 0 FROM fch_luca_general.empresas WHERE correo_electronico = :correoElectronico
-            """,nativeQuery = true )
+            """, nativeQuery = true )
     int existsPorCorreoElectronico(String correoElectronico);
+
+    /**
+     * Obtenemos la Zona Horaria que seleccionó la empresa.
+     * @param tenantActual BD a la que está conectado el usuario actual.
+     * @param zonaDefault Zona Horaria default que se usa en caso que sea null el valor encontrado.
+     */
+    @Transactional ( readOnly = true )
+    @Query(value = """
+            SELECT IFNULL(zona_horaria, :zonaDefault) FROM fch_luca_general.empresas WHERE url = :tenantActual;
+            """, nativeQuery = true )
+    String obtenerZonaHoraria(@Param ("tenantActual") String tenantActual, @Param ("zonaDefault") String zonaDefault);
 }
