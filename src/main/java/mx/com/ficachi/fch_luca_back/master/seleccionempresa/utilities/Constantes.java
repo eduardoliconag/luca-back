@@ -374,14 +374,15 @@ public final class Constantes {
     public static final String CADENA_DIAORPAG = "diaOrPag";
     public static final String CADENA_DOMICILIO = "domicilio";
     public static final String CADENA_CAPITAL_DOMICILIO = "Domicilio";
+    public static final String CADENA_EJERCICIO = "ejercicio";
     public static final String CADENA_EMPRESA = "empresa";
     public static final String CADENA_ES = "es";
-    public static final String CADENA_FECHA = "fecha";
     public static final String CADENA_CAPITAL_FECHA = "Fecha";
     public static final String CADENA_FECHAS = "Fechas";
     public static final String CADENA_FECHATIMBRADO = "FechaTimbrado";
     public static final String CADENA_FIN = "fin";
     public static final String CADENA_FISICA = "fisica";
+    public static final String CADENA_FORMA = "forma";
     public static final String CADENA_GENERAL = "GENERAL";
     public static final String CADENA_GRUPO = "grupo";
     public static final String CADENA_CAPITAL_GRUPO = "Grupo";
@@ -390,6 +391,7 @@ public final class Constantes {
     public static final String CADENA_INICIO = "inicio";
     public static final String CADENA_ISFORDAY = "isForDay";
     public static final String CADENA_JSTEMP = "Descarga_CFDIs_PortalSAT";
+    public static final String CADENA_METODO = "metodo";
     public static final String CADENA_MORAL = "moral";
     public static final String CADENA_MONTH = "month";
     public static final String CADENA_NODE = "node";
@@ -400,6 +402,7 @@ public final class Constantes {
     public static final String CADENA_NOMBRE_COMPLETO = "nombre_completo";
     public static final String CADENA_NUEVA = "nueva";
     public static final String CADENA_NULL = "null";
+    public static final String CADENA_PERIODO = "periodo";
     public static final String CADENA_PERSONA = "persona";
     public static final String CADENA_PORCENTAJE = "porcentaje";
     public static final String CADENA_PRETENANT = "fch_luca_";
@@ -420,6 +423,7 @@ public final class Constantes {
     public static final String CADENA_USERAGENT = "User-Agent";
     public static final String CADENA_USUARIO = "usuario";
     public static final String CADENA_UUID = "UUID";
+    public static final String CADENA_USO = "uso";
     public static final String CADENA_VERSION4 = "4.0";
     public static final String CADENA_YEAR = "year";
 

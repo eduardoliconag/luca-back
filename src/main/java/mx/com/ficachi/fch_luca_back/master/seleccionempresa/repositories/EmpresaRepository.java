@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
-import org.json.JSONObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,10 +33,10 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT e.url, CASE
-            	WHEN f.id_fisica IS NOT NULL
-            		THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
+                WHEN f.id_fisica IS NOT NULL
+                    THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
                     ELSE m.razon_social
-            	END AS nombre_empresa
+                END AS nombre_empresa
             FROM
                 fch_luca_general.empresas e
                 LEFT JOIN fch_luca_general.moral m ON m.id_persona = e.id_persona
@@ -61,24 +60,24 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Transactional ( readOnly = true )
     @Query(value = """
             SELECT e.url, CASE
-            		WHEN f.id_fisica IS NOT NULL
-            			THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
+                    WHEN f.id_fisica IS NOT NULL
+                        THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
                         ELSE m.razon_social
-            		END AS nombre_empresa
-            	FROM
-            		fch_luca_general.usuarios_empresas uE
-            		LEFT JOIN fch_luca_general.empresas e ON e.id_empresa = uE.id_empresa
-            		LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
-            		LEFT JOIN fch_luca_general.moral m ON m.id_persona = e.id_persona
-            		LEFT JOIN fch_luca_general.fisica f ON f.id_persona = e.id_persona
+                    END AS nombre_empresa
+                FROM
+                    fch_luca_general.usuarios_empresas uE
+                    LEFT JOIN fch_luca_general.empresas e ON e.id_empresa = uE.id_empresa
+                    LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
+                    LEFT JOIN fch_luca_general.moral m ON m.id_persona = e.id_persona
+                    LEFT JOIN fch_luca_general.fisica f ON f.id_persona = e.id_persona
                 WHERE e.estatus = 1 AND uE.id_usuario_general = :id
-            		AND CASE
-            			WHEN f.id_fisica IS NOT NULL
-            				THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido) LIKE 
-            				CONCAT('%', :filtro, '%')
-            				ELSE m.razon_social LIKE CONCAT('%', :filtro, '%')
-            			END
-            	ORDER BY nombre_empresa
+                    AND CASE
+                        WHEN f.id_fisica IS NOT NULL
+                            THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido) LIKE 
+                            CONCAT('%', :filtro, '%')
+                            ELSE m.razon_social LIKE CONCAT('%', :filtro, '%')
+                        END
+                ORDER BY nombre_empresa
             """,nativeQuery = true )
     Page<Map<String, Object>> obtenerEmpresasValidar(@Param( "filtro" ) String filtro, @Param( "id" ) Long id,
                                                      Pageable pageable);
@@ -476,15 +475,15 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                             empresas.id_empresa,
                             empresas.ejercicio_activo,
                             empresas.url,
-            				empresas.ejercicio_activo,
-            				empresas.periodo_activo,
-            				empresas.correo_electronico,
+                            empresas.ejercicio_activo,
+                            empresas.periodo_activo,
+                            empresas.correo_electronico,
                             empresas.persona_encargada,
-            				moral.id_moral,
-            				moral.id_persona,
-            				moral.id_regimen_societario,
-            				moral.razon_social,
-            				regimenes_societario.clave,
+                            moral.id_moral,
+                            moral.id_persona,
+                            moral.id_regimen_societario,
+                            moral.razon_social,
+                            regimenes_societario.clave,
                             regimenes_fiscales.id_tipo_regimen,
                             tipos_regimenes.nombre_tipo,
                             grupos_empresas.id_grupo_empresa,

@@ -1,12 +1,17 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.projections.IdentificacionDeXMLProjection;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
 
 @Repository
 public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long> {
@@ -29,8 +34,108 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Modifying
     @Transactional
     @Query (value = """
-			UPDATE datos_cfdi_xml SET estatus_sat = :estatus, estatus = :estatus WHERE id_catalogo_cfdi = :uuid;
-			""", nativeQuery = true)
+            UPDATE datos_cfdi_xml SET estatus_sat = :estatus, estatus = :estatus WHERE id_catalogo_cfdi = :uuid;
+            """, nativeQuery = true)
     void actualizarEstatusSistemaANDSAT (@Param("uuid") String uuid, @Param ("estatus") int estatus);
 
+    /**
+     * Encargado de traer toda la información de los CFDIs almacenados en la BD para rellenar la lista de identificación
+     *  de xml.
+     * @param zona Zona horaria que se le aplicara a las fechas.
+     * @param ejercicio Año seleccionado.
+     * @param periodo Mes seleccionado.
+     * @param emisor Cadena para filtrar con información de emisor.
+     * @param fecha Cadena que contiene una fecha especifica para filtrar por fecha de emisión.
+     * @param uso Cadena para filtrar la clave del catalogo_uso.
+     * @param tipo Cadena para filtrar por tipo de CFDI.
+     * @param metodo Cadena para filtrar el metdo de pago.
+     * @param forma Cadena para filtrar la forma de pago.
+     * @param nombre Cadena para filtrar por el nombre de los productos relacionados al CFDI.
+     */
+    @SuppressWarnings("java:S107")
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT
+                -- IDENTIFICADOR DE DATOCFDIXML '#'.
+                dcx.id_dato_cfdi_xml AS idDatoCFDIXML,
+                -- FECHA APLICANDO LA ZONA HORARIA RECIBIDA Y CON FORMATO 'DD-MMM-YYYY'.
+                DATE_FORMAT(CONVERT_TZ(dcx.fecha_emision, 'UTC', :zona), '%d-%b-%Y') AS fecha,
+                -- FECHA APLICANDO LA ZONA HORARIA RECIBIDA Y CON FORMATO DATE 'YYYY-MM-DD'.
+                DATE(CONVERT_TZ(dcx.fecha_emision, 'UTC', :zona)) AS fecha_con_formato,
+                -- CONCATENACION DE (RAZON SOCIAL PARA MORAL O NOMBRE COMPLETO PARA FISICA) Y RFC 'TEXTO - RFC'.
+                CONCAT_WS(' - ',
+                    CASE
+                        WHEN dcx.razon_social IS NOT NULL THEN dcx.razon_social
+                        ELSE dcx.nombre_completo
+                    END,
+                dcx.RFC_emisor) AS emisor,
+                -- CONCATENACION DEL UUID CON FOLIO Y/O SERIE 'UUID - SERIE-FOLIO'.
+                CASE
+                    WHEN dcx.serie IS NOT NULL AND dcx.folio IS NOT NULL
+                        THEN CONCAT(dcx.id_catalogo_cfdi, ' - ', CONCAT_WS('-', dcx.serie, dcx.folio))
+                    WHEN dcx.serie IS NOT NULL
+                        THEN CONCAT(dcx.id_catalogo_cfdi, ' - ', dcx.serie)
+                    WHEN dcx.folio IS NOT NULL
+                        THEN CONCAT(dcx.id_catalogo_cfdi, ' - ', dcx.folio)
+                    ELSE
+                        dcx.id_catalogo_cfdi
+                END AS uuid,
+                -- IDENTIFICADOR DEL CATALOGO USO 'TT#'.
+                dcx.id_catalogo_uso_cfdi AS uso,
+                -- TIPO DE COMPROBANTE 'I o E o P'.
+                dcx.tipo_comprobante AS tipo,
+                -- METODO DE PAGO 'PPD o PUE o -'.
+                COALESCE(dcx.metodo_pago, '-') AS metodoPago, 
+                -- IDENTIFICADOR DE LA FORMA DE PAGO '## o -'.
+                COALESCE(dcx.id_forma_pago, '-') AS formaPago,
+                -- OBTENEMOS EL NOMBRE DE UN SOLO PRODUCTO RELACIONADO AL DATO 'TTT'.
+                MAX(dx.producto) AS producto,
+                -- OBTENEMOS UNA CONCATENACION DE TODOS LOS PRODUCTOS PARA USAR CON EL FILTRO.
+                GROUP_CONCAT(DISTINCT dx.producto SEPARATOR ', ') AS nombres,
+                -- OBTENEMOS EL NOMBRE DEL CENTRO DE COSTO RELACIONADO 'TTT o $--$-$--$ o -'.
+                CASE
+                    WHEN COUNT(DISTINCT dx.id_centro_de_costo) > 1 THEN '$--$-$--$'
+                    WHEN COUNT(DISTINCT dx.id_centro_de_costo) = 1 THEN MAX(cc.nombre)
+                    ELSE '-'
+                END AS centroDeCosto,
+                -- CORTAMOS EL SUBTOTAL PARA SOLO MOSTRAR HASTA SUS DECIMALES '##.##'.
+                TRUNCATE(dcx.subtotal, 2) AS subTotal,
+                -- CORTAMOS EL DESCUENTO PARA SOLO MOSTRAR HASTA SUS DECIMALES '##.##'.
+                TRUNCATE(dcx.descuento, 2) AS descuento,
+                -- SUMAMOS LOS IMPUESTOS USADOS PARA EL TRASLADO Y CORTAMOS EL RESULTADO PARA SOLO MOSTRAR HASTA SUS DECIMALES '##.##'.
+                TRUNCATE(dcx.impuestos_trasladado_iva + dcx.impuesto_trasladado_ieps + dcx.impuestos_trasladado_local, 2) AS impuestoTrasladado,
+                -- SUMAMOS LOS IMPUESTOS USADOS PARA LA RETENCION Y CORTAMOS EL RESULTADO PARA SOLO MOSTRAR HASTA SUS DECIMALES '##.##'.
+                TRUNCATE(dcx.impuestos_retenido_iva + dcx.impuesto_retenido_isr + dcx.impuesto_retenido_ieps + dcx.impuestos_retenido_local, 2) AS impuestoRetenido,
+                -- CORTAMOS EL TOTAL PARA SOLO MOSTRAR HASTA SUS DECIMALES '##.##'.
+                TRUNCATE(dcx.total, 2) AS total,
+                -- IDENTIFICADOR DE LA MONEADA SELECCIONADA 'TTT'.
+                dcx.id_moneda AS moneda,
+                -- ESTATUS QUE TIENE EL DATO EN LUCA '#'.
+                dcx.estatus AS estatus
+            FROM datos_cfdi_xml dcx
+            LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
+            WHERE
+                YEAR(CONVERT_TZ(dcx.fecha_emision, 'UTC', :zona)) = :ejercicio AND
+                MONTH(CONVERT_TZ(dcx.fecha_emision, 'UTC', :zona)) = :periodo
+            GROUP BY dcx.id_dato_cfdi_xml
+            HAVING
+                (:fecha IS NULL OR fecha_con_formato = :fecha) AND
+                emisor LIKE CONCAT('%', :emisor, '%') AND
+                (:uso IS NULL OR uso = :uso) AND
+                (:tipo IS NULL OR tipo = :tipo) AND
+                (:metodo IS NULL OR metodoPago = :metodo) AND
+                (:forma IS NULL OR formaPago = :forma) AND
+                nombres LIKE CONCAT('%', :nombre, '%')
+            ORDER BY dcx.fecha_emision;
+            """, nativeQuery = true)
+    Page<IdentificacionDeXMLProjection> obtenerCFDIsFiltrados(@Param("zona") String zona,
+                                                              @Param("ejercicio") String ejercicio,
+                                                              @Param("periodo") String periodo,
+                                                              @Param("emisor") String emisor,
+                                                              @Param("fecha") String fecha, @Param("uso") String uso,
+                                                              @Param("tipo") String tipo, @Param("metodo") String metodo,
+                                                              @Param("forma") String forma,
+                                                              @Param("nombre") String nombre,
+                                                              Pageable pageable);
 }
