@@ -1,0 +1,602 @@
+package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
+
+import java.util.Set;
+
+/**
+ * Clase que solo tiene Constantes para tener un código limpio y uniforme.
+ */
+public final class Constantes {
+
+    // CODIGOS PARA EL ESTATUS DE LAS RESPUESTAS DE LAS APIs.
+    public static final int CODIGO_EXITO = 0;
+    public static final int CODIGO_VACIO = 1;
+    public static final int CODIGO_SNFORMATO = 2;
+    public static final int CODIGO_EXISTENTE = 3;
+    public static final int CODIGO_SNCOINCIDENCIAS = 4;
+    public static final int CODIGO_ERRORINESPERADO = 5;
+    public static final int CODIGO_SNCOINCIDENCIASREDIS = 6;
+
+    // Llaves usadas en las respuestas de las APIs.
+    public static final String KEY_ERROR = "error";
+    public static final String KEY_ERROR_JWT = "errorjwt";
+    public static final String KEY_ESTATUS = "estatus";
+    public static final String KEY_INVALIDO = "invalidos";
+    public static final String KEY_MENSAJE = "mensaje";
+    public static final String KEY_NODEPATH = "NODE_PATH";
+    public static final String KEY_NOMBREARCHIVO = "nombre_archivo";
+    public static final String KEY_PERMISOS = "permisos";
+    public static final String KEY_RESULTADO = "resultado";
+    public static final String KEY_TOKENTEMPORAL = "tokentemporal";
+    public static final String KEY_TOKENPRINCIPAL = "tokenprincipal";
+    public static final String KEY_TOKENPRINCIPAL_TIME = "tokenprincipaltime";
+    public static final String KEY_TOKENRECUPERACION = "tokenrecuperacion";
+    public static final String KEY_VALIDO = "validos";
+    public static final String KEY_PROPIEDAD = "propiedad";
+    public static final String KEY_TOTALVALIDOS = "totalValidos";
+    public static final String KEY_TOTALINVALIDOS = "totalInvalidos";
+    public static final String KEY_TOTALPROCESADOS = "totalProcesados";
+
+    // Mensajes predeterminados para las respuestas de las APIs.
+    public static final String MENSAJE_ERROR = "ERROR";
+    public static final String MENSAJE_EXITO = "EXITO";
+
+    // Mensajes de loggers.
+    public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en ";
+    public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: ";
+    public static final String LOGGER_ERROR_GUARDADODETEMPORAL = "Error al guardar el archivo remporal: %s";
+    public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: ";
+    public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
+    public static final String LOGGER_ERROR_INTERRUPCIONBOT = "El bot (%s) se detuvo: %s";
+    public static final String LOGGER_ERROR_NOCONTROLADOBOT = "Error no controlado en el bot (%s): %s";
+    public static final String LOGGER_ERROR_PARSEARVALORESREDIS = "Error al parsear valores de Redis.";
+    public static final String LOGGER_ERROR_FORMATOREDIS = "Formato inesperado en Redis.";
+    public static final String LOGGER_ERROR_AVANCEREDIS = "No se encontró información de avance.";
+    public static final String LOGGER_ERROR_DETENERBOTNOPROPIO = "El usuario %s intento detener el bot (%s)";
+    public static final String LOGGER_ERROR_SUBIDACFDI = "Error en el guardado de CFDI (%s) : %s";
+
+    // Mensajes de error.
+    public static final String MENSAJE_ERROR_RUTACONTENEDOR = "Falló al crear la ruta contenedora.";
+    public static final String MENSAJE_ERROR_SUBIDADEARCHIVO = "Falló en la subida del archivo: ";
+    public static final String MENSAJE_ERROR_IDFECHA = "El número del mes debe estar entre 1 y 12.";
+    public static final String MENSAJE_ERROR_NOEXISTEHOJAPLANTILLA = "La hoja 'Empresas' no existe en el archivo.";
+    public static final String MENSAJE_ERROR_PROCESADODEARCHIVO = "Error al procesar el archivo: ";
+    public static final String MENSAJE_ERROR_AUTENTICACION = "Falló la autenticación, por favor revisa tu correo y contraseña.";
+    public static final String MENSAJE_ERROR_FORMATOJSON = "Formato de JSON inválido.";
+    public static final String MENSAJE_ERROR_NOCONTROLADO = "Error inesperado: ";
+    public static final String MENSAJE_ERROR_SERVIDOR =  "Error interno del servidor.";
+    public static final String MENSAJE_ERROR_GENERARTOKEN = "No se logró generar el token, tienes que iniciar sesión.";
+    public static final String MENSAJE_ERROR_VALIDARTOKENS = "Tokens inválidos, sesión no válida.";
+    public static final String MENSAJE_ERROR_VALIDARROKENS_RECONEXION = "Valores inválidos, reconexión no válida.";
+    public static final String MENSAJE_ERROR_TOKENAUTENTICACION = "El token de autenticación es invalido.";
+    public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
+    public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
+    public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso.";
+    public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
+    public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
+    public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
+    public static final String MENSAJE_ERROR_CARACTERESESPECIALES = "El nombre del archivo no debe contener caracteres especiales.";
+    public static final String MENSAJE_ERROR_EXISTENCIABOT = "El bot no se encontró.";
+    public static final String MENSAJE_ERROR_DETENERBOTNOPROPIETARIO = "Solo el creador del bot puede detenerlo.";
+    public static final String MENSAJE_ERROR_SUBIDACFDIS = "Ocurrió un error al subir los CFDIs.";
+    public static final String MENSAJE_ERROR_ARCHIVOVACIO = "El archivo no se recibió correctamente.";
+
+    // Mensajes concatenados
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_XML = "El archivo <strong>%s</strong> no es de tipo " +
+            "'<strong>XML</strong>'.";
+    public static final String MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA = "El archivo <strong>%s</strong> se subió " +
+            "correctamente.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = "%s : El CFDI no es versión 4.0.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = "%s : El RFC del receptor no coincide con la " +
+            "empresa actual.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = "%s : El ejercicio no correponde con el " +
+            "seleccionado en la tabla.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = "%s : El periodo no corresponde con el " +
+            "seleccionado en la tabla.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = "%s : El CFDI ya existe en la BD.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = "%s : El tipo de comprobante del CFDI ingresado " +
+            "no es admitido.";
+
+    // Llaves usadas para la entidad 'ACENTAMIENTO'
+    public static final String ACENTAMIENTO_ID = "id_acentamiento";
+    public static final String ACENTAMIENTO_NOMBRE = "nombre_acentamiento";
+    public static final String ACENTAMIENTO_TIPO = "tipo_acentamiento";
+    public static final String ACENTAMIENTO_TIPOV2 = "tipoAcentamiento";
+
+    // Llaves usadas para la entidad 'ARCHIVO'
+    public static final String ARCHIVO_ID = "id_archivo";
+    public static final String ARCHIVO_RUTA = "ruta";
+
+    // Llaves usadas para la entidad 'BANCO'
+    public static final String BANCO_ID = "id_banco";
+    public static final String BANCO_NOMBRE = "nombre_banco";
+
+    // Llaves usadas para la entidad 'BANCOEMPRESA'
+    public static final String BANCOEMPRESA_ID = "id_banco_empresa";
+
+    // Llaves usadas para la entidad 'CATALOGOCFDI'
+    public static final String CATALOGOCFDI_ID = "id_catalogo_cfdi";
+
+    // Llaves usadas para la entidad 'CATALOGOUSOCFDI'
+    public static final String CATALOGOUSOCFDI_ID = "id_catalogo_uso_cfdi";
+
+    // Llaves usadas para la entidad 'CENTRODECOSTO'
+    public static final String CENTRODECOSTO_CATEGORIASUPERIOR = "categoria_superior";
+    public static final String CENTRODECOSTO_ID = "id_centro_de_costo";
+    public static final String CENTRODECOSTO_NIVEL = "nivel";
+
+    // Llaves usadas para la extracción de la info de un 'CFDI'.
+    public static final String CFDI_CANTIDAD = "Cantidad";
+    public static final String CFDI_CFDIRELACIONADO = "CfdiRelacionado";
+    public static final String CFDI_CFDIRELACIONADOS = "CfdiRelacionados";
+    public static final String CFDI_CLAVEPRODSERV = "ClaveProdServ";
+    public static final String CFDI_CLAVEUNIDAD = "ClaveUnidad";
+    public static final String CFDI_COMPLEMENTO = "Complemento";
+    public static final String CFDI_CONCEPTO = "Concepto";
+    public static final String CFDI_CONCEPTOS = "Conceptos";
+    public static final String CFDI_DESCRIPCION = "Descripcion";
+    public static final String CFDI_DESCUENTO = "Descuento";
+    public static final String CFDI_DOCTORELACIONADO = "DoctoRelacionado";
+    public static final String CFDI_DOCUMENTOID = "IdDocumento";
+    public static final String CFDI_EMISOR = "Emisor";
+    public static final String CFDI_FOLIO = "Folio";
+    public static final String CFDI_FORMAPAGO = "FormaPago";
+    public static final String CFDI_IMPUESTO = "Impuesto";
+    public static final String CFDI_IMPUESTOS = "Impuestos";
+    public static final String CFDI_IMPUESTOSLOCALES = "ImpuestosLocales";
+    public static final String CFDI_IMPORTE = "Importe";
+    public static final String CFDI_METODOPAGO = "MetodoPago";
+    public static final String CFDI_MONEDA = "Moneda";
+    public static final String CFDI_PAGOS = "Pagos";
+    public static final String CFDI_RECEPTOR = "Receptor";
+    public static final String CFDI_RETENCIONES = "Retenciones";
+    public static final String CFDI_SERIE = "Serie";
+    public static final String CFDI_SUBTOTAL = "SubTotal";
+    public static final String CFDI_TIMBREFISCALDIGITAL = "TimbreFiscalDigital";
+    public static final String CFDI_TIPODECOMPROBANTE = "TipoDeComprobante";
+    public static final String CFDI_TIPORELACION = "TipoRelacion";
+    public static final String CFDI_TOTAL = "Total";
+    public static final String CFDI_TOTALDETRASLADOS = "TotaldeTraslados";
+    public static final String CFDI_TOTALDERETENCIONES = "TotaldeRetenciones";
+    public static final String CFDI_TOTALIMPUESTOSRETENIDOS = "TotalImpuestosRetenidos";
+    public static final String CFDI_TOTALIMPUESTOSTRALADADOS = "TotalImpuestosTrasladados";
+    public static final String CFDI_TRASLADOS = "Traslados";
+    public static final String CFDI_USOCFDI = "UsoCFDI";
+    public static final String CFDI_VALORUNITARIO = "ValorUnitario";
+    public static final String CFDI_VERSION = "Version";
+
+    // Llaves usadas para la entidad 'CIUDAD'
+    public static final String CIUDAD_ID = "id_ciudad";
+    public static final String CIUDAD_NOMBRE = "nombre_ciudad";
+
+    // Llaves usadas para el objeto 'CLIENTE'
+    public static final String CLIENTE_ESTATUS = "estatus_cliente";
+    public static final String CLIENTE_ID = "id_cliente";
+    public static final String CLIENTE_NOMBRE = "nombre_cliente";
+
+    // Llaves usadas para la entidad 'CLAVEPRODUCTOSERVICIO'
+    public static final String CLAVEPRODUCTOSERVICIO_ID = "id_clave_producto_servicio";
+
+    // Llaves usadas para la entidad 'CODIGOPOSTAL'
+    public static final String CODIGOPOSTAL_CODIGO = "codigo_postal";
+    public static final String CODIGOPOSTAL_ID = "id_codigo_postal";
+
+    // Llaves usadas para la entidad 'CUENTABANCARIA'
+    public static final String CUENTABANCARIA_ALIAS = "alias";
+    public static final String CUENTABANCARIA_CUENTA = "cuenta_bancaria";
+    public static final String CUENTABANCARIA_ID = "id_cuenta_bancaria";
+
+    // Llaves usadas para la entidad 'DATOSCFDIXML'
+    public static final String DATOSCFDIXML_DESCUENTO = "descuento";
+    public static final String DATOSCFDIXML_ESTATUSSAT = "estatus_sat";
+    public static final String DATOSCFDIXML_FECHAALTA = "fecha_alta";
+    public static final String DATOSCFDIXML_FECHAEMISION = "fecha_emision";
+    public static final String DATOSCFDIXML_FECHATIMBRADO = "fecha_timbrado";
+    public static final String DATOSCFDIXML_FOLIO = "folio";
+    public static final String DATOSCFDIXML_ID = "id_dato_cfdi_xml";
+    public static final String DATOSCFDIXML_IMPUESTORETENIDOIEPS = "impuesto_retenido_ieps";
+    public static final String DATOSCFDIXML_IMPUESTORETENIDOISR = "impuesto_retenido_isr";
+    public static final String DATOSCFDIXML_IMPUESTOSRETENIDOIVA = "impuestos_retenido_iva";
+    public static final String DATOSCFDIXML_IMPUESTOSRETENIDOLOCAL = "impuestos_retenido_local";
+    public static final String DATOSCFDIXML_IMPUESTOSTRASLADADOIVA = "impuestos_trasladado_iva";
+    public static final String DATOSCFDIXML_IMPUESTOSTRASLADADOLOCAL = "impuestos_trasladado_local";
+    public static final String DATOSCFDIXML_IMPUESTOTRASLADADOIEPS = "impuesto_trasladado_ieps";
+    public static final String DATOSCFDIXML_METODOPAGO = "metodo_pago";
+    public static final String DATOSCFDIXML_RFCEMISOR = "RFC_emisor";
+    public static final String DATOSCFDIXML_RFCRECEPTOR = "RFC_receptor";
+    public static final String DATOSCFDIXML_SERIE = "serie";
+    public static final String DATOSCFDIXML_SUBTOTAL = "subtotal";
+    public static final String DATOSCFDIXML_TIPOCOMPROBANTE = "tipo_comprobante";
+    public static final String DATOSCFDIXML_TOTAL = "total";
+
+    // Llaves usadas para la entidad 'DETALLESXML'
+    public static final String DETALLESXML_CANTIDAD = "cantidad";
+    public static final String DETALLESXML_ID = "id_detalle_xml";
+    public static final String DETALLESXML_IMPUESTORETENIDOIVA = "impuesto_retenido_iva";
+    public static final String DETALLESXML_IMPUESTOTRASLADADOIVA = "impuesto_trasladado_iva";
+    public static final String DETALLESXML_PRECIOUNITARIO = "precio_unitario";
+    public static final String DETALLESXML_PRODUCTO = "producto";
+
+    // Claves para la entidad 'DOMICILIO'
+    public static final String DOMICILIO_CALLE = "calle";
+    public static final String DOMICILIO_CIUDADPOBLACIONCOMUNIDAD = "ciudad_poblacion_comunidad";
+    public static final String DOMICILIO_COLONIAFRACCIONAMIENTO = "colonia_fraccionamiento";
+    public static final String DOMICILIO_CP = "cp";
+    public static final String DOMICILIO_ENTREENTRE = "entre_entre";
+    public static final String DOMICILIO_ESTADO = "estado";
+    public static final String DOMICILIO_ID = "id_domicilio";
+    public static final String DOMICILIO_MUNICIPIODELEGACION = "municipio_delegacion";
+    public static final String DOMICILIO_NOEXTERIOR = "no_exterior";
+    public static final String DOMICILIO_NOINTERIOR = "no_interior";
+    public static final String DOMICILIO_PAIS = "pais";
+    public static final String DOMICILIO_REFERENCIA = "referencia";
+
+    // Llaves usadas para el objeto 'EMPRESA'
+    public static final String EMPRESA_CERTIFICADODIGITAL = "certificado_digital";
+    public static final String EMPRESA_CLAVEPRIVADA = "clave_privada";
+    public static final String EMPRESA_EJERCICIOACTIVO = "ejercicio_activo";
+    public static final String EMPRESA_ESTATUS = "estatus_empresa";
+    public static final String EMPRESA_FECHAOPERACION = "fecha_operacion";
+    public static final String EMPRESA_FECHAUSO = "fecha_uso";
+    public static final String EMPRESA_ID = "id_empresa";
+    public static final String EMPRESA_PERIODOACTIVO = "periodo_activo";
+    public static final String EMPRESA_PERSONAENCARGADA = "persona_encargada";
+    public static final String EMPRESA_ZONAHORARIA = "zona_horaria";
+
+    // Llaves usadas para la entidad 'ESTADO'
+    public static final String ESTADO_ID = "id_estado";
+    public static final String ESTADO_NOMBRE = "nombre_estado";
+
+    // Llaves usadas para el objeto 'FISICA'
+    public static final String FISICA_ID = "id_fisica";
+
+    // Llaves usadas para el objeto 'FORMAPAGO'
+    public static final String FORMAPAGO_ID = "id_forma_pago";
+
+    // Llaves usadas para el objeto 'GRUPO'
+    public static final String GRUPO_ID = "id_grupo";
+    public static final String GRUPO_NOMBRE = "nombre_grupo";
+
+    // Llaves usadas para el objeto 'GRUPOEMPRESA'
+    public static final String GRUPOEMPRESA_ID = "id_grupo_empresa";
+    public static final String GRUPOEMPRESA_IDEMPRESA = "id_empresa_grupo_empresa";
+
+    // Llaves usadas para la entidad 'JERARQUIACFDI'
+    public static final String JERARQUIACFDI_CATALOGOCFDISUPERIORID = "id_catalogo_cfdi_superior";
+    public static final String JERARQUIACFDI_ID = "id_jerarquia_cfdi";
+
+    // Llaves usadas para el objeto 'MODIFICACIONBD'
+    public static final String MODIFICACIONBD_DIRECCIONIP = "direccion_ip";
+    public static final String MODIFICACIONBD_FECHAMODIFICACION = "fecha_modificacion";
+    public static final String MODIFICACIONBD_ID = "id_modificacion_bd";
+
+    // Llaves usadas para el objeto 'MONEDA'
+    public static final String MONEDA_ID = "id_moneda";
+
+    // Llaves usadas para el objeto 'MORAL'
+    public static final String MORAL_ID = "id_moral";
+    public static final String MORAL_RAZONSOCIAL = "razon_social";
+
+    // Llaves usadas para el objeto 'MUNICIPIO'
+    public static final String MUNICIPIO_ID = "id_municipio";
+    public static final String MUNICIPIO_NOMBRE = "nombre_municipio";
+
+    // Llaves usadas para el objeto 'PAIS'.
+    public static final String PAIS_CODIGO = "codigo_pais";
+    public static final String PAIS_ID = "id_pais";
+    public static final String PAIS_ISOALFA2 = "ISO_alfa2";
+    public static final String PAIS_ISOALFA3 = "ISO_alfa3";
+    public static final String PAIS_ISONUMERICO = "ISO_numerico";
+    public static final String PAIS_NOMBRE = "nombre_pais";
+
+    // Llaves usadas para la entidad 'PARTE_RELACIONADA'.
+    public static final String PARTE_RELACIONADA_ID = "id_parte_relacionada";
+
+    // Llaves usadas para el objeto 'PERSONA'.
+    public static final String PERSONA_ESTATUS = "estatus_persona";
+    public static final String PERSONA_ID = "id_persona";
+    public static final String PERSONA_NOMBRECOMERCIAL = "nombre_comercial";
+    public static final String PERSONA_RFC = "rfc";
+    public static final String PERSONA_TIPO = "tipo_persona";
+
+    // Llaves usadas para el objeto 'REGIMENFISCAL'.
+    public static final String REGIMENFISCAL_ID = "id_regimen_fiscal";
+
+    // Llaves usadas para el objeto 'REGIMENSOCIETARIO'.
+    public static final String REGIMENSOCIETARIO_ID = "id_regimen_societario";
+    public static final String REGIMENSOCIETARIO_NOMBRE = "nombre_regimen_societario";
+    public static final String REGIMENSOCIETARIO_TIPOREGIMEN_ID = "id_tipo_regimen_societario";
+
+    // Llaves usadas para la entidad 'SUCURSAL'.
+    public static final String SUCURSAL_ID = "id_sucursal";
+    public static final String SUCURSAL_NOMBRE = "nombre_sucursal";
+
+    // Llaves usadas para el objeto 'TENANTCONTEXT'.
+    public static final String TENANTCONTEXT_GENERALDB = "fch_luca_general";
+    public static final String TENANTCONTEXT_CAMBIODETENANT = "CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ";
+    public static final String TENANTCONTEXT_CAMBIODETENANT_SAT = "CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ";
+    public static final String TENANTCONTEXT_AUTOMATICA = "INTERACCIÓN AUTOMATICA ";
+    public static final String TENANTCONTEXT_USUARIO = "INTERACCIÓN DEL USUARIO ";
+    public static final String TENANTCONTEXT_CODIGOACCESO = "'Generación de código de acceso'";
+    public static final String TENANTCONTEXT_VALIDACIONCODIGO = "'Validación de código de acceso'";
+    public static final String TENANTCONTEXT_REGRESARGENERAL = "'Regresar a General'";
+    public static final String TENANTCONTEXT_REGRESARANTERIOR = "'Regresar al Tenant anterior'";
+    public static final String TENANTCONTEXT_CAMBIOCONTRASENA = "'Cambio de contraseña'";
+    public static final String TENANTCONTEXT_DEFAULT = "'Tenant Default (Solicitud)'";
+    public static final String TENANTCONTEXT_LISTADO = "'Tenant Listado (Solicitud)'";
+    public static final String TENANTCONTEXT_RECONEXION = "**********  RECONEXIÓN  **********";
+
+    // Llaves usadas para el objeto 'TIPOREGIMEN'.
+    public static final String TIPOREGIMEN_ID = "id_tipo_regimen";
+    public static final String TIPOREGIMEN_NOMBRETIPO = "nombre_tipo";
+    public static final String TIPOREGIMEN_REGIMENFISCAL = "regimen_fiscal";
+    public static final String TIPOREGIMEN_TIPO = "tipo";
+
+    // Llaves usadas para la entidad 'TIPORELACIONCFDI'.
+    public static final String TIPORELACIONCFDI_ID = "id_tipo_relacion_cfdi";
+
+    // Llaves usadas para la entidad 'UNIDADMEDIDA'.
+    public static final String UNIDADMEDIDA_ID = "id_unidad_medida";
+
+    // Llaves usadas para el objeto 'USUARIOEMPRESA'.
+    public static final String USUARIOEMPRESA_ID = "id_usuario_empresa";
+    public static final String USUARIOEMPRESA_ARRAY_NAME_AGREGADOS = "agregados";
+    public static final String USUARIOEMPRESA_ARRAY_NAME_ELIMINADOS = "eliminados";
+
+    // Llaves usadas para el objeto 'USUARIOGENERAL'.
+    public static final String USUARIOGENERAL_CODIGOACCESO = "codigo_acceso";
+    public static final String USUARIOGENERAL_ID = "id_usuario_general";
+    public static final String USUARIOGENERAL_PASSWORD = "password";
+    public static final String USUARIOGENERAL_PERMISOS = "permisos";
+    public static final String USUARIOGENERAL_TIPOUSUARIO = "tipo_usuario";
+    public static final String USUARIOGENERAL_ULTIMACONEXION = "ultima_conexion";
+    public static final String USUARIOGENERAL_TIPOUSUARIO_FABRICA = "Fábrica";
+
+    // Llaves usadas para el objeto 'ZONAHORARIA'.
+    public static final String ZONAHORARIA_ID = "id_zona_horaria";
+
+    // Llaves compartidas.
+    public static final String CADENA_ACTUAL = "actual";
+    public static final String CADENA_ARCHIVO = "archivo";
+    public static final String CADENA_CAMPO = "campo";
+    public static final String CADENA_CARPETASISTEMA = "luca_files";
+    public static final String CADENA_CARPETARAIZ = "srv";
+    public static final String CADENA_CLAVE = "clave";
+    public static final String CADENA_CLASEDEUTILERIA = "Utility class";
+    public static final String CADENA_CLIENTE = "cliente";
+    public static final String CADENA_CAPITAL_CLIENTE = "Cliente";
+    public static final String CADENA_CODIGO = "codigo";
+    public static final String CADENA_CONFIRMACION = "confirmacion";
+    public static final String CADENA_CORREO = "correo";
+    public static final String CADENA_CORREOELECTRONICO = "correo_electronico";
+    public static final String CADENA_CORREOELECTRONICODUPLICADO = "CorreoElectronicoDuplicado";
+    public static final String CADENA_DESCARGADOS = "descargados";
+    public static final String CADENA_DESTINATARIO = "destinatario";
+    public static final String CADENA_DIAORPAG = "diaOrPag";
+    public static final String CADENA_DOMICILIO = "domicilio";
+    public static final String CADENA_CAPITAL_DOMICILIO = "Domicilio";
+    public static final String CADENA_EJERCICIO = "ejercicio";
+    public static final String CADENA_EMPRESA = "empresa";
+    public static final String CADENA_ES = "es";
+    public static final String CADENA_CAPITAL_FECHA = "Fecha";
+    public static final String CADENA_FECHAS = "Fechas";
+    public static final String CADENA_FECHATIMBRADO = "FechaTimbrado";
+    public static final String CADENA_FIN = "fin";
+    public static final String CADENA_FISICA = "fisica";
+    public static final String CADENA_FORMA = "forma";
+    public static final String CADENA_GENERAL = "GENERAL";
+    public static final String CADENA_GRUPO = "grupo";
+    public static final String CADENA_CAPITAL_GRUPO = "Grupo";
+    public static final String CADENA_GRUPOEMPRESA = "grupo_empresa";
+    public static final String CADENA_IDBOT = "idBot";
+    public static final String CADENA_INICIO = "inicio";
+    public static final String CADENA_ISFORDAY = "isForDay";
+    public static final String CADENA_JSTEMP = "Descarga_CFDIs_PortalSAT";
+    public static final String CADENA_METODO = "metodo";
+    public static final String CADENA_MORAL = "moral";
+    public static final String CADENA_MONTH = "month";
+    public static final String CADENA_NODE = "node";
+    public static final String CADENA_NOMBRE = "nombre";
+    public static final String CADENA_CAPITAL_NOMBRE = "Nombre";
+    public static final String CADENA_NOMBRE_CARPETACFDI = "DescargaMasivaTemp";
+    public static final String CADENA_NOMBRES = "nombres";
+    public static final String CADENA_NOMBRE_COMPLETO = "nombre_completo";
+    public static final String CADENA_NUEVA = "nueva";
+    public static final String CADENA_NULL = "null";
+    public static final String CADENA_PERIODO = "periodo";
+    public static final String CADENA_PERSONA = "persona";
+    public static final String CADENA_PORCENTAJE = "porcentaje";
+    public static final String CADENA_PRETENANT = "fch_luca_";
+    public static final String CADENA_PRIMERAPELLIDO = "primer_apellido";
+    public static final String CADENA_RAZON_REGIMEN = "razon_regimen";
+    public static final String CADENA_RAZONSOCIAL = "RazonSocial";
+    public static final String CADENA_REGIMENFISCAL = "RegimenFiscal";
+    public static final String CADENA_REGIMENFISCALRECEPTOR = "RegimenFiscalReceptor";
+    public static final String CADENA_CAPITAL_REGIMENSOCIETARIO = "RegimenSocietario";
+    public static final String CADENA_REGIMENSOCIETARIO = "regimen_societario";
+    public static final String CADENA_REQUERIDOS = "Requeridos";
+    public static final String CADENA_CAPITAL_RFC = "Rfc";
+    public static final String CADENA_SEGUNDOAPELLIDO = "segundo_apellido";
+    public static final String CADENA_TIPOEMPRESA = "TipoEmpresa";
+    public static final String CADENA_TOTALPAG = "totalPag";
+    public static final String CADENA_UBICACION = "ubicacion";
+    public static final String CADENA_URL = "url";
+    public static final String CADENA_USERAGENT = "User-Agent";
+    public static final String CADENA_USUARIO = "usuario";
+    public static final String CADENA_UUID = "UUID";
+    public static final String CADENA_USO = "uso";
+    public static final String CADENA_VERSION4 = "4.0";
+    public static final String CADENA_YEAR = "year";
+
+    // Formatos para concatenacion de cadenas.
+    public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
+    public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
+    public static final String CONCATENACIONCONARROBA_4_VALORES = "%s@%s@%s@%s";
+    public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong>%s</strong>";
+
+    // Caracterés en formato de texto.
+    public static final String CARACTER_ARROBA = "@";
+    public static final String CARACTER_COMA = ",";
+    public static final String CARACTER_GUION = "-";
+    public static final String CARACTER_GUIONBAJO = "_";
+    public static final String CARACTER_PUNTO = ".";
+    public static final String CARACTER_VACIO = "";
+
+    // Cadena de caracterés.
+    public static final String CONJUNTO_ABECEDARIOINTERNACIONAL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    public static final String CONJUNTO_ABECEDARIOESPANOL = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+    public static final String[] CONJUNTO_ARTICULOS = {"del","de","la","las","lo","los","el","al",
+            "y","en","para","como","con","por","tu"};
+    public static final String CONJUNTO_CARACTERESESPECIALES10 = "#?!@$%^&*-";
+    public static final String CONJUNTO_DIGITOS = "0123456789";
+
+    // Formatos de anotación para fecha y hora.
+    public static final String FECHA_ISO = "yyyy-MM-dd'T'HH:mm:ss"; //2022-04-20T11:22:03.537Z
+    public static final String FECHA_ISO8601 = "yyyy-MM-dd";
+    public static final String FECHA_JUNTA = "ddMMyyyy";
+    public static final String FECHA_SMALLDATETIME = "dd-MMM-yyyy HH:mm:ss";
+    public static final String FECHA_ZONA_MEXICO = "America/Mexico_City";
+
+    // Fomatos de anotación para texto.
+    public static final String TEXTO_DOBLECIFRA = "%02d";
+
+    // Extensiones de archivos.
+    public static final String EXTENSION_CER = ".cer";
+    public static final String EXTENSION_JPEG = ".jpeg";
+    public static final String EXTENSION_JPG = ".jpg";
+    public static final String EXTENSION_JS = ".js";
+    public static final String EXTENSION_KEY = ".key";
+    public static final String EXTENSION_PDF = ".pdf";
+    public static final String EXTENSION_PNG = ".png";
+    public static final String EXTENSION_SQL = ".sql";
+    public static final String EXTENSION_TXT = ".txt";
+    public static final String EXTENSION_XML = ".xml";
+    public static final String EXTENSION_ZIP = ".zip";
+
+    // Tipos de contenido.
+    public static final String TIPODECONTENIDO_BINARIO = "application/octet-stream";
+    public static final String TIPODECONTENIDO_JPG = "image/jpeg";
+    public static final String TIPODECONTENIDO_JSON = "application/json";
+    public static final String TIPODECONTENIDO_PDF = "application/pdf";
+    public static final String TIPODECONTENIDO_PNG = "image/png";
+    public static final String TIPODECONTENIDO_TXT = "text/plain";
+
+    // Fechas en español.
+    public static final String MES_ENERO = "Enero";
+    public static final String MES_FEBRERO = "Febrero";
+    public static final String MES_MARZO = "Marzo";
+    public static final String MES_ABRIL = "Abril";
+    public static final String MES_MAYO = "Mayo";
+    public static final String MES_JUNIO = "Junio";
+    public static final String MES_JULIO = "Julio";
+    public static final String MES_AGOSTO = "Agosto";
+    public static final String MES_SEPTIEMBRE = "Septiembre";
+    public static final String MES_OCTUBRE = "Octubre";
+    public static final String MES_NOVIEMBRE = "Noviembre";
+    public static final String MES_DICIEMBRE = "Diciembre";
+
+    // Conjuntos de cadenas.
+    public static final Set<String> CONJUNTO_TIPOSCFDIVALIDOS = Set.of("I", "E", "P");
+
+    // RUTAS
+    public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
+    public static final String RUTA_PLANTILLA_EMPRESA = "exp_plantilla\\Empresas_Luca_(plantilla).xlsx";
+    public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
+    public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
+
+    // Plantilla de extracción de empresas
+    public static final String PLANTILLA_NOMBREARCHIVOEXCELEMPRESA = "Formato_importar_Empresas_modificado.xlsx";
+    public static final String PLANTILLA_NOMBREHOJA = "Empresas";
+    public static final String PLANTILLA_NOMBRECOLUMNA_TIPODEEMPRESA = "tipo de empresa";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRECOMPLETO = "nombre completo";
+    public static final String PLANTILLA_NOMBRECOLUMNA_RAZONSOCIALYREGIMENSOCIETARIO = "razon social y regimen societario";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRECOMERCIAL = "nombre comercial";
+    public static final String PLANTILLA_NOMBRECOLUMNA_FECHADEINICDEOPERACIONDELAEMPRESA =
+            "fecha de inic. de operacion de la empresa";
+    public static final String PLANTILLA_NOMBRECOLUMNA_FECHADEINICDEUSODELAAPLICACION =
+            "fecha de inic. de uso de la aplicacion";
+    public static final String PLANTILLA_NOMBRECOLUMNA_REGIMENFISCAL = "regimen fiscal";
+    public static final String PLANTILLA_NOMBRECOLUMNA_CODPOSTAL = "cod. postal";
+    public static final String PLANTILLA_NOMBRECOLUMNA_MUNICIPIO = "municipio";
+    public static final String PLANTILLA_NOMBRECOLUMNA_CIUDAD = "ciudad";
+    public static final String PLANTILLA_NOMBRECOLUMNA_FRACCIONAMIENTO = "fraccionamiento";
+    public static final String PLANTILLA_NOMBRECOLUMNA_CALLEAVENIDA = "calle-avenida";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOEXTERIOR = "no. exterior";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOINTERIOR = "no. interior";
+    public static final String PLANTILLA_NOMBRECOLUMNA_ENTRE = "entre";
+    public static final String PLANTILLA_NOMBRECOLUMNA_CORREOELECTRONICO = "correo electronico";
+    public static final String PLANTILLA_NOMBRECOLUMNA_PERSONAENCARGADA = "persona encargada";
+    public static final String PLANTILLA_CABECERADESCARGAARCHIVOCLIENTE = "attachment; filename=Empresas Luca.xlsx";
+
+    // Correos
+    public static final String CORREO_ASUNTO_RECUPERACION = "Recuperación de contraseña en Luca - Código de Verificación";
+    public static final String CORREO_PLANTILLA_RECUPERACION = "correoRecuperacion.html";
+
+    // Permisos
+    public static final String PEMISOS_FALSE = "{" +
+            "    \"permisos\": [" +
+            "        {" +
+            "            \"name\": \"Configuracion\"," +
+            "            \"children\": [" +
+            "                {" +
+            "                    \"name\": \"Empresas\"," +
+            "                    \"children\": [" +
+            "                        {" +
+            "                            \"name\": \"Crear Empresa\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Editar Empresa\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Eliminar Empresa\"," +
+            "                            \"permission\": false" +
+            "                        }" +
+            "                    ]" +
+            "                }," +
+            "                {" +
+            "                    \"name\": \"Usuarios\"," +
+            "                    \"children\": [" +
+            "                        {" +
+            "                            \"name\": \"Crear Usuarios\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Editar Usuarios\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Eliminar Usuarios\"," +
+            "                            \"permission\": false" +
+            "                        }" +
+            "                    ]" +
+            "                }," +
+            "                {" +
+            "                    \"name\": \"Grupos\"," +
+            "                    \"children\": [" +
+            "                        {" +
+            "                            \"name\": \"Crear Grupos\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Editar Grupos\"," +
+            "                            \"permission\": false" +
+            "                        }," +
+            "                        {" +
+            "                            \"name\": \"Eliminar Grupos\"," +
+            "                            \"permission\": false" +
+            "                        }" +
+            "                    ]" +
+            "                }" +
+            "            ]" +
+            "        }" +
+            "    ]" +
+            "}";
+
+    /**
+     * Evitamos cualquier instanciación.
+     */
+    private Constantes() {
+        throw new IllegalStateException(CADENA_CLASEDEUTILERIA);
+    }
+}

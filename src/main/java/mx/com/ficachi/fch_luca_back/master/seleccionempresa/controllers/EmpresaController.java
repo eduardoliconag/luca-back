@@ -1,9 +1,10 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.UsuarioActual;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -12,34 +13,43 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @RestController
 @RequestMapping( "/fch-luca")
 public class EmpresaController {
 
-    @Autowired
-    EmpresaService empresaService;
+    private final EmpresaService empresaService;
 
-    @Autowired
-    private TenantService tenantService;
+    private final UsuarioService usuarioServ;
 
-    @Autowired
-    private UsuarioRepository consultaUsuario;
+    private final TenantService tenantService;
 
-    @Autowired
-    private UsuarioActual usuarioActual;
+    private final UsuarioRepository consultaUsuario;
+
+    Logger logger = Logger.getLogger(EmpresaController.class.getName());
+
+    public EmpresaController(EmpresaService empresaService, UsuarioService usuarioServ, TenantService tenantService,
+                             UsuarioRepository consultaUsuario) {
+        this.empresaService = empresaService;
+        this.usuarioServ = usuarioServ;
+        this.tenantService = tenantService;
+        this.consultaUsuario = consultaUsuario;
+    }
 
 
     /**
      * Regresa una lista de empresas
-     * @param correo el correo del usuario del cuál planea buscarse las empresas
+     * @param filtro Cadena para filtrar los resultados.
      * @return retorna una lista con el nombre y la url relacionadas al correo  si es encuentra el usuario sino,un manda un BAD_REQUEST
      */
     @GetMapping ("/obtener-empresas")
-    ResponseEntity<?> obtenerEmpresas(@RequestParam String correo ){
-        List<Map<String,Object>> status = empresaService.obtenerEmpresas(correo);
-        return(!status.isEmpty() ) ? ResponseEntity.ok().body(status)
-            : ResponseEntity.badRequest().body("No se encuentra el usuario");
+    ResponseEntity<?> obtenerEmpresas(@RequestParam String filtro, @RequestParam int pagina){
+        String correo =  TenantContext.getCurrentUser();
+        return ResponseEntity.ok().body(empresaService.obtenerEmpresas(filtro, correo, pagina));
     }
 
     /**
@@ -74,14 +84,36 @@ public class EmpresaController {
      * @return regresa la respuesta respecto a la url con la que se planea trabajar
      */
     @PostMapping ( "/seleccionar-empresa" )
-    ResponseEntity<?> seleecionarEmpresa ( @RequestBody String url){
+    ResponseEntity<?> selecionarEmpresa ( @RequestBody String url){
 
         try {
-            JSONObject urltemp=new JSONObject(url);
-            tenantService.changeTenant(urltemp.getString("url"));
-            return ResponseEntity.ok().body("url a la que se va a conectar "+url);
+            JSONObject urltemp = new JSONObject(url);
+            Map<String, Object> body = empresaService.validarUrl(urltemp.getString(CADENA_URL));
+
+            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+                tenantService.changeTenant(urltemp.getString(CADENA_URL));
+                return ResponseEntity.ok(body);
+            }
+            return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
-            return ResponseEntity.badRequest().body("No se pudo conectar");
+            return ResponseEntity.badRequest().body(CODIGO_ERRORINESPERADO);
+        }
+    }
+
+    /**
+     * Encargado de obtener los permisos de un usuario por medio de su id_usuario_general.
+     */
+    @GetMapping ("/obtener-permisos")
+    public ResponseEntity<?> obtenerPermisos(){
+        try{
+            Map<String,Object> body = usuarioServ.obtenerPermisosByCorreo();
+            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+                return ResponseEntity.ok().body(body);
+            }
+            return ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 

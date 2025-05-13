@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,65 +20,65 @@ public class Domicilio {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_domicilio" )
-    @JsonProperty("id_domicilio")
+    @Column ( name = DOMICILIO_ID )
+    @JsonProperty(DOMICILIO_ID)
     private Long idDomicilio;
 
     @NotNull
-    @Column ( name = "id_empresa" )
-    @JsonProperty ( "id_empresa")
-    private String idEmpresa;
+    @Column ( name = EMPRESA_ID )
+    @JsonProperty ( EMPRESA_ID)
+    private Long idEmpresa;
 
     @NotNull
-    @Column ( name = "calle" )
-    @JsonProperty ( "calle")
+    @Column ( name = DOMICILIO_CALLE )
+    @JsonProperty ( DOMICILIO_CALLE)
     private String calle;
 
     @NotNull
-    @Column ( name = "no_exterior" )
-    @JsonProperty ( "no_exterior")
+    @Column ( name = DOMICILIO_NOEXTERIOR )
+    @JsonProperty ( DOMICILIO_NOEXTERIOR)
     private String noExterior;
 
-    @Column ( name = "no_interior" )
-    @JsonProperty ( "no_interior")
+    @Column ( name = DOMICILIO_NOINTERIOR )
+    @JsonProperty ( DOMICILIO_NOINTERIOR)
     private String noInterior;
 
-    @Column ( name = "entre_entre" )
-    @JsonProperty ( "entre_entre")
+    @Column ( name = DOMICILIO_ENTREENTRE )
+    @JsonProperty ( DOMICILIO_ENTREENTRE)
     private String entreEntre;
 
     @NotNull
-    @Column ( name = "colonia_fraccionamiento" )
-    @JsonProperty ( "colonia_fraccionamiento")
+    @Column ( name = DOMICILIO_COLONIAFRACCIONAMIENTO )
+    @JsonProperty ( DOMICILIO_COLONIAFRACCIONAMIENTO)
     private String coloniaFraccionamiento;
 
     @NotNull
-    @Column ( name = "cp" )
-    @JsonProperty ( "cp")
+    @Column ( name = DOMICILIO_CP )
+    @JsonProperty ( DOMICILIO_CP)
     private String cp;
 
     @NotNull
-    @Column ( name = "ciudad_poblacion_comunidad" )
-    @JsonProperty ( "ciudad_poblacion_comunidad")
+    @Column ( name = DOMICILIO_CIUDADPOBLACIONCOMUNIDAD )
+    @JsonProperty ( DOMICILIO_CIUDADPOBLACIONCOMUNIDAD)
     private String ciudadPoblacionComunidad;
 
     @NotNull
-    @Column ( name = "municipio_delegacion" )
-    @JsonProperty ( "municipio_delegacion")
+    @Column ( name = DOMICILIO_MUNICIPIODELEGACION )
+    @JsonProperty ( DOMICILIO_MUNICIPIODELEGACION)
     private String municipioDelegacion;
 
     @NotNull
-    @Column ( name = "estado" )
-    @JsonProperty ( "estado")
+    @Column ( name = DOMICILIO_ESTADO)
+    @JsonProperty (DOMICILIO_ESTADO)
     private String estado;
 
     @NotNull
-    @Column ( name = "pais" )
-    @JsonProperty ( "pais")
+    @Column ( name = DOMICILIO_PAIS )
+    @JsonProperty ( DOMICILIO_PAIS)
     private String pais;
 
-    @Column ( name = "referencia" )
-    @JsonProperty ( "referencia")
+    @Column ( name = DOMICILIO_REFERENCIA )
+    @JsonProperty ( DOMICILIO_REFERENCIA)
     private String referencia;
 
     public Domicilio(){}
@@ -91,109 +97,5 @@ public class Domicilio {
         this.noInterior = noInterior.isBlank() ? null : noInterior;
         this.entreEntre = entreEntre.isBlank() ? null : entreEntre;
         this.referencia = referencia.isBlank() ? null : referencia;
-    }
-
-    public String getReferencia() {
-        return referencia;
-    }
-
-    public void setReferencia(String referencia) {
-        this.referencia = referencia;
-    }
-
-    public String getPais() {
-        return pais;
-    }
-
-    public void setPais(String pais) {
-        this.pais = pais;
-    }
-
-    public String getEstado() {
-        return estado;
-    }
-
-    public void setEstado(String estado) {
-        this.estado = estado;
-    }
-
-    public String getMunicipioDelegacion() {
-        return municipioDelegacion;
-    }
-
-    public void setMunicipioDelegacion(String municipioDelegacion) {
-        this.municipioDelegacion = municipioDelegacion;
-    }
-
-    public String getCiudadPoblacionComunidad() {
-        return ciudadPoblacionComunidad;
-    }
-
-    public void setCiudadPoblacionComunidad(String ciudadPoblacionComunidad) {
-        this.ciudadPoblacionComunidad = ciudadPoblacionComunidad;
-    }
-
-    public String getCp() {
-        return cp;
-    }
-
-    public void setCp(String cp) {
-        this.cp = cp;
-    }
-
-    public String getColoniaFraccionamiento() {
-        return coloniaFraccionamiento;
-    }
-
-    public void setColoniaFraccionamiento(String coloniaFraccionamiento) {
-        this.coloniaFraccionamiento = coloniaFraccionamiento;
-    }
-
-    public String getEntreEntre() {
-        return entreEntre;
-    }
-
-    public void setEntreEntre(String entreEntre) {
-        this.entreEntre = entreEntre;
-    }
-
-    public String getNoInterior() {
-        return noInterior;
-    }
-
-    public void setNoInterior(String noInterior) {
-        this.noInterior = noInterior;
-    }
-
-    public String getNoExterior() {
-        return noExterior;
-    }
-
-    public void setNoExterior(String noExterior) {
-        this.noExterior = noExterior;
-    }
-
-    public String getCalle() {
-        return calle;
-    }
-
-    public void setCalle(String calle) {
-        this.calle = calle;
-    }
-
-    public String getIdEmpresa() {
-        return idEmpresa;
-    }
-
-    public void setIdEmpresa(String idEmpresa) {
-        this.idEmpresa = idEmpresa;
-    }
-
-    public Long getIdDomicilio() {
-        return idDomicilio;
-    }
-
-    public void setIdDomicilio(Long idDomicilio) {
-        this.idDomicilio = idDomicilio;
     }
 }

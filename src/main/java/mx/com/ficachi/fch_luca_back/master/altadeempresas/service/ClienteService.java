@@ -11,11 +11,11 @@ public interface ClienteService {
 
     List<Map<String, Object>> buscarClientePorNombre(String nombre, int pagina);
 
-    Map<String,Object> darDeAltaCliente(String nombreCliente, String correo, String encargado, Long idCliente);
+    Map<String,Object> darDeAltaCliente(String nombreCliente, Long idCliente);
 
-    Object comprobarCliente(String correo, String encargado, Long idCliente);
+    Object comprobarCliente(Long idCliente);
 
-    Object comprobarClienteSinId(String nombreCliente, String correo, String encargado);
+    Object comprobarClienteSinId(String nombreCliente);
 
     Cliente extraerClientePorNombre(String nombre);
 

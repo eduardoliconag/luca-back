@@ -20,8 +20,7 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
      */
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT *
-               FROM archivos ORDER BY nombre;
+            SELECT * FROM archivos WHERE ruta LIKE CONCAT('%', 'M05-AD01', '%') ORDER BY nombre;
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerArchivos(Pageable pageable);
 

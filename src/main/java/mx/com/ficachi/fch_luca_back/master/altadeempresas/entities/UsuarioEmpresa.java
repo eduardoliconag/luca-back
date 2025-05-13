@@ -4,7 +4,13 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @Table(name = "usuarios_empresas")
 @JsonIgnoreProperties (ignoreUnknown = true)
@@ -12,55 +18,21 @@ public class UsuarioEmpresa {
 
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
-    @Column ( name = "id_usuario_empresa" )
-    @JsonProperty ( "id_usuario_empresa")
+    @Column ( name = USUARIOEMPRESA_ID )
+    @JsonProperty ( USUARIOEMPRESA_ID)
     private Long idUsuarioEmpresa;
 
     @NotNull
-    @Column ( name = "id_usuario_general" )
-    @JsonProperty ( "id_usuario_general")
+    @Column ( name = USUARIOGENERAL_ID )
+    @JsonProperty ( USUARIOGENERAL_ID)
     private Long idUsuarioGeneral;
 
     @NotNull
-    @Column ( name = "id_empresa" )
-    @JsonProperty ( "id_empresa")
+    @Column ( name = EMPRESA_ID )
+    @JsonProperty ( EMPRESA_ID)
     private Long idEmpresa;
 
-    @Column ( name = "estatus" )
+    @Column ( name = KEY_ESTATUS)
     private int estatus = 1;
 
-    public UsuarioEmpresa() {
-    }
-
-    public Long getIdUsuarioEmpresa() {
-        return idUsuarioEmpresa;
-    }
-
-    public void setIdUsuarioEmpresa(Long idUsuarioEmpresa) {
-        this.idUsuarioEmpresa = idUsuarioEmpresa;
-    }
-
-    public @NotNull Long getIdUsuarioGeneral() {
-        return idUsuarioGeneral;
-    }
-
-    public void setIdUsuarioGeneral(@NotNull Long idUsuarioGeneral) {
-        this.idUsuarioGeneral = idUsuarioGeneral;
-    }
-
-    public @NotNull Long getIdEmpresa() {
-        return idEmpresa;
-    }
-
-    public void setIdEmpresa(@NotNull Long idEmpresa) {
-        this.idEmpresa = idEmpresa;
-    }
-
-    public int getEstatus() {
-        return estatus;
-    }
-
-    public void setEstatus(int estatus) {
-        this.estatus = estatus;
-    }
 }

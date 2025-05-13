@@ -1,0 +1,455 @@
+package mx.com.ficachi.fch_luca_back.master.login.services;
+
+import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+/**
+ * Clase que contiene todos los métodos para la comunicación con el servidor de Redis, los tiempos para el token fusion y
+ *  tiempos limite para los tokens de Luca.
+ */
+@Service
+public class SessionService {
+
+    @Autowired
+    UsuarioRepository usuarioRepo;
+
+    private static final String USER_SESSION_PREFIX = "user_session:";
+    private static final String MAIN = ":main";
+    private static final String TEMPORAL = ":temporal";
+    private static final String FUSION = ":fusion";
+    private static final String RECUPERACION = ":recuperacion";
+    private static final String BOT = ":bot";
+    private static final String DESCARGA = ":descarga";
+    private static final String SUBIDA = ":subida";
+
+    /**
+     * Tiempo de vida que tendrán los tokens fusion en minutos.
+     */
+    private static final long FUSION_TOKEN_TIMEOUT = 61;
+
+    /**
+     * Limite de tiempo que debe cumplir un token Main para poder generar uno nuevo, y de esta manera no generar tokens
+     *  basura que se mantenga en el sistema sin que los esten usando.
+     */
+    public static final long TIME_FOR_NEW_MNTKN = 600;
+
+    /**
+     * Limite de tiempo que debe cumplir un token Temporal para poder generar uno nuevo, y de esta manera no generar
+     *  tokens basura que se mantenga en el sistema sin que los esten usando.
+     */
+    public static final long TIME_FOR_NEW_TMPTKN = 20;
+
+    /**
+     * Tiempo limite en minutos de vida de un bot desde su ultima interacción registrada, se usa para que en caso de
+     * que falle la comunicación con el bot este tenga un limite de tiempo antes de destruirse en automatico.
+     */
+    public static final long BOT_TIMEOUT = 2;
+
+    Logger logger = Logger.getLogger(SessionService.class.getName());
+
+    /**
+     * Contiene todos los valores de redis.
+     */
+    private final RedisTemplate<String, Object> redisTemplate;
+
+    public SessionService(RedisTemplate<String, Object> redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
+
+    /**
+     * Revisa en redis si el correo tiene un token ya sea temporal o main.
+     * @param email Correo del usuario a validar.
+     * @param isMn Indica que tipo de token quieres revisar.
+     */
+    public boolean isUserLoggedIn(String email, boolean isMn) {
+        String tipo = isMn ? MAIN : TEMPORAL;
+
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
+    }
+
+    /**
+     * Revisa en redis si el token Fusion existe.
+     * @param key Fracción del token Fusion a validar.
+     */
+    public boolean isFusionLoggedIn(String key) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
+    }
+
+    /**
+     * Revisa en redis si el token Recuperacion existe.
+     * @param correo Correo a validar.
+     */
+    public boolean isRecuperacionLoggedIn(String correo) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION);
+    }
+
+    /**
+     * Revisa en redis si el RFC ingresado tiene un bot vivo.
+     * @param rfc RFC del propietario del bot a validar.
+     */
+    public boolean isBotLoggedIn(String rfc) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+    }
+
+    /**
+     * Registra en redis el correo del usuario que se esta loggeando con 2 diferentes token.
+     * @param email Correo del usuario que se loggea.
+     * @param tempToken Token temporal que se va a guardar en redis.
+     * @param mnToken Token mian que se va a guardar en redis.
+     */
+    public void registerSession(String email, String tempToken, String mnToken) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + TEMPORAL, tempToken,
+                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
+                TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Actualizar en redis el token main.
+     * @param email Correo del usuario.
+     * @param mnToken Nuevo token a guardar.
+     */
+    public void registerSessionMain(String email, String mnToken) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
+                TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Actualizar en redis el token temporal.
+     * @param email Correo del usuario.
+     * @param tempToken Nuevo token a guardar.
+     */
+    public void registerSessionTemp(String email, String tempToken) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + TEMPORAL, tempToken,
+                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Actualizar en redis el token recuperacion.
+     * @param email Correo del usuario.
+     * @param token Nuevo token a guardar.
+     */
+    public void registerSessionRecp(String email, String token) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + RECUPERACION, token,
+                TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Actualiza en redis el token fusion.
+     * @param mn Token main.
+     * @param tmp Token temporal.
+     * @param dispositivo Dispositivo del usuario.
+     */
+    public void registerSessionFusion(String mn, String tmp, String dispositivo, String correo) {
+        String fusion = String.format(CONCATENACIONCONARROBA_3_VALORES, mn, dispositivo, tmp);
+
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Actualizar/Crea en redis un registro de un bot asociado al RFC del propietario.
+     * @param rfc RFC del propietario.
+     * @param id Identificador asociado al bot.
+     */
+    public void registerBot(String rfc, String id, String month, String year) {
+        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, id, month, year);
+
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, armado,
+                BOT_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Actualizar/Crea en redis un registro para controlar el progreso de la decarga de un bot en especifico.
+     * @param porcentaje Progreso que se tiene en valor númerico.
+     * @param id Identificador asociado al bot.
+     * @param ubicacion En que día se encuentra el bot.
+     * @param descargados Número de CFDIs descargados hasta el momento.
+     */
+    public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, String id) {
+        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, porcentaje, ubicacion, descargados);
+
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
+                BOT_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Actualizar/Crea en redis un registro para controlar el progreso de la subida de un bot en especifico.
+     * @param porcentaje Progreso que se tiene en valor númerico.
+     * @param id Identificador asociado al bot.
+     * @param ubicacion Es el número de archivo que se esta subiendo en ese momento.
+     * @param total Cantidad total de archivos a subir.
+     */
+    public void registerSubidaBot(int porcentaje, int ubicacion, int total, String id) {
+        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, porcentaje, ubicacion, total);
+
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, armado,
+                BOT_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Se encarga de eliminar los 3 tokens que tiene el usuario en el servidor de Redis.
+     * @param email Correo del usuario que solicito cerra su sesión.
+     */
+    public void logoutUser(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + TEMPORAL);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + MAIN);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + FUSION);
+        eliminarTknRecp(email);
+    }
+
+    /**
+     * Se encarga de eliminar el token de Recuperacion que tiene el usuario en el servidor de Redis.
+     * @param email Correo del usuario que solicito cerra su sesión.
+     */
+    public void eliminarTknRecp(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + RECUPERACION);
+    }
+
+    /**
+     * Se encarga de eliminar el registro del Bot asociado al RFC dado.
+     * @param rfc RFC del solicitante.
+     * @param idBot identificador del bot, es opcional.
+     */
+    public void eliminarRegistrosBot(String rfc, String idBot) {
+        String id = idBot != null ? idBot : getInfoBot(rfc).get(CADENA_IDBOT).toString();
+
+        redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+        redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
+        redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
+    }
+
+    public String getTempToken(String email) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
+    }
+
+    public String getMainToken(String email) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + MAIN);
+    }
+
+    public String getFusionToken(String usuario) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + FUSION);
+    }
+
+    public String getRecuperacionToken(String usuario) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + RECUPERACION);
+    }
+
+    public Map<String, Object> getInfoBot(String rfc) {
+        String key = USER_SESSION_PREFIX + rfc.toUpperCase() + BOT;
+        Object value = redisTemplate.opsForValue().get(key);
+
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+
+            if (partes.length == 3) {
+                try {
+                    resultado.put(CADENA_IDBOT, partes[0]);
+                    resultado.put(CADENA_MONTH, Integer.parseInt(partes[1]));
+                    resultado.put(CADENA_YEAR, Integer.parseInt(partes[2]));
+                    return resultado;
+                } catch (NumberFormatException e) {
+                    logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);
+                }
+            } else {
+                logger.log(Level.SEVERE, LOGGER_ERROR_FORMATOREDIS);
+            }
+        } else {
+            logger.log(Level.SEVERE, "No se encontró el bot.");
+        }
+
+        return Collections.emptyMap();
+    }
+
+    public Map<String, Object> getAvanceDescargaBot(String id) {
+        String key = USER_SESSION_PREFIX + id + DESCARGA;
+        Object value = redisTemplate.opsForValue().get(key);
+
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+
+            if (partes.length == 3) {
+                try {
+                    resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
+                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
+                    resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
+                    return resultado;
+                } catch (NumberFormatException e) {
+                    logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);
+                }
+            } else {
+                logger.log(Level.SEVERE, LOGGER_ERROR_FORMATOREDIS);
+            }
+        } else {
+            logger.log(Level.SEVERE, LOGGER_ERROR_AVANCEREDIS);
+        }
+
+        return Collections.emptyMap();
+    }
+
+    public Map<String, Object> getAvanceSubidaBot(String id) {
+
+        String key = USER_SESSION_PREFIX + id + SUBIDA;
+        Object value = redisTemplate.opsForValue().get(key);
+
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+
+            if (partes.length == 3) {
+                try {
+                    resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
+                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
+                    resultado.put(DATOSCFDIXML_TOTAL, Integer.parseInt(partes[2]));
+                    return resultado;
+                } catch (NumberFormatException e) {
+                    logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);
+                }
+            } else {
+                logger.log(Level.SEVERE, LOGGER_ERROR_FORMATOREDIS);
+            }
+        } else {
+            logger.log(Level.SEVERE, LOGGER_ERROR_AVANCEREDIS);
+        }
+
+        return Collections.emptyMap();
+    }
+
+    /**
+     * Obtiene el TTL (Tiempo de Vida) de una sesión en Redis.
+     * @param correo Correo del usuario.
+     * @param isMn Indica que tipo de token quieres revisar.
+     * @return TTL en segundos, o -2 si la clave no existe, -1 si no expira.
+     */
+    public Long getSessionTTL(String correo, boolean isMn) {
+        String tipo = isMn ? MAIN : TEMPORAL;
+        String key = USER_SESSION_PREFIX + correo + tipo;
+
+        return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Validamos ambos tokens para generar ya sea un token temporal o main dependiendo lo que se necesite.
+     */
+    public Map<String, Object> comprobarTokens(String correo, String mn, String tmp) {
+        Map<String, Object> body = new HashMap<>();
+
+        if (!isUserLoggedIn(correo, true) || !isUserLoggedIn(correo, false)) { // Validamos que los tokens main y temporal existan en redis.
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_GENERARTOKEN);
+            return body;
+        }
+
+        if (!mn.equals(getMainToken(correo)) || !tmp.equals(getTempToken(correo))) { // Validamos que los tokens de redis sean iguales a los recibidos.
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARTOKENS);
+            return body;
+        }
+
+        crearTokens(correo, body, tmp);
+        validarActualizacionDeFusion(correo, body.get(KEY_TOKENPRINCIPAL),  body.get(KEY_TOKENTEMPORAL));
+        TenantContext.setCurrentInteraction(false);
+        return body;
+    }
+
+    /**
+     * Validamos los valores recibidos para crear el token fusion que se almacenara en Redis.
+     * @param correo Correo dle suuario que actualizara su token Fusion.
+     * @param mn Si se generó un nuevo token Main se usa para el nuevo token Fusion.
+     * @param tmp Si se generó un nuevo token Temporal se usa para el nuevo token Fusion.
+     */
+    private void validarActualizacionDeFusion(String correo, Object mn, Object tmp) {
+        String fusion = getFusionToken(correo);
+
+        int firstAt = fusion.indexOf(CARACTER_ARROBA);
+        int secondAt = fusion.indexOf(CARACTER_ARROBA, firstAt + 1);
+
+        String fMain = fusion.substring(0, firstAt);
+        String fTemp = fusion.substring(secondAt + 1);
+        String dispo = fusion.substring(firstAt + 1, secondAt);
+
+        if(mn != null){
+            fMain = mn.toString();
+        }
+        if(tmp != null){
+            fTemp = tmp.toString();
+        }
+        registerSessionFusion(fMain, fTemp, dispo, correo);
+    }
+
+    /**
+     * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
+     *  valido retornar los nuevos tokens.
+     */
+    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo) {
+        Map<String, Object> body = new HashMap<>();
+        String fusionActual = String.format(CONCATENACIONCONARROBA_3_VALORES, mn, dispositivo, tmp);
+        String fusionRedis = getFusionToken(correo);
+
+        if(fusionRedis.equals(fusionActual)){ // Validamos que el token Fusion recibido y el de Redis sean iguales.
+            crearTokens(correo, body, tmp);
+            if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
+                body.put(KEY_TOKENPRINCIPAL, mn);
+            }
+            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo);
+        } else {
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
+            return body;
+        }
+
+        return body;
+    }
+
+    /**
+     * Encargado de crear los tokens validos y regitrarlos en el sistema y Redis.
+     * @param correo Correo del usuario que quiere generar Tokens.
+     * @param body Mapeo de valores que se le regresaran.
+     * @param tmp Token temporal actual.
+     */
+    private void crearTokens(String correo, Map<String, Object> body, String tmp) {
+        Long ttlMain = getSessionTTL(correo, true);
+        Long ttlTemp = getSessionTTL(correo, false);
+        String newTokenMn;
+        String newTokenTmp;
+
+        if (ttlMain < TIME_FOR_NEW_MNTKN && TenantContext.getCurrentInteraction()) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
+            newTokenMn = TokenJwtConfig.generateMainToken(correo);
+            registerSessionMain(correo, newTokenMn);
+            body.put(KEY_TOKENPRINCIPAL, newTokenMn);
+        } else { // Devolvemos el tiempo de vida del token Main actual.
+            body.put(KEY_TOKENPRINCIPAL_TIME, ttlMain);
+        }
+        if(ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
+            newTokenTmp = TokenJwtConfig.generateTemporalToken(correo);
+            registerSessionTemp(correo, newTokenTmp);
+        } else { // Devolvemos el mismo token que recibimos.
+            newTokenTmp = tmp;
+        }
+        body.put(KEY_TOKENTEMPORAL, newTokenTmp);
+    }
+
+    public void actualizarUltimaConexion(String correo){
+        String fechaFormateada = LocalDate.now(ZoneId.of(FECHA_ZONA_MEXICO))
+                .format(DateTimeFormatter.ofPattern(FECHA_ISO8601));
+        usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);
+    }
+
+}

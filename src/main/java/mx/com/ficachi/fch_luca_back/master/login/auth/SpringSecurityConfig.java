@@ -4,13 +4,16 @@ package mx.com.ficachi.fch_luca_back.master.login.auth;
 import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtAuthenticationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter;
 
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -28,21 +31,55 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SpringSecurityConfig {
+
+    /**
+     * Inyección de una clase de autenticación propia de springframework.
+     */
     @Autowired
     private AuthenticationConfiguration authenticationConfiguration;
+
+    /**
+     * Inyección de la clase para la comunicación con Redis.
+     */
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
+
+    /**
+     * Encriptación de una contraseña.
+     */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
+    /**
+     * Administrador de autenticación.
+     */
     @Bean
-    AuthenticationManager authenticationManager() throws Exception {
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
+    }
+
+    /**
+     * Contiene los métodos para la validación de los tokens jwt.
+     */
+    @Bean
+    public JwtAuthenticationFilter jwtAuthenticationFilter(AuthenticationManager authenticationManager) {
+        return new JwtAuthenticationFilter(authenticationManager, sessionService());
+    }
+
+    /**
+     * Contiene los métodos para comunicarse con redis.
+     */
+    @Bean
+    public SessionService sessionService() {
+        return new SessionService(redisTemplate);
     }
     @SuppressWarnings("removal")
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
         http
-                .authorizeHttpRequests() // Configura permisos
+                .authorizeRequests() // Configura permisos
                 .requestMatchers(HttpMethod.GET, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/fch-luca/**").permitAll()
@@ -50,8 +87,8 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/fch-luca/**").permitAll()
                 .anyRequest().authenticated()
                 .and()
-                .addFilter(new JwtAuthenticationFilter(authenticationConfiguration.getAuthenticationManager())) // Filtro de autenticación JWT
-                .addFilter(new JwtValidationFilter(authenticationConfiguration.getAuthenticationManager())) // Filtro de validación JWT
+                .addFilter(jwtAuthenticationFilter(authenticationManager)) // Usar el Bean de JwtAuthenticationFilter
+                .addFilter(new JwtValidationFilter(authenticationManager, sessionService())) // Filtro de autenticación JWT
                 .csrf().disable() // Deshabilitar CSRF
                 .sessionManagement()
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Estado sin sesión
@@ -59,10 +96,14 @@ public class SpringSecurityConfig {
                 .cors().configurationSource(corsConfigurationSource()); // Aplicar la configuración de CORS
         return http.build(); // Llamada a build() para completar la configuración
     }
+
+    /**
+     * Método para validar quien tiene acceso al sistema.
+     */
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200", "http://192.168.80.57:4300"));
+        config.setAllowedOrigins(List.of("http://localhost:4200", "http://192.168.80.57:4300", "http://192.168.81.129:4200"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);

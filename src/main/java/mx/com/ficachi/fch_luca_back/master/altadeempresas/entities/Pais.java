@@ -1,47 +1,49 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Entity
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@Table(name = "paises")
 @JsonIgnoreProperties(ignoreUnknown = true)
-@Table( name = "paises")
 public class Pais {
 
     @Id
-    @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_pais" )
-    @JsonProperty("id_pais")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = PAIS_ID)
+    @JsonProperty(PAIS_ID)
     private Long idPais;
 
     @NotNull
-    @Column ( name = "nombre_pais" )
-    @JsonProperty ( "nombre_pais")
+    @Column(name = PAIS_NOMBRE)
+    @JsonProperty(PAIS_NOMBRE)
     private String nombre;
 
     @NotNull
-    @Column ( name = "ISO_alfa2" )
-    @JsonProperty ( "ISO_alfa2")
+    @Column(name = PAIS_ISOALFA2)
+    @JsonProperty(PAIS_ISOALFA2)
     private String claveISODos;
 
     @NotNull
-    @Column ( name = "ISO_numerico" )
-    @JsonProperty ( "ISO_numerico")
+    @Column(name = PAIS_ISONUMERICO)
+    @JsonProperty(PAIS_ISONUMERICO)
     private String claveNumerica;
 
     @NotNull
-    @Column ( name = "ISO_alfa3" )
-    @JsonProperty ( "ISO_alfa3")
+    @Column(name = PAIS_ISOALFA3)
+    @JsonProperty(PAIS_ISOALFA3)
     private String claveISOTres;
 
     @NotNull
-    @Column ( name = "codigo_pais" )
-    @JsonProperty ( "codigo_pais")
+    @Column(name = PAIS_CODIGO)
+    @JsonProperty(PAIS_CODIGO)
     private String codigoPais;
+
+    // Getters and Setters
 
     public Long getIdPais() {
         return idPais;
@@ -51,28 +53,12 @@ public class Pais {
         this.idPais = idPais;
     }
 
-    public String getCodigoPais() {
-        return codigoPais;
+    public String getNombre() {
+        return nombre;
     }
 
-    public void setCodigoPais(String codigoPais) {
-        this.codigoPais = codigoPais;
-    }
-
-    public String getClaveISOTres() {
-        return claveISOTres;
-    }
-
-    public void setClaveISOTres(String claveISOTres) {
-        this.claveISOTres = claveISOTres;
-    }
-
-    public String getClaveNumerica() {
-        return claveNumerica;
-    }
-
-    public void setClaveNumerica(String claveNumerica) {
-        this.claveNumerica = claveNumerica;
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
     }
 
     public String getClaveISODos() {
@@ -83,11 +69,27 @@ public class Pais {
         this.claveISODos = claveISODos;
     }
 
-    public String getNombre() {
-        return nombre;
+    public String getClaveNumerica() {
+        return claveNumerica;
     }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
+    public void setClaveNumerica(String claveNumerica) {
+        this.claveNumerica = claveNumerica;
+    }
+
+    public String getClaveISOTres() {
+        return claveISOTres;
+    }
+
+    public void setClaveISOTres(String claveISOTres) {
+        this.claveISOTres = claveISOTres;
+    }
+
+    public String getCodigoPais() {
+        return codigoPais;
+    }
+
+    public void setCodigoPais(String codigoPais) {
+        this.codigoPais = codigoPais;
     }
 }

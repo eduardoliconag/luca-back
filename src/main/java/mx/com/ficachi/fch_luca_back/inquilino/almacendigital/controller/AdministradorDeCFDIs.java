@@ -1,0 +1,607 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
+
+import lombok.extern.slf4j.Slf4j;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.*;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Slf4j
+@RestController
+@RequestMapping( "/fch-luca/cfdi" )
+public class AdministradorDeCFDIs {
+
+    private final CFDIService cfdiServ;
+    private final ConexionSAT conexionSATServ;
+    private final EmpresaRepository empresaRepo;
+
+    Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
+
+    public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
+                                EmpresaRepository empresaRepo) {
+        this.cfdiServ = cfdiServ;
+        this.conexionSATServ = conexionSATServ;
+        this.empresaRepo = empresaRepo;
+    }
+
+    /**
+     * Endpoint para validar un certificado (.cer) antes de subirlo.
+     */
+    @PostMapping("/validar-certificado")
+    public ResponseEntity<?> validarCertificado(@RequestParam("certificado") MultipartFile certificado) {
+        try {
+            if (certificado == null || !StringUtils.hasText(certificado.getOriginalFilename())){
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
+                        "Debe seleccionar el archivo .cer para continuar."));
+            }
+            if(!certificado.getOriginalFilename().endsWith(EXTENSION_CER)){
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE,
+                        "Cargue un archivo con extensión .cer"));
+            }
+            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Archivo Valido."));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al validar certificado", e);
+            return ResponseEntity.status(500).body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,
+                    "Error interno en la validación."));
+        }
+    }
+
+    /**
+     * Endpoint para validar una llave (.key) antes de subirlo.
+     */
+    @PostMapping("/validar-key")
+    public ResponseEntity<?> validarLlave(@RequestParam("llave") MultipartFile llave) {
+        try {
+            if (llave == null || !StringUtils.hasText(llave.getOriginalFilename())){
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
+                        "Debe seleccionar el archivo .key para continuar."));
+            }
+            if(!llave.getOriginalFilename().endsWith(EXTENSION_KEY)){
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE,
+                        "Cargue un archivo con extensión .key"));
+            }
+            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Archivo Valido."));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al validar llave", e);
+            return ResponseEntity.status(500).body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Error interno en la validación."));
+        }
+    }
+
+
+    /**
+     * Verificamos que existan las credenciales del SAT del usuario actual (.cer y .key).
+     */
+    @GetMapping("/validar-credenciales")
+    public ResponseEntity<?> existenCredencialesSAT() {
+        Map<String,Object> body = new HashMap<>();
+        try {
+            body = conexionSATServ.buscarCredenciales();
+
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.status(500).body(body);
+        }
+    }
+
+    /**
+     * Endpoint para subir credenciales del SAT (.key y .cer).
+     */
+    @PostMapping("/subir-credenciales")
+    public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
+        try {
+            Map<String, Object> response;
+
+            // Mapear archivos a sus respectivas variables
+            Map<String, MultipartFile> archivos = Arrays.stream(credenciales)
+                    .filter(cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ||
+                            cred.getOriginalFilename().endsWith(EXTENSION_CER))
+                    .collect(Collectors.toMap(
+                            cred -> cred.getOriginalFilename().endsWith(EXTENSION_KEY) ? EMPRESA_CLAVEPRIVADA
+                                    : EMPRESA_CERTIFICADODIGITAL,
+                            cred -> cred
+                    ));
+
+            // Validaciones para que se conserve la integridad.
+            response = validarArchivosDeCredencialesSAT(credenciales, archivos);
+
+            if(!response.isEmpty()){
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            // Procesar credenciales con el servicio de conexión SAT
+            response = conexionSATServ.subirCredenciales(
+                    archivos.get(EMPRESA_CLAVEPRIVADA).getInputStream(),
+                    archivos.get(EMPRESA_CERTIFICADODIGITAL).getInputStream()
+            );
+
+            if(!response.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+                return ResponseEntity.badRequest().body(response);
+            }
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    /**
+     * Se encarga de revisar los archivos para saber si son los correctos  y avanzar en el proceso.
+     * @param credenciales Lista de archivos.
+     * @param archivos Lista filtrada de archivos.
+     */
+    private Map<String, Object> validarArchivosDeCredencialesSAT(MultipartFile[] credenciales,
+                                                                 Map<String, MultipartFile> archivos) {
+        // Validar que se reciban exactamente dos archivos
+        if (credenciales == null || credenciales.length != 2) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
+                    "Se requieren exactamente dos archivos (.key y .cer).");
+        }
+
+        // Validar que ambos archivos hayan sido proporcionados
+        if (!archivos.containsKey(EMPRESA_CLAVEPRIVADA) || !archivos.containsKey(EMPRESA_CERTIFICADODIGITAL)) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Se requieren archivos con extensión .key y .cer.");
+        }
+        return Map.of();
+    }
+
+    /**
+     * Permite leer los archivos y filtrarlos para solo dejar los XML de CFDIs validos.
+     * @param files Archivos a subir.
+     */
+    @PostMapping("/subir-cfdi")
+    public ResponseEntity<?> subirCFDI(@RequestParam("files") MultipartFile[] files,
+                                       @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        // Realizar validación del bot antes de continuar
+        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+
+        if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
+        }
+
+        int codigoMonth = ComDatosGen.comprobarCadenasNum10Dig(month);
+        int codigoYear = ComDatosGen.comprobarCadenasNum10Dig(year);
+
+        if (files == null || files.length == 0 || files[0].isEmpty()) {
+            respuesta.put(KEY_ESTATUS, CODIGO_VACIO);
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_RECIBIRARCHIVOS);
+            return ResponseEntity.badRequest().body(respuesta);
+        }
+
+        if(codigoMonth != CODIGO_EXITO){
+            respuesta.put(KEY_ESTATUS, codigoMonth);
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_PERIODO);
+            return ResponseEntity.badRequest().body(respuesta);
+        }
+
+        if(codigoYear != CODIGO_EXITO){
+            respuesta.put(KEY_ESTATUS, codigoYear);
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
+            return ResponseEntity.badRequest().body(respuesta);
+        }
+
+        SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, TenantContext.getCurrentRfc());
+
+        cfdiServ.subirCFDIs(files, null, solicitud, null);
+        return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
+    }
+
+    /**
+     * Permite extraer archivos de un ZIP y filtrarlos para solo dejar los XML de CFDIs validos.
+     * @param zipFile Archivo de tipo ZIP.
+     */
+    @PostMapping("/subir-cfdi-zip")
+    public ResponseEntity<?> subirCFDIDesdeZip(@RequestParam("file") MultipartFile zipFile,
+                                               @RequestParam(CADENA_MONTH) String month,
+                                               @RequestParam(CADENA_YEAR) String year) {
+        Map<String, Object> body = new HashMap<>();
+
+        // Realizar validación del bot antes de continuar
+        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+
+        if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
+        }
+        String name = zipFile.getOriginalFilename();
+
+        if (zipFile.isEmpty()) {
+            body.put(KEY_ESTATUS, MENSAJE_ERROR_RECIBIRARCHIVOS);
+            return ResponseEntity.badRequest().body(body);
+        }
+
+        if (!name.endsWith(EXTENSION_ZIP)) {
+            body.put(KEY_ESTATUS, CODIGO_SNFORMATO);
+            body.put(KEY_MENSAJE, "El archivo <strong>" + name + "</strong> no es de tipo '<strong>ZIP</strong>'.");
+            return ResponseEntity.badRequest().body(body);
+        }
+
+        if(month == null || month.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERIODO);
+            return ResponseEntity.badRequest().body(body);
+        }
+
+        if(year == null || year.isEmpty()){
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_EJERCICIO);
+            return ResponseEntity.badRequest().body(body);
+        }
+        try {
+            List<File> extractedFiles = unzip(zipFile);
+
+            if(extractedFiles.isEmpty()){
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR,
+                        MENSAJE_ERROR_CARACTERESESPECIALES));
+            }
+            SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, TenantContext.getCurrentRfc());
+
+            cfdiServ.subirCFDIs(null, extractedFiles, solicitud, null);
+
+            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    /**
+     * Descomprime el ZIP que recibe y lo convierte en una lista de objetos File.
+     * @param zipFile Archivo a descomprimir.
+     */
+    private List<File> unzip(MultipartFile zipFile) throws IOException {
+        List<File> extractedFiles = new ArrayList<>();
+        File tempDir = Files.createTempDirectory("uploaded_cfdi").toFile();
+
+        try (ZipInputStream zis = new ZipInputStream(zipFile.getInputStream())) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                File newFile = new File(tempDir, entry.getName());
+                if (entry.isDirectory()) {
+                    newFile.mkdirs();
+                    continue;
+                }
+
+                try (FileOutputStream fos = new FileOutputStream(newFile)) {
+                    byte[] buffer = new byte[1024];
+                    int len;
+                    while ((len = zis.read(buffer)) > 0) {
+                        fos.write(buffer, 0, len);
+                    }
+                }
+                extractedFiles.add(newFile);
+            }
+        } catch (IllegalArgumentException e){
+            logger.severe(MENSAJE_ERROR_CARACTERESESPECIALES);
+            return Collections.emptyList();
+        }
+        return extractedFiles;
+    }
+
+    /**
+     * Se encarga de verificar que se pueda ejecutar el bot correctamente.
+     */
+    @GetMapping("/validar-bot")
+    public ResponseEntity<?> validarBot(){
+        Map<String, Object> respuesta = conexionSATServ.validacionesBot();
+
+        if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.ok(respuesta);
+        }
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+    }
+
+    /**
+     * Se encarga de crear el bot si cumple las validaciones.
+     * @param solicitud Parámetros recibidos.
+     */
+    @PostMapping("/usar-bot")
+    public ResponseEntity<?> activarBot(@RequestBody SolicitudCrearBotDTO solicitud) {
+        Map<String, Object> respuesta = new HashMap<>();
+        solicitud.setRfc(TenantContext.getCurrentRfc());
+
+        // Realizar validación del bot antes de continuar
+        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+
+        if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
+        }
+
+        try {
+            // Obtener rutas de certificados y llaves
+            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc());
+            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc());
+
+            // Crear el bot y obtener la respuesta
+            respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud);
+
+            if (!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            // Manejo de excepciones
+            logger.log(Level.SEVERE, String.format("Error al cargar datos al bot: %s", e.getMessage()), e);
+            respuesta.put(KEY_ERROR, e.getMessage());
+            respuesta.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+    }
+
+    /**
+     * Permite detener un bot que se encuentre descargando CFDIs, debido a que solo se puede tener un bot por empresa
+     * no es necesario indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
+     */
+    @PostMapping("/detener-bot")
+    public ResponseEntity<?> detenerBot() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.detenerBot();
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Permite detener un bot que se encuentre subiendo CFDIs, debido a que solo se puede tener un bot por empresa no
+     * es necesario indicarles el bot ya que en automatico el sistema ya sabe cual bot debe detener.
+     */
+    @PostMapping("/detener-subida")
+    public ResponseEntity<?> detenerSubida() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.detenerHiloPorId();
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Endpoint que revisa si hay algún mensaje de error pendiente o un bot activo
+     * para el usuario y fechas proporcionadas.
+     *
+     * @param month Mes de interés
+     * @param year Año de interés
+     * @return Respuesta según el estado encontrado:
+     *         - 200 OK si hay mensaje o bot activo.
+     *         - 500 si no hay mensaje ni bot en esas fechas.
+     */
+    @GetMapping("/obtener-mensaje")
+    public ResponseEntity<?> revisarMensajeErrorBot(@RequestParam(CADENA_MONTH) String month,
+                                                    @RequestParam(CADENA_YEAR) String year) {
+        Map<String, Object> respuesta = conexionSATServ.existeMensajeErrorBot(month, year);
+
+        // Si no hay coincidencias (ni bot ni mensaje), devolver error 500
+        if (respuesta.get(KEY_ESTATUS).equals(CODIGO_SNCOINCIDENCIAS)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+
+        // Si hay mensaje de error o un bot activo, devolver 200 OK
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.
+     */
+    @GetMapping("/seguimiento-subida")
+    public ResponseEntity<?> revisarProcesoSubida() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.seguirProceso(false);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Nos permite consulta el porcentaje de avance que lleva el proceso de descarga del bot creado.
+     */
+    @GetMapping("/seguimiento-descarga")
+    public ResponseEntity<?> revisarProcesoDescarga() {
+        Map<String, Object> respuesta;
+
+        respuesta = conexionSATServ.seguirProceso(true);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
+     */
+    @GetMapping("/obtener-resultado")
+    public ResponseEntity<?> revisarResultado() {
+        Map<String, Object> respuesta = conexionSATServ.existeResultado();
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+        }
+
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Aqui se hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
+     *  sin embargo, solo es la estructura base, así que le hace falta darle un formato más modular para que se adapte al
+     *  sistema, del mismo modo solicita muchos parametros ya que esta desarrollado para hacer pruebas, actualmente hay
+     *  partes comentadas para evitar hacer solicitudes y solo deje la autenticación, verificación y descarga.
+     *  NOTA: Recomiendo que antes de mover algo te informes sobre este manejo de solicitudes ya que si se hace un uso
+     *  incorrecto podría causar penitencias por parte del SAT, así que se debe interactuar con precaución.
+     * @param certificado Archivo .pfx que es la combinación de los archivos .cer y .key.
+     * @param password Contraseña asignada al .pfx para decifrarlo.
+     * @param rfc RFC del interesado.
+     * @param inicio Fecha desde la que se consultaran los CFDIs.
+     * @param fin Fechas final la cual limitara la consulta de los CFDIs.
+     * @param idSolicitud Identificador de una solicitud hecha anteriormente, para saltarnos ese paso y testear la
+     *                    verificación.
+     * @param idPaquete Identificador de un paquete proveniente de una verificación ya hecha, para testear la descarga.
+     * @param tokenAux Token de autenticación previamente solicitado para reutilizarlo y no estar generando uno sin
+     *                 necesidad.
+     */
+//    @PostMapping("/cliente-soap-sat")
+//    public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
+//                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc,
+//                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin,
+//                                         @RequestParam("idSolicitud") String idSolicitud, @RequestParam("idPaquete") String idPaquete,
+//                                         @RequestParam("tokenAux") String tokenAux) {
+//        Map<String, Object> body = new HashMap<>();
+//        try {
+////            JSONObject json = new JSONObject(datos);
+////
+////            String password = json.getString("psw");
+////            String rfc = json.getString("rfc");
+////            LocalDate inicio = LocalDate.parse(json.getString("inicio"));
+////            LocalDate fin = LocalDate.parse(json.getString("fin"));
+//
+//            borrarActivarDebuggers();
+//
+////            borrarSinStubs(certificado);
+//
+//            // Cargar el archivo PFX en el KeyStore
+//            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+//            String alias = obtenerAliasDelPFX(certificado, password, keyStore);
+//
+//            // Extraer clave privada y certificado
+//            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, password.toCharArray());
+//            X509Certificate certificate = (X509Certificate) keyStore.getCertificate(alias);
+//            String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
+//
+//            String token = conexionSATServ.obtenerToken(certBase64, privateKey);
+//            body.put("Token: ", token);
+//
+////            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
+////                    LocalDate.parse(fin), token, rfc);
+////
+////            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
+////            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
+////            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
+////
+////            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
+//                Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
+//                        idSolicitud, token, rfc);
+//
+//                body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
+//                body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
+//                body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
+//                body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
+//                body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
+//                body.put("Verificacion.IdsPaquetes: ", respuestaVerificacion.get("IdsPaquetes"));
+//
+//                List<String> idsPaquetes = (List<String>) respuestaVerificacion.get("IdsPaquetes");
+//
+//            if(idsPaquetes.size() > 0) {
+//                Map<String, Object> respuestaDescarga = conexionSATServ.hacerDescarga(certificate, privateKey,
+//                        idsPaquetes.get(0), token, rfc);
+//
+//                body.put("Descarga.Estatus: ", respuestaDescarga.get("Estatus"));
+//                body.put("Descarga.CodigoEstado: ", respuestaDescarga.get("CodigoEstado"));
+//                body.put("Descarga.Mensaje: ", respuestaDescarga.get("Mensaje"));
+//            }
+////            }
+//
+//            return ResponseEntity.ok(body);
+//
+//        } catch (Exception e) {
+//            logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
+//            body.put("Error en autenticación SAT: ", e.getMessage());
+//            return ResponseEntity.status(500).body(body);
+//        }
+//    }
+
+    /**
+     * Se encarga de descifrar el archivo PFX para obtener el Alias.
+     * @param certificado Archivo pfx.
+     * @param password Contraseña para poder manipular el archivo.
+     * @param keyStore Objeto para desencriptar el archivo.
+     */
+//    private static String obtenerAliasDelPFX(MultipartFile certificado, String password, KeyStore keyStore) throws IOException, NoSuchAlgorithmException, CertificateException, KeyStoreException {
+//        try (InputStream pfxInputStream = certificado.getInputStream()) {
+//            keyStore.load(pfxInputStream, password.toCharArray());
+//        }
+//
+//        // Obtener alias correcto del certificado
+//        String alias = null;
+//        for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
+//            String currentAlias = e.nextElement();
+//            if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
+//                alias = currentAlias;
+//                break;
+//            }
+//        }
+//        if (alias == null) {
+//            throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
+//        }
+//        return alias;
+//    }
+
+    /**
+     * Hacemos uso de un proyecto de git adaptado aqui para probar las Apis y saber que funcionen como se espera,
+     *  lo ideal sería cuando la implementación propia este finalizada se elimine.
+     * @param certificado Archivo .pfx.
+     */
+//    private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {
+//        String token;
+//        Main mn = new Main();
+//        mn.setCertificate(mn.getCertificate(certificado.getInputStream()));
+//        mn.setPrivateKey(mn.getPrivateKey(certificado.getInputStream()));
+//
+//        // Get Token
+//        token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
+//        System.out.println("Token: " + token);
+//        String id = mn.getRequest(token);
+//        System.out.println("ID: " + id);
+//        String idP = mn.getVerifyRequest(token, id);
+//        System.out.println("ID Pack: " + idP);
+//        System.out.println("Descarga: " + mn.getDownload(token, idP));
+//    }
+
+    /**
+     * Nos ayuda a visualizar las solicitudes y despuestas SOAP, para darles seguimiento, sin embargo cuando ya este
+     *  finalizada la implementación podría borrarse.
+     */
+//    private static void borrarActivarDebuggers() {
+//        // Activar logs para depuración
+//        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dumpThreshold", "9999999");
+//        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.dump", "true");
+//        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.dump", "true");
+//        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dump", "true");
+//        System.setProperty("com.sun.xml.internal.ws.transport.http.HttpAdapter.dump", "true");
+//        System.setProperty("com.sun.xml.ws.handler.dump", "true");
+//        System.setProperty("com.sun.xml.internal.ws.handler.dump", "true");
+//        System.setProperty("java.util.logging.ConsoleHandler.level", "ALL");
+//        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.level", "ALL");
+//        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
+//
+//    }
+}

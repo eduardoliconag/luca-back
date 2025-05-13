@@ -1,11 +1,16 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.mail.MessagingException;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,11 +22,20 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final UsuarioEmpresaRepository usuarioEmpresaRepo;
+    private final EmailService emailServ;
+
+    public UsuarioServiceImpl(UsuarioRepository usuarioRepository, UsuarioEmpresaRepository usuarioEmpresaRepo, EmailService emailServ) {
+        this.usuarioRepository = usuarioRepository;
+        this.usuarioEmpresaRepo = usuarioEmpresaRepo;
+        this.emailServ = emailServ;
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -49,7 +63,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         if(matcher.find()) { // Si la contraseña es validada
             String password = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt(14)); // Encriptación de contraseña
             user.setPassword(password.substring(7)); // Asignación de contraseña
-            return usuarioRepository.save(user);
+            TenantContext.regresarAGeneral();
+            Usuario resultado = usuarioRepository.save(user);
+            TenantContext.regresarALastTenant();
+            return resultado;
         }
         return null;
     }
@@ -71,9 +88,10 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     @Override
-    public List<Map<String, Object>> buscarPorNombreOPorCorreo(String busqueda,Long idCliente, int numeroPagina) {
-        Pageable pageable = PageRequest.of(numeroPagina, 10);
-        return usuarioRepository.buscarPorNombreOCorreo(busqueda,idCliente,pageable).getContent();
+    public List<Map<String, Object>> buscarPorNombreOPorCorreo(String nombre, String correo, int numeroPagina,
+                                                               int elementos, Long idEmpresa) {
+        Pageable pageable = PageRequest.of(numeroPagina, elementos);
+        return usuarioRepository.buscarPorNombreOCorreo(nombre, correo, idEmpresa, pageable).getContent();
     }
 
     public boolean validacionCorreo(String correo) {
@@ -100,7 +118,7 @@ public class UsuarioServiceImpl implements UsuarioService {
      * <li>2 - Algún valor no cumple con el formato.</li>
      * <li>3 - El correo ya existe.</li>
      */
-    public Object guardarUsuario(Usuario usuario) {
+    public Object guardarUsuario(Usuario usuario)  throws MessagingException{
         if (usuario == null ||  usuario.getCorreo() == null || usuario.getNombre() == null ||
                 usuario.getPrimerApellido() == null) return 1;
         if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 ||
@@ -110,10 +128,12 @@ public class UsuarioServiceImpl implements UsuarioService {
                 )) return 2;
         if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;
 
-        usuario.setIdCliente(1L); //id que representa al cliente de fabrica
         String password = Generar.generarPassword();
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+        TenantContext.regresarAGeneral();
         usuarioRepository.save(usuario);
+        TenantContext.regresarALastTenant();
+        emailServ.sendMailNewUser(usuario.getCorreo(), password);
         return 0; //se guardo correctamente
     }
 
@@ -122,10 +142,14 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioRepository.saveAll(usuarios);
     }
 
+    /**
+     * Obtenemos una lista perfecta para rellenar una lista desplegable.
+     * @param filtro Cadena para filtrar por correo o nombre.
+     */
     @Override
-    public Page<Map<String, Object>> obtenerUsuario(String nombre, String correo,Long idCliente, int pagina) {
+    public Page<Map<String, Object>> obtenerUsuario(String filtro, int pagina) {
         Pageable pageable = PageRequest.of(pagina,15);
-        return usuarioRepository.obtenerUsuario(nombre, correo,idCliente, pageable);
+        return usuarioRepository.obtenerUsuario(filtro, pageable);
     }
 
     /**
@@ -143,4 +167,33 @@ public class UsuarioServiceImpl implements UsuarioService {
         return 4;
     }
 
+    /**
+     * Con ayuda del usuario actual consultamos la BD para obtener los permisos que se le han asignado y les damos formato.
+     */
+    @Override
+    public Map<String, Object> obtenerPermisosByCorreo() throws JsonProcessingException {
+        Map<String, Object> resultado = new HashMap<>();
+        ObjectMapper objectMapper = new ObjectMapper();
+        resultado.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        resultado.put(KEY_PERMISOS, objectMapper.readTree(PEMISOS_FALSE));
+
+        try {
+            Optional<Usuario> userOpt = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser());
+
+            if (userOpt.isPresent()) {
+                Usuario usuario = userOpt.get();
+                if (usuario.getPermisos() != null && !usuario.getPermisos().equals(CADENA_NULL)) {
+                    JsonNode permisosJson = objectMapper.readTree(usuario.getPermisos());
+
+                    resultado.put(KEY_ESTATUS, CODIGO_EXITO);
+                    resultado.put(KEY_PERMISOS, permisosJson);
+                }
+            }
+        } catch (Exception e) {
+            resultado.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            resultado.put(KEY_ERROR, "Error al obtener los permisos: " + e.getMessage());
+        }
+
+        return resultado;
+    }
 }

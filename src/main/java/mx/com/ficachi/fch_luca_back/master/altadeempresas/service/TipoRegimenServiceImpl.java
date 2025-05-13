@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.TipoRegimen;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -14,8 +13,11 @@ import java.util.Map;
 @Service
 public class TipoRegimenServiceImpl implements TipoRegimenService{
 
-    @Autowired
-    private TipoRegimenRepository tipoRegimenRepository;
+    private final TipoRegimenRepository tipoRegimenRepository;
+
+    public TipoRegimenServiceImpl(TipoRegimenRepository tipoRegimenRepository) {
+        this.tipoRegimenRepository = tipoRegimenRepository;
+    }
 
     @Override
     public List<Map<String, Object>> obtenerPorFisica(String busqueda, int numeroDePagina) {

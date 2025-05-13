@@ -92,21 +92,11 @@
 			<scope>runtime</scope>
 			<optional>true</optional>
 		</dependency>
-		<dependency>
-			<groupId>com.googlecode.json-simple</groupId>
-			<artifactId>json-simple</artifactId>
-			<version>1.1</version>
-		</dependency>
 		<!-- https://mvnrepository.com/artifact/org.json/json -->
 		<dependency>
 			<groupId>org.json</groupId>
 			<artifactId>json</artifactId>
 			<version>20240303</version>
-		</dependency>
-		<dependency>
-			<groupId>com.fasterxml.jackson.core</groupId>
-			<artifactId>jackson-databind</artifactId>
-			<version>2.17.2</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -125,6 +115,107 @@
 			<version>5.3.0</version>
 		</dependency>
 
+		<!-- https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-databind -->
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
+		</dependency>
+		<!-- https://mvnrepository.com/artifact/com.fasterxml.jackson.dataformat/jackson-dataformat-xml -->
+		<dependency>
+			<groupId>com.fasterxml.jackson.dataformat</groupId>
+			<artifactId>jackson-dataformat-xml</artifactId>
+		</dependency>
+		<!-- https://mvnrepository.com/artifact/com.fasterxml.jackson.datatype/jackson-datatype-jsr310 -->
+		<dependency>
+			<groupId>com.fasterxml.jackson.datatype</groupId>
+			<artifactId>jackson-datatype-jsr310</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
+
+		<!-- Librerias de Jakarta para el remplazo con plujin de Javax -->
+		<!-- Jakarta XML Binding (Reemplaza javax.xml.bind) -->
+		<dependency>
+			<groupId>jakarta.xml.bind</groupId>
+			<artifactId>jakarta.xml.bind-api</artifactId>
+			<version>4.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.glassfish.jaxb</groupId>
+			<artifactId>jaxb-runtime</artifactId>
+			<version>4.0.4</version>
+		</dependency>
+		<!-- Jakarta XML Web Services (Reemplaza javax.xml.ws) -->
+		<dependency>
+			<groupId>jakarta.xml.ws</groupId>
+			<artifactId>jakarta.xml.ws-api</artifactId>
+			<version>4.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>com.sun.xml.ws</groupId>
+			<artifactId>jaxws-rt</artifactId>
+			<version>4.0.1</version>
+		</dependency>
+		<!-- Jakarta JWS (Reemplaza javax.jws) -->
+		<dependency>
+			<groupId>jakarta.jws</groupId>
+			<artifactId>jakarta.jws-api</artifactId>
+			<version>3.0.0</version>
+		</dependency>
+
+		<!-- Dependencias para poder manejar la llave privada y certificado del SAT -->
+		<dependency>
+			<groupId>org.apache.wss4j</groupId>
+			<artifactId>wss4j-ws-security-common</artifactId>
+			<version>4.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.cxf</groupId>
+			<artifactId>cxf-rt-ws-security</artifactId>
+			<version>4.1.0</version>
+		</dependency>
+
+		<!-- Dependencia para la conversión de llaves y certificados del SAT -->
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcpkix-jdk15on</artifactId>
+			<version>1.70</version>
+		</dependency>
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk15on</artifactId>
+			<version>1.70</version>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-engine</artifactId>
+			<version>5.9.1</version>
+			<scope>test</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>1.18.30</version> <!-- O la última versión estable -->
+			<scope>provided</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.sonarsource.scanner.maven</groupId>
+			<artifactId>sonar-maven-plugin</artifactId>
+			<version>5.1.0.4751</version>
+		</dependency>
+
+		<!-- https://mvnrepository.com/artifact/commons-net/commons-net -->
+		<dependency>
+			<groupId>commons-net</groupId>
+			<artifactId>commons-net</artifactId>
+			<version>3.11.1</version>
+		</dependency>
 
 	</dependencies>
 
@@ -134,6 +225,100 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
+			<!-- Carga los WSDL (Stubs) del WS del SAT -->
+<!--			<plugin>-->
+<!--				<groupId>org.codehaus.mojo</groupId>-->
+<!--				<artifactId>jaxws-maven-plugin</artifactId>-->
+<!--				<version>2.6</version>-->
+<!--				<executions>-->
+<!--					&lt;!&ndash; Ejecución para el servicio de solicitudes &ndash;&gt;-->
+<!--					<execution>-->
+<!--						<id>solicitud-wsimport</id>-->
+<!--						<goals>-->
+<!--							<goal>wsimport</goal>-->
+<!--						</goals>-->
+<!--						<configuration>-->
+<!--							<wsdlUrls>-->
+<!--								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc?singleWsdl</wsdlUrl>-->
+<!--							</wsdlUrls>-->
+<!--							<packageName>com.sat.ws.request</packageName>-->
+<!--							<encoding>UTF-8</encoding>-->
+<!--							<keep>true</keep>-->
+<!--							<extension>true</extension>-->
+<!--							<xnocompile>true</xnocompile>-->
+<!--						</configuration>-->
+<!--					</execution>-->
+
+<!--					&lt;!&ndash; Ejecución para el servicio de autenticación &ndash;&gt;-->
+<!--					<execution>-->
+<!--						<id>autenticacion-wsimport</id>-->
+<!--						<goals>-->
+<!--							<goal>wsimport</goal>-->
+<!--						</goals>-->
+<!--						<configuration>-->
+<!--							<wsdlUrls>-->
+<!--								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc?singleWsdl</wsdlUrl>-->
+<!--							</wsdlUrls>-->
+<!--							<packageName>com.sat.ws.auth</packageName>-->
+<!--							<encoding>UTF-8</encoding>-->
+<!--							<keep>true</keep>-->
+<!--							<extension>true</extension>-->
+<!--							<xnocompile>true</xnocompile>-->
+<!--						</configuration>-->
+<!--					</execution>-->
+
+<!--					&lt;!&ndash; Ejecución para el servicio de verifiacion &ndash;&gt;-->
+<!--					<execution>-->
+<!--						<id>verificacion-wsimport</id>-->
+<!--						<goals>-->
+<!--							<goal>wsimport</goal>-->
+<!--						</goals>-->
+<!--						<configuration>-->
+<!--							<wsdlUrls>-->
+<!--								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc?singleWsdl</wsdlUrl>-->
+<!--							</wsdlUrls>-->
+<!--							<packageName>com.sat.ws.check</packageName>-->
+<!--							<encoding>UTF-8</encoding>-->
+<!--							<keep>true</keep>-->
+<!--							<extension>true</extension>-->
+<!--							<xnocompile>true</xnocompile>-->
+<!--						</configuration>-->
+<!--					</execution>-->
+
+<!--					&lt;!&ndash; Ejecución para el servicio de descarga &ndash;&gt;-->
+
+<!--				</executions>-->
+<!--			</plugin>-->
+
+
+<!--			&lt;!&ndash; Reemplazar las librerias obsoletas de Javax por Jakarta &ndash;&gt;-->
+<!--			<plugin>-->
+<!--				<groupId>org.apache.maven.plugins</groupId>-->
+<!--				<artifactId>maven-antrun-plugin</artifactId>-->
+<!--				<version>3.1.0</version>-->
+<!--				<executions>-->
+<!--					<execution>-->
+<!--						<phase>generate-sources</phase>-->
+<!--						<goals>-->
+<!--							<goal>run</goal>-->
+<!--						</goals>-->
+<!--						<configuration>-->
+<!--							<target>-->
+<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
+<!--										 token="javax.xml.bind.annotation" value="jakarta.xml.bind.annotation"/>-->
+<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
+<!--										 token="javax.xml.bind" value="jakarta.xml.bind"/>-->
+<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
+<!--										 token="javax.xml.ws" value="jakarta.xml.ws"/>-->
+<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
+<!--										 token="javax.jws" value="jakarta.jws"/>-->
+<!--							</target>-->
+<!--						</configuration>-->
+<!--					</execution>-->
+<!--				</executions>-->
+<!--			</plugin>-->
+
 		</plugins>
 	</build>
 

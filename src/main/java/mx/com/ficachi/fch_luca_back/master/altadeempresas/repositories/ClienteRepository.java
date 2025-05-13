@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Acentamiento;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Cliente;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,18 +37,8 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
     int existsPorNombreCliente(String nombreCliente);
 
     /**
-     * Comprueba la existencia del correo por medio de un filtro.
-     * @param correoElectronico Filtro para nombre_cliente.
-     */
-    @Transactional ( readOnly = true )
-    @Query(value = """
-            SELECT COUNT(*) > 0 FROM fch_luca_general.clientes WHERE correo_electronico = :correoElectronico
-            """,nativeQuery = true )
-    int existsPorCorreoElectronico(String correoElectronico);
-
-    /**
      * Consulta para obtener los clientes de la BD con 2 parametros de filtro.
-     * @param nombre Filtro para nombre_acentamiento, correo_electronico y persona_encargada.
+     * @param nombre Filtro para nombre.
      * @param estatus Filtro para estatus.
      */
     @Transactional(readOnly = true)
@@ -57,12 +46,12 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
             
             SELECT *
             FROM fch_luca_general.clientes c
-            WHERE CONCAT_WS(' ', c.nombre_cliente, c.correo_electronico, c.persona_encargada) LIKE 
+            WHERE c.nombre_cliente LIKE
             CONCAT('%', :nombre, '%') AND c.estatus = :estatus
             ORDER BY c.nombre_cliente
             """, nativeQuery = true)
-    Page<Map<String, Object>> findByNombreClienteContainingAndEstatus(@Param("nombre")String nombre,
-                                                                      @Param("estatus")int estatus,
-                                                                      Pageable pageable);
+    Page<Map<String, Object>> findByNombreClienteYEstatus(@Param("nombre")String nombre,
+                                                          @Param("estatus")int estatus,
+                                                          Pageable pageable);
 
 }

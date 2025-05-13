@@ -5,7 +5,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,88 +20,33 @@ public class Acentamiento {
 
     @Id
     @GeneratedValue( strategy = GenerationType.IDENTITY )
-    @Column ( name = "id_acentamiento" )
-    @JsonProperty("id_acentamiento")
+    @Column ( name = ACENTAMIENTO_ID )
+    @JsonProperty(ACENTAMIENTO_ID)
     private Long idAcentamiento;
 
-    @Column ( name = "id_codigo_postal" )
-    @JsonProperty ( "id_codigo_postal")
+    @Column ( name = CODIGOPOSTAL_ID)
+    @JsonProperty (CODIGOPOSTAL_ID)
     private Long idCodigoPostal;
 
-    @Column ( name = "id_municipio" )
-    @JsonProperty ( "id_municipio")
+    @Column ( name = MUNICIPIO_ID )
+    @JsonProperty ( MUNICIPIO_ID)
     private Long idMunicipio;
 
     @NotNull
-    @Column ( name = "nombre_acentamiento" )
-    @JsonProperty ( "nombre_acentamiento")
+    @Column ( name = ACENTAMIENTO_NOMBRE )
+    @JsonProperty ( ACENTAMIENTO_NOMBRE)
     private String nombreAcentamiento;
 
-    @Column ( name = "tipo_acentamiento" )
-    @JsonProperty ( "tipoAcentamiento")
+    @Column ( name = ACENTAMIENTO_TIPO )
+    @JsonProperty ( ACENTAMIENTO_TIPOV2)
     private String tipoAcentamiento;
 
-    @Column ( name = "id_estado" )
-    @JsonProperty ( "id_estado")
+    @Column ( name = EMPRESA_ID )
+    @JsonProperty ( EMPRESA_ID)
     private Long idEstado;
 
-    @Column ( name = "id_ciudad" )
-    @JsonProperty ( "id_ciudad")
+    @Column ( name = CIUDAD_ID )
+    @JsonProperty ( CIUDAD_ID)
     private Long idCiudad;
 
-    public Long getIdCiudad() {
-        return idCiudad;
-    }
-
-    public void setIdCiudad(Long idCiudad) {
-        this.idCiudad = idCiudad;
-    }
-
-    public Long getIdEstado() {
-        return idEstado;
-    }
-
-    public void setIdEstado(Long idEstado) {
-        this.idEstado = idEstado;
-    }
-
-    public String getTipoAcentamiento() {
-        return tipoAcentamiento;
-    }
-
-    public void setTipoAcentamiento(String tipoAcentamiento) {
-        this.tipoAcentamiento = tipoAcentamiento;
-    }
-
-    public String getNombreAcentamiento() {
-        return nombreAcentamiento;
-    }
-
-    public void setNombreAcentamiento(String nombreAcentamiento) {
-        this.nombreAcentamiento = nombreAcentamiento;
-    }
-
-    public Long getIdMunicipio() {
-        return idMunicipio;
-    }
-
-    public void setIdMunicipio(Long idMunicipio) {
-        this.idMunicipio = idMunicipio;
-    }
-
-    public Long getIdCodigoPostal() {
-        return idCodigoPostal;
-    }
-
-    public void setIdCodigoPostal(Long idCodigoPostal) {
-        this.idCodigoPostal = idCodigoPostal;
-    }
-
-    public Long getIdAcentamiento() {
-        return idAcentamiento;
-    }
-
-    public void setIdAcentamiento(Long idAcentamiento) {
-        this.idAcentamiento = idAcentamiento;
-    }
 }

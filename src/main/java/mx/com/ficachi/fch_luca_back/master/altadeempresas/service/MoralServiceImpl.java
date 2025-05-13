@@ -1,48 +1,50 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Moral;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.MoralRepository;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class MoralServiceImpl implements MoralService {
 
-    @Autowired
-    MoralRepository moralRepository;
-    @Autowired
-    RegimenSocietarioService regimenSocietarioService;
+    private final MoralRepository moralRepository;
+
+    public MoralServiceImpl(MoralRepository moralRepository) {
+        this.moralRepository = moralRepository;
+    }
 
     //Comprueba que la razon social no este vacia y que el nombre cumpla con el patron
     @Override
     public Object comprobarMoral(Moral moral) {
-        Map<String, Object> body = new HashMap<String, Object>();
-        body.put("razon_social",2);
-        if (moral.getRazonSocial()==null && moral.getRazonSocial().isEmpty()) {
-            body.replace("razon_social", 1); // La razón social se encuentra vacia o es nula
+        Map<String, Object> body = new HashMap<>();
+
+        body.put(MORAL_RAZONSOCIAL, CODIGO_SNFORMATO);
+
+        if (moral.getRazonSocial() == null || moral.getRazonSocial().isEmpty()) {
+            body.replace(MORAL_RAZONSOCIAL, CODIGO_VACIO);
             return body;
         }
-        if (ComDatosGen.comprobarRazonSocial(moral.getRazonSocial()) != 0) {
-            body.replace("razon_social",2);
-            //La razon Social no cumple con el patron
+
+        if (ComDatosGen.comprobarRazonSocial(moral.getRazonSocial()) != CODIGO_EXITO) {
+            body.replace(MORAL_RAZONSOCIAL, CODIGO_SNFORMATO);
             return body;
         }
+
         if (moralRepository.existsByPropiedadIgnoreCaseAndAccent(moral.getRazonSocial()) == 1) {
-            body.replace("razon_social", 3); //La razón social ya existe
+            body.replace(MORAL_RAZONSOCIAL, CODIGO_EXISTENTE);
             return body;
         }
-        body.replace("razon_social",0);
-        return body; //Se guardo exitosament
+        body.replace(MORAL_RAZONSOCIAL, CODIGO_EXITO);
+        return body;
     }
 
     /**
@@ -55,7 +57,9 @@ public class MoralServiceImpl implements MoralService {
         moral.setIdPersona(persona.getIdPersona());
         String rS = ComDatosGen.capitalizeWords(moral.getRazonSocial().trim());
         moral.setRazonSocial(rS.isEmpty() ? null : rS);
+        TenantContext.regresarAGeneral();
         moralRepository.save(moral);
+        TenantContext.regresarALastTenant();
 
     }
 
@@ -64,7 +68,9 @@ public class MoralServiceImpl implements MoralService {
     public void guardarMoral(Moral moral) {
         String rS = ComDatosGen.capitalizeWords(moral.getRazonSocial().trim());
         moral.setRazonSocial(rS.isEmpty() ? null : rS);
+        TenantContext.regresarAGeneral();
         moralRepository.save(moral);
+        TenantContext.regresarALastTenant();
     }
 
     //Metodo independiente para comprobar que la razon social fue correctamente ingresada respecto al patron

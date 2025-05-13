@@ -75,40 +75,24 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""", nativeQuery = true)
 	List<Map<String,Object>> obtenerUsuariosPorCorreo(@Param ("correo") String correo);
 
+	/**
+	 * Retorna una lista de los usuarios activos que le pertenecen a una empresa y cumplen con los filtros.
+	 * @param nombre Cadena que filtra por nombre.
+	 * @param correo Cadena que filtra por correo.
+	 * @param idEmpresa Identificador de la empresa que busca a sus usuarios.
+	 */
 	@Transactional (readOnly = true)
 	@Query( value = """
-			SELECT
-			    id_usuario_general,
-			    CONCAT(
-			        CONCAT(nombre, ' '),
-			        IF(nombres IS NULL, '', CONCAT(nombres, ' ')),
-			        CONCAT(primer_apellido, ' '),
-			        IF(segundo_apellido IS NULL, '', CONCAT(segundo_apellido))
-			    ) AS nombre_completo,
-			    correo,
-			    tipo_usuario
-			FROM
-			    fch_luca_general.usuario_general
-			WHERE
-			    id_cliente = :idCliente
-			    AND estatus = 1
-			    AND (
-			        LOWER(correo) COLLATE utf8mb4_general_ci LIKE LOWER(CONCAT('%', :buscarpor, '%'))
-			        OR LOWER(
-			            CONCAT(
-			                CONCAT(nombre, ' '),
-			                IF(nombres IS NULL, '', CONCAT(nombres, ' ')),
-			                CONCAT(primer_apellido, ' '),
-			                IF(segundo_apellido IS NULL, '', CONCAT(segundo_apellido))
-			            )
-			        ) COLLATE utf8mb4_general_ci LIKE LOWER(CONCAT('%', :buscarpor, '%'))
-			    )
-			ORDER BY
-			    nombre_completo;
+			SELECT CONCAT_WS(' ', uG.nombre, uG.nombres, uG.primer_apellido, uG.segundo_apellido) AS nombre_completo,
+					uG.correo, uG.id_usuario_general, uE.id_usuario_empresa, uG.tipo_usuario
+				FROM fch_luca_general.usuarios_empresas uE
+					LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
+				WHERE uE.estatus = 1 AND uE.id_empresa = :idEmpresa AND CONCAT_WS(' ', uG.nombre, uG.nombres, 
+					uG.primer_apellido, uG.segundo_apellido) LIKE CONCAT('%', :nombre, '%') AND uG.correo LIKE 
+					CONCAT('%', :correo, '%') ORDER BY nombre_completo
 			""", nativeQuery = true)
-	Page<Map<String, Object >> buscarPorNombreOCorreo(@Param ("buscarpor")String buscarPor,
-													  @Param ("idCliente")Long idCliente,
-													  Pageable pageable);
+	Page<Map<String, Object >> buscarPorNombreOCorreo(@Param ("nombre")String nombre, @Param("correo")String correo,
+													  @Param ("idEmpresa")Long idEmpresa, Pageable pageable);
 
 	@Query(value = """
 			SELECT COLUMN_TYPE
@@ -124,29 +108,19 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""", nativeQuery = true)
 	void asignarPermisos (@Param ("permisos")String permisos, @Param ("idUsuario") Long idUsuario);
 
+	/**
+	 * Retorna los usuarios activos que cumplan con el filtro y no sean de tipo Fábrica.
+	 * @param filtro Cadena para filtrar por nombre o correo.
+	 */
 	@Query(value = """
-			SELECT
-			*
-			FROM
-				(SELECT
-				id_usuario_general,
-				CONCAT(CONCAT(nombre,' '),
-					IF(nombres IS NULL,'',CONCAT(nombres,' ')),
-					CONCAT(primer_apellido,' '),
-					IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
-					) AS nombre_completo,
-				correo,
-				tipo_usuario,
-				id_cliente
-				FROM fch_luca_general.usuario_general) tablaUsuario
-				WHERE
-				(:correo IS NULL OR correo LIKE CONCAT('%',:correo,'%'))
-				AND (:nombre IS NULL OR nombre_completo  COLLATE utf8mB4_general_ci LIKE CONCAT('%',:nombre,'%'))
-				AND id_cliente = :idCliente
+			SELECT correo, CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) AS nombre_completo,
+				id_usuario_general, tipo_usuario, id_cliente
+				FROM fch_luca_general.usuario_general
+			    WHERE (CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) LIKE CONCAT('%', :filtro, '%') OR
+					correo LIKE CONCAT('%', :filtro, '%')) AND tipo_usuario != 'Fábrica' AND estatus = 1
 				ORDER BY nombre_completo
 			""", nativeQuery = true)
-	Page<Map<String, Object>> obtenerUsuario(@Param ("nombre")String nombre, @Param("correo")String correo,
-											 @Param ("idCliente")Long idCliente, Pageable pageable);
+	Page<Map<String, Object>> obtenerUsuario(@Param("filtro") String filtro, Pageable pageable);
 
 	/**
 	 * Elimina al usuario dado.
@@ -158,4 +132,25 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			DELETE FROM fch_luca_general.usuario_general WHERE id_usuario_general = :idUsuario;
 			""", nativeQuery = true)
 	void eliminarUsuarioPorId (@Param ("idUsuario") Long idUsuario);
+
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT id_usuario_general FROM fch_luca_general.usuario_general WHERE correo = :correo
+            """,nativeQuery = true )
+	Long findIDPorCorreo(String correo);
+
+	/**
+	 * Actualiza la última conexión del usuario con el correo dado.
+	 * @param correo - Correo del usuario a modificar.
+	 * @param fecha - Nueva fecha de última conexión.
+	 */
+	@Modifying
+	@Transactional
+	@Query(value = """
+        UPDATE fch_luca_general.usuario_general 
+        SET ultima_conexion = :fecha 
+        WHERE correo = :correo
+        """, nativeQuery = true)
+	void cambiarUltimaConexion(@Param("correo") String correo, @Param("fecha") String fecha);
+
 }

@@ -7,23 +7,29 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpres
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
-    @Autowired
-    UsuarioEmpresaRepository usuarioEmpresaRepository;
-    @Autowired
-    UsuarioRepository usuarioRepository;
-    @Autowired
-    EmpresaRepository empresaRepository;
+
+    private final UsuarioEmpresaRepository usuarioEmpresaRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final EmpresaRepository empresaRepository;
+
+    public UsuarioEmpresaServiceImpl(UsuarioEmpresaRepository usuarioEmpresaRepository, UsuarioRepository usuarioRepository, EmpresaRepository empresaRepository) {
+        this.usuarioEmpresaRepository = usuarioEmpresaRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.empresaRepository = empresaRepository;
+    }
 
     @Override
     public void insertarUsuarioEmpresa(String correo, String urlEmpresa) {
@@ -59,13 +65,14 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             JsonNode rootNode = objectMapper.readTree(json);
 
             // Obtener el nodo que representa el arreglo "idUsuarioGeneral"
-            JsonNode idUsuarioGeneralNode = rootNode.path("id_usuario_general");
+            JsonNode idUsuarioGeneralNode = rootNode.path(USUARIOGENERAL_ID);
 
             // Deserializar el arreglo anidado en una lista de listas de strings
-            List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<List<String>>() {});
+            List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<>() {
+            });
 
             if(idsList == null){
-                return 1;
+                return CODIGO_VACIO;
             }
 
             // Convertir la lista de listas en una lista de objetos UsuarioEmpresa
@@ -78,13 +85,15 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
                         usuarioEmpresa.setIdEmpresa(idEmpresa);
 
                         // Guardar en la base de datos
+                        TenantContext.regresarAGeneral();
                         usuarioEmpresaRepository.save(usuarioEmpresa);
+                        TenantContext.regresarALastTenant();
                     });
 
-            return 0; // Retorno exitoso
+            return CODIGO_EXITO; // Retorno exitoso
         } catch (Exception e) {
             e.printStackTrace(); // Imprimir la excepción para diagnóstico
-            return 1; // Indicar un error
+            return CODIGO_ERRORINESPERADO; // Indicar un error
         }
     }
 
@@ -97,7 +106,9 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             if (idsExistentes.contains(us.getIdUsuarioGeneral())) {
                 ids.add(us.getIdUsuarioGeneral());
             } else {
+                TenantContext.regresarAGeneral();
                 usuarioEmpresaRepository.save(us);
+                TenantContext.regresarALastTenant();
             }
         });
         usuarioEmpresaRepository.cambiarEstatusPorIds(1, usuarioEmpresa.get(0).getIdEmpresa(), ids);

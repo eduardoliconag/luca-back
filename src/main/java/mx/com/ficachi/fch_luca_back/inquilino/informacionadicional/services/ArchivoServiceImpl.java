@@ -10,11 +10,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class ArchivoServiceImpl implements ArchivoService{
@@ -45,22 +46,21 @@ public class ArchivoServiceImpl implements ArchivoService{
     public JSONObject subirArchivo(InputStream inputStream, String name) throws IOException {
         JSONObject body = new JSONObject();
         if (inputStream == null || name == null || name.isEmpty()) {
-            body.put("Estado", "1");
+            body.put(KEY_ESTATUS, CODIGO_VACIO);
             return body;
         }
 
         String rutaCompleta = FilesPath.pathGenerator(
-                TenantContext.getCurrentTenant().substring(9).toUpperCase(),
-                "M04", "M04-AD", "M05-AD01", "ARC"
-        ) + File.separator;
+                TenantContext.getCurrentRfc(),
+                "M04", "M04-AD", "M05-AD01", "ARC", name);
 
 
-        body = FilesPath.saveFile(inputStream, rutaCompleta + name);
-        if(body.getString("Estado").equals("0")){
+        body = FilesPath.saveFile(inputStream, rutaCompleta, true);
+        if(body.getInt(KEY_ESTATUS) == CODIGO_EXITO){
             Archivo nuevoArchivo = new Archivo();
 
-            nuevoArchivo.setNombre(body.getString("FileName"));
-            nuevoArchivo.setRuta(body.getString("Ruta"));
+            nuevoArchivo.setNombre(body.getString(KEY_NOMBREARCHIVO));
+            nuevoArchivo.setRuta(body.getString(ARCHIVO_RUTA));
             archivoRepo.save(nuevoArchivo);
         }
         return body;

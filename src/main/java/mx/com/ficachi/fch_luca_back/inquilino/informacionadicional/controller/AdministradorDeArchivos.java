@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
@@ -28,7 +27,7 @@ public class AdministradorDeArchivos {
     @Autowired
     private final ArchivoService archivoServ;
 
-    Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
+    Logger logger = Logger.getLogger(AdministradorDeArchivos.class.getName());
 
     public AdministradorDeArchivos(ArchivoService archivoServ) {
         this.archivoServ = archivoServ;
@@ -70,7 +69,7 @@ public class AdministradorDeArchivos {
      * @param request Contiene la ruta y el nombre del archivo a extraer.
      * @return El archivo a visualizar.
      */
-    @GetMapping("/visualizar_archivo")
+    @PostMapping("/visualizar-archivo")
     public ResponseEntity<?> visualizarArchivo(@RequestBody String request) {
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");
@@ -104,7 +103,7 @@ public class AdministradorDeArchivos {
      * Permite eliminar el archivo en el servidor y en la BD.
      * @param request Contiene el nombre y la ruta del archivo que será eliminado.
      */
-    @DeleteMapping("/eliminar_archivo")
+    @DeleteMapping("/eliminar-archivo")
     public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");

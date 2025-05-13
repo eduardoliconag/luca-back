@@ -6,13 +6,11 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
-import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,74 +21,51 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping ( "/fch-luca/alta-empresas" )
 public class DarDeAltaController {
 
-    @Autowired
     private final MoralService moralService;
-    @Autowired
     private final FisicaService fisicaService;
-    @Autowired
     private final PersonaService personaService;
-    @Autowired
     private final GrupoService grupoService;
-    @Autowired
     private final EmpresaService empresaService;
-    @Autowired
-    private final RegimenFiscalService regimenFiscalService;
-    @Autowired
     private final TipoRegimenService tipoRegimenService;
-    @Autowired
     private final UsuarioService usuarioService;
-    @Autowired
-    private final UsuarioEmpresaService usuarioEmpresaService;
-    @Autowired
-    private final CreacionBDServiceImpl creacionBDServiceImpl;
-    @Autowired
     private final ClienteService clienteService;
-    @Autowired
     private final RegimenSocietarioService regimenSocietarioService;
-    @Autowired
-    private final TenantService tenantService;
-    @Autowired
     private final PaisService paisServ;
-    @Autowired
     private final EstadoService estadoServ;
-    @Autowired
     private final MunicipioService municipioServ;
-    @Autowired
     private final CiudadService ciudadServ;
-    @Autowired
     private final AcentamientoService acentamientoServ;
+    private final ZonaHorariaService zonaHorariaServ;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
     public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService,
                                GrupoService grupoService, EmpresaService empresaService,
-                               TipoRegimenService tipoRegimenService, RegimenFiscalService regimenFiscalService,
-                               UsuarioService usuarioService, UsuarioEmpresaService usuarioEmpresaService,
-                               CreacionBDServiceImpl creacionBDServiceImpl, ClienteService clienteService,
-                               RegimenSocietarioService regimenSocietarioService, TenantService tenantService,
-                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ, CiudadService ciudadServ, AcentamientoService acentamientoServ) {
+                               TipoRegimenService tipoRegimenService, UsuarioService usuarioService,
+                               ClienteService clienteService, RegimenSocietarioService regimenSocietarioService,
+                               PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ,
+                               CiudadService ciudadServ, AcentamientoService acentamientoServ, ZonaHorariaService zonaHorariaServ) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
         this.grupoService = grupoService;
         this.empresaService = empresaService;
-        this.regimenFiscalService = regimenFiscalService;
         this.tipoRegimenService = tipoRegimenService;
         this.usuarioService = usuarioService;
-        this.usuarioEmpresaService = usuarioEmpresaService;
-        this.creacionBDServiceImpl = creacionBDServiceImpl;
         this.clienteService = clienteService;
         this.regimenSocietarioService = regimenSocietarioService;
-        this.tenantService = tenantService;
         this.paisServ = paisServ;
         this.estadoServ = estadoServ;
         this.municipioServ = municipioServ;
         this.ciudadServ = ciudadServ;
         this.acentamientoServ = acentamientoServ;
+        this.zonaHorariaServ = zonaHorariaServ;
     }
 
     /**
@@ -127,26 +102,26 @@ public class DarDeAltaController {
         try {
 
             //Se asigna el contenido del json a cada entidad correspondiente
-            persona = oM.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
-            moral = oM.readValue(jsonObject.getJSONObject("moral").toString(), Moral.class);
-            grupo = grupoService.buscarPorNombre(oM.readTree(request).get("grupo").get("nombre_grupo").asText());
-            empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            domicilio = oM.readValue(jsonObject.getJSONObject("domicilio").toString(), Domicilio.class);
-            cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            regimenFiscal = oM.readValue(jsonObject.getJSONObject("regimen_fiscal").toString(),RegimenFiscal.class);
-            body = new JSONObject(empresaService.comprobarEmpresa(persona, moral, cliente, grupo, domicilio, empresa, false));
+            persona = oM.readValue(jsonObject.getJSONObject(CADENA_PERSONA).toString(), Persona.class);
+            moral = oM.readValue(jsonObject.getJSONObject(CADENA_MORAL).toString(), Moral.class);
+            grupo = grupoService.buscarPorNombre(oM.readTree(request).get(CADENA_GRUPO).get(GRUPO_NOMBRE).asText());
+            empresa = oM.readValue(jsonObject.getJSONObject(CADENA_EMPRESA).toString(),Empresa.class);
+            domicilio = oM.readValue(jsonObject.getJSONObject(CADENA_DOMICILIO).toString(), Domicilio.class);
+            cliente = oM.readValue(jsonObject.getJSONObject(CADENA_CLIENTE).toString(),Cliente.class); // ahora recibe el cliente en el postman
+            regimenFiscal = oM.readValue(jsonObject.getJSONObject(TIPOREGIMEN_REGIMENFISCAL).toString(),RegimenFiscal.class);
+            body = new JSONObject(empresaService.comprobarEmpresaMoral(persona, moral, cliente, grupo, domicilio, empresa, false));
             if(empresaService.verificarCorrecto(body)) {
-                empresaService.guardarEmpresa(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal,request);
-                body.put("Estado",0);
-                tenantService.changeTenant("fch_luca_general");
+                empresaService.guardarEmpresaMoral(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal,request);
+                body.put(KEY_ESTATUS, CODIGO_EXITO);
                 return ResponseEntity.ok().body(body.toMap());
             }
-            body.put("Estado", 5);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             //Se hace el cambio a fch luca general y asegurar que no haya error en el mismo
             return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            body.put("Estado",e.getMessage());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
             return ResponseEntity.badRequest().body(body.toMap());
         }
     }
@@ -166,7 +141,6 @@ public class DarDeAltaController {
      * 1 esta vacio
      * 2 no es un patron valido
      * 3 el valor no existe
-     *
      * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
      * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
@@ -182,24 +156,24 @@ public class DarDeAltaController {
         JSONObject jsonObject = new JSONObject(request);
         ObjectMapper oM = new ObjectMapper();
         try {
-            persona = oM.readValue(jsonObject.getJSONObject("persona").toString(), Persona.class);
-            fisica = oM.readValue(jsonObject.getJSONObject("fisica").toString(), Fisica.class);
-            grupo = grupoService.buscarPorNombre(oM.readTree(request).get("grupo").get("nombre_grupo").asText());
-            empresa = oM.readValue(jsonObject.getJSONObject("empresa").toString(),Empresa.class);
-            domicilio = oM.readValue(jsonObject.getJSONObject("domicilio").toString(), Domicilio.class);
-            cliente = oM.readValue(jsonObject.getJSONObject("cliente").toString(),Cliente.class); // ahora recibe el cliente en el postman
-            body = new JSONObject(empresaService.comprobarEmpresa(persona, fisica, cliente, grupo, domicilio, empresa));
+            persona = oM.readValue(jsonObject.getJSONObject(CADENA_PERSONA).toString(), Persona.class);
+            fisica = oM.readValue(jsonObject.getJSONObject(CADENA_FISICA).toString(), Fisica.class);
+            grupo = grupoService.buscarPorNombre(oM.readTree(request).get(CADENA_GRUPO).get(GRUPO_NOMBRE).asText());
+            empresa = oM.readValue(jsonObject.getJSONObject(CADENA_EMPRESA).toString(),Empresa.class);
+            domicilio = oM.readValue(jsonObject.getJSONObject(CADENA_DOMICILIO).toString(), Domicilio.class);
+            cliente = oM.readValue(jsonObject.getJSONObject(CADENA_CLIENTE).toString(),Cliente.class); // ahora recibe el cliente en el postman
+            body = new JSONObject(empresaService.comprobarEmpresaFisica(persona, fisica, cliente, grupo, domicilio, empresa));
             if(empresaService.verificarCorrecto(body)) {
-                empresaService.guardarEmpresa(persona, fisica, empresa, cliente, grupo, domicilio, request);
-                body.put("Estado", 0);
-                tenantService.changeTenant("fch_luca_general");
+                empresaService.guardarEmpresaFisica(persona, fisica, empresa, cliente, grupo, domicilio, request);
+                body.put(KEY_ESTATUS, CODIGO_EXITO);
                 return ResponseEntity.ok().body(body.toMap());
             }
-                body.put("Estado", 5);
-                return ResponseEntity.badRequest().body(body.toMap());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            return ResponseEntity.badRequest().body(body.toMap());
         } catch (Exception e) {
-            logger.log(Level.SEVERE,e.getMessage(),e);
-            body.put("Estado",e.getMessage());
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
             return ResponseEntity.badRequest().body(body.toMap());
         }
 
@@ -272,9 +246,10 @@ public class DarDeAltaController {
      */
     @GetMapping ("/comprobar-nombre")
     public ResponseEntity<?> comprobarNombre(@RequestParam String nombre){
+
         int res = fisicaService.comprobarNombre(nombre);
-        return(res == 0) ? ResponseEntity.ok().body(res)
-                : ResponseEntity.badRequest().body(res);
+
+        return(res == CODIGO_EXITO) ? ResponseEntity.ok().body(res) : ResponseEntity.badRequest().body(res);
     }
 
     /**
@@ -305,9 +280,9 @@ public class DarDeAltaController {
         empresa.setFechaOperacion(fechaOperacion);
         empresa.setFechaUso(fechaUso);
 
-        Object res = empresaService.comprobarFechas(empresa);
+        HashMap res = (HashMap) empresaService.comprobarFechasEmpresa(empresa);
 
-        if (res instanceof Number && (Integer) res == 0) {
+        if (res.get("fecha_uso").equals(0)) {
             return ResponseEntity.ok().body(res);
         } else {
             return ResponseEntity.badRequest().body(res);
@@ -315,15 +290,15 @@ public class DarDeAltaController {
     }
 
     /**
-     * Permite obtener una lista de usuarios
-     * @param busqueda lo que se ingrese se buscara por correo o por nombre
-     * @return regresa una lista de usuarios con: id_usuario_general, nombre_completo, correo y tipo_usuario
+     * Obtiene todos los usuarios relacionados a una empresa y permite filtrarlos.
      */
     @GetMapping("/obtener-usuarios")
-    public ResponseEntity<?> obtenerUsuarios(@RequestParam String busqueda, @RequestParam Long idCliente,
-                                             @RequestParam int pagina){
+    public ResponseEntity<?> obtenerUsuarios(@RequestParam String nombre, @RequestParam String correo,
+                                             @RequestParam int pagina, @RequestParam int elementos,
+                                             @RequestParam Long idEmpresa){
         try{
-            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(busqueda, idCliente, pagina));
+            return ResponseEntity.ok().body(usuarioService.buscarPorNombreOPorCorreo(nombre, correo,
+                    pagina, elementos, idEmpresa));
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -393,24 +368,29 @@ public class DarDeAltaController {
         Usuario usuario;
         JSONObject permisosObject;
         Object respuesta;
-        Map <String, Object> body;
+        Map <String, Object> body = new HashMap<>();
         ObjectMapper objectMapper = new ObjectMapper();
+        long idCliente;
         JSONObject jsonObject = new JSONObject(datos);
         try {
-            jsonObjectTemp = jsonObject.getJSONObject("usuario").getJSONArray("permisos");
-            jsonObject.getJSONObject("usuario").remove("permisos");
-            usuario=objectMapper.readValue(jsonObject.get("usuario").toString(), Usuario.class);
+            jsonObjectTemp = jsonObject.getJSONObject(CADENA_USUARIO).getJSONArray(USUARIOGENERAL_PERMISOS);
+            idCliente = jsonObject.getLong(CLIENTE_ID);
+            jsonObject.getJSONObject(CADENA_USUARIO).remove(USUARIOGENERAL_PERMISOS);
+            usuario=objectMapper.readValue(jsonObject.get(CADENA_USUARIO).toString(), Usuario.class);
+            usuario.setIdCliente(idCliente);
             permisosObject = new JSONObject();
-            permisosObject.put("permisos", jsonObjectTemp);
+            permisosObject.put(USUARIOGENERAL_PERMISOS, jsonObjectTemp);
             usuario.setPermisos(permisosObject.toString());
-            body = new HashMap<String, Object>();
+            body = new HashMap<>();
             respuesta = usuarioService.guardarUsuario(usuario);
-            body.put("Estado",respuesta);
+            body.put(KEY_ESTATUS,respuesta);
             return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
                     ResponseEntity.badRequest().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(), e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.badRequest().body(body);
         }
     }
 
@@ -434,11 +414,10 @@ public class DarDeAltaController {
     public ResponseEntity<?> darDeAltaCliente (@RequestBody String request){
         JSONObject jsonObject = new JSONObject(request);
         try {
-            String nombre = jsonObject.get("nombre").toString().trim().replaceAll("\\s{2,}", " ");
-            String correo = jsonObject.get("correo").toString();
-            String encargado = jsonObject.get("encargado").toString().trim().replaceAll("\\s{2,}", " ");
-            Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre, correo, encargado, null);
-            return (respuesta.get("estado") instanceof Integer && (Integer) respuesta.get("estado") == 0) ?
+            String nombre = jsonObject.get(CADENA_NOMBRE).toString().trim().replaceAll("\\s{2,}", " ");
+            Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre, null);
+
+            return (respuesta.get(KEY_ESTATUS) instanceof Integer && (Integer) respuesta.get(KEY_ESTATUS) == CODIGO_EXITO) ?
                  ResponseEntity.ok().body(respuesta) : ResponseEntity.badRequest().body(respuesta);
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -465,16 +444,18 @@ public class DarDeAltaController {
      */
     @GetMapping ("/obtener-empresa")
     public ResponseEntity<?> obtenerEmpresa(@RequestParam Long idEmpresa){
+        Map<String,Object> body = new HashMap<>();
         try{
             Map<String,Object> empresa = empresaService.obtenerAltaEmpresa(idEmpresa);
             if(!empresa.isEmpty()) {
                 return ResponseEntity.ok().body(empresa);
             }
-            Map<String,Object> body = new HashMap<String,Object>();
-            body.put("error",4);
+            body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
             return ResponseEntity.badRequest().body(body);
         }catch (Exception e){
-            logger.log(Level.SEVERE,e.getMessage(),e);
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -486,22 +467,22 @@ public class DarDeAltaController {
      */
     @PutMapping ("/actualizar-empresa")
     public ResponseEntity<?> actualizarEmpresa(@RequestBody String request){
+        Map<String,Object> body = empresaService.guardarDatos(request);
 
-        return ResponseEntity.ok().body(empresaService.actualizarEmpresa(request));
+        if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.ok().body(body);
+        } else {
+            return ResponseEntity.badRequest().body(body);
+        }
     }
 
     /**
-     * Obtiene usuarios relacionados a la información ingresada
-     * @param nombre el nombre por el cual se desea buscar
-     * @param correo el correo por el cual se desea buscar
-     * @param idCliente la empresa a la que pertenece el usuario
-     * @param pagina pagina la busqueda
-     * @return retorna una lista de usuarios paginada
+     * Encargado de obtener una lista de usuarios para rellenar una lista desplegable.
      */
     @GetMapping ("/obtener-usuario")
     public ResponseEntity<?> obtenerUsuario(
-            @RequestParam String nombre, @RequestParam String correo,Long idCliente, @RequestParam int pagina){
-        return ResponseEntity.ok().body(usuarioService.obtenerUsuario(nombre, correo,idCliente, pagina).getContent());
+            @RequestParam String filtro, @RequestParam int pagina){
+        return ResponseEntity.ok().body(usuarioService.obtenerUsuario(filtro, pagina).getContent());
     }
 
     /**
@@ -577,12 +558,12 @@ public class DarDeAltaController {
      */
     @GetMapping ("/obtener-grupo")
     public ResponseEntity<?> obtenerGrupo(@RequestParam Long idGrupo){
-        Object body = grupoService.obtenerGrupo(idGrupo);
+        Map<String,Object> body = grupoService.obtenerGrupo(idGrupo);
 
-        if(!body.toString().contains("Estado")){
-            return ResponseEntity.ok().body(body);
+        if(body.get(KEY_ESTATUS).equals(CODIGO_SNCOINCIDENCIAS)){
+            return ResponseEntity.badRequest().body(body);
         }
-        return ResponseEntity.badRequest().body(body);
+        return ResponseEntity.ok().body(body);
     }
 
     /**
@@ -593,7 +574,7 @@ public class DarDeAltaController {
     public ResponseEntity<?> editarGrupo(@RequestBody String request){
         Map<String, Object> body = grupoService.editarGrupo(request);
 
-        if(body.get("Estado").equals(0)){
+        if(body.get(KEY_ESTATUS).equals(0)){
             return ResponseEntity.ok().body(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -607,9 +588,22 @@ public class DarDeAltaController {
     public ResponseEntity<?> actualizarEstatusGrupo(@RequestBody String request){
         Map<String, Object> body = grupoService.actualizarEstatusGrupo(request);
 
-        if(body.get("Estado").equals(0)){
+        if(body.get(KEY_ESTATUS).equals(0)){
             return ResponseEntity.ok().body(body);
         }
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /**
+     * Permite obtener las zonas horarias que coinciden con el filtro.
+     * @param filtro Cadena que funje como filtro.
+     * @param elementos Define la cantidad de elementos que contiene cada pagina.
+     * @param pagina Ubicación del solicitante en la paginación.
+     */
+    @GetMapping ("/obtener-zonas-horarias")
+    public ResponseEntity <?> obtenerGrupos(@RequestParam String filtro,
+                                            @RequestParam int pagina,
+                                            @RequestParam int elementos) {
+        return ResponseEntity.ok().body(zonaHorariaServ.obtenerZonas(filtro, elementos, pagina));
     }
 }

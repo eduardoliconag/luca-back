@@ -14,6 +14,7 @@ import java.util.Map;
 @Repository
 public interface PaisRepository extends JpaRepository<Pais, Long > {
 
+    @Transactional(readOnly = true)
     @Query(value = """
         SELECT COUNT(*) > 0 FROM fch_recursos.paises p WHERE p.nombre_pais = :nombre
         """, nativeQuery = true)

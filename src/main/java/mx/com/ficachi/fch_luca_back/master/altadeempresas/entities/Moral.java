@@ -4,7 +4,13 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+@Setter
+@Getter
 @Entity
 @Table( name = "moral" )
 @JsonIgnoreProperties (ignoreUnknown = true)
@@ -12,22 +18,22 @@ public class Moral {
 
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
-    @Column ( name = "id_moral" )
-    @JsonProperty ( "id_moral")
+    @Column ( name = MORAL_ID)
+    @JsonProperty ( MORAL_ID)
     private Long idMoral;
 
     @NotNull
-    @Column ( name = "id_persona" )
-    @JsonProperty ( "id_persona")
+    @Column ( name = PERSONA_ID )
+    @JsonProperty ( PERSONA_ID)
     private Long  idPersona;
 
     @NotNull
-    @Column ( name = "id_regimen_societario" )
-    @JsonProperty ( "id_regimen_societario")
+    @Column ( name = REGIMENSOCIETARIO_ID )
+    @JsonProperty ( REGIMENSOCIETARIO_ID)
     private Long idRegimenSocietario;
 
-    @Column ( name = "razon_social" )
-    @JsonProperty ("razon_social")
+    @Column ( name = MORAL_RAZONSOCIAL )
+    @JsonProperty (MORAL_RAZONSOCIAL)
     private String razonSocial;
 
     public Moral() {
@@ -39,35 +45,4 @@ public class Moral {
         this.razonSocial = razonSocial;
     }
 
-    public  Long getIdMoral() {
-        return idMoral;
-    }
-
-    public void setIdMoral( Long idMoral) {
-        this.idMoral = idMoral;
-    }
-
-    public @NotNull Long getIdPersona() {
-        return idPersona;
-    }
-
-    public void setIdPersona(@NotNull Long idPersona) {
-        this.idPersona = idPersona;
-    }
-
-    public @NotNull Long getIdRegimenSocietario() {
-        return idRegimenSocietario;
-    }
-
-    public void setIdRegimenSocietario(@NotNull Long idRegimenSocietario) {
-        this.idRegimenSocietario = idRegimenSocietario;
-    }
-
-    public String getRazonSocial() {
-        return razonSocial;
-    }
-
-    public void setRazonSocial(String razonSocial) {
-        this.razonSocial = razonSocial;
-    }
 }
