@@ -68,7 +68,7 @@ public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
             resultado.put(KEY_RESULTADO, Collections.emptyList());
         } else {
             resultado.put(KEY_ESTATUS, CODIGO_EXITO);
-            datosCFDIXMLRepo.obtenerCFDIsFiltrados(zonaHoraria, );
+            // datosCFDIXMLRepo.obtenerCFDIsFiltrados(zonaHoraria, );
         }
         return resultado;
     }

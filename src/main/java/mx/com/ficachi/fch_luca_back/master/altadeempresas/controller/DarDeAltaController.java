@@ -1,6 +1,10 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
@@ -570,7 +574,17 @@ public class DarDeAltaController {
      * Permite editar el nombre de un grupo existente.
      * @param request Contiene los datos necesarios para realizar la edición.
      */
-    @PutMapping ("/editar-grupo")
+    @PatchMapping("/editar-grupo")
+    @Operation(
+            summary = "editar nombre de grupo",
+            description = "permite editar el nombre de un grupo existente."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "el grupo ha sido editado correctamente",
+                    content = @Content(mediaType = "application/json")),
+            @ApiResponse(responseCode = "400", description = "hubo un error al editar el grupo",
+                    content = @Content(mediaType = "application/json"))
+    })
     public ResponseEntity<?> editarGrupo(@RequestBody String request){
         Map<String, Object> body = grupoService.editarGrupo(request);
 

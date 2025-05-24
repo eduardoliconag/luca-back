@@ -85,6 +85,7 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/fch-luca/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 .anyRequest().authenticated()
                 .and()
                 .addFilter(jwtAuthenticationFilter(authenticationManager)) // Usar el Bean de JwtAuthenticationFilter

@@ -45,6 +45,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
         String reqUri = request.getRequestURI(); // Dirección del EndPoint al que se dirige la solicitud.
 
+        if (reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/swagger")) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain, header);
             return;
