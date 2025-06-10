@@ -12,16 +12,19 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.Timestamp;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath.ABSOLUTE_PATH;
 
 @Service
 public class ModificacionesBDServiceImpl implements ModificacionesBDService {
@@ -50,8 +53,19 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
             String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
                     empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
 
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_ARCHIVO, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria)
-                    + EXTENSION_SQL);
+            File folder = new File(ABSOLUTE_PATH + CADENA_GENERAL + "\\");
+
+//            File folder = new File("C:\\Users\\residente1\\Desktop\\carpetaPruebas\\");
+
+            File[] archivos = folder.listFiles((dir, name) -> name.startsWith("Actualizacion_") && name.endsWith(".sql"));
+
+            Map<String, Object> response = new HashMap<>();
+            response.put(KEY_ESTATUS, CODIGO_EXITO);
+            response.put(CADENA_ARCHIVO, archivos[0].getName());
+            return response;
+
+//            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_ARCHIVO, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria)
+//                    + EXTENSION_SQL);
         }
     }
 
@@ -70,8 +84,13 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
                 empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
         // Obtener la ruta del archivo SQL actual y eliminarlo si existe
         Path filePath = Paths.get(FilesPath.pathGenerator(
-                String.valueOf(FilesPath.ABSOLUTE_PATH), CADENA_GENERAL, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria) +
+                String.valueOf(ABSOLUTE_PATH), CADENA_GENERAL, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria) +
                         EXTENSION_SQL));
+
+//        Path filePath = Paths.get(FilesPath.pathGenerator(
+//                String.valueOf("C:\\Users\\residente1\\Desktop\\carpetaPruebas\\"), CADENA_GENERAL, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria) +
+//                        EXTENSION_SQL));
+
         Files.deleteIfExists(filePath);
 
         // Obtener y formatear la fecha actual en "ddMMyyyy"
@@ -81,6 +100,8 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         // Guardar el archivo en la ruta generada
         JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator(CADENA_GENERAL, "Actualizacion_" +
                 fechaFormateada + EXTENSION_SQL), false);
+//        JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator("C:\\Users\\residente1\\Desktop\\carpetaPruebas\\", "Actualizacion_" +
+//                fechaFormateada + EXTENSION_SQL), false);
 
         // Crear y guardar el registro en la base de datos
         ModificacionesBD nuevoRegistro = new ModificacionesBD();
@@ -116,7 +137,35 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
                 empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
 
-        return modBDRepo.obtenerRegistros(filtroInicio, filtroFinal, zonaHoraria, pageable).getContent();
+
+        List<Map<String, Object>> registrosOriginales = modBDRepo.obtenerRegistrosSinFormato(filtroInicio, filtroFinal, pageable);
+        List<Map<String, Object>> registrosFormateados = new ArrayList<>();
+
+        DateTimeFormatter formatterSalida = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+        for (Map<String, Object> registro : registrosOriginales) {
+            Map<String, Object> registroMutable = new HashMap<>(registro); // Copia mutable
+
+            Timestamp fechaTimestamp = (Timestamp) registroMutable.get("fecha");
+
+            if (fechaTimestamp != null) {
+                try {
+                    Instant instant = fechaTimestamp.toInstant();
+                    ZonedDateTime fechaUtc = instant.atZone(ZoneId.of("UTC"));
+                    ZonedDateTime fechaLocal = fechaUtc.withZoneSameInstant(ZoneId.of(zonaHoraria));
+                    String fechaFormateada = formatterSalida.format(fechaLocal);
+
+                    // Reemplazamos o agregamos el valor formateado
+                    registroMutable.put("fecha", fechaFormateada);
+                } catch (Exception e) {
+                    registroMutable.put("fecha", fechaTimestamp.toString());
+                }
+            }
+
+            registrosFormateados.add(registroMutable);
+        }
+
+        return registrosFormateados;
     }
 
 }

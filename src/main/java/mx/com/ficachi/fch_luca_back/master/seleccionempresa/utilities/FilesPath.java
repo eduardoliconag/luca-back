@@ -53,6 +53,8 @@ public enum FilesPath {
         try {
             // Construct the destination file path
             File destinationFile = new File(FilesPath.ABSOLUTE_PATH + ruta);
+//            File destinationFile = new File(ruta);
+
 
             // Ensure parent directories exist
             if (!destinationFile.getParentFile().exists() && !destinationFile.getParentFile().mkdirs()) {

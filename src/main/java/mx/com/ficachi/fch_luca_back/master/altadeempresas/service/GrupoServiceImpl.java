@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -71,6 +72,7 @@ public class GrupoServiceImpl implements GrupoService {
 
     //Recibe un grupo y recibe una empresa y asigna a la empresa el grupo correspondiente
     @Override
+    @Transactional
     public void asignarGrupoEmpresa(Grupo grupo, Empresa empresa) {
         if(grupo!=null && !grupo.getNombreGrupo().isEmpty()) {
             grupoRepository.asignarGrupoEmpresa(grupo.getIdGrupo(), empresa.getIdEmpresa());

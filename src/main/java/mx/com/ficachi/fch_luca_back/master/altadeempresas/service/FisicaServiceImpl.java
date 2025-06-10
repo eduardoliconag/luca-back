@@ -112,7 +112,7 @@ public class FisicaServiceImpl implements FisicaService {
     @Override
     public Integer comprobarNombre ( String nombre ) {
         if(nombre != null && !nombre.isEmpty()) {
-            if (ComDatosGen.comprobarCadena(nombre)) {
+            if (ComDatosGen.comprobarCadenas(nombre) == 0) {
                 return  CODIGO_EXITO;
             }return CODIGO_SNFORMATO;
         }return CODIGO_VACIO;

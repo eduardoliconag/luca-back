@@ -76,12 +76,12 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
     /**
      * Permite asignarle a una empresa un grupo.
      * @param idGrupo Identificador del grupo que será asignado.
-     * @param idempresa Identificador de la empresa a la que se le va asignar un grupo.
+     * @param idEmpresa Identificador de la empresa a la que se le va asignar un grupo.
      */
     @Modifying
     @Transactional
     @Query (value = """
             INSERT INTO fch_luca_general.grupos_empresas (id_grupo, id_empresa) VALUES (:idGrupo, :idEmpresa)
             """, nativeQuery = true)
-    public void asignarGrupoEmpresa(@Param("idGrupo") Long idGrupo ,@Param("idEmpresa") Long idempresa);
+    void asignarGrupoEmpresa(@Param("idGrupo") Long idGrupo ,@Param("idEmpresa") Long idEmpresa);
 }

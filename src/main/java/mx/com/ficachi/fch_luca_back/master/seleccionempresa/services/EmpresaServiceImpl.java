@@ -179,7 +179,8 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     private int comprobarZonaHoraria(String zonaHoraria) {
         if(zonaHoraria == null || zonaHoraria.isEmpty()){
-            return CODIGO_VACIO;
+            //return CODIGO_VACIO;
+            return CODIGO_EXITO;
         }
 
         if(!zonaHorariaServ.existeZona(zonaHoraria)){
@@ -241,6 +242,9 @@ public class EmpresaServiceImpl implements EmpresaService{
     @Override
     public void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona){
         int numeroRFC = empresaRepository.repetidos(persona.getRfc());
+        if(empresa.getZonaHoraria() == null || empresa.getZonaHoraria().isEmpty()){
+            empresa.setZonaHoraria(FECHA_ZONA_MEXICO);
+        }
 
         empresa.setIdPersona(persona.getIdPersona());
         empresa.setIdCliente(cliente.getIdCliente());
