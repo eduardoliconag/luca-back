@@ -138,7 +138,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
                 empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
 
 
-        List<Map<String, Object>> registrosOriginales = modBDRepo.obtenerRegistrosSinFormato(filtroInicio, filtroFinal, pageable);
+        /*List<Map<String, Object>> registrosOriginales = modBDRepo.obtenerRegistrosSinFormato(filtroInicio, filtroFinal, pageable);
         List<Map<String, Object>> registrosFormateados = new ArrayList<>();
 
         DateTimeFormatter formatterSalida = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -165,7 +165,8 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
             registrosFormateados.add(registroMutable);
         }
 
-        return registrosFormateados;
+        return registrosFormateados;*/
+        return modBDRepo.obtenerRegistros(filtroInicio, filtroFinal, zonaHoraria, pageable).getContent();
     }
 
 }

@@ -20,11 +20,8 @@ public interface ZonaHorariaRepository extends JpaRepository<ZonaHoraria, Long> 
      */
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT
-                *
-            FROM fch_recursos.zonas_horarias
-            WHERE
-                nombre LIKE CONCAT('%', :nombre, '%')
+            SELECT * FROM fch_recursos.zonas_horarias WHERE nombre LIKE '%America%'
+            AND (:nombre IS NULL OR LOWER(nombre) LIKE LOWER(CONCAT('%', :nombre, '%')))
             ORDER BY nombre;
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerZonasPorNombre(@Param("nombre") String nombre, Pageable pageable);

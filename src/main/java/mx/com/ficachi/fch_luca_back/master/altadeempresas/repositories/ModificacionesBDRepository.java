@@ -55,11 +55,13 @@ public interface ModificacionesBDRepository extends JpaRepository<Modificaciones
            FROM fch_luca_general.modificaciones_bd reg
            LEFT JOIN fch_luca_general.usuario_general us
                ON reg.id_usuario_general = us.id_usuario_general
-           WHERE reg.fecha_modificacion BETWEEN :filtroInicio AND :filtroFinal
+           WHERE CONVERT_TZ(reg.fecha_modificacion, 'UTC', :zonaHoraria)
+                 BETWEEN DATE(:filtroInicio) AND DATE(:filtroFinal);
         """, nativeQuery = true)
     Page<Map<String, Object>> obtenerRegistros(@Param("filtroInicio") @Temporal(TemporalType.TIMESTAMP) Date filtroInicio,
                                                @Param("filtroFinal") @Temporal(TemporalType.TIMESTAMP) Date filtroFinal,
                                                @Param("zonaHoraria") String zonaHoraria, Pageable pageable);
+
 
     @Transactional(readOnly = true)
     @Query(value = """
