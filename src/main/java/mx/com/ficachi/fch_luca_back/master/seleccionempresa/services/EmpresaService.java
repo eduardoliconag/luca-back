@@ -52,4 +52,6 @@ public interface EmpresaService {
     Map<String, Object> validarUrl(String url);
 
     Map<String, Object> comprobarFechasEmpresa(Empresa empresa);
+
+    String obtenerZonaHoraria(String urlEmpresa);
 }

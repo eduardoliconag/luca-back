@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.ModificacionesBD;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.ModificacionesBDRepository;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.DateServer;
@@ -33,13 +34,16 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
     private final UsuarioRepository usuarioRepo;
     private final DateServer dateServer;
     private final EmpresaRepository empresaRepo;
+    private final SessionService sessionService;
 
     public ModificacionesBDServiceImpl(ModificacionesBDRepository modBDRepo, UsuarioRepository usuarioRepo,
-                                       DateServer dateServer, EmpresaRepository empresaRepo) {
+                                       DateServer dateServer, EmpresaRepository empresaRepo,
+                                       SessionService sessionService) {
         this.modBDRepo = modBDRepo;
         this.usuarioRepo = usuarioRepo;
         this.dateServer = dateServer;
         this.empresaRepo = empresaRepo;
+        this.sessionService = sessionService;
     }
 
     @Override
@@ -134,8 +138,8 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         Pageable pageable = PageRequest.of(pagina, elementos);
         String tenantActual = TenantContext.getCurrentTenant();
         // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
-        String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
-                empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
+        String zonaHoraria = sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser()) == null ?
+                FECHA_ZONA_MEXICO :   sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser());
 
 
         /*List<Map<String, Object>> registrosOriginales = modBDRepo.obtenerRegistrosSinFormato(filtroInicio, filtroFinal, pageable);

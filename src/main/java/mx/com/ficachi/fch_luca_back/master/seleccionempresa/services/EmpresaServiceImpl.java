@@ -779,7 +779,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     public Map<String, Object> actualizarEstatusEmpresa(String request) {
         Map<String, Object> body = new HashMap<>();
         JSONObject json = new JSONObject(request);
-        Long id = json.getLong(EMPRESA_ID);
+        Long id = json.getLong("idEmpresa");
         int estatus = (int) json.getLong(KEY_ESTATUS);
         Optional<Empresa> empresa;
 
@@ -1685,4 +1685,11 @@ public class EmpresaServiceImpl implements EmpresaService{
         return body;
     }
 
+    public String obtenerZonaHoraria(String urlEmpresa){
+        Optional<Empresa> empresa = empresaRepository.findPorUrl(urlEmpresa);
+        if(empresa.isPresent()) {
+            return empresa.get().getZonaHoraria();
+        }
+        return null;
+    }
 }

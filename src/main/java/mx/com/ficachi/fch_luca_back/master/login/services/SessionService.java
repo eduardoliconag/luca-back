@@ -37,6 +37,7 @@ public class SessionService {
     private static final String BOT = ":bot";
     private static final String DESCARGA = ":descarga";
     private static final String SUBIDA = ":subida";
+    private static final String ZONA_HORARIA = ":zona_horaria";
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -49,6 +50,7 @@ public class SessionService {
      */
     public static final long TIME_FOR_NEW_MNTKN = 600;
 
+
     /**
      * Limite de tiempo que debe cumplir un token Temporal para poder generar uno nuevo, y de esta manera no generar
      *  tokens basura que se mantenga en el sistema sin que los esten usando.
@@ -60,6 +62,9 @@ public class SessionService {
      * que falle la comunicación con el bot este tenga un limite de tiempo antes de destruirse en automatico.
      */
     public static final long BOT_TIMEOUT = 2;
+
+    public static final long TIME_FOR_NEW_ZH = 600;
+
 
     Logger logger = Logger.getLogger(SessionService.class.getName());
 
@@ -203,6 +208,17 @@ public class SessionService {
     }
 
     /**
+     * Actualizar en redis el token main.
+     * @param email Correo del usuario.
+     * @param zonaHoraria Nuevo url a guardar.
+     */
+    public void registerZonaHoraria(String email, String zonaHoraria) {
+
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + ZONA_HORARIA, zonaHoraria,
+                TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /**
      * Se encarga de eliminar los 3 tokens que tiene el usuario en el servidor de Redis.
      * @param email Correo del usuario que solicito cerra su sesión.
      */
@@ -248,6 +264,9 @@ public class SessionService {
 
     public String getRecuperacionToken(String usuario) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + RECUPERACION);
+    }
+    public String getZonaHorariaRedis(String usuario) {
+        return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + ZONA_HORARIA);
     }
 
     public Map<String, Object> getInfoBot(String rfc) {
@@ -348,6 +367,10 @@ public class SessionService {
         return redisTemplate.getExpire(key, TimeUnit.SECONDS);
     }
 
+    public Long getZonaHorariaTTL(String correo) {
+        return redisTemplate.getExpire(USER_SESSION_PREFIX + correo + ZONA_HORARIA, TimeUnit.SECONDS);
+    }
+
     /**
      * Validamos ambos tokens para generar ya sea un token temporal o main dependiendo lo que se necesite.
      */
@@ -427,9 +450,14 @@ public class SessionService {
     private void crearTokens(String correo, Map<String, Object> body, String tmp) {
         Long ttlMain = getSessionTTL(correo, true);
         Long ttlTemp = getSessionTTL(correo, false);
+        Long ttlZona = getZonaHorariaTTL(correo);
         String newTokenMn;
         String newTokenTmp;
 
+
+        if(ttlZona < TIME_FOR_NEW_ZH) { // Validamos con el tiempo de vida del token Zona Horaria actual si es necesario actualizarlo.
+            registerZonaHoraria(correo, getZonaHorariaRedis(TenantContext.getCurrentUser()));
+        }
         if (ttlMain < TIME_FOR_NEW_MNTKN && TenantContext.getCurrentInteraction()) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
             newTokenMn = TokenJwtConfig.generateMainToken(correo);
             registerSessionMain(correo, newTokenMn);
@@ -444,6 +472,7 @@ public class SessionService {
             newTokenTmp = tmp;
         }
         body.put(KEY_TOKENTEMPORAL, newTokenTmp);
+
     }
 
     public void actualizarUltimaConexion(String correo){

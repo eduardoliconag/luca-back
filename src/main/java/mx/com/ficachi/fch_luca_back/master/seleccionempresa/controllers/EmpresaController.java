@@ -1,12 +1,12 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,14 +30,17 @@ public class EmpresaController {
 
     private final UsuarioRepository consultaUsuario;
 
+    private final SessionService sessionService;
+
     Logger logger = Logger.getLogger(EmpresaController.class.getName());
 
     public EmpresaController(EmpresaService empresaService, UsuarioService usuarioServ, TenantService tenantService,
-                             UsuarioRepository consultaUsuario) {
+                             UsuarioRepository consultaUsuario, SessionService sessionService) {
         this.empresaService = empresaService;
         this.usuarioServ = usuarioServ;
         this.tenantService = tenantService;
         this.consultaUsuario = consultaUsuario;
+        this.sessionService = sessionService;
     }
 
 
@@ -92,6 +95,8 @@ public class EmpresaController {
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 tenantService.changeTenant(urltemp.getString(CADENA_URL));
+                sessionService.registerZonaHoraria(TenantContext.getCurrentUser(),
+                        empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
                 return ResponseEntity.ok(body);
             }
             return ResponseEntity.badRequest().body(body);
