@@ -52,7 +52,7 @@ public class TenantFilter extends OncePerRequestFilter {
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             sendErrorResponse(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Ocurrió un error al " +
-                    "validar la solicitud.");
+                    "validar la solicitud. + e.getMessage()");
         } finally {
             TenantContext.clear();
         }
