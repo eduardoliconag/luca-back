@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.ModificacionesBDService;
+import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +36,9 @@ public class GestionEmpresa {
     EmpresaService empresaService;
     @Autowired
     ModificacionesBDService modificacionesBDServ;
+    @Autowired
+    UsuarioService usuarioService;
+
 
 
     Logger logger = Logger.getLogger(GestionEmpresa.class.getName());
@@ -52,7 +56,18 @@ public class GestionEmpresa {
     @GetMapping ("/obtener-empresas")
     public ResponseEntity<?> obtenerEmpresasRegistradas(
             @RequestParam String nombre, @RequestParam String nombreComercial, @RequestParam String rfc,
-            @RequestParam String nombreGrupo, @RequestParam int estatus, @RequestParam int numeroPagina){
+            @RequestParam String nombreGrupo, @RequestParam int estatus, @RequestParam int numeroPagina) {
+
+        Map<String, Object> permisosUsuario = usuarioService.obtenerPermisosPorModulo("configuracion", "empresas");
+
+        boolean crear = (boolean) permisosUsuario.get("crear");
+        boolean editar = (boolean) permisosUsuario.get("editar");
+        boolean eliminar = (boolean) permisosUsuario.get("eliminar");
+
+        if(!crear || !editar || !eliminar){
+            return ResponseEntity.badRequest().body(MENSAJE_ERROR_PERMISOS);
+        }
+
         try {
             return ResponseEntity.ok().body(
                     empresaService.obtenerEmpresasRegistradas(

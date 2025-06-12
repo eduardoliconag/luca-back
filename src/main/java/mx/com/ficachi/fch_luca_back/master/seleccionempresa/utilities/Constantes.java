@@ -15,6 +15,7 @@ public final class Constantes {
     public static final int CODIGO_SNCOINCIDENCIAS = 4;
     public static final int CODIGO_ERRORINESPERADO = 5;
     public static final int CODIGO_SNCOINCIDENCIASREDIS = 6;
+    public static final int CODIGO_SNPERMISOS = -1;
 
     // Llaves usadas en las respuestas de las APIs.
     public static final String KEY_ERROR = "error";
@@ -79,6 +80,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_DETENERBOTNOPROPIETARIO = "Solo el creador del bot puede detenerlo.";
     public static final String MENSAJE_ERROR_SUBIDACFDIS = "Ocurrió un error al subir los CFDIs.";
     public static final String MENSAJE_ERROR_ARCHIVOVACIO = "El archivo no se recibió correctamente.";
+    public static final String MENSAJE_ERROR_PERMISOS = "El usuario no cuenta con los permisos para realizar esta acción.";
 
     // Mensajes concatenados
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_XML = "El archivo <strong>%s</strong> no es de tipo " +
@@ -426,6 +428,8 @@ public final class Constantes {
     public static final String CADENA_USO = "uso";
     public static final String CADENA_VERSION4 = "4.0";
     public static final String CADENA_YEAR = "year";
+    public static final String CADENA_PERMISOS= "permisos";
+
 
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";

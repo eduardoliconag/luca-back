@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -367,7 +369,40 @@ public class DarDeAltaController {
      * de uso y un numero cuando se trate de un caso diferente
      */
     @PostMapping("/guardar-usuario")
-    public ResponseEntity<?> guardarUsuario(@RequestBody String datos){
+    public ResponseEntity<?> guardarUsuario(@RequestBody String datos) throws JsonProcessingException {
+
+        ObjectMapper mapper = new ObjectMapper();
+        Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
+        Map<String, Object> permisosUsuario;
+        Usuario usuario;
+        Map <String, Object> body = new HashMap<>();
+        Object respuesta;
+        ObjectMapper objectMapper = new ObjectMapper();
+        long idCliente;
+        try {
+            idCliente = (Integer) datosMap.get(CLIENTE_ID);
+            datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
+            permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
+            datosMap.put("id_cliente", idCliente);
+            datosMap.put("permisos", permisosUsuario.toString());
+            usuario = objectMapper.readValue(objectMapper.writeValueAsString(datosMap), Usuario.class);
+            String permisosJson = objectMapper.writeValueAsString(permisosUsuario);
+            usuario.setPermisos(permisosJson);
+
+            body = new HashMap<>();
+            respuesta = usuarioService.guardarUsuario(usuario);
+            body.put(KEY_ESTATUS,respuesta);
+            return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
+                    ResponseEntity.badRequest().body(body);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(), e);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.badRequest().body(body);
+        }
+    }
+
+    public ResponseEntity<?> ano(@RequestBody String datos){
         JSONArray jsonObjectTemp;
         Usuario usuario;
         JSONObject permisosObject;

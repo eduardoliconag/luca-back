@@ -5,7 +5,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -28,13 +27,13 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
-    private final UsuarioEmpresaRepository usuarioEmpresaRepo;
     private final EmailService emailServ;
+    private final SessionService sessionService;
 
-    public UsuarioServiceImpl(UsuarioRepository usuarioRepository, UsuarioEmpresaRepository usuarioEmpresaRepo, EmailService emailServ) {
+    public UsuarioServiceImpl(UsuarioRepository usuarioRepository, EmailService emailServ, SessionService sessionService) {
         this.usuarioRepository = usuarioRepository;
-        this.usuarioEmpresaRepo = usuarioEmpresaRepo;
         this.emailServ = emailServ;
+        this.sessionService = sessionService;
     }
 
     @Override
@@ -123,13 +122,14 @@ public class UsuarioServiceImpl implements UsuarioService {
                 usuario.getPrimerApellido() == null) return 1;
         if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 ||
                 (usuario.getNombres() != null && ComDatosGen.comprobarCadenas(usuario.getNombres()) != 0) ||
-                !ComDatosGen.comprobarCadena(usuario.getPrimerApellido()) ||
+                ComDatosGen.comprobarCadenas(usuario.getPrimerApellido())  != 0||
                 (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0
                 )) return 2;
         if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;
 
         String password = Generar.generarPassword();
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+
         TenantContext.regresarAGeneral();
         usuarioRepository.save(usuario);
         TenantContext.regresarALastTenant();
@@ -171,14 +171,17 @@ public class UsuarioServiceImpl implements UsuarioService {
      * Con ayuda del usuario actual consultamos la BD para obtener los permisos que se le han asignado y les damos formato.
      */
     @Override
-    public Map<String, Object> obtenerPermisosByCorreo() throws JsonProcessingException {
+    public Map<String, Object> obtenerPermisosByCorreo(String correo) throws JsonProcessingException {
         Map<String, Object> resultado = new HashMap<>();
         ObjectMapper objectMapper = new ObjectMapper();
         resultado.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         resultado.put(KEY_PERMISOS, objectMapper.readTree(PEMISOS_FALSE));
 
         try {
-            Optional<Usuario> userOpt = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser());
+            if(correo == null){
+                correo = TenantContext.getCurrentUser();
+            }
+            Optional<Usuario> userOpt = usuarioRepository.findPorCorreo(correo);
 
             if (userOpt.isPresent()) {
                 Usuario usuario = userOpt.get();
@@ -195,5 +198,26 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
 
         return resultado;
+    }
+
+    public Map<String, Object> obtenerPermisosPorModulo(String modulo, String submodulo) {
+        Map<String, Object> datosPermisos = new HashMap<>();
+        Map<String, Object> permisosUsuario = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
+
+        permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
+
+        if(modulo.equals("configuracion")){
+            permisosUsuario = (Map<String, Object>) permisosUsuario.get("configuracion");
+            switch (submodulo){
+                case "grupos" ->  datosPermisos = (Map<String, Object>) permisosUsuario.get("grupos");
+
+                case "empresas" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("empresas");
+
+                case "usuarios" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("usuarios");
+
+                default -> datosPermisos.put(KEY_ESTATUS, CODIGO_EXISTENTE);
+            }
+        }
+        return datosPermisos;
     }
 }

@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
+import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -28,6 +30,9 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilter{
 
     private final SessionService sessionServ;
+
+    @Autowired
+            private UsuarioService userService;
 
     Logger logger = Logger.getLogger(JwtAuthenticationFilter.class.getName());
 
@@ -75,6 +80,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         String requestUserAgent = request.getHeader(CADENA_USERAGENT); // Obtenemos la cabecera que guarda el tipo de dispositivo con el que se inicio sesión.
         String correo = ((org.springframework.security.core.userdetails.User) authResult.getPrincipal())
                 .getUsername();
+        Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
 
         if (sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false)) { // Si el usuario tiene el token Main y Temporal activos en Redis.
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -84,6 +90,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
             tokenMn = TokenJwtConfig.generateMainToken(correo);
             sessionServ.registerSession(correo, tokenTemp, tokenMn);
+            sessionServ.registerPermisos(correo, permisos);
         } else { // Si el usuario tiene el token Main activo en Redis.
             tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
             if(sessionServ.getSessionTTL(correo, true) < SessionService.TIME_FOR_NEW_MNTKN){ // Si el token que se encuentra activo tiene un tiempo de vida menor al establecido.

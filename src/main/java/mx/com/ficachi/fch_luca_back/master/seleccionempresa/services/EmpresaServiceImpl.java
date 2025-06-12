@@ -1690,6 +1690,6 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(empresa.isPresent()) {
             return empresa.get().getZonaHoraria();
         }
-        return null;
+        return FECHA_ZONA_MEXICO;
     }
 }

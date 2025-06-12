@@ -35,6 +35,8 @@ public interface UsuarioService {
 
     public Object  eliminarUsuario(Long idUsuario);
 
-    Map<String,Object> obtenerPermisosByCorreo () throws JsonProcessingException;
+    Map<String,Object> obtenerPermisosByCorreo (String correo) throws JsonProcessingException;
+
+    Map<String, Object> obtenerPermisosPorModulo(String modulo, String submodulo);
 
 }

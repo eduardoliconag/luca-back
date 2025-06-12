@@ -111,7 +111,8 @@ public class EmpresaController {
     @GetMapping ("/obtener-permisos")
     public ResponseEntity<?> obtenerPermisos(){
         try{
-            Map<String,Object> body = usuarioServ.obtenerPermisosByCorreo();
+            Map<String,Object> body = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
+
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
                 return ResponseEntity.ok().body(body);
             }
