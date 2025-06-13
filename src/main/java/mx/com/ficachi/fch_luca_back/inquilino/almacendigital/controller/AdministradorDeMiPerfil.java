@@ -7,6 +7,7 @@ import org.json.JSONObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -61,18 +62,25 @@ public class AdministradorDeMiPerfil {
      */
     @GetMapping("/cerrarSesion")
     public ResponseEntity<?> cerrarSesionDelUsuario() {
+        Map<String, Object> response = new HashMap<>();
         try {
             String correo = TenantContext.getCurrentUser();
 
             if(!sessionServ.isFusionLoggedIn(correo)){
-                return ResponseEntity.badRequest().body("El usuario no se encuentra loggeado.");
+                response.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                response.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
+                return ResponseEntity.badRequest().body(response);
             }
             sessionServ.logoutUser(correo);
             TenantContext.limpiarListasPorLogOut();
-            return ResponseEntity.ok("Sesión cerrada correctamente.");
+            response.put(KEY_ESTATUS, CODIGO_EXITO);
+            response.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            response.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            response.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.badRequest().body(response);
         }
     }
 

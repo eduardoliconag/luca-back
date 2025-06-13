@@ -58,7 +58,10 @@ public class GestionEmpresa {
 
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
         try {
@@ -80,7 +83,10 @@ public class GestionEmpresa {
 
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
         String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla).xlsx";
@@ -116,7 +122,10 @@ public class GestionEmpresa {
     public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
         // Llama al método exportarAExcel para crear el archivo
@@ -146,7 +155,10 @@ public class GestionEmpresa {
     public ResponseEntity<?> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta("configuracion", "empresas", "consulta");
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
         try {
             String fileName = file.getOriginalFilename();

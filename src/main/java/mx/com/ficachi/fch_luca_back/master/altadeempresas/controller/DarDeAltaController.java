@@ -103,7 +103,10 @@ public class DarDeAltaController {
     public ResponseEntity<?> darDeAltaMoral(@RequestBody String request) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
         JSONObject body = new JSONObject();
         Persona persona;
@@ -164,7 +167,10 @@ public class DarDeAltaController {
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta("configuracion", "empresas", "consulta");
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
         JSONObject body = new JSONObject();
         Persona persona;
@@ -522,7 +528,10 @@ public class DarDeAltaController {
     public ResponseEntity<?> actualizarEmpresa(@RequestBody String request){
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_EDITAR);
         if(!permisoAcceso){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
         Map<String,Object> body = empresaService.guardarDatos(request);
 
