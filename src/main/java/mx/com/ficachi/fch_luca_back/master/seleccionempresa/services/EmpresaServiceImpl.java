@@ -530,6 +530,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     @Override
     public void actualizarRegimenesFiscales(Map<String, Object> entidadesEmpresa, List<Long> idTipoRegimenNuevo) {
+
         entidadesEmpresa.computeIfPresent(TIPOREGIMEN_ID, (key, valor) -> {
 
             Empresa empresa = (Empresa)entidadesEmpresa.get(CADENA_EMPRESA);

@@ -430,7 +430,12 @@ public final class Constantes {
     public static final String CADENA_VERSION4 = "4.0";
     public static final String CADENA_YEAR = "year";
     public static final String CADENA_PERMISOS= "permisos";
-
+    public static final String CADENA_CONFIGURACION= "configuracion";
+    public static final String CADENA_EMPRESAS= "empresas";
+    public static final String CADENA_CONSULTA= "consulta";
+    public static final String CADENA_CREAR= "crear";
+    public static final String CADENA_EDITAR= "editar";
+    public static final String CADENA_ELIMINAR = "eliminar";
 
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";

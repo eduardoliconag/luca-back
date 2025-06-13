@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
@@ -18,6 +19,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGe
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,6 +51,7 @@ public class DarDeAltaController {
     private final CiudadService ciudadServ;
     private final AcentamientoService acentamientoServ;
     private final ZonaHorariaService zonaHorariaServ;
+    private final ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
@@ -57,7 +60,8 @@ public class DarDeAltaController {
                                TipoRegimenService tipoRegimenService, UsuarioService usuarioService,
                                ClienteService clienteService, RegimenSocietarioService regimenSocietarioService,
                                PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ,
-                               CiudadService ciudadServ, AcentamientoService acentamientoServ, ZonaHorariaService zonaHorariaServ) {
+                               CiudadService ciudadServ, AcentamientoService acentamientoServ, ZonaHorariaService zonaHorariaServ,
+                               ConsultaDePermisos consultaDePermisos) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -73,6 +77,7 @@ public class DarDeAltaController {
         this.ciudadServ = ciudadServ;
         this.acentamientoServ = acentamientoServ;
         this.zonaHorariaServ = zonaHorariaServ;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -96,6 +101,10 @@ public class DarDeAltaController {
      */
     @PostMapping("/dar-de-alta-moral")
     public ResponseEntity<?> darDeAltaMoral(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+        }
         JSONObject body = new JSONObject();
         Persona persona;
         Moral moral;
@@ -153,6 +162,10 @@ public class DarDeAltaController {
      */
     @PostMapping("/dar-de-alta-fisica")
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta("configuracion", "empresas", "consulta");
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+        }
         JSONObject body = new JSONObject();
         Persona persona;
         Fisica fisica;
@@ -507,6 +520,10 @@ public class DarDeAltaController {
      */
     @PutMapping ("/actualizar-empresa")
     public ResponseEntity<?> actualizarEmpresa(@RequestBody String request){
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_EDITAR);
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+        }
         Map<String,Object> body = empresaService.guardarDatos(request);
 
         if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){

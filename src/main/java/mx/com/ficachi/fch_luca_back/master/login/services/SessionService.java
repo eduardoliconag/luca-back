@@ -249,6 +249,10 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + RECUPERACION);
     }
 
+    public void eliminarPermisos(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + RECUPERACION);
+    }
+
     /**
      * Se encarga de eliminar el registro del Bot asociado al RFC dado.
      * @param rfc RFC del solicitante.

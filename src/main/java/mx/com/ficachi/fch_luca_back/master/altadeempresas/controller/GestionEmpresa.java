@@ -1,8 +1,8 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.ModificacionesBDService;
-import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,9 +37,7 @@ public class GestionEmpresa {
     @Autowired
     ModificacionesBDService modificacionesBDServ;
     @Autowired
-    UsuarioService usuarioService;
-
-
+    ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(GestionEmpresa.class.getName());
 
@@ -58,14 +56,9 @@ public class GestionEmpresa {
             @RequestParam String nombre, @RequestParam String nombreComercial, @RequestParam String rfc,
             @RequestParam String nombreGrupo, @RequestParam int estatus, @RequestParam int numeroPagina) {
 
-        Map<String, Object> permisosUsuario = usuarioService.obtenerPermisosPorModulo("configuracion", "empresas");
-
-        boolean crear = (boolean) permisosUsuario.get("crear");
-        boolean editar = (boolean) permisosUsuario.get("editar");
-        boolean eliminar = (boolean) permisosUsuario.get("eliminar");
-
-        if(!crear || !editar || !eliminar){
-            return ResponseEntity.badRequest().body(MENSAJE_ERROR_PERMISOS);
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
         }
 
         try {
@@ -84,6 +77,12 @@ public class GestionEmpresa {
      */
     @GetMapping("/descargar-plantilla")
     public ResponseEntity<?> descargarPlantilla() {
+
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+        }
+
         String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla).xlsx";
         File plantilla = new File(rute);
 
@@ -115,6 +114,11 @@ public class GestionEmpresa {
      */
     @GetMapping ("/exportar-empresas")
     public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+        }
+
         // Llama al método exportarAExcel para crear el archivo
         String newFilePath = FilesPath.ABSOLUTE_PATH + RUTA_PLANTILLA_EMPRESA;
         empresaService.exportarAExcel(newFilePath);
@@ -140,6 +144,10 @@ public class GestionEmpresa {
      */
     @PostMapping("/importar-empresas")
     public ResponseEntity<?> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta("configuracion", "empresas", "consulta");
+        if(!permisoAcceso){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(MENSAJE_ERROR_PERMISOS);
+        }
         try {
             String fileName = file.getOriginalFilename();
             if (fileName == null || !fileName.endsWith(".xlsx")) {

@@ -307,7 +307,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Transactional (readOnly = true)
     @Query(value = """
             SELECT
-                empress.id_empresa,
+                empresas.id_empresa,
                 empresas.ejercicio_activo,
                 empresas.url,
                 empresas.ejercicio_activo,
