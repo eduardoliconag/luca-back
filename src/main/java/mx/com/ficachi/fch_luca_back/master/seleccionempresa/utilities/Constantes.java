@@ -409,9 +409,10 @@ public final class Constantes {
     public static final String CADENA_PORCENTAJE = "porcentaje";
     public static final String CADENA_PRETENANT = "fch_luca_";
     public static final String CADENA_PRIMERAPELLIDO = "primer_apellido";
-    public static final String CADENA_RAZON_REGIMEN = "razon_regimen";
+    public static final String CADENA_RAZON_SOCIAL = "razon_social";
     public static final String CADENA_RAZONSOCIAL = "RazonSocial";
     public static final String CADENA_REGIMENFISCAL = "RegimenFiscal";
+    public static final String CADENA_REGIMEN_SOCIETARIO= "regimen_societario";
     public static final String CADENA_REGIMENFISCALRECEPTOR = "RegimenFiscalReceptor";
     public static final String CADENA_CAPITAL_REGIMENSOCIETARIO = "RegimenSocietario";
     public static final String CADENA_REGIMENSOCIETARIO = "regimen_societario";
@@ -503,7 +504,7 @@ public final class Constantes {
 
     // RUTAS
     public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
-    public static final String RUTA_PLANTILLA_EMPRESA = "exp_plantilla\\Empresas_Luca_(plantilla).xlsx";
+    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla\\Empresas_Luca_(plantilla).xlsx";
     public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
     public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
 
@@ -512,14 +513,19 @@ public final class Constantes {
     public static final String PLANTILLA_NOMBREHOJA = "Empresas";
     public static final String PLANTILLA_NOMBRECOLUMNA_TIPODEEMPRESA = "tipo de empresa";
     public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRECOMPLETO = "nombre completo";
-    public static final String PLANTILLA_NOMBRECOLUMNA_RAZONSOCIALYREGIMENSOCIETARIO = "razon social y regimen societario";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRE = "nombre";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRES = "nombre(s)";
+    public static final String PLANTILLA_NOMBRECOLUMNA_PAPELLIDO = "primer apellido";
+    public static final String PLANTILLA_NOMBRECOLUMNA_SAPELLIDO = "segundo apellido";
+    public static final String PLANTILLA_NOMBRECOLUMNA_RAZONSOCIAL= "razon social o denominacion social";
+    public static final String PLANTILLA_NOMBRECOLUMNA_REGIMENSOCIETARIO= "regimen societario";
     public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRECOMERCIAL = "nombre comercial";
     public static final String PLANTILLA_NOMBRECOLUMNA_FECHADEINICDEOPERACIONDELAEMPRESA =
             "fecha de inic. de operacion de la empresa";
     public static final String PLANTILLA_NOMBRECOLUMNA_FECHADEINICDEUSODELAAPLICACION =
             "fecha de inic. de uso de la aplicacion";
     public static final String PLANTILLA_NOMBRECOLUMNA_REGIMENFISCAL = "regimen fiscal";
-    public static final String PLANTILLA_NOMBRECOLUMNA_CODPOSTAL = "cod. postal";
+    public static final String PLANTILLA_NOMBRECOLUMNA_CODPOSTAL = "codigo postal";
     public static final String PLANTILLA_NOMBRECOLUMNA_MUNICIPIO = "municipio";
     public static final String PLANTILLA_NOMBRECOLUMNA_CIUDAD = "ciudad";
     public static final String PLANTILLA_NOMBRECOLUMNA_FRACCIONAMIENTO = "fraccionamiento";
@@ -527,6 +533,7 @@ public final class Constantes {
     public static final String PLANTILLA_NOMBRECOLUMNA_NOEXTERIOR = "no. exterior";
     public static final String PLANTILLA_NOMBRECOLUMNA_NOINTERIOR = "no. interior";
     public static final String PLANTILLA_NOMBRECOLUMNA_ENTRE = "entre";
+    public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRECLIENTE = "nombre del cliente";
     public static final String PLANTILLA_NOMBRECOLUMNA_CORREOELECTRONICO = "correo electronico";
     public static final String PLANTILLA_NOMBRECOLUMNA_PERSONAENCARGADA = "persona encargada";
     public static final String PLANTILLA_CABECERADESCARGAARCHIVOCLIENTE = "attachment; filename=Empresas Luca.xlsx";

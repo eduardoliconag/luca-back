@@ -849,12 +849,12 @@ public class EmpresaServiceImpl implements EmpresaService{
         return empresaRepository.buscarEmpresas(nombre, nombreComercial, rfc, nombreGrupo, estatus, pageable);
     }
 
-    public void exportarAExcel(String newFilePath, Long idCliente) {
+    public void exportarAExcel(String newFilePath) {
         // Obtener la lista de empresas desde el repositorio
-        List<Map<String, Object>> empresas = empresaRepository.formatoExportar(idCliente);
+        List<Map<String, Object>> empresas = empresaRepository.formatoExportar();
 
         // Ruta del archivo de plantilla
-        String archivo = FilesPath.ABSOLUTE_PATH + RUTA_PLANTILLA_EMPRESA;
+        String archivo =  FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla).xlsx";
 
         try (FileInputStream fis = new FileInputStream(archivo);
              Workbook workbook = new XSSFWorkbook(fis)) {
@@ -919,19 +919,27 @@ public class EmpresaServiceImpl implements EmpresaService{
                 String.valueOf(empresa.get(TIPOREGIMEN_TIPO)), columnStyles.get(TIPOREGIMEN_TIPO));
         String nombre = empresa.get(CADENA_NOMBRE) == null ? CARACTER_VACIO :
                 empresa.get(CADENA_NOMBRE).toString();
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_NOMBRE),nombre, columnStyles.get(CADENA_NOMBRE));
         String nombres = empresa.get(CADENA_NOMBRES) == null ? CARACTER_VACIO :
                 " "+ empresa.get(CADENA_NOMBRES).toString();
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_NOMBRES),nombres, columnStyles.get(CADENA_NOMBRES));
         String primerApellido =  empresa.get(CADENA_PRIMERAPELLIDO) == null ? CARACTER_VACIO :
                 " " + empresa.get(CADENA_PRIMERAPELLIDO).toString();
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_PRIMERAPELLIDO),primerApellido, columnStyles.get(CADENA_PRIMERAPELLIDO));
         String segundoApellido = empresa.get(CADENA_SEGUNDOAPELLIDO) == null ? CARACTER_VACIO :
                 " "+ empresa.get(CADENA_SEGUNDOAPELLIDO).toString();
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_SEGUNDOAPELLIDO),segundoApellido, columnStyles.get(CADENA_SEGUNDOAPELLIDO));
 
-        setCellValueAndStyle(row, columnIndexes.get(CADENA_NOMBRE_COMPLETO),nombre + nombres +
-                        primerApellido+ segundoApellido, columnStyles.get(CADENA_NOMBRE_COMPLETO));
 
-        setCellValueAndStyle(row, columnIndexes.get(CADENA_RAZON_REGIMEN),
-                String.valueOf((empresa.get(CADENA_RAZON_REGIMEN) == null ) ? "" : empresa.get(CADENA_RAZON_REGIMEN)),
-                columnStyles.get(CADENA_RAZON_REGIMEN));
+//        setCellValueAndStyle(row, columnIndexes.get(CADENA_NOMBRE_COMPLETO),nombre + nombres +
+//                        primerApellido+ segundoApellido, columnStyles.get(CADENA_NOMBRE_COMPLETO));
+
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_RAZON_SOCIAL),
+                String.valueOf((empresa.get(CADENA_RAZON_SOCIAL) == null ) ? "" : empresa.get(CADENA_RAZON_SOCIAL)),
+                columnStyles.get(CADENA_RAZON_SOCIAL));
+        setCellValueAndStyle(row, columnIndexes.get(CADENA_REGIMEN_SOCIETARIO),
+                String.valueOf((empresa.get(CADENA_REGIMEN_SOCIETARIO) == null ) ? "" : empresa.get(CADENA_REGIMEN_SOCIETARIO)),
+                columnStyles.get(CADENA_REGIMEN_SOCIETARIO));
         setCellValueAndStyle(row, columnIndexes.get(PERSONA_NOMBRECOMERCIAL),
                 String.valueOf((empresa.get(PERSONA_NOMBRECOMERCIAL) == null ) ?"": empresa.get(PERSONA_NOMBRECOMERCIAL)),
                 columnStyles.get(PERSONA_NOMBRECOMERCIAL));
@@ -996,13 +1004,29 @@ public class EmpresaServiceImpl implements EmpresaService{
                     columnIndexes.put(TIPOREGIMEN_TIPO, i);
                     columnStyles.put(TIPOREGIMEN_TIPO, estilo);
                     break;
-                case PLANTILLA_NOMBRECOLUMNA_NOMBRECOMPLETO:
-                    columnIndexes.put(CADENA_NOMBRE_COMPLETO, i);
-                    columnStyles.put(CADENA_NOMBRE_COMPLETO, estilo);
+                case PLANTILLA_NOMBRECOLUMNA_NOMBRE:
+                    columnIndexes.put(CADENA_NOMBRE, i);
+                    columnStyles.put(CADENA_NOMBRE, estilo);
                     break;
-                case PLANTILLA_NOMBRECOLUMNA_RAZONSOCIALYREGIMENSOCIETARIO:
-                    columnIndexes.put(CADENA_RAZON_REGIMEN, i);
-                    columnStyles.put(CADENA_RAZON_REGIMEN, estilo);
+                case PLANTILLA_NOMBRECOLUMNA_NOMBRES:
+                    columnIndexes.put(CADENA_NOMBRES, i);
+                    columnStyles.put(CADENA_NOMBRES, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_PAPELLIDO:
+                    columnIndexes.put(CADENA_PRIMERAPELLIDO, i);
+                    columnStyles.put(CADENA_PRIMERAPELLIDO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_SAPELLIDO:
+                    columnIndexes.put(CADENA_SEGUNDOAPELLIDO, i);
+                    columnStyles.put(CADENA_SEGUNDOAPELLIDO, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_RAZONSOCIAL:
+                    columnIndexes.put(CADENA_RAZON_SOCIAL, i);
+                    columnStyles.put(CADENA_RAZON_SOCIAL, estilo);
+                    break;
+                case PLANTILLA_NOMBRECOLUMNA_REGIMENSOCIETARIO:
+                    columnIndexes.put(CADENA_REGIMEN_SOCIETARIO, i);
+                    columnStyles.put(CADENA_REGIMEN_SOCIETARIO, estilo);
                     break;
                 case PLANTILLA_NOMBRECOLUMNA_NOMBRECOMERCIAL:
                     columnIndexes.put(PERSONA_NOMBRECOMERCIAL, i);
@@ -1072,7 +1096,7 @@ public class EmpresaServiceImpl implements EmpresaService{
                     columnIndexes.put(DOMICILIO_REFERENCIA, i);
                     columnStyles.put(DOMICILIO_REFERENCIA, estilo);
                     break;
-                case CADENA_CLIENTE:
+                case PLANTILLA_NOMBRECOLUMNA_NOMBRECLIENTE:
                     columnIndexes.put(CLIENTE_NOMBRE, i);
                     columnStyles.put(CLIENTE_NOMBRE, estilo);
                     break;
@@ -1091,7 +1115,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     // Método auxiliar para establecer el valor y estilo de una celda
-    private void setCellValueAndStyle(Row row, int cellIndex, String value, CellStyle style) {
+    private void setCellValueAndStyle(Row row, Integer cellIndex, String value, CellStyle style) {
         Cell cell = row.createCell(cellIndex);
         cell.setCellValue(value);
         cell.setCellStyle(style);

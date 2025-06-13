@@ -585,7 +585,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     nombres,
                     primer_apellido,
                     segundo_apellido,
-                    CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave) AS razon_regimen,
+                    moral.razon_social,
+                    regimenes_societario.clave as regimen_societario,
                     IFNULL(fisica.id_fisica, moral.id_moral) AS idTipo,
                     personas.nombre_comercial,
                     rfc,
@@ -618,7 +619,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                     LEFT JOIN fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = personas.id_persona
                     LEFT JOIN fch_luca_general.domicilios ON empresas.id_empresa = domicilios.id_empresa
                     LEFT JOIN fch_luca_general.clientes ON empresas.id_cliente = clientes.id_cliente
-                WHERE empresas.id_cliente = :idCliente
                 GROUP BY empresas.id_empresa, personas.tipo, nombre, nombres, primer_apellido, segundo_apellido,
                     moral.razon_social, regimenes_societario.clave, fisica.id_fisica, moral.id_moral,
                     personas.nombre_comercial, rfc, grupos.nombre_grupo, empresas.fecha_operacion, empresas.fecha_uso,
@@ -629,7 +629,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             ) AS subquery
            
             """, nativeQuery = true)
-    List<Map<String, Object>> formatoExportar (@Param ("idCliente") Long idCliente);
+    List<Map<String, Object>> formatoExportar();
 
     @Query ( value = """
             SELECT

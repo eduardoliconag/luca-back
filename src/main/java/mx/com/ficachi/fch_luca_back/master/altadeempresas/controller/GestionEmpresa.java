@@ -116,8 +116,8 @@ public class GestionEmpresa {
     @GetMapping ("/exportar-empresas")
     public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
         // Llama al método exportarAExcel para crear el archivo
-        String newFilePath = FilesPath.ABSOLUTE_PATH + PLANTILLA_NOMBREARCHIVOEXCELEMPRESA;
-        empresaService.exportarAExcel(newFilePath, idCliente);
+        String newFilePath = FilesPath.ABSOLUTE_PATH + RUTA_PLANTILLA_EMPRESA;
+        empresaService.exportarAExcel(newFilePath);
 
         // Prepara el archivo para la descarga
         File file = new File(newFilePath);
