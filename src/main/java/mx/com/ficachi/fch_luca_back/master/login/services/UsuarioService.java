@@ -39,4 +39,6 @@ public interface UsuarioService {
 
     Map<String, Object> obtenerPermisosPorModulo(String modulo, String submodulo);
 
+    int actualizarDatosUsuario(Map<String, Object> usuario) throws JsonProcessingException;
+
 }

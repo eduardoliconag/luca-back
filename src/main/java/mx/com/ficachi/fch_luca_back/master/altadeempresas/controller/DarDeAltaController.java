@@ -165,13 +165,14 @@ public class DarDeAltaController {
      */
     @PostMapping("/dar-de-alta-fisica")
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta("configuracion", "empresas", "consulta");
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
+
         JSONObject body = new JSONObject();
         Persona persona;
         Fisica fisica;
@@ -377,19 +378,17 @@ public class DarDeAltaController {
         }
 
         // Devuelve la respuesta con el cuerpo configurado
-        return ResponseEntity.ok().body(List.of(permisos));
+        return ResponseEntity.ok().body(permisos);
     }
 
     /**
-     * Da de alta un usuario
-     * @param datos datos relacionados al usuario como: nombre, nombres, pirmerApellido, segundoApellido, tipoUsuario,
-     *              permisos.
-     * @return retorna el estado de guardado del usuario mostrando un mensaje en String cuando se relaciona a un caso
-     * de uso y un numero cuando se trate de un caso diferente
+     Da de alta un usuario
+     * @param datos datos relacionados al usuario comdo un mensaje en String cuando se relaciona a un caso
+     *   de uso y un numero cuando se trate de un caso diferente
+     * @return retorna el estado de guardado del usuario mostran
      */
     @PostMapping("/guardar-usuario")
     public ResponseEntity<?> guardarUsuario(@RequestBody String datos) throws JsonProcessingException {
-
 
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
@@ -409,37 +408,6 @@ public class DarDeAltaController {
             String permisosJson = objectMapper.writeValueAsString(permisosUsuario);
             usuario.setPermisos(permisosJson);
 
-            body = new HashMap<>();
-            respuesta = usuarioService.guardarUsuario(usuario);
-            body.put(KEY_ESTATUS,respuesta);
-            return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
-                    ResponseEntity.badRequest().body(body);
-        }catch (Exception e){
-            logger.log(Level.SEVERE,e.getMessage(), e);
-            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-            body.put(KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.badRequest().body(body);
-        }
-    }
-
-    public ResponseEntity<?> ano(@RequestBody String datos){
-        JSONArray jsonObjectTemp;
-        Usuario usuario;
-        JSONObject permisosObject;
-        Object respuesta;
-        Map <String, Object> body = new HashMap<>();
-        ObjectMapper objectMapper = new ObjectMapper();
-        long idCliente;
-        JSONObject jsonObject = new JSONObject(datos);
-        try {
-            jsonObjectTemp = jsonObject.getJSONObject(CADENA_USUARIO).getJSONArray(USUARIOGENERAL_PERMISOS);
-            idCliente = jsonObject.getLong(CLIENTE_ID);
-            jsonObject.getJSONObject(CADENA_USUARIO).remove(USUARIOGENERAL_PERMISOS);
-            usuario=objectMapper.readValue(jsonObject.get(CADENA_USUARIO).toString(), Usuario.class);
-            usuario.setIdCliente(idCliente);
-            permisosObject = new JSONObject();
-            permisosObject.put(USUARIOGENERAL_PERMISOS, jsonObjectTemp);
-            usuario.setPermisos(permisosObject.toString());
             body = new HashMap<>();
             respuesta = usuarioService.guardarUsuario(usuario);
             body.put(KEY_ESTATUS,respuesta);

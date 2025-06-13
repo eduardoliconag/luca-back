@@ -226,6 +226,10 @@ public class SessionService {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PERMISOS, permisos,
                 TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
+    public void registerPermisosTTLRestante(String email, Map<String, Object> permisos, long ttlRestante) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PERMISOS, permisos,
+                ttlRestante, TimeUnit.SECONDS);
+    }
 
 
     /**

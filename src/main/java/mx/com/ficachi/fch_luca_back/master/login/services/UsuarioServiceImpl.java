@@ -21,6 +21,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static mx.com.ficachi.fch_luca_back.master.login.services.SessionService.TIME_FOR_NEW_PERMISOS;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
@@ -137,6 +138,53 @@ public class UsuarioServiceImpl implements UsuarioService {
         return 0; //se guardo correctamente
     }
 
+    public int actualizarDatosUsuario(Map<String, Object> usuario) throws JsonProcessingException {
+
+        if (usuario == null ||  usuario.get(CADENA_CORREO) == null || usuario.get(CADENA_NOMBRE) == null ||
+                usuario.get(CADENA_PRIMERAPELLIDO) == null) return 1;
+        long id = (long) usuario.get(USUARIOGENERAL_ID);
+
+        if(usuarioRepository.existsPorIdUsuario(id) == 0 ) {
+            return CODIGO_SNCOINCIDENCIAS;
+        }
+
+        if (!validacionCorreo((String) usuario.get(CADENA_CORREO)) || ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_NOMBRE)) != 0 ||
+                (usuario.get(CADENA_NOMBRES) != null && ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_NOMBRES)) != 0) ||
+                ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_PRIMERAPELLIDO))  != 0||
+                (usuario.get(CADENA_SEGUNDOAPELLIDO) != null && ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_SEGUNDOAPELLIDO)) != 0))
+            return 2;
+
+        TenantContext.regresarAGeneral();
+        Usuario usuarioExistente = usuarioRepository.buscarUsuarioPorId((long) usuario.get(USUARIOGENERAL_ID));
+        ObjectMapper mapper = new ObjectMapper();
+        String permisosJson = mapper.writeValueAsString(usuario.get(USUARIOGENERAL_PERMISOS));
+        boolean usuarioActivo = sessionService.isUserLoggedIn(usuarioExistente.getCorreo(), true);
+
+        if(usuarioActivo) {
+            sessionService.eliminarPermisos(usuarioExistente.getCorreo());
+        }
+        usuarioExistente.setCorreo((String)usuario.get(CADENA_CORREO));
+        usuarioExistente.setNombre((String)usuario.get(CADENA_NOMBRE));
+        usuarioExistente.setNombres((String)usuario.get(CADENA_NOMBRES));
+        usuarioExistente.setPrimerApellido((String)usuario.get(CADENA_PRIMERAPELLIDO));
+        usuarioExistente.setSegundoApellido((String)usuario.get(CADENA_SEGUNDOAPELLIDO));
+        usuarioExistente.setTipoUsuario((String) usuario.get(USUARIOGENERAL_TIPOUSUARIO));
+        usuarioExistente.setPermisos(permisosJson);
+
+        if(usuarioActivo) {
+            long ttl = sessionService.getPermisosTTL(usuarioExistente.getCorreo());
+            long ttlRestante = TIME_FOR_NEW_PERMISOS - ttl;
+            if(ttl < TIME_FOR_NEW_PERMISOS) {
+                sessionService.registerPermisosTTLRestante(usuarioExistente.getCorreo(), (Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS), ttlRestante);
+            }else{
+                sessionService.registerPermisos(usuarioExistente.getCorreo(),(Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS));
+            }
+        }
+        usuarioRepository.save(usuarioExistente);
+        TenantContext.regresarALastTenant();
+        return 0;
+    }
+
     @Override
     public void guardarListaUsuarios(List<Usuario> usuarios) {
         usuarioRepository.saveAll(usuarios);
@@ -220,4 +268,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
         return datosPermisos;
     }
+
+    public Page<Map<String, Object>> listaGestionDeUsuarios(String modulo, String submodulo, int pagina) {
+    return null;
+    }
+
+
 }

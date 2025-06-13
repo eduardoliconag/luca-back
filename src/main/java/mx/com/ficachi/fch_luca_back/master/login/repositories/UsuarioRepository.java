@@ -21,19 +21,19 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Transactional ( readOnly = true )
 	@Query(value = """
 			SELECT * FROM fch_luca_general.usuario_general WHERE correo = :correo
-            """,nativeQuery = true )
+			""",nativeQuery = true )
 	Optional<Usuario> findPorCorreo(String correo);
 
 	@Transactional ( readOnly = true )
 	@Query(value = """
 			SELECT COUNT(*) > 0 FROM fch_luca_general.usuario_general WHERE correo = :correo
-            """,nativeQuery = true )
+			""",nativeQuery = true )
 	int existsPorCorreo(String correo);
 
 	@Transactional ( readOnly = true )
 	@Query(value = """
 			SELECT * FROM fch_luca_general.usuario_general WHERE id_usuario_general = :idUsuario
-            """,nativeQuery = true )
+			""",nativeQuery = true )
 	int existsPorIdUsuario(Long idUsuario);
 
 	@Transactional (readOnly = true)
@@ -152,5 +152,30 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
         WHERE correo = :correo
         """, nativeQuery = true)
 	void cambiarUltimaConexion(@Param("correo") String correo, @Param("fecha") String fecha);
+
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT * from fch_luca_general.usuario_general where id_usuario_general = :id
+			""", nativeQuery = true)
+	Usuario buscarUsuarioPorId(@Param("id") Long id);
+
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT id_usuario_general,
+			CONCAT(nombre, ' ', IFNULL(CONCAT(nombres, ' '), ''), primer_apellido, ' ', IFNULL(segundo_apellido, '')) AS nombre,
+			correo, tipo_usuario, ultima_conexion,
+			(SELECT Count(*) from fch_luca_general.usuarios_empresas ue where ue.id_usuario_general = ug.id_usuario_general) as totalEmpresas,
+			estatus
+			from fch_luca_general.usuario_general ug
+			WHERE (:nombre IS NULL OR
+			LOWER(CONCAT(nombre, ' ', IFNULL(CONCAT(nombres, ' '), ''), primer_apellido, ' ', IFNULL(segundo_apellido, '')))
+			LIKE LOWER(CONCAT('%', :nombre, '%')))
+			AND (:correo IS NULL OR correo LIKE %:correo%)
+			AND (:tipoUsuario IS NULL OR tipo_usuario LIKE %:tipoUsuario%)
+			AND estatus = :estatus
+			""", nativeQuery = true)
+	Page<Map<String, Object>> listaDeUsuarios(@Param("nombre") String nombre, @Param("correo") String correo,
+			@Param("tipoUsuario") String tipoUsuario, @Param("estatus") String estatus, Pageable pageable);
+
 
 }
