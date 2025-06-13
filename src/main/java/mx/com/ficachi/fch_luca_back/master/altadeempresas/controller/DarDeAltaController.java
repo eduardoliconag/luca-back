@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -322,6 +323,8 @@ public class DarDeAltaController {
      */
     @PostMapping ("/guardar-grupo")
     ResponseEntity <?> guardarGrupo(@RequestBody String request){
+
+
         JSONObject jsonObject = new JSONObject(request);
         String nombre = jsonObject.get("nombre").toString().trim();
         Grupo grupo = new Grupo();
@@ -343,22 +346,19 @@ public class DarDeAltaController {
      * @return retorne una plantilla de los permisos dependiendo de la plantilla
      */
     @GetMapping("/obtener-permisos")
-    public ResponseEntity <?> guardarPermisos (@RequestParam String tipo){
+    public ResponseEntity <?> guardarPermisos (@RequestParam String tipo) throws JsonProcessingException {
         PermisosJson permisosJson = new PermisosJson();
-        JSONArray  jsonObject = new JSONArray();
-        // Asegúrate de transformar la cadena JSON a un objeto Map para el formato correcto
-
-        Map<String, Object> body = new HashMap<>();
-
+        ObjectMapper objectMapper = new ObjectMapper();
+        Map<Object, Object> permisos = new HashMap<>();
         // El tipo puede ser cliente, colaborador o fabrica, por lo que manejamos el tipo para cada uno.
         if (tipo.equalsIgnoreCase("Fabrica")) {
-            jsonObject = new JSONArray (permisosJson.getFabrica());
+            permisos = objectMapper.readValue(permisosJson.getFabrica(), new TypeReference<Map<Object, Object>>() {});
         }else if(tipo.equalsIgnoreCase("colaborador") || tipo.equalsIgnoreCase("Cliente")) {
-            jsonObject = new JSONArray (permisosJson.getPredeterminado());
+            permisos = objectMapper.readValue(permisosJson.getPredeterminado(), new TypeReference<Map<Object, Object>>() {});
         }
 
         // Devuelve la respuesta con el cuerpo configurado
-        return ResponseEntity.ok().body(jsonObject.toList());
+        return ResponseEntity.ok().body(List.of(permisos));
     }
 
     /**
@@ -370,6 +370,7 @@ public class DarDeAltaController {
      */
     @PostMapping("/guardar-usuario")
     public ResponseEntity<?> guardarUsuario(@RequestBody String datos) throws JsonProcessingException {
+
 
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
