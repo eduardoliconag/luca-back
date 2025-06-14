@@ -54,4 +54,7 @@ public interface EmpresaService {
     Map<String, Object> comprobarFechasEmpresa(Empresa empresa);
 
     String obtenerZonaHoraria(String urlEmpresa);
+
+    Page<Map<String, Object>> listaEmpresasGestionUsuario(String nombreRazon, int page);
+
 }

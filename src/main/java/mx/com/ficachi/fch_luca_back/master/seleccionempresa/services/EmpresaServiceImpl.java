@@ -1718,4 +1718,9 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
         return FECHA_ZONA_MEXICO;
     }
+
+    public Page<Map<String, Object>> listaEmpresasGestionUsuario(String nombreRazon, int page){
+        Pageable pageable = PageRequest.of(page, 50);
+        return empresaRepository.empresasGestionUsuarios(nombreRazon, pageable);
+    }
 }

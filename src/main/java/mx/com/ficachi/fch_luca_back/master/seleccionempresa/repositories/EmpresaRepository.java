@@ -703,4 +703,57 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             SELECT IFNULL(zona_horaria, :zonaDefault) FROM fch_luca_general.empresas WHERE url = :tenantActual;
             """, nativeQuery = true )
     String obtenerZonaHoraria(@Param ("tenantActual") String tenantActual, @Param ("zonaDefault") String zonaDefault);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT * FROM (
+            SELECT empresas.id_empresa,
+            CASE
+                WHEN (TRIM(nombre) IS NULL OR TRIM(nombre) = '')
+                 AND (TRIM(nombres) IS NULL OR TRIM(nombres) = '')
+                 AND (TRIM(primer_apellido) IS NULL OR TRIM(primer_apellido) = '')
+                 AND (TRIM(segundo_apellido) IS NULL OR TRIM(segundo_apellido) = '')
+                THEN CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave)
+                ELSE TRIM(CONCAT(
+                    IFNULL(TRIM(nombre), ''), ' ',
+                    IFNULL(TRIM(nombres), ''), ' ',
+                    IFNULL(TRIM(primer_apellido), ''), ' ',
+                    IFNULL(TRIM(segundo_apellido), '')
+                ))
+            END AS nombre_razon
+            FROM fch_luca_general.empresas
+            LEFT JOIN fch_luca_general.personas ON empresas.id_persona = personas.id_persona
+            LEFT JOIN fch_luca_general.fisica ON fisica.id_persona = personas.id_persona
+            LEFT JOIN fch_luca_general.moral ON moral.id_persona = personas.id_persona
+            LEFT JOIN fch_luca_general.regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+        ) AS subquery
+        WHERE (:nombreRazon IS NULL OR nombre_razon LIKE CONCAT('%', :nombreRazon, '%'))
+        """,
+            countQuery = """
+        SELECT COUNT(*) FROM (
+            SELECT
+            CASE
+                WHEN (TRIM(nombre) IS NULL OR TRIM(nombre) = '')
+                 AND (TRIM(nombres) IS NULL OR TRIM(nombres) = '')
+                 AND (TRIM(primer_apellido) IS NULL OR TRIM(primer_apellido) = '')
+                 AND (TRIM(segundo_apellido) IS NULL OR TRIM(segundo_apellido) = '')
+                THEN CONCAT(TRIM(moral.razon_social), ' ', regimenes_societario.clave)
+                ELSE TRIM(CONCAT(
+                    IFNULL(TRIM(nombre), ''), ' ',
+                    IFNULL(TRIM(nombres), ''), ' ',
+                    IFNULL(TRIM(primer_apellido), ''), ' ',
+                    IFNULL(TRIM(segundo_apellido), '')
+                ))
+            END AS nombre_razon
+            FROM fch_luca_general.empresas
+            LEFT JOIN fch_luca_general.personas ON empresas.id_persona = personas.id_persona
+            LEFT JOIN fch_luca_general.fisica ON fisica.id_persona = personas.id_persona
+            LEFT JOIN fch_luca_general.moral ON moral.id_persona = personas.id_persona
+            LEFT JOIN fch_luca_general.regimenes_societario ON moral.id_regimen_societario = regimenes_societario.id_regimen_societario
+        ) AS subquery
+        WHERE (:nombreRazon IS NULL OR nombre_razon LIKE CONCAT('%', :nombreRazon, '%'))
+        """,
+            nativeQuery = true)
+    Page<Map<String, Object>> empresasGestionUsuarios(@Param("nombreRazon") String nombreRazon, Pageable pageable);
+
 }

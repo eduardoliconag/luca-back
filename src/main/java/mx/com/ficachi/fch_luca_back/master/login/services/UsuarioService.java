@@ -41,4 +41,8 @@ public interface UsuarioService {
 
     int actualizarDatosUsuario(Map<String, Object> usuario) throws JsonProcessingException;
 
+    Page<Map<String, Object>> listaGestionDeUsuarios(String nombreCompleto, String correo, String tipo, int estatus, int pagina);
+
+    void cambiarEstatusUsuario (Long idUsuario);
+
 }

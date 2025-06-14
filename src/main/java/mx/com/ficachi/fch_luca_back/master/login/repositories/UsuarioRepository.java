@@ -175,7 +175,14 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			AND estatus = :estatus
 			""", nativeQuery = true)
 	Page<Map<String, Object>> listaDeUsuarios(@Param("nombre") String nombre, @Param("correo") String correo,
-			@Param("tipoUsuario") String tipoUsuario, @Param("estatus") String estatus, Pageable pageable);
+			@Param("tipoUsuario") String tipoUsuario, @Param("estatus") int estatus, Pageable pageable);
+
+	@Transactional
+	@Modifying
+	@Query(value = """
+			UPDATE fch_luca_general.usuario_general SET estatus = IF(estatus = 1, 0, 1) WHERE id_usuario_general = :idUsuarioGeneral
+			""", nativeQuery = true)
+	void cambiarEstatus(@Param("idUsuarioGeneral") long idUsuarioGeneral);
 
 
 }

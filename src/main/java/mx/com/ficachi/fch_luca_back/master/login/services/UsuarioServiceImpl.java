@@ -269,9 +269,17 @@ public class UsuarioServiceImpl implements UsuarioService {
         return datosPermisos;
     }
 
-    public Page<Map<String, Object>> listaGestionDeUsuarios(String modulo, String submodulo, int pagina) {
-    return null;
+    public Page<Map<String, Object>> listaGestionDeUsuarios(String nombreCompleto, String correo, String tipo, int estatus, int pagina) {
+        Pageable pageable = PageRequest.of(pagina,50);
+        return usuarioRepository.listaDeUsuarios(nombreCompleto, correo, tipo, estatus, pageable);
     }
 
+    public void cambiarEstatusUsuario (Long idUsuario){
+        if(idUsuario == null || idUsuario == 0) return;
+
+        if(usuarioRepository.existsPorIdUsuario(idUsuario) > 0) {
+            usuarioRepository.cambiarEstatus(idUsuario);
+        }
+    }
 
 }

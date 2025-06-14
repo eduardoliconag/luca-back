@@ -425,6 +425,7 @@ public final class Constantes {
     public static final String CADENA_URL = "url";
     public static final String CADENA_USERAGENT = "User-Agent";
     public static final String CADENA_USUARIO = "usuario";
+    public static final String CADENA_USUARIOS = "usuarios";
     public static final String CADENA_UUID = "UUID";
     public static final String CADENA_USO = "uso";
     public static final String CADENA_VERSION4 = "4.0";
