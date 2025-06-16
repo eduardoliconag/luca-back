@@ -165,6 +165,9 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
 
             }
         }
+        if(idEmpresas.isEmpty()) {
+            return CODIGO_EXITO;
+        }
 
         return guardarAsignacionEmpresa(idUsuario, idEmpresas);
     }
