@@ -91,43 +91,6 @@ public class GestionUsuarios {
         }
     }
 
-    @PostMapping("/actualizar-usuario")
-    public ResponseEntity<?> actualizarUsuario(@RequestBody String datos) throws JsonProcessingException {
-
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
-        Map<String, Object> permisosUsuario;
-        Map<String, Object> asignacionEmpresas;
-        Map <String, Object> body = new HashMap<>();
-        Object respuesta;
-
-        long idCliente;
-        long idUsuario;
-        try {
-            idUsuario = (Integer) datosMap.get("id_usuario");
-            idCliente = (Integer) datosMap.get(CLIENTE_ID);
-
-            datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
-            asignacionEmpresas= (Map<String, Object>) datosMap.get("empresas");
-            permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
-
-            datosMap.put("id_cliente", idCliente);
-            datosMap.put("id_usuario_general",idUsuario);
-            datosMap.put("permisos", permisosUsuario);
-
-            body = new HashMap<>();
-            respuesta = usuarioService.actualizarDatosUsuario(datosMap);
-
-            body.put(KEY_ESTATUS,respuesta);
-            return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
-                    ResponseEntity.badRequest().body(body);
-        }catch (Exception e){
-            logger.log(Level.SEVERE,e.getMessage(), e);
-            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-            body.put(KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.badRequest().body(body);
-        }
-    }
 
     @GetMapping("/lista-de-empresas")
     public ResponseEntity<?> obtenerEmpresas(@RequestParam(defaultValue = "0") int page,

@@ -143,11 +143,34 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         boolean all =(boolean) empresas.get("all");
         List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
         List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
+        List<Long> asignacionesEmpresasExistentes = usuarioEmpresaRepository.obtenerEmpresasAsignadasAUsuario(idUsuario);
 
         if(all) {
-            List<Long> asignacionesEmpresasExistentes = usuarioEmpresaRepository.obtenerEmpresasAsignadasAUsuario(idUsuario);
+            if(!idEmpresas.isEmpty()) {
+                List<Long> combinadas = new ArrayList<>(idEmpresas);
+                combinadas.addAll(asignacionesEmpresasExistentes);
+                idEmpresas = empresaRepository.obtenerEmpresasExcluyendo(combinadas);
+            }else{
+                idEmpresas = empresaRepository.obtenerEmpresasExcluyendo(asignacionesEmpresasExistentes);
+            }
+        }else{
+            List<Long> finalEmpresas = idEmpresas;
+            List<Long> empresasSobrantes = asignacionesEmpresasExistentes.stream()
+                    .filter(id -> !finalEmpresas.contains(id))
+                    .toList();
+
+            List<Long> empresasNuevas = finalEmpresas.stream()
+                    .filter(id -> !asignacionesEmpresasExistentes.contains(id))
+                    .toList();
+            for(Long id : empresasSobrantes) {
+                usuarioEmpresaRepository.cambiarEstatus(idUsuario, id);
+            }
+
+            idEmpresas = empresasNuevas;
+
         }
-        return 1;
+
+        return guardarAsignacionEmpresa(idUsuario, idEmpresas);
     }
 
     public int asignarEmpresas(Map<String, Object>empresas, Long idUsuario) {
@@ -155,7 +178,6 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
 
         List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
-
 
         if(all) {
             if(idEmpresas.isEmpty()) {

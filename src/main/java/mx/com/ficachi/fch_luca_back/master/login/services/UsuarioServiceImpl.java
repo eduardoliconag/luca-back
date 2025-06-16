@@ -142,7 +142,14 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         if (usuario == null ||  usuario.get(CADENA_CORREO) == null || usuario.get(CADENA_NOMBRE) == null ||
                 usuario.get(CADENA_PRIMERAPELLIDO) == null) return 1;
-        long id = (long) usuario.get(USUARIOGENERAL_ID);
+        Object idObject = usuario.get(USUARIOGENERAL_ID);
+        long id = 0;
+
+        if (idObject instanceof Integer) {
+            id = ((Integer) idObject).longValue();
+        } else if (idObject instanceof Long) {
+            id = (Long) idObject;
+        }
 
         if(usuarioRepository.existsPorIdUsuario(id) == 0 ) {
             return CODIGO_SNCOINCIDENCIAS;
@@ -155,7 +162,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             return 2;
 
         TenantContext.regresarAGeneral();
-        Usuario usuarioExistente = usuarioRepository.buscarUsuarioPorId((long) usuario.get(USUARIOGENERAL_ID));
+        Usuario usuarioExistente = usuarioRepository.buscarUsuarioPorId(id);
         ObjectMapper mapper = new ObjectMapper();
         String permisosJson = mapper.writeValueAsString(usuario.get(USUARIOGENERAL_PERMISOS));
         boolean usuarioActivo = sessionService.isUserLoggedIn(usuarioExistente.getCorreo(), true);
@@ -163,6 +170,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         if(usuarioActivo) {
             sessionService.eliminarPermisos(usuarioExistente.getCorreo());
         }
+
         usuarioExistente.setCorreo((String)usuario.get(CADENA_CORREO));
         usuarioExistente.setNombre((String)usuario.get(CADENA_NOMBRE));
         usuarioExistente.setNombres((String)usuario.get(CADENA_NOMBRES));

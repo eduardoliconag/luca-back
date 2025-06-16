@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -398,14 +397,17 @@ public class DarDeAltaController {
         Map<String, Object> asignacionEmpresas;
         Usuario usuario;
         Map <String, Object> body = new HashMap<>();
-        Object respuesta;
+        Object respuesta = null;
         ObjectMapper objectMapper = new ObjectMapper();
         long idCliente;
+        Integer idUsuario;
         try {
+            idUsuario = (Integer) datosMap.get("id_usuario_general");
             idCliente = (Integer) datosMap.get(CLIENTE_ID);
             datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
             asignacionEmpresas= (Map<String, Object>) datosMap.get("empresas");
             permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
+            datosMap.put("id_usuario_general", idUsuario);
             datosMap.put("id_cliente", idCliente);
             datosMap.put("permisos", permisosUsuario.toString());
             usuario = objectMapper.readValue(objectMapper.writeValueAsString(datosMap), Usuario.class);
@@ -413,14 +415,28 @@ public class DarDeAltaController {
             usuario.setPermisos(permisosJson);
 
             body = new HashMap<>();
-            respuesta = usuarioService.guardarUsuario(usuario);
+            if(idUsuario == null) {
+                respuesta = usuarioService.guardarUsuario(usuario);
+            }else{
+                respuesta = usuarioService.actualizarDatosUsuario(datosMap);
+            }
 
             if(respuesta.equals(CODIGO_EXITO)){
-                respuesta = usuarioEmpresaService.asignarEmpresas(asignacionEmpresas, usuario.getIdUsuario());
+
+                if(idUsuario == null){
+                    logger.log(Level.INFO, "Guardado de nuevo Usuario");
+                    respuesta = usuarioEmpresaService.asignarEmpresas(asignacionEmpresas, usuario.getIdUsuario());
+
+                }else {
+                    logger.log(Level.INFO, "Actualizacion de Usuario con id: " + idUsuario);
+                    respuesta = usuarioEmpresaService.actualizarAsignacionEmpresas((long) idUsuario, asignacionEmpresas);
+                }
+
             }
+
             body.put(KEY_ESTATUS,respuesta);
             return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
-                    ResponseEntity.badRequest().body(body);
+                    ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(), e);
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);

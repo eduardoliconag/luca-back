@@ -764,7 +764,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
 
     @Query(value = """
         SELECT id_empresa
-        FROM fch_luca_general.empresas 
+        FROM fch_luca_general.empresas
         WHERE id_empresa NOT IN (:ids)
         """, nativeQuery = true)
     List<Long> obtenerEmpresasExcluyendo(@Param("ids") List<Long> ids);

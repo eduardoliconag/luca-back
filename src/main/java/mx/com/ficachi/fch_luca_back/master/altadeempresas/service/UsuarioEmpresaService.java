@@ -18,4 +18,5 @@ public interface UsuarioEmpresaService  {
     List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIdUsuario);
     List<UsuarioEmpresa> findByIdUsuarioGeneral(List<Long> idUsuario);
     int asignarEmpresas(Map<String, Object> empresas, Long idUsuario);
+    int actualizarAsignacionEmpresas(Long idUsuario, Map<String, Object>empresas);
 }
