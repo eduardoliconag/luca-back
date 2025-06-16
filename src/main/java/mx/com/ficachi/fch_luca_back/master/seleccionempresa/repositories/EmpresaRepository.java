@@ -756,4 +756,16 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             nativeQuery = true)
     Page<Map<String, Object>> empresasGestionUsuarios(@Param("nombreRazon") String nombreRazon, Pageable pageable);
 
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT id_empresa FROM fch_luca_general.empresas
+            """, nativeQuery = true)
+    List<Long> getAllIdEmpresas();
+
+    @Query(value = """
+        SELECT id_empresa
+        FROM fch_luca_general.empresas 
+        WHERE id_empresa NOT IN (:ids)
+        """, nativeQuery = true)
+    List<Long> obtenerEmpresasExcluyendo(@Param("ids") List<Long> ids);
 }

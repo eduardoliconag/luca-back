@@ -282,4 +282,19 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
     }
 
+    public Map<String, Object> consultarDatosUsuario(Long idUsuario) throws JsonProcessingException {
+        Map<String, Object> usuario = new HashMap<>(usuarioRepository.obtenerUsuarioPorId(idUsuario));
+        String cadenaEmpresasAsignadas= (String) usuario.get("empresas_asignadas");
+        String[] empresasAsignadas = new String[]{};
+        if(cadenaEmpresasAsignadas != null){
+            empresasAsignadas = cadenaEmpresasAsignadas.split(",");
+        }
+        List<Integer> listaEmpreasasAsignadas = Arrays.stream(empresasAsignadas).map(Integer::parseInt).toList();
+        usuario.put("empresas_asignadas", listaEmpreasasAsignadas);
+        ObjectMapper objectMapper = new ObjectMapper();
+        usuario.put("permisos",  objectMapper.readValue((String) usuario.get("permisos"), Map.class));
+
+        return usuario;
+    }
+
 }

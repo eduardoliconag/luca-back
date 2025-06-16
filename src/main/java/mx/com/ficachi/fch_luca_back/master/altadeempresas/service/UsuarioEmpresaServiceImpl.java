@@ -10,10 +10,12 @@ import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -135,6 +137,68 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     @Override
     public List<UsuarioEmpresa> findByIdUsuarioGeneral(List<Long> idUsuario) {
         return usuarioEmpresaRepository.buscarListaPorIdUsuario(idUsuario);
+    }
+
+    public int actualizarAsignacionEmpresas(Long idUsuario, Map<String, Object>empresas) {
+        boolean all =(boolean) empresas.get("all");
+        List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
+        List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
+
+        if(all) {
+            List<Long> asignacionesEmpresasExistentes = usuarioEmpresaRepository.obtenerEmpresasAsignadasAUsuario(idUsuario);
+        }
+        return 1;
+    }
+
+    public int asignarEmpresas(Map<String, Object>empresas, Long idUsuario) {
+        boolean all =(boolean) empresas.get("all");
+        List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
+
+        List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
+
+
+        if(all) {
+            if(idEmpresas.isEmpty()) {
+                idEmpresas = empresaRepository.getAllIdEmpresas();
+            }else{
+                idEmpresas = empresaRepository.obtenerEmpresasExcluyendo(idEmpresas);
+
+            }
+        }
+
+        return guardarAsignacionEmpresa(idUsuario, idEmpresas);
+    }
+
+    private int guardarAsignacionEmpresa(Long idUsuario, List<Long> idEmpresas) {
+        try {
+            for (Long id : idEmpresas) {
+                TenantContext.regresarAGeneral();
+                UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();
+                usuarioEmpresa.setIdEmpresa(id);
+                usuarioEmpresa.setIdUsuarioGeneral(idUsuario);
+                usuarioEmpresaRepository.save(usuarioEmpresa);
+                TenantContext.regresarALastTenant();
+            }
+            return CODIGO_EXITO;
+        }catch (Exception e) {
+            System.out.println(e.getMessage());
+            return CODIGO_ERRORINESPERADO;
+        }
+    }
+
+    @NotNull
+    private static List<Long> parsearDatosAsignacion(List<?> idEmpresasRaw) {
+        return idEmpresasRaw.stream()
+                .map(obj -> {
+                    if (obj instanceof Integer) {
+                        return ((Integer) obj).longValue();
+                    } else if (obj instanceof Long) {
+                        return (Long) obj;
+                    } else {
+                        throw new IllegalArgumentException("Tipo no soportado en idEmpresas: " + obj.getClass());
+                    }
+                })
+                .toList();
     }
 
 }

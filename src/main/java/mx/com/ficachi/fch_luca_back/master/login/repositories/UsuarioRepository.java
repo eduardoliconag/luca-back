@@ -184,5 +184,27 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""", nativeQuery = true)
 	void cambiarEstatus(@Param("idUsuarioGeneral") long idUsuarioGeneral);
 
+	@Transactional ( readOnly = true )
+	@Query(value = """
+			SELECT
+			  ug.id_usuario_general, correo, nombre,
+			  nombres, primer_apellido, segundo_apellido,
+			  tipo_usuario, permisos,
+			  (
+			    SELECT GROUP_CONCAT(e2.id_empresa SEPARATOR ',')
+			    FROM fch_luca_general.usuarios_empresas ue2
+			    JOIN fch_luca_general.empresas e2 ON ue2.id_empresa = e2.id_empresa
+			    WHERE ue2.id_usuario_general = ug.id_usuario_general
+			  ) AS empresas_asignadas
+			FROM fch_luca_general.usuario_general ug
+			WHERE ug.id_usuario_general = :id
+			GROUP BY ug.id_usuario_general, correo,
+			  nombre, nombres, primer_apellido,
+			  segundo_apellido, tipo_usuario, permisos
+			""", nativeQuery = true)
+	Map<String, Object> obtenerUsuarioPorId(@Param("id") Long id);
+
+
+
 
 }

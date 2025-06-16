@@ -45,4 +45,6 @@ public interface UsuarioService {
 
     void cambiarEstatusUsuario (Long idUsuario);
 
+    Map<String, Object> consultarDatosUsuario(Long idUsuario) throws JsonProcessingException;
+
 }

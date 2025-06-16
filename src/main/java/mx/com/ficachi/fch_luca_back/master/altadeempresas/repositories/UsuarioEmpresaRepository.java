@@ -75,4 +75,10 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
                 id_usuario_general = :idUsuario AND estatus = 1
             """, nativeQuery = true)
     int existeRelacion(Long idEmpresa, Long idUsuario);
+
+    @Transactional(readOnly = true)
+    @Query( value = """
+        SELECT id_empresa FROM fch_luca_general.usuarios_empresas WHERE id_usuario_general = :id
+        """, nativeQuery = true)
+    List<Long> obtenerEmpresasAsignadasAUsuario(Long id);
 }

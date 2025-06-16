@@ -52,6 +52,7 @@ public class DarDeAltaController {
     private final AcentamientoService acentamientoServ;
     private final ZonaHorariaService zonaHorariaServ;
     private final ConsultaDePermisos consultaDePermisos;
+    private final UsuarioEmpresaService usuarioEmpresaService;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
 
@@ -61,7 +62,7 @@ public class DarDeAltaController {
                                ClienteService clienteService, RegimenSocietarioService regimenSocietarioService,
                                PaisService paisServ, EstadoService estadoServ, MunicipioService municipioServ,
                                CiudadService ciudadServ, AcentamientoService acentamientoServ, ZonaHorariaService zonaHorariaServ,
-                               ConsultaDePermisos consultaDePermisos) {
+                               ConsultaDePermisos consultaDePermisos, UsuarioEmpresaService usuarioEmpresaService) {
         this.moralService = moralService;
         this.fisicaService = fisicaService;
         this.personaService = personaService;
@@ -78,6 +79,7 @@ public class DarDeAltaController {
         this.acentamientoServ = acentamientoServ;
         this.zonaHorariaServ = zonaHorariaServ;
         this.consultaDePermisos = consultaDePermisos;
+        this.usuarioEmpresaService = usuarioEmpresaService;
     }
 
     /**
@@ -393,6 +395,7 @@ public class DarDeAltaController {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
         Map<String, Object> permisosUsuario;
+        Map<String, Object> asignacionEmpresas;
         Usuario usuario;
         Map <String, Object> body = new HashMap<>();
         Object respuesta;
@@ -401,6 +404,7 @@ public class DarDeAltaController {
         try {
             idCliente = (Integer) datosMap.get(CLIENTE_ID);
             datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
+            asignacionEmpresas= (Map<String, Object>) datosMap.get("empresas");
             permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
             datosMap.put("id_cliente", idCliente);
             datosMap.put("permisos", permisosUsuario.toString());
@@ -410,6 +414,10 @@ public class DarDeAltaController {
 
             body = new HashMap<>();
             respuesta = usuarioService.guardarUsuario(usuario);
+
+            if(respuesta.equals(CODIGO_EXITO)){
+                respuesta = usuarioEmpresaService.asignarEmpresas(asignacionEmpresas, usuario.getIdUsuario());
+            }
             body.put(KEY_ESTATUS,respuesta);
             return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
                     ResponseEntity.badRequest().body(body);

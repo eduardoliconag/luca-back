@@ -73,6 +73,23 @@ public class GestionUsuarios {
         }
     }
 
+    @GetMapping("/obtener-datos-usuario")
+    public ResponseEntity<?> obtenerDatosUsuario(@RequestParam Long idUsuario) {
+        Map<String, Object> response = new HashMap<>();
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            response.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            response.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+        try{
+            response = usuarioService.consultarDatosUsuario(idUsuario);
+            return ResponseEntity.ok().body(response);
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(), e);
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 
     @PostMapping("/actualizar-usuario")
     public ResponseEntity<?> actualizarUsuario(@RequestBody String datos) throws JsonProcessingException {
@@ -80,6 +97,7 @@ public class GestionUsuarios {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
         Map<String, Object> permisosUsuario;
+        Map<String, Object> asignacionEmpresas;
         Map <String, Object> body = new HashMap<>();
         Object respuesta;
 
@@ -90,6 +108,7 @@ public class GestionUsuarios {
             idCliente = (Integer) datosMap.get(CLIENTE_ID);
 
             datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
+            asignacionEmpresas= (Map<String, Object>) datosMap.get("empresas");
             permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
 
             datosMap.put("id_cliente", idCliente);
@@ -98,6 +117,7 @@ public class GestionUsuarios {
 
             body = new HashMap<>();
             respuesta = usuarioService.actualizarDatosUsuario(datosMap);
+
             body.put(KEY_ESTATUS,respuesta);
             return (respuesta instanceof Integer && (Integer) respuesta == 0)? ResponseEntity.ok().body(body):
                     ResponseEntity.badRequest().body(body);
@@ -119,4 +139,6 @@ public class GestionUsuarios {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+
 }
