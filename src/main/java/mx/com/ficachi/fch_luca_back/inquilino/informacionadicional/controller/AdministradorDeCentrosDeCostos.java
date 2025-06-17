@@ -1,22 +1,29 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CentroDeCostoService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @RestController
 @RequestMapping( "/fch-luca/centros-de-costos" )
 public class AdministradorDeCentrosDeCostos {
 
-    @Autowired
     private final CentroDeCostoService centroDeCostosServ;
+    private final ConsultaDePermisos consultaDePermisos;
 
-    public AdministradorDeCentrosDeCostos(CentroDeCostoService centrosDeCostoServ) {
+    @Autowired
+    public AdministradorDeCentrosDeCostos(CentroDeCostoService centrosDeCostoServ, ConsultaDePermisos consultaDePermisos) {
         this.centroDeCostosServ = centrosDeCostoServ;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -33,6 +40,14 @@ public class AdministradorDeCentrosDeCostos {
      */
     @PostMapping("/alta-centro-de-costo")
     public ResponseEntity<?> altaCentro(@RequestBody String datos) {
+    boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
         JSONObject json = new JSONObject(datos);
         int superior = json.getInt("superior");
         String nombre = json.getString("nombre");
@@ -49,6 +64,13 @@ public class AdministradorDeCentrosDeCostos {
      */
     @PostMapping("/actualizar-centro-de-costo")
     public ResponseEntity<?> editarCentro(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(datos);
         int identificador = json.getInt("id");
         String nombre = json.getString("nombre");
@@ -66,6 +88,13 @@ public class AdministradorDeCentrosDeCostos {
      */
     @DeleteMapping("/eliminar-centro-de-costo")
     public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(request);
         int id = json.getInt("id");
         Map<String, Object> body = centroDeCostosServ.eliminarCentro(id);

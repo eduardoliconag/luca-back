@@ -16,6 +16,11 @@ public class ConsultaDePermisos {
         Map<String, Object> permisosUsuario = usuarioService.obtenerPermisosPorModulo(modulo, submodulo);
 
         boolean crear = (boolean) permisosUsuario.get("crear");
+
+        if(submodulo.equals("bancoEmpresa")){
+            return crear;
+        }
+
         boolean editar = (boolean) permisosUsuario.get("editar");
         boolean eliminar = (boolean) permisosUsuario.get("eliminar");
 

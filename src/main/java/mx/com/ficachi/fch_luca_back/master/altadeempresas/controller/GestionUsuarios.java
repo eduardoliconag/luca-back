@@ -57,7 +57,7 @@ public class GestionUsuarios {
     @PostMapping("/cambiar-estatus-usuario")
     public ResponseEntity<?> cambiarEstatus(@RequestParam Long idUsuario) {
         Map<String, Object> response = new HashMap<>();
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CONSULTA);
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_ELIMINAR);
         if(!permisoAcceso){
             response.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             response.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);

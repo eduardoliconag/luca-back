@@ -1,9 +1,11 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.SucursalService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,17 +14,22 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping( "/fch-luca/sucursal" )
 public class AdministradorDeSucursales {
 
-    @Autowired
     private final SucursalService sucursalServ;
+    private final ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(AdministradorDeSucursales.class.getName());
 
-    public AdministradorDeSucursales(SucursalService sucursalServ) {
+    @Autowired
+    public AdministradorDeSucursales(SucursalService sucursalServ,
+                                     ConsultaDePermisos consultaDePermisos) {
         this.sucursalServ = sucursalServ;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -31,6 +38,13 @@ public class AdministradorDeSucursales {
      */
     @PostMapping("/alta-sucursal")
     public ResponseEntity<?> altaSucursal(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_SUCURSALES, CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         try{
             JSONObject json = new JSONObject(datos);
             String nombre = json.isNull("nombre") ? "" : json.getString("nombre");
@@ -88,6 +102,13 @@ public class AdministradorDeSucursales {
      */
     @PostMapping("/actualizar-sucursal")
     public ResponseEntity<?> editarSucursal(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_SUCURSALES, CADENA_EDITAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         try{
             JSONObject json = new JSONObject(datos);
             Long id = json.getLong("id");
@@ -110,6 +131,13 @@ public class AdministradorDeSucursales {
      */
     @DeleteMapping("/eliminar-sucursal")
     public ResponseEntity<?> eliminarSucursal(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_SUCURSALES, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(request);
         Long id = json.getLong("id");
         Map<String, Object> body = sucursalServ.eliminarSucursal(id);

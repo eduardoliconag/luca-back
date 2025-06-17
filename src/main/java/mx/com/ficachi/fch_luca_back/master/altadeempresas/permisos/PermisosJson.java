@@ -22,6 +22,34 @@ public class PermisosJson {
                           "crear": false,
                           "editar": false,
                           "eliminar": false
+                      },
+                      "archivos": {
+                          "crear": false,
+                          "editar": false,
+                          "eliminar": false
+                      },
+                      "centroDeCostos": {
+                          "crear": false,
+                          "editar": false,
+                          "eliminar": false
+                      },
+                      "cuentasBancarias": {
+                          "crear": false,
+                          "editar": false,
+                          "eliminar": false
+                      },
+                      "bancoEmpresa": {
+                          "crear": false
+                      },
+                      "partesRelacionadas": {
+                          "crear": false,
+                          "editar": false,
+                          "eliminar": false
+                      },
+                      "sucursales": {
+                          "crear": false,
+                          "editar": false,
+                          "eliminar": false
                       }
                   }
               }
@@ -42,6 +70,33 @@ public class PermisosJson {
                           "eliminar": true
                       },
                       "usuarios": {
+                          "crear": true,
+                          "editar": true,
+                          "eliminar": true
+                      },
+                      "archivos": {
+                          "crear": true,
+                          "eliminar": true
+                      },
+                      "centroDeCostos": {
+                          "crear": true,
+                          "editar": true,
+                          "eliminar": true
+                      },
+                      "cuentasBancarias": {
+                          "crear": true,
+                          "editar": true,
+                          "eliminar": true
+                      },
+                      "bancoEmpresa": {
+                          "crear": true
+                      },
+                      "partesRelacionadas": {
+                         "crear": true,
+                          "editar": true,
+                          "eliminar": true
+                      },
+                      "sucursales": {
                           "crear": true,
                           "editar": true,
                           "eliminar": true

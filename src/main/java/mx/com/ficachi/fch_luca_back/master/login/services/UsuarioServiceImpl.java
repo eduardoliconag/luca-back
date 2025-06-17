@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
@@ -179,13 +180,18 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioExistente.setTipoUsuario((String) usuario.get(USUARIOGENERAL_TIPOUSUARIO));
         usuarioExistente.setPermisos(permisosJson);
 
+        Map<String, Object> permisos = new HashMap<>();
+        permisos.put(USUARIOGENERAL_PERMISOS, usuario.get(USUARIOGENERAL_PERMISOS));
+        usuario.put(USUARIOGENERAL_PERMISOS, permisos);
+
         if(usuarioActivo) {
+
             long ttl = sessionService.getPermisosTTL(usuarioExistente.getCorreo());
             long ttlRestante = TIME_FOR_NEW_PERMISOS - ttl;
             if(ttl < TIME_FOR_NEW_PERMISOS) {
                 sessionService.registerPermisosTTLRestante(usuarioExistente.getCorreo(), (Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS), ttlRestante);
             }else{
-                sessionService.registerPermisos(usuarioExistente.getCorreo(),(Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS));
+                sessionService.registerPermisos(usuarioExistente.getCorreo(), (Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS));
             }
         }
         usuarioRepository.save(usuarioExistente);
@@ -262,14 +268,27 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
 
+
         if(modulo.equals("configuracion")){
             permisosUsuario = (Map<String, Object>) permisosUsuario.get("configuracion");
             switch (submodulo){
-                case "grupos" ->  datosPermisos = (Map<String, Object>) permisosUsuario.get("grupos");
+                case CADENA_GRUPOS ->  datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_GRUPOS);
 
-                case "empresas" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("empresas");
+                case CADENA_EMPRESAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_EMPRESAS);
 
-                case "usuarios" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("usuarios");
+                case CADENA_USUARIOS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_USUARIOS);
+
+                case CADENA_ARCHIVOS_PLURAL -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_ARCHIVOS_PLURAL);
+
+                case CADENA_CENTRO_DE_COSTOS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_CENTRO_DE_COSTOS);
+
+                case CADENA_CUENTAS_BANCARIAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_CUENTAS_BANCARIAS);
+
+                case "bancoEmpresa" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("bancoEmpresa");
+
+                case CADENA_PARTES_RELACIONADAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_PARTES_RELACIONADAS);
+
+                case CADENA_SUCURSALES -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_SUCURSALES);
 
                 default -> datosPermisos.put(KEY_ESTATUS, CODIGO_EXISTENTE);
             }

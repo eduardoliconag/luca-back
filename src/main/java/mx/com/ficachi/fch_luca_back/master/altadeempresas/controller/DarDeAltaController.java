@@ -219,6 +219,13 @@ public class DarDeAltaController {
                                             @RequestParam int estatus,
                                             @RequestParam int pagina,
                                             @RequestParam int elementos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_GRUPOS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         return ResponseEntity.ok().body(grupoService.obtenerGrupos(busqueda, estatus, pagina, elementos));
     }
 
@@ -344,7 +351,13 @@ public class DarDeAltaController {
      */
     @PostMapping ("/guardar-grupo")
     ResponseEntity <?> guardarGrupo(@RequestBody String request){
-
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_GRUPOS, CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
 
         JSONObject jsonObject = new JSONObject(request);
         String nombre = jsonObject.get("nombre").toString().trim();
@@ -397,7 +410,7 @@ public class DarDeAltaController {
         Map<String, Object> asignacionEmpresas;
         Usuario usuario;
         Map <String, Object> body = new HashMap<>();
-        Object respuesta = null;
+        Object respuesta;
         ObjectMapper objectMapper = new ObjectMapper();
         long idCliente;
         Integer idUsuario;
@@ -416,8 +429,21 @@ public class DarDeAltaController {
 
             body = new HashMap<>();
             if(idUsuario == null) {
+                boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CREAR);
+                if(!permisoAcceso){
+                    body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+                    body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+                }
                 respuesta = usuarioService.guardarUsuario(usuario);
             }else{
+                boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_EDITAR);
+                if(!permisoAcceso){
+                    body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+                    body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+                }
+                datosMap.put("permisos", permisosUsuario);
                 respuesta = usuarioService.actualizarDatosUsuario(datosMap);
             }
 
@@ -640,6 +666,14 @@ public class DarDeAltaController {
                     content = @Content(mediaType = "application/json"))
     })
     public ResponseEntity<?> editarGrupo(@RequestBody String request){
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_GRUPOS, CADENA_EDITAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
         Map<String, Object> body = grupoService.editarGrupo(request);
 
         if(body.get(KEY_ESTATUS).equals(0)){
@@ -654,6 +688,14 @@ public class DarDeAltaController {
      */
     @PutMapping ("/actualizar-estatus-grupo")
     public ResponseEntity<?> actualizarEstatusGrupo(@RequestBody String request){
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_GRUPOS, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
         Map<String, Object> body = grupoService.actualizarEstatusGrupo(request);
 
         if(body.get(KEY_ESTATUS).equals(0)){

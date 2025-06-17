@@ -3,8 +3,10 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoEmpresaService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CuentaBancariaService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,24 +15,27 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping( "/fch-luca/cuenta-bancaria" )
 public class AdministradorDeCuentasBancarias {
 
-    @Autowired
     private final BancoService bancoServ;
-    @Autowired
     private final BancoEmpresaService bancoEmpresaServ;
-    @Autowired
     private final CuentaBancariaService cuentaBancariaServ;
+    private final ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(AdministradorDeCuentasBancarias.class.getName());
 
+    @Autowired
     public AdministradorDeCuentasBancarias(BancoService bancoServ, BancoEmpresaService bancoEmpresaServ,
-                                           CuentaBancariaService cuentaBancariaServ) {
+                                           CuentaBancariaService cuentaBancariaServ,
+                                           ConsultaDePermisos consultaDePermisos) {
         this.bancoServ = bancoServ;
         this.bancoEmpresaServ = bancoEmpresaServ;
         this.cuentaBancariaServ = cuentaBancariaServ;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -49,6 +54,14 @@ public class AdministradorDeCuentasBancarias {
      */
     @PostMapping("/alta-banco-empresa")
     public ResponseEntity<?> altaBancoEmpresa(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, "bancoEmpresa", CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
         JSONObject json = new JSONObject(datos);
         String nombre = json.getString("nombre");
         String razon = json.getString("razon");
@@ -65,6 +78,13 @@ public class AdministradorDeCuentasBancarias {
      */
     @PostMapping("/alta-cuenta-bancaria")
     public ResponseEntity<?> altaCuentaBancaria(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CUENTAS_BANCARIAS, CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(datos);
         String alias = json.getString("alias");
         String cuenta = json.getString("cuenta");
@@ -122,6 +142,13 @@ public class AdministradorDeCuentasBancarias {
      */
     @PostMapping("/actualizar-cuenta-bancaria")
     public ResponseEntity<?> editarCuentaBancaria(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CUENTAS_BANCARIAS, CADENA_EDITAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(datos);
         Long id = json.getLong("id");
         Long idBanco = json.getLong("idBanco");
@@ -142,6 +169,13 @@ public class AdministradorDeCuentasBancarias {
      */
     @DeleteMapping("/eliminar-cuenta-bancaria")
     public ResponseEntity<?> eliminarCuentaBancaria(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CUENTAS_BANCARIAS, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(request);
         Long id = json.getLong("id");
         Map<String, Object> body = cuentaBancariaServ.eliminarCuentaBancaria(id);

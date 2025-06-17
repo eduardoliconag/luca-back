@@ -1,9 +1,11 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ParteRelacionadaService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,17 +14,20 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @RestController
 @RequestMapping( "/fch-luca/parte-relacionada" )
 public class AdministradorDePartesRelacionadas {
 
-    @Autowired
     private final ParteRelacionadaService parteRelacionadaServ;
-
+    private final ConsultaDePermisos consultaDePermisos;
     Logger logger = Logger.getLogger(AdministradorDePartesRelacionadas.class.getName());
-
-    public AdministradorDePartesRelacionadas(ParteRelacionadaService parteRelacionadaServ) {
+    @Autowired
+    public AdministradorDePartesRelacionadas(ParteRelacionadaService parteRelacionadaServ,
+                                             ConsultaDePermisos consultaDePermisos) {
         this.parteRelacionadaServ = parteRelacionadaServ;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -31,6 +36,13 @@ public class AdministradorDePartesRelacionadas {
      */
     @PostMapping("/alta-parte-relacionada")
     public ResponseEntity<?> altaParteRelacionada(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_PARTES_RELACIONADAS, CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         Map<String, Object> body = new HashMap<>();
         try {
             JSONObject json = new JSONObject(datos);
@@ -100,6 +112,13 @@ public class AdministradorDePartesRelacionadas {
      */
     @PostMapping("/actualizar-parte-relacionada")
     public ResponseEntity<?> editarParteRelacionada(@RequestBody String datos) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_PARTES_RELACIONADAS, CADENA_EDITAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(datos);
 
         Map<String, Object> body = parteRelacionadaServ.actualizarParteRelacionada(json);
@@ -115,6 +134,13 @@ public class AdministradorDePartesRelacionadas {
      */
     @DeleteMapping("/eliminar-parte-relacionada")
     public ResponseEntity<?> eliminarParteRelacionada(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_PARTES_RELACIONADAS, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(request);
         Long id = json.getLong("id");
         Map<String, Object> body = parteRelacionadaServ.eliminarParteRelacionada(id);

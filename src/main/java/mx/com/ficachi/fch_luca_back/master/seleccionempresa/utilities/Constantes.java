@@ -359,6 +359,7 @@ public final class Constantes {
     // Llaves compartidas.
     public static final String CADENA_ACTUAL = "actual";
     public static final String CADENA_ARCHIVO = "archivo";
+    public static final String CADENA_ARCHIVOS_PLURAL = "archivos";
     public static final String CADENA_CAMPO = "campo";
     public static final String CADENA_CARPETASISTEMA = "luca_files";
     public static final String CADENA_CARPETARAIZ = "srv";
@@ -388,6 +389,7 @@ public final class Constantes {
     public static final String CADENA_GENERAL = "GENERAL";
     public static final String CADENA_GRUPO = "grupo";
     public static final String CADENA_CAPITAL_GRUPO = "Grupo";
+    public static final String CADENA_GRUPOS = "grupos";
     public static final String CADENA_GRUPOEMPRESA = "grupo_empresa";
     public static final String CADENA_IDBOT = "idBot";
     public static final String CADENA_INICIO = "inicio";
@@ -437,6 +439,11 @@ public final class Constantes {
     public static final String CADENA_CREAR= "crear";
     public static final String CADENA_EDITAR= "editar";
     public static final String CADENA_ELIMINAR = "eliminar";
+    public static final String CADENA_CENTRO_DE_COSTOS = "centroDeCostos";
+    public static final String CADENA_CUENTAS_BANCARIAS = "cuentasBancarias";
+    public static final String CADENA_PARTES_RELACIONADAS = "partesRelacionadas";
+    public static final String CADENA_SUCURSALES = "sucursales";
+
 
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";

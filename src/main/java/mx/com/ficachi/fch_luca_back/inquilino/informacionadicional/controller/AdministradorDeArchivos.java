@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivoService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,8 +18,12 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @RestController
 @RequestMapping( "/fch-luca/archivos" )
@@ -26,6 +31,9 @@ public class AdministradorDeArchivos {
 
     @Autowired
     private final ArchivoService archivoServ;
+
+    @Autowired
+    private ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(AdministradorDeArchivos.class.getName());
 
@@ -50,6 +58,13 @@ public class AdministradorDeArchivos {
      */
     @PostMapping("/subir-archivo")
     public ResponseEntity<?> subirArchivo(@RequestParam("file") MultipartFile file) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_ARCHIVOS_PLURAL, CADENA_CREAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         try {
             String fileName = file.getOriginalFilename();
             if (fileName == null){
@@ -71,6 +86,13 @@ public class AdministradorDeArchivos {
      */
     @PostMapping("/visualizar-archivo")
     public ResponseEntity<?> visualizarArchivo(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_ARCHIVOS_PLURAL, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");
         String ruta = json.getString("ruta");
@@ -105,6 +127,13 @@ public class AdministradorDeArchivos {
      */
     @DeleteMapping("/eliminar-archivo")
     public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_ARCHIVOS_PLURAL, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         JSONObject json = new JSONObject(request);
         String nombre = json.getString("nombre");
         String ruta = json.getString("ruta");

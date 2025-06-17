@@ -75,12 +75,11 @@ public class GestionEmpresa {
     }
 
     /**
-     * Descarga el archivo excel de la plantilla
+     * Descarga el 11 excel de la plantilla
      * @return descarga la plantilla para cargar empresas vacia
      */
     @GetMapping("/descargar-plantilla")
     public ResponseEntity<?> descargarPlantilla() {
-
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
@@ -153,7 +152,7 @@ public class GestionEmpresa {
      */
     @PostMapping("/importar-empresas")
     public ResponseEntity<?> importarEmpresasDesdeExcel(@RequestParam("file") MultipartFile file) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta("configuracion", "empresas", "consulta");
+    boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
@@ -178,6 +177,13 @@ public class GestionEmpresa {
      */
     @PutMapping ("/actualizar-estatus-empresa")
     public ResponseEntity<?> actualizarEstatusEmpresa(@RequestBody String request){
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_ELIMINAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         Map<String, Object> body = empresaService.actualizarEstatusEmpresa(request);
 
         if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
@@ -192,6 +198,7 @@ public class GestionEmpresa {
      */
     @GetMapping ("/obtener-ultimo-registro-sql")
     public ResponseEntity<?> obtenerNombreArchivoSQL(){
+
         Map<String, Object> body = modificacionesBDServ.existeAlgunRegistro();
 
         if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
@@ -206,6 +213,15 @@ public class GestionEmpresa {
      */
     @PostMapping("/subir-sql")
     public ResponseEntity<?> ingresarArchivoSQL(@RequestParam("sql") MultipartFile sql, HttpServletRequest request) {
+
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
         Map<String, Object> response;
         try {
             // Obtener la IP del cliente
@@ -241,6 +257,13 @@ public class GestionEmpresa {
     @GetMapping("/obtener-registros")
     public ResponseEntity<?> obtenerRegisros(@RequestParam int elementos, @RequestParam String filtroInicio,
                                              @RequestParam String filtroFinal, @RequestParam int pagina) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
         try {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_ISO8601);
 
