@@ -262,6 +262,12 @@ public class UsuarioServiceImpl implements UsuarioService {
         return resultado;
     }
 
+    /**
+     * Metodo que extrae los permisos de una modulo y submodulo guardados en redis
+     * @param modulo el modulo del que se quiere obtener los permisos
+     * @param submodulo el modulo del que se quieren obtener los permisos
+     * @return retorna un map con los permisos requeridos
+     */
     public Map<String, Object> obtenerPermisosPorModulo(String modulo, String submodulo) {
         Map<String, Object> datosPermisos = new HashMap<>();
         Map<String, Object> permisosUsuario = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
@@ -296,11 +302,24 @@ public class UsuarioServiceImpl implements UsuarioService {
         return datosPermisos;
     }
 
+    /**
+     * Muestra la lista de usuarios con la posibilidad de filtrar por nombre, correo, tipo de usuario y estatus
+     * @param nombreCompleto filtro por nombre
+     * @param correo filtro por correo
+     * @param tipo filtro por tipo de usuario
+     * @param estatus filtro por estatus (activo o inactivo)
+     * @param pagina la pagina a mostrar
+     * @return retorna la lista paginada de usuarios
+     */
     public Page<Map<String, Object>> listaGestionDeUsuarios(String nombreCompleto, String correo, String tipo, int estatus, int pagina) {
         Pageable pageable = PageRequest.of(pagina,50);
         return usuarioRepository.listaDeUsuarios(nombreCompleto, correo, tipo, estatus, pageable);
     }
 
+    /**
+     * Permite cambiar el estatus de un usuario de activo a inactivo y viceversa
+     * @param idUsuario el id del usuario a modificar
+     */
     public void cambiarEstatusUsuario (Long idUsuario){
         if(idUsuario == null || idUsuario == 0) return;
 
@@ -309,6 +328,12 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
     }
 
+    /**
+     * Consulta los datos de un usuario por su id, mostrando la lista de empresas a las que pertenece y sus permisos
+     * @param idUsuario el id del usuario a consultar
+     * @return retorna los datos del usuario
+     * @throws JsonProcessingException excepción por si falla la conversion de los permisos a Map
+     */
     public Map<String, Object> consultarDatosUsuario(Long idUsuario) throws JsonProcessingException {
         Map<String, Object> usuario = new HashMap<>(usuarioRepository.obtenerUsuarioPorId(idUsuario));
         String cadenaEmpresasAsignadas= (String) usuario.get("empresas_asignadas");

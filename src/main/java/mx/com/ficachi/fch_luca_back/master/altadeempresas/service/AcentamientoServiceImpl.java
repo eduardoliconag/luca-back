@@ -27,7 +27,7 @@ public class AcentamientoServiceImpl implements AcentamientoService{
     @Override
     public List<Map<String, Object>> obtenerListAcentamiento(Long idEst, Long idMun, Long idCiu, String nombre,
                                                              int pagina) {
-        Pageable pageable = PageRequest.of(pagina,10);
+        Pageable pageable = PageRequest.of(pagina,15);
         return acentamientoRepo.obtenerListaAcentamiento(idEst, idMun, idCiu, nombre, pageable).getContent();
     }
 }

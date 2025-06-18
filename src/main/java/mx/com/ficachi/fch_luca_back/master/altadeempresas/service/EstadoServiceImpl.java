@@ -23,7 +23,7 @@ public class EstadoServiceImpl implements EstadoService {
      */
     @Override
     public List<Map<String, Object>> obtenerListEstado(String nombre, int pagina) {
-        Pageable pageable = PageRequest.of(pagina,10);
+        Pageable pageable = PageRequest.of(pagina,15);
         return estadoRepo.obtenerListaEstado(nombre, pageable).getContent();
     }
 }

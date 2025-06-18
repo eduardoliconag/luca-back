@@ -21,12 +21,12 @@ public class TipoRegimenServiceImpl implements TipoRegimenService{
 
     @Override
     public List<Map<String, Object>> obtenerPorFisica(String busqueda, int numeroDePagina) {
-        Pageable pageable = PageRequest.of(numeroDePagina,15);
+        Pageable pageable = PageRequest.of(numeroDePagina,20);
             return tipoRegimenRepository.buscarFisica(busqueda, pageable).getContent();
     }
     @Override
     public List<Map<String, Object>> obtenerPorMoral(String busqueda, int numeroDePagina) {
-        Pageable pageable = PageRequest.of(numeroDePagina,15);
+        Pageable pageable = PageRequest.of(numeroDePagina,20);
         return tipoRegimenRepository.buscarMoral(busqueda, pageable).getContent();
     }
 

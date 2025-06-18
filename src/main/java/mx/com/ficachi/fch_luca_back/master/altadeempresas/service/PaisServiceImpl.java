@@ -23,7 +23,7 @@ public class PaisServiceImpl implements PaisService{
      */
     @Override
     public List<Map<String, Object>> obtenerListPais(String nombre, int pagina) {
-        Pageable pageable = PageRequest.of(pagina,10);
+        Pageable pageable = PageRequest.of(pagina,15);
         return paisRepo.obtenerListaPais(nombre, pageable).getContent();
     }
 }

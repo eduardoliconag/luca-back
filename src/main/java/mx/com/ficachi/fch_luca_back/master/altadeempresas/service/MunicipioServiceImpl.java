@@ -24,7 +24,7 @@ public class MunicipioServiceImpl implements MunicipioService{
      */
     @Override
     public List<Map<String, Object>> obtenerListMunicipio(Long id, String nombre, int pagina) {
-        Pageable pageable = PageRequest.of(pagina,10);
+        Pageable pageable = PageRequest.of(pagina,15);
         return municipioRepo.obtenerListaMunicipio(id, nombre, pageable).getContent();
     }
 }
