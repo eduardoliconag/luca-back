@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
 import org.json.JSONObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,11 +18,13 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class AdministradorDeAlmacenDigital {
 
     private final AlmacenDigitalService almacenDigitalServ;
+    private final DetallesXMLService detallesXMLService;
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
-    public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ) {
+    public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ, DetallesXMLService detallesXMLService) {
         this.almacenDigitalServ = almacenDigitalServ;
+        this.detallesXMLService = detallesXMLService;
     }
 
     @GetMapping("/obtener-lista-xml")
@@ -32,7 +35,8 @@ public class AdministradorDeAlmacenDigital {
             Map<String, Object> resultado = almacenDigitalServ.validarFiltrosCFDIs(jsonFiltros);
 
             if(resultado.get(KEY_ESTATUS).equals(CODIGO_EXITO) && !resultado.containsKey(KEY_ERROR)){
-                return ResponseEntity.ok().body(resultado);
+
+                return ResponseEntity.ok().body(detallesXMLService.obtenerDetallesXML(filtros).getContent());
             }
 
             return ResponseEntity.badRequest().body(resultado);
@@ -42,5 +46,7 @@ public class AdministradorDeAlmacenDigital {
                     e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
         }
     }
+
+
 
 }

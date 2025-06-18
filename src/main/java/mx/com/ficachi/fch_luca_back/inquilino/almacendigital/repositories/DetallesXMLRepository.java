@@ -1,12 +1,47 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
 
 @Repository
 public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> {
 
-
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT dcx.fecha_emision as fecha, Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) as emisor_RFC,
+            dcx.id_catalogo_cfdi, cuc.id_catalogo_uso_cfdi as uso,
+            dcx.tipo_comprobante, dcx.metodo_pago, dcx.id_forma_pago,dx.producto,
+            dx.id_centro_de_costo, dx.total, dcx.estatus, dx.subtotal,
+            dx.descuento, dx.impuesto_trasladado_iva, dx.impuesto_trasladado_ieps,
+            (COALESCE(dx.impuesto_trasladado_iva, 0) + COALESCE(dx.impuesto_trasladado_ieps, 0)) AS imp_trasladado,
+            dx.impuesto_retenido_iva,
+            dx.impuesto_retenido_ieps,
+            dx.impuesto_retenido_isr,
+            (COALESCE(dx.impuesto_retenido_iva, 0) + COALESCE(dx.impuesto_retenido_ieps, 0) + COALESCE(dx.impuesto_retenido_isr, 0)) AS imp_retenido
+            FROM detalles_xml dx
+            join datos_cfdi_xml dcx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            join fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+            WHERE (:fecha IS NULL OR dcx.fecha_emision = :fecha)
+            AND (:emisor IS NULL OR Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
+            AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+            AND (:tipo IS NULL OR dcx.tipo_comprobante = :tipo)
+            AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+            AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
+            AND (:producto IS NULL OR dx.producto LIKE CONCAT('%', :producto, '%'))
+            AND (:centro IS NULL OR dx.id_centro_de_costo = :centro)
+            AND (:estatus IS NULL OR dcx.estatus = :estatus)
+            """, nativeQuery = true)
+    Page<Map<String, Object>> obtenerDetallesXML(@Param("fecha") String fecha, @Param("emisor") String emisor,
+                                                 @Param("uso") String uso, @Param("tipo") String tipo, @Param("metodo") String metodo,
+                                                 @Param("formaPago") Integer formaPago, @Param("producto") String producto,
+                                                 @Param("centro") Integer centro, @Param("estatus") Integer estatus, Pageable pageable);
 
 }
