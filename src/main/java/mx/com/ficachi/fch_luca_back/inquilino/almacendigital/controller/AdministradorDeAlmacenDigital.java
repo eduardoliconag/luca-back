@@ -2,6 +2,10 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CatalogoFormaPago;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoUsoCFDIRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import org.json.JSONObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,12 +23,17 @@ public class AdministradorDeAlmacenDigital {
 
     private final AlmacenDigitalService almacenDigitalServ;
     private final DetallesXMLService detallesXMLService;
+    private final CatalogoUsosCFDIService catalogoUsosCFDIService;
+    private final CatalogoFormaPagoService catalogoFormasPagoService;
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
-    public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ, DetallesXMLService detallesXMLService) {
+    public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ, DetallesXMLService detallesXMLService,
+                                         CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService) {
         this.almacenDigitalServ = almacenDigitalServ;
         this.detallesXMLService = detallesXMLService;
+        this.catalogoUsosCFDIService = catalogoUsosCFDIService;
+        this.catalogoFormasPagoService = catalogoFormasPagoService;
     }
 
     @GetMapping("/obtener-lista-xml")
@@ -45,6 +54,18 @@ public class AdministradorDeAlmacenDigital {
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
                     e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
         }
+    }
+
+    @GetMapping("/filtro-usos-cfdi")
+    public ResponseEntity<?> obtenerFiltrosUsosCFDI(@RequestParam(required = false) String filtro,
+                                                    @RequestParam(defaultValue = "0") int pagina) {
+        return ResponseEntity.ok().body(catalogoUsosCFDIService.catalogoUsosCFDI(filtro, pagina).getContent());
+    }
+
+    @GetMapping("/obtener-formas-pago")
+    public ResponseEntity<?> obtenerFormasPago(@RequestParam(required = false) String filtro,
+                                               @RequestParam(defaultValue = "0") int pagina) {
+        return ResponseEntity.ok().body(catalogoFormasPagoService.catalogoFormasPago(filtro, pagina).getContent());
     }
 
 
