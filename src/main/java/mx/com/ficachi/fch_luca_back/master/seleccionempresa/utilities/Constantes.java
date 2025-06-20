@@ -356,6 +356,27 @@ public final class Constantes {
     // Llaves usadas para el objeto 'ZONAHORARIA'.
     public static final String ZONAHORARIA_ID = "id_zona_horaria";
 
+    //Llaves usadas para la entidad 'Exportacion_detalles_xml'
+    public static final String EXPORTACIONDETALLESXML_FECHA = "fecha";
+    public static final String EXPORTACIONDETALLESXML_EMISOR_RFC = "emisor_rfc";
+    public static final String EXPORTACIONDETALLESXML_ESTATUS = "estatus";
+    public static final String EXPORTACIONDETALLESXML_USO = "uso";
+    public static final String EXPORTACIONDETALLESXML_TIPO = "tipo";
+    public static final String EXPORTACIONDETALLESXML_METODO_PAGO = "metodo_pago";
+    public static final String EXPORTACIONDETALLESXML_FORMA_PAGO = "forma_pago";
+    public static final String EXPORTACIONDETALLESXML_PRODUCTO = "producto";
+    public static final String EXPORTACIONDETALLESXML_UUID = "UUUID_serie_folio";
+    public static final String EXPORTACIONDETALLESXML_SERIE_FOLIO = "serie_folio";
+    public static final String EXPORTACIONDETALLESXML_CENTRO_COSTO = "centro_de_costos";
+    public static final String EXPORTACIONDETALLESXML_SUBTOTAL = "subtotal";
+    public static final String EXPORTACIONDETALLESXML_DESCUENTO = "descuento";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA = "impuesto_trasladado_iva";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IEPS = "impuesto_trasladado_ieps";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IVA = "impuesto_retenido_iva";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS = "impuesto_retenido_ieps";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR = "impuesto_retenido_isr";
+    public static final String EXPORTACIONDETALLESXML_TOTAL = "total";
+
     // Llaves compartidas.
     public static final String CADENA_ACTUAL = "actual";
     public static final String CADENA_ARCHIVO = "archivo";

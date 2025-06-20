@@ -7,10 +7,16 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import org.json.JSONObject;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -68,6 +74,34 @@ public class AdministradorDeAlmacenDigital {
         return ResponseEntity.ok().body(catalogoFormasPagoService.catalogoFormasPago(filtro, pagina).getContent());
     }
 
+    @GetMapping("/exportar-detalles-xml")
+    public ResponseEntity<?> exportarDetallesXML(@RequestParam String periodo,
+                                                 @RequestParam String ejercicio) {
+        String filtro = ejercicio + "-" + periodo;
+        List<Map<String, Object>> detalles = detallesXMLService.preprocesamientoCFDI(filtro);
 
+        List<ByteArrayInputStream> archivosExcel = detallesXMLService.exportarDetallesXMLPorLotes(detalles);
+        String nombreArchivo = detallesXMLService.armarNombreExcel(periodo, ejercicio);
 
+        ByteArrayInputStream archivo;
+        String extension;
+        MediaType contentType;
+
+        if (archivosExcel.size() > 1) {
+            archivo = detallesXMLService.comprimirArchivosExcel(archivosExcel, nombreArchivo);
+            extension = ".zip";
+            contentType = MediaType.APPLICATION_OCTET_STREAM;
+        } else {
+            archivo = archivosExcel.get(0);
+            extension = ".xlsx";
+            contentType = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        }
+
+        InputStreamResource resource = new InputStreamResource(archivo);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + nombreArchivo + extension)
+                .contentType(contentType)
+                .body(resource);
+    }
 }
