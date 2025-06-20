@@ -493,9 +493,10 @@ public class SessionService {
         String newTokenTmp;
 
 
-        if(ttlZona < TIME_FOR_NEW_ZH) { // Validamos con el tiempo de vida del token Zona Horaria actual si es necesario actualizarlo.
-            registerZonaHoraria(correo, getZonaHorariaRedis(TenantContext.getCurrentUser()));
-        }
+        if(ttlZona < TIME_FOR_NEW_ZH && ttlZona != -2) {
+                registerZonaHoraria(correo, getZonaHorariaRedis(TenantContext.getCurrentUser()));
+            }
+
         if(ttlPermisos < TIME_FOR_NEW_PERMISOS) { // Validamos con el tiempo de vida del token Permisos actual si es necesario actualizarlo.
             registerPermisos(correo, getPermisosRedis(TenantContext.getCurrentUser()));
         }
