@@ -16,8 +16,8 @@
     "url": "https://gitlab.com/jarroniz/fch-luca-back/issues"
   },
   "homepage": "https://gitlab.com/jarroniz/fch-luca-back#readme",
-  "description": "",
   "dependencies": {
-    "puppeteer": "^24.4.0"
-  }
+    "puppeteer": "^24.10.2"
+  },
+  "description": ""
 }
