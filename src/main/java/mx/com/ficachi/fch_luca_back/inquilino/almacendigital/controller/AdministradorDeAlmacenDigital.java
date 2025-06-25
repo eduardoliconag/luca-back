@@ -14,10 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -103,5 +100,18 @@ public class AdministradorDeAlmacenDigital {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + nombreArchivo + extension)
                 .contentType(contentType)
                 .body(resource);
+    }
+
+    @PostMapping("/asignar-centro-de-costos")
+    public ResponseEntity<?> asignarCentroDeCostos(@RequestParam long idDetalleXML,
+                                                   @RequestParam int idCentroDeCosto) {
+
+        int respuesta = detallesXMLService.asignarCentrosDeCosto(idDetalleXML, idCentroDeCosto);
+        Map<String, Object> resultado = new HashMap<>();
+        resultado.put(KEY_ESTATUS, respuesta);
+        if(respuesta == 0){
+            return ResponseEntity.ok().body(resultado);
+        }
+        return ResponseEntity.badRequest().body(resultado);
     }
 }

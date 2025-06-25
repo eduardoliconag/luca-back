@@ -15,6 +15,7 @@ import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
@@ -401,8 +402,7 @@ public class ConexionSATImpl implements ConexionSAT{
             ProcessBuilder processBuilder = new ProcessBuilder(
                     CADENA_NODE, tempScript.getAbsolutePath(),
                     rutaCert, rutaKey, solicitud.getPassword(), solicitud.getYear(), solicitud.getMonth(),
-                    solicitud.getDiaInicio(), solicitud.getDiaFin(), rutaCom, botId, isMesCompleto
-            );
+                    solicitud.getDiaInicio(), solicitud.getDiaFin(), rutaCom, botId, isMesCompleto, TenantContext.getCurrentRfc());
 
             processBuilder.environment().put(KEY_NODEPATH, RUTA_LIBRERIAS_NODE);
             processBuilder.directory(new File(RUTA_PROYECTO)); // Ruta base
@@ -464,7 +464,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 Thread.currentThread().interrupt(); // Marcamos el hilo como interrumpido
                 procesosActivos.remove(keyProceso);
                 procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, MENSAJE_ERROR_BOT));
+                        botId, MENSAJE_ERROR_BOT+ ": " + e.getMessage()));
                 logger.log(Level.WARNING, String.format(LOGGER_ERROR_INTERRUPCIONBOT, botId, e.getMessage()), e);
 
             } catch (Exception e) {
@@ -535,7 +535,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Lectura de salida y errores del proceso
             leerSalidaProceso(reader, solicitud, botId, key);
-            leerErroresProceso(errorReader, botId, key);
+            leerErroresProceso(errorReader, botId, key, keyProceso);
 
             // Esperar a que el proceso termine y obtener el código de salida
             int exitCode = process.waitFor();
@@ -555,7 +555,7 @@ public class ConexionSATImpl implements ConexionSAT{
      * Se encarga de revisar las respuestas que recibimos del bot para poder llevar un control del avance del proceso.
      */
     private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String botId,
-                                   String key) throws IOException {
+                                   String key) throws IOException, InterruptedException {
         String line;
         int totalElementos = 1;
         int nLinea = 1;
@@ -566,6 +566,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
         // Leer cada línea de la salida del bot
         while ((line = reader.readLine()) != null) {
+            logger.info(line);
             try {
                 JSONObject jsnObj = new JSONObject(line);
 
@@ -609,29 +610,41 @@ public class ConexionSATImpl implements ConexionSAT{
      * En caso de que exista una respuesta de un warning o error, lo manejamos aqui.
      * Solo nos interesa la primera línea del error, que es donde devuelve la causa del error específico.
      */
-    private void leerErroresProceso(BufferedReader errorReader, String botId, String key) throws IOException {
-        String line = null;
+    private void leerErroresProceso(BufferedReader errorReader, String botId, String key, String keyProceso) throws IOException, InterruptedException {
+//        String line = null;
+//        // Leer la primera línea de error
+//        try {
+//            line = errorReader.readLine();
+//        } catch (IOException e) {
+//            throw new IOException(e.getMessage());
+//        }
+//
+//        if (line != null) {
+//            String errorMessage;
+//            if(line.contains("login")){
+//                errorMessage = line.replace("Error: login", CARACTER_VACIO);
+//            } else {
+//                errorMessage = MENSAJE_ERROR_BOT;
+//                logger.severe(line);
+//            }
+//            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                    botId, errorMessage));
+//
+//            sessionServ.registerDescargaBot(-1, 0, 0, botId);
+//        }
 
-        // Leer la primera línea de error
-        try {
-            line = errorReader.readLine();
-        } catch (IOException e) {
-            throw new IOException(e.getMessage());
+        //cambio para poder leer los errores del archivo js para leerlos con el reader
+        StringBuilder errorBuilder = new StringBuilder();
+        String line;
+        while ((line = errorReader.readLine()) != null) {
+            logger.severe(line);
+            errorBuilder.append(line);
         }
-
-        if (line != null) {
-            String errorMessage;
-            if(line.contains("login")){
-                errorMessage = line.replace("Error: login", CARACTER_VACIO);
-            } else {
-                errorMessage = MENSAJE_ERROR_BOT;
-                logger.severe(line);
-            }
-
-            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                    botId, errorMessage));
-
+        if (errorBuilder.length() > 0) {
+            procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder.toString()));
             sessionServ.registerDescargaBot(-1, 0, 0, botId);
+            procesosActivos.remove(keyProceso);
+            throw new InterruptedException(errorBuilder.toString());
         }
     }
 
@@ -772,7 +785,6 @@ public class ConexionSATImpl implements ConexionSAT{
             return Map.of(KEY_MENSAJE, "El bot (" + idBot + ") ha sido detenido correctamente.",
                     KEY_ESTATUS, CODIGO_EXITO);
         } else {
-
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }

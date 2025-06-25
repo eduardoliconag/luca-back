@@ -10,13 +10,14 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> {
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT dcx.fecha_emision as fecha, Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) as emisor_RFC,
+            SELECT dx.id_detalle_xml, dcx.fecha_emision as fecha, Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) as emisor_RFC,
             dcx.id_catalogo_cfdi, cuc.id_catalogo_uso_cfdi as uso,
             dcx.tipo_comprobante, dcx.metodo_pago, dcx.id_forma_pago,dx.producto,
             dx.id_centro_de_costo, dx.total, dcx.estatus, dx.subtotal,
@@ -43,5 +44,12 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
                                                  @Param("uso") String uso, @Param("tipo") String tipo, @Param("metodo") String metodo,
                                                  @Param("formaPago") Integer formaPago, @Param("producto") String producto,
                                                  @Param("centro") Integer centro, @Param("estatus") Integer estatus, Pageable pageable);
+
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT * from detalles_xml  where id_detalle_xml = :idDetalleXML
+            """, nativeQuery = true)
+    Optional<DetallesXML> obtenerDetallesXML(@Param("idDetalleXML") long idDetalleXML);
 
 }

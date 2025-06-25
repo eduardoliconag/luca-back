@@ -3,8 +3,10 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.*;
 import org.jetbrains.annotations.NotNull;
@@ -33,12 +35,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final DetallesXMLRepository detallesXMLRepository;
     private final ExportacionDetallesXMLRepository exportacionDetallesXMLRepository;
     private static final Logger logger = LoggerFactory.getLogger(DetallesXMLServiceImpl.class.getName());
+    private final CentroDeCostoRepository centroDeCostoRepository;
 
     @Autowired
     public DetallesXMLServiceImpl(DetallesXMLRepository detallesXMLRepository,
-                                  ExportacionDetallesXMLRepository exportacionDetallesXMLRepository) {
+                                  ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
+                                  CentroDeCostoRepository centroDeCostoRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
+        this.centroDeCostoRepository = centroDeCostoRepository;
     }
 
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
@@ -451,5 +456,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return null;
         }
     }
+
+    public int asignarCentrosDeCosto(long idDetalleXMl, long idCentroCosto) {
+        Optional<DetallesXML> detallesXMLOpt = detallesXMLRepository.obtenerDetallesXML(idDetalleXMl);
+        int centroDeCostoExistente = centroDeCostoRepository.findPorIdCentroDeCosto(idCentroCosto);
+
+        // Validamos si NO existe el detalle o NO existe el centro de costo
+        if (detallesXMLOpt.isEmpty() || centroDeCostoExistente == 0) {
+            return 4;
+        }
+
+        DetallesXML detalle = detallesXMLOpt.get();
+        detalle.setIdCentroCosto(idCentroCosto);
+        detallesXMLRepository.save(detalle);
+        return 0;
+    }
+
+
 
 }

@@ -71,7 +71,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_TOKENAUTENTICACION = "El token de autenticación es invalido.";
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
-    public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso.";
+    public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso";
     public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
     public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
     public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
@@ -209,6 +209,7 @@ public final class Constantes {
     public static final String DATOSCFDIXML_SUBTOTAL = "subtotal";
     public static final String DATOSCFDIXML_TIPOCOMPROBANTE = "tipo_comprobante";
     public static final String DATOSCFDIXML_TOTAL = "total";
+    public static final String DATOSCFDIXML_IDCENTROCOSTOS = "id_centro_de_costo";
 
     // Llaves usadas para la entidad 'DETALLESXML'
     public static final String DETALLESXML_CANTIDAD = "cantidad";

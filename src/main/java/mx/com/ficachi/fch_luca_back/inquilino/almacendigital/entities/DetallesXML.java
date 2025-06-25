@@ -88,4 +88,7 @@ public class DetallesXML {
     @JsonProperty ( DATOSCFDIXML_TOTAL)
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Column(name = DATOSCFDIXML_IDCENTROCOSTOS)
+    @JsonProperty ( DATOSCFDIXML_IDCENTROCOSTOS)
+    private Long idCentroCosto;
 }
