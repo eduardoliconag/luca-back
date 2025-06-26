@@ -138,4 +138,42 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                                                               @Param("forma") String forma,
                                                               @Param("nombre") String nombre,
                                                               Pageable pageable);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            UPDATE datos_cfdi_xml
+            SET estatus = CASE
+                WHEN estatus = 1 THEN 2
+                WHEN estatus = 2 THEN 1
+                ELSE estatus
+            END
+            WHERE id_dato_cfdi_xml = :id;
+            """, nativeQuery = true)
+    void cambiarEstatus(@Param("id") long id);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT id_detalle_xml FROM detalles_xml where id_dato_cfdi_xml = :id
+            """, nativeQuery = true)
+    int obtenerIdDetallexml(@Param("id") long id);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            UPDATE datos_cfdi_xml
+            SET estatus = CASE
+                WHEN estatus IN (1,2) THEN 0
+                WHEN estatus = 0 THEN 1
+                ELSE estatus
+            END
+            WHERE id_dato_cfdi_xml = :id;
+            """, nativeQuery = true)
+    void cambiarEstatusCancelado(@Param("id") long id);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT * from datos_cfdi_xml where id_dato_cfdi_xml = :id
+            """, nativeQuery = true)
+    Map<String, Object> obtenerCFDI(@Param("id") long id);
 }

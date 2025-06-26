@@ -12,8 +12,6 @@ import java.util.Map;
 public interface DetallesXMLService {
     Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException;
 
-    public List<ByteArrayInputStream> exportarDetallesXMLPorLotes(List<Map<String, Object>> detallesXML);
-
     List<Map<String, Object>> preprocesamientoCFDI(String filtro);
 
     String armarNombreExcel(String periodo, String ejercicio);
@@ -22,5 +20,10 @@ public interface DetallesXMLService {
 
     int asignarCentrosDeCosto(long idDetalleXMl, long idCentroCosto);
 
+    int descartarXML(long idDetalleXMl);
 
-    }
+    int cambiarEstatusCancelacion(long idDetalleXMl);
+
+    int mandarAMetodos (List<Map<String, Object>> detallesXML);
+
+}

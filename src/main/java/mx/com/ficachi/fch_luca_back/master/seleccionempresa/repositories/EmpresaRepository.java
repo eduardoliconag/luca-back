@@ -768,4 +768,22 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
         WHERE id_empresa NOT IN (:ids)
         """, nativeQuery = true)
     List<Long> obtenerEmpresasExcluyendo(@Param("ids") List<Long> ids);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT
+                CASE\
+                    WHEN p.tipo = 'moral' THEN CONCAT(m.razon_social, ' ', rs.clave)
+                    WHEN p.tipo = 'fisica' THEN COALESCE(CONCAT(f.nombre, ' ', COALESCE(f.nombres, ''), ' ', f.primer_apellido, ' ', COALESCE(f.segundo_apellido, '')), null)
+                    ELSE NULL
+                END AS nombre
+            FROM fch_luca_general.empresas e
+            JOIN fch_luca_general.personas p ON p.id_persona = e.id_persona
+            LEFT JOIN fch_luca_general.moral m ON m.id_persona = e.id_persona
+            LEFT JOIN fch_luca_general.fisica f ON f.id_persona = e.id_persona
+            JOIN fch_luca_general.regimenes_societario rs ON rs.id_regimen_societario = m.id_regimen_societario
+            WHERE e.url  = :url
+            
+            """, nativeQuery = true)
+    String obtenerRazonSocialConRegimenSocietario(@Param("url") String url );
 }

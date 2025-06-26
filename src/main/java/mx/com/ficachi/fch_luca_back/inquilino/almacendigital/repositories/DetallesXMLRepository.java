@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXM
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -48,8 +49,28 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT * from detalles_xml  where id_detalle_xml = :idDetalleXML
+            SELECT * from detalles_xml where id_detalle_xml = :idDetalleXML
             """, nativeQuery = true)
     Optional<DetallesXML> obtenerDetallesXML(@Param("idDetalleXML") long idDetalleXML);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT * from detalles_xml where id_detalle_xml = :idDetalleXML
+            """, nativeQuery = true)
+    Map<String, Object> obtenerDetalleXML(@Param("idDetalleXML") long idDetalleXML);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            UPDATE detalles_xml SET id_centro_de_costo = null WHERE id_detalle_xml = :idDetalleXMl
+            """, nativeQuery = true)
+    void eliminarAsignacionCentroDeCosto(@Param("idDetalleXMl") long idDetalleXMl);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT id_dato_cfdi_xml from detalles_xml where id_detalle_xml = :id
+            """, nativeQuery = true)
+    int cosnultarIdDatoCFDI(@Param("id") long id);
+
 
 }

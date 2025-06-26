@@ -437,7 +437,6 @@ public final class Constantes {
     public static final String CADENA_RAZONSOCIAL = "RazonSocial";
     public static final String CADENA_REGIMENFISCAL = "RegimenFiscal";
     public static final String CADENA_REGIMEN_SOCIETARIO= "regimen_societario";
-    public static final String CADENA_REGIMENFISCALRECEPTOR = "RegimenFiscalReceptor";
     public static final String CADENA_CAPITAL_REGIMENSOCIETARIO = "RegimenSocietario";
     public static final String CADENA_REGIMENSOCIETARIO = "regimen_societario";
     public static final String CADENA_REQUERIDOS = "Requeridos";
@@ -465,6 +464,10 @@ public final class Constantes {
     public static final String CADENA_CUENTAS_BANCARIAS = "cuentasBancarias";
     public static final String CADENA_PARTES_RELACIONADAS = "partesRelacionadas";
     public static final String CADENA_SUCURSALES = "sucursales";
+    public static final String CADENA_CANCELADO = "cancelado";
+    public static final String CADENA_DESCARTADO = "descartado";
+    public static final String CADENA_IDDETALLE= "idDetalle";
+
 
 
     // Formatos para concatenacion de cadenas.

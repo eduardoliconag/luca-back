@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CatalogoFormaPago;
@@ -14,11 +15,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FileOutputStream;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+import static org.bouncycastle.asn1.cms.CMSAttributes.contentType;
 
 @RestController
 @RequestMapping( "/fch-luca/almacen-digital" )
@@ -28,15 +32,18 @@ public class AdministradorDeAlmacenDigital {
     private final DetallesXMLService detallesXMLService;
     private final CatalogoUsosCFDIService catalogoUsosCFDIService;
     private final CatalogoFormaPagoService catalogoFormasPagoService;
+    private final ArchivosDetallesXML archivosDetallesXML;
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
     public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ, DetallesXMLService detallesXMLService,
-                                         CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService) {
+                                         CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
+                                         ArchivosDetallesXML archivosDetallesXML) {
         this.almacenDigitalServ = almacenDigitalServ;
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
+        this.archivosDetallesXML = archivosDetallesXML;
     }
 
     @GetMapping("/obtener-lista-xml")
@@ -77,7 +84,7 @@ public class AdministradorDeAlmacenDigital {
         String filtro = ejercicio + "-" + periodo;
         List<Map<String, Object>> detalles = detallesXMLService.preprocesamientoCFDI(filtro);
 
-        List<ByteArrayInputStream> archivosExcel = detallesXMLService.exportarDetallesXMLPorLotes(detalles);
+        List<ByteArrayInputStream> archivosExcel = archivosDetallesXML.exportarDetallesXMLPorLotes(detalles);
         String nombreArchivo = detallesXMLService.armarNombreExcel(periodo, ejercicio);
 
         ByteArrayInputStream archivo;
@@ -102,16 +109,26 @@ public class AdministradorDeAlmacenDigital {
                 .body(resource);
     }
 
-    @PostMapping("/asignar-centro-de-costos")
-    public ResponseEntity<?> asignarCentroDeCostos(@RequestParam long idDetalleXML,
-                                                   @RequestParam int idCentroDeCosto) {
+    @PostMapping("/guardar-detalles-xml")
+    public ResponseEntity<?> asignarCentroDeCostos(@RequestBody List<Map<String, Object>> detallesXML) {
 
-        int respuesta = detallesXMLService.asignarCentrosDeCosto(idDetalleXML, idCentroDeCosto);
+        int respuesta = detallesXMLService.mandarAMetodos(detallesXML);
         Map<String, Object> resultado = new HashMap<>();
         resultado.put(KEY_ESTATUS, respuesta);
         if(respuesta == 0){
             return ResponseEntity.ok().body(resultado);
         }
         return ResponseEntity.badRequest().body(resultado);
+    }
+
+    @GetMapping("/consultar-representacion")
+    public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws Exception {
+        ByteArrayOutputStream archivo = archivosDetallesXML.GenerarDocumento(idDetalleXML);
+        byte[] contenido = archivo.toByteArray();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + "test.docx")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(contenido);
     }
 }
