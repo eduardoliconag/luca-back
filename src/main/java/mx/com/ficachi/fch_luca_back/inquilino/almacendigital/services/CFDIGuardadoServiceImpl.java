@@ -32,15 +32,13 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final TipoRegimenServiceImpl tipoRegimenServ;
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
     private final DateServer dateServer;
-    private final TiposMonedasRepository tiposMonedasRepository;
 
     Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
 
     public CFDIGuardadoServiceImpl(SessionService sessionServ, CatalogoCFDIRepository catalogoCFDIRepo,
                                    JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
                                    DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ,
-                                   DatosCFDIXMLRepository datosCFDIXMLRepo, DateServer dateServer,
-                                   TiposMonedasRepository tiposMonedasRepository) {
+                                   DatosCFDIXMLRepository datosCFDIXMLRepo, DateServer dateServer) {
         this.sessionServ = sessionServ;
         this.catalogoCFDIRepo = catalogoCFDIRepo;
         this.jerarquiaCFDIRepo = jerarquiaCFDIRepo;
@@ -49,7 +47,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         this.tipoRegimenServ = tipoRegimenServ;
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
         this.dateServer = dateServer;
-        this.tiposMonedasRepository = tiposMonedasRepository;
     }
 
     /**
