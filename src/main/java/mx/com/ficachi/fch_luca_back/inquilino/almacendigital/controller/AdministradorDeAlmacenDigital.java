@@ -46,7 +46,7 @@ public class AdministradorDeAlmacenDigital {
         this.archivosDetallesXML = archivosDetallesXML;
     }
 
-    @GetMapping("/obtener-lista-xml")
+    @PutMapping("/obtener-lista-xml")
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros) {
 
         try {
