@@ -298,6 +298,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
  */
 async function seleccionarDia(page, selector, inicio, fin) {
     try {
+        await new Promise(r => setTimeout(r,1000));
         let paginas = await page.$$('li.pg-normal a');
         let numPaginas = paginas.length;
 
@@ -382,8 +383,19 @@ async function buscarbotonesDeDescarga(page, cadena) {
 
         // Si la fila no está oculta, buscar el botón de descarga
         if (!style.includes('display: none;')) {
-            const boton = await fila.$('span#BtnDescarga');
-            if (boton) botones.push(boton);
+
+            const textos = await fila.$$eval('td', tds => tds.map(td => td.innerText.trim()));
+
+			// Si NO contiene "Nómina" ni "Traslado", agregar el botón
+			const tiposExcluidos = ['Nómina', 'Traslado'];
+            const contieneTipoExcluido = textos.some(texto =>
+            tiposExcluidos.some(tipo => texto.includes(tipo))
+            );
+            if (!contieneTipoExcluido) {
+                const boton = await fila.$('span#BtnDescarga');
+                if (boton) botones.push(boton);
+            }
+
         }
     }
 

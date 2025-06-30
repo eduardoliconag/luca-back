@@ -135,12 +135,15 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
         String uuidActual = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
         String moneda = cfdi.getMoneda();
-
+        BigDecimal tipoCambio = cfdi.getTipoCambio() != null ? cfdi.getTipoCambio() : BigDecimal.ZERO;
+        Integer lugarExpedicion = cfdi.getLugarExpedicion() ;
+        String regimenFiscal = cfdi.getEmisor().getRegimen();
+        Integer idRegimenFiscal = tipoRegimenServ.obtenerIdTipoRegimen(regimenFiscal);
         nuevo.setIdCatalogoCfdi(uuidActual);
         nuevo.setIdMoneda(moneda);
-        nuevo.setLugarExpedicion(/**cfdi.getLugarExpedicion()*/ 91919);
-        nuevo.setTipoCambio(/*cfdi.getTipoCambio()*/ BigDecimal.valueOf(1.0));
-        nuevo.setIdTipoRegimen(1);
+        nuevo.setLugarExpedicion(lugarExpedicion);
+        nuevo.setTipoCambio(tipoCambio);
+        nuevo.setIdTipoRegimen(idRegimenFiscal);
         nuevo.setMetodoPago(cfdi.getMetodoPago());
         nuevo.setIdFormaPago(cfdi.getFormaPago());
         nuevo.setIdArchivo(cfdi.getIdArchivo());

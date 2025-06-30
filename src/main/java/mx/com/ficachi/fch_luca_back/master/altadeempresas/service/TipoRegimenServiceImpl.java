@@ -45,4 +45,9 @@ public class TipoRegimenServiceImpl implements TipoRegimenService{
         }return "Campo requerido no capturado, y/o no se cumple con el formato correcto";//Tipo regimen es nulo
     }
 
+    public Integer obtenerIdTipoRegimen(String regimenFiscal) {
+        return tipoRegimenRepository.obtenerIdTipoRegimen(Integer.parseInt(regimenFiscal));
+    }
+
+
 }

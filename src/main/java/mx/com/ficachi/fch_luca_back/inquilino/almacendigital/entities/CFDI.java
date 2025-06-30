@@ -79,6 +79,7 @@ public class CFDI {
     @JacksonXmlProperty(isAttribute = true, localName = "TipoCambio")
     private BigDecimal tipoCambio;
 
+
     private Long idArchivo;
 
     private Long idUsuarioGeneral;
