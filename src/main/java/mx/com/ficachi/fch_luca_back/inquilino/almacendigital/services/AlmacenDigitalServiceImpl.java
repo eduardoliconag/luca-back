@@ -32,17 +32,11 @@ public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
     public Map<String, Object> validarFiltrosCFDIs(JSONObject jsonFiltros) {
         Map<String, Object> resultado = new HashMap<>();
         String emisorMinuscula = CFDI_EMISOR.toLowerCase();
-        String fechaMinuscula = CADENA_CAPITAL_FECHA.toLowerCase();
-        String tenantActual = TenantContext.getCurrentTenant();
-        // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
-        String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
-                empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
 
         try {
             String ejercicio = jsonFiltros.optString(CADENA_EJERCICIO);
             String periodo = jsonFiltros.optString(CADENA_PERIODO);
             String emisor = jsonFiltros.optString(emisorMinuscula);
-            String fecha = jsonFiltros.optString(fechaMinuscula, null);
             String uso = jsonFiltros.optString(CADENA_USO, null);
             String tipo = jsonFiltros.optString(TIPOREGIMEN_TIPO, null);
             String metodo = jsonFiltros.optString(CADENA_METODO, null);
@@ -51,7 +45,6 @@ public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
             resultado.put(CADENA_EJERCICIO, verificarNulos(ejercicio, false, false, true));
             resultado.put(CADENA_PERIODO, verificarNulos(periodo, false, false, true));
             resultado.put(emisorMinuscula, verificarNulos(emisor, false, true, false));
-            resultado.put(fechaMinuscula,  verificarNulos(fecha, true, false, false));
             resultado.put(CADENA_USO, verificarNulos(uso, true, false, false));
             resultado.put(TIPOREGIMEN_TIPO, verificarNulos(tipo, true, false, false));
             resultado.put(CADENA_METODO,  verificarNulos(metodo, true, false, false));

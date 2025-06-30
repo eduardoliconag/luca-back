@@ -50,7 +50,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<Map<String, Object>>() {});
 
-        String fecha = (String) filtrosMap.get("fecha");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
@@ -60,6 +59,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer centro = (Integer) filtrosMap.get("centro");
         Integer estatus =  filtrosMap.get("estatus") != null ? (Integer) filtrosMap.get("estatus") : 1;
         Integer page = (Integer) filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
+        String fecha = filtrosMap.get("ejercicio") + "-" + filtrosMap.get("periodo");
 
         Pageable pageable = PageRequest.of(page, 30);
         return detallesXMLRepository.obtenerDetallesXML(fecha, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, pageable);
