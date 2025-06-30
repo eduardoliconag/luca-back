@@ -73,6 +73,12 @@ public class CFDI {
     @JacksonXmlProperty(localName = CFDI_CONCEPTOS)
     private Conceptos concepto;
 
+    @JacksonXmlProperty(isAttribute = true, localName = "LugarExpedicion")
+    private Integer lugarExpedicion;
+
+    @JacksonXmlProperty(isAttribute = true, localName = "TipoCambio")
+    private BigDecimal tipoCambio;
+
     private Long idArchivo;
 
     private Long idUsuarioGeneral;
@@ -102,10 +108,12 @@ public class CFDI {
                     Total = '%s',
                     Metodo de Pago = '%s',
                     Descuento = '%s',
+                    Lugar de Expedición = '%s',
+                    Tipo de Cambio = '%s',
                 """, version, tipoDeComprobante, complemento.getTimbreFiscalDigital().getUuid(),
                 emisor.getRfc(), emisor.getNombre(), emisor.getRegimen(), receptor.getRfc(), receptor.getNombre(),
                 receptor.getUsoCFDI(), complemento.getTimbreFiscalDigital().getFechaTimbrado(), fecha, folio, serie,
-                subTotal, moneda, formaPago, total, metodoPago, descuento
+                subTotal, moneda, formaPago, total, metodoPago, descuento, lugarExpedicion, tipoCambio
         ));
 
         appendCfdiRelacionados(resultado);

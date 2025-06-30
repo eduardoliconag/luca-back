@@ -327,7 +327,7 @@ public class CFDIServiceImpl implements CFDIService{
                 return procesado;
             }
 
-            String fecha = String.valueOf(cfdi.getFecha());
+            String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
 
             if(!fecha.substring(0, 4).equals(year)){
                 procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO, nameNegrita));

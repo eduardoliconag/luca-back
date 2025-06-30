@@ -210,6 +210,10 @@ public final class Constantes {
     public static final String DATOSCFDIXML_TIPOCOMPROBANTE = "tipo_comprobante";
     public static final String DATOSCFDIXML_TOTAL = "total";
     public static final String DATOSCFDIXML_IDCENTROCOSTOS = "id_centro_de_costo";
+    public static final String DATOSCFDIXML_IDTIPOREGIMEN = "id_tipo_regimen";
+    public static final String DATOSCFDIXML_LUGAR_EXPEDICION = "lugar_expedicion";
+    public static final String DATOSCFDIXML_ID_TIPO_MONEDA = "id_tipo_moneda";
+    public static final String DATOSCFDIXML_tipo_cambio= "tipo_cambio";
 
     // Llaves usadas para la entidad 'DETALLESXML'
     public static final String DETALLESXML_CANTIDAD = "cantidad";
@@ -377,6 +381,11 @@ public final class Constantes {
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS = "impuesto_retenido_ieps";
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR = "impuesto_retenido_isr";
     public static final String EXPORTACIONDETALLESXML_TOTAL = "total";
+
+    //LLaves usadas para la entidad 'tipos_monedas'
+    public static final String TIPOS_MONEDAS_ID = "id_tipos_moneda";
+    public static final String TIPOS_MONEDAS_DESCRIPCION = "descripcion";
+    public static final String TIPOS_MONEDAS_CLAVE = "clave";
 
     // Llaves compartidas.
     public static final String CADENA_ACTUAL = "actual";

@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.apache.poi.ss.usermodel.*;
@@ -9,7 +10,6 @@ import org.apache.poi.util.Units;
 import org.apache.poi.xssf.usermodel.*;
 import org.apache.poi.xwpf.usermodel.*;
 import org.jetbrains.annotations.NotNull;
-import org.opensaml.soap.wstrust.OnBehalfOf;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,15 +28,17 @@ public class ArchivosDetallesXML {
     private final DetallesXMLRepository detallesXMLRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final EmpresaRepository empresaRepository;
+    private final CatalogoFormaPagoRepository catalogoFormaPagoRepository;
     private static final Logger logger = LoggerFactory.getLogger(ArchivosDetallesXML.class.getName());
 
 
     @Autowired
     public ArchivosDetallesXML(DetallesXMLRepository detallesXMLRepository, DatosCFDIXMLRepository datosCFDIXMLRepository,
-                               EmpresaRepository empresaRepository) {
+                               EmpresaRepository empresaRepository, CatalogoFormaPagoRepository catalogoFormaPagoRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.empresaRepository = empresaRepository;
+        this.catalogoFormaPagoRepository = catalogoFormaPagoRepository;
     }
 
     public List<ByteArrayInputStream> exportarDetallesXMLPorLotes(List<Map<String, Object>> detallesXML) {
@@ -423,23 +425,37 @@ public class ArchivosDetallesXML {
 
         XWPFDocument doc = new XWPFDocument();
         String rutaLogo = "src\\main\\resources\\images\\logo_fch_soluciones.png";
-        String razonSocial = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
-
+        String razonSocialConRegimenSocietario = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
+        String razonSocialONombre = String.valueOf(datoCFDI.get("razon_social"));
+        if (razonSocialONombre == null) {
+            razonSocialONombre = String.valueOf(datoCFDI.get("nombre_completo"));
+        }
+        String formaDePago = catalogoFormaPagoRepository.obtenerFormasPago(Integer.valueOf((String) datoCFDI.get("forma_pago")));
+        String metodoPago = String.valueOf(datoCFDI.get("metodo_pago"));
+        if (metodoPago.equals("PUE")) {
+            metodoPago = "PUE – Pago en una sola Exhibición";
+        } else {
+            metodoPago = "PPD – Pago en Parcialidades o diferido";
+        }
         Map<String, String> datos = new HashMap<>();
-        datos.put("{{razonSocialRegimenSocietario}}", razonSocial);
-        datos.put("{{emisor}}", String.valueOf(datoCFDI.get("emisor_nombre")));
-        datos.put("{{rfcEmisor}}", String.valueOf(datoCFDI.get("emisor_rfc")));
-        datos.put("{{UUID}}", String.valueOf(datoCFDI.get("uuid")));
+        datos.put("{{razonSocialRegimenSocietario}}", razonSocialConRegimenSocietario);
+        datos.put("{{emisor}}", razonSocialONombre);
+        datos.put("{{rfcEmisor}}", String.valueOf(datoCFDI.get("RFC_emisor")));
+        datos.put("{{UUID}}", String.valueOf(datoCFDI.get("id_catalogo_cfdi")));
         datos.put("{{fechaEmision}}", String.valueOf(datoCFDI.get("fecha_emision")));
-        datos.put("{{codigoPostal}}", String.valueOf(datoCFDI.get("codigo_postal")));
-        datos.put("{{regimenFiscal}}", String.valueOf(datoCFDI.get("regimen_fiscal")));
-        datos.put("{{serieFolio}}", String.valueOf(datoCFDI.get("serie_folio")));
-        datos.put("{{formaDePago}}", String.valueOf(datoCFDI.get("forma_pago")));
-        datos.put("{{metodoDePago}}", String.valueOf(datoCFDI.get("metodo_pago")));
-        datos.put("{{moneda}}", String.valueOf(datoCFDI.get("moneda")));
+        datos.put("{{codigoPostal}}", "PlaceHolder CP");
+        datos.put("{{regimenFiscal}}", "PlaceHolder regimenFiscal");
+        datos.put("{{serieFolio}}", datoCFDI.get("serie") + "-" + datoCFDI.get("folio"));
+        datos.put("{{formaDePago}}", formaDePago);
+        datos.put("{{metodoDePago}}", metodoPago);
+        datos.put("{{moneda}}", String.valueOf(datoCFDI.get("id_moneda")));
         datos.put("{{razonSocial}}", String.valueOf(datoCFDI.get("receptor_nombre")));
         datos.put("{{rfcReceptor}}", String.valueOf(datoCFDI.get("receptor_rfc")));
         datos.put("{{domicilioEmpresaActual}}", String.valueOf(datoCFDI.get("domicilio_fiscal")));
         datos.put("{{UsoCFDI}}", String.valueOf(datoCFDI.get("uso_cfdi")));
+
+        doc.write(new FileOutputStream("prueba.docx"));
+        return null;
     }
+
 }
