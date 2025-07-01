@@ -16,7 +16,7 @@ public interface CatalogoUsoCFDIRepository extends JpaRepository<CatalogoUsoCFDI
 
     @Transactional
     @Query(value = """
-            SELECT CONCAT(id_catalogo_uso_cfdi, ' - ',  descripcion) as clave_descripcion  FROM fch_luca_general.catalogo_uso_cfdi 
+            SELECT id_catalogo_uso_cfdi, CONCAT(id_catalogo_uso_cfdi, ' - ',  descripcion) as clave_descripcion  FROM fch_luca_general.catalogo_uso_cfdi 
             WHERE (:filtro IS NULL OR CONCAT(id_catalogo_uso_cfdi, ' - ',  descripcion) LIKE CONCAT('%', :filtro, '%')) 
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerUsosCFDI(@Param("filtro") String filtro, Pageable pageable);
