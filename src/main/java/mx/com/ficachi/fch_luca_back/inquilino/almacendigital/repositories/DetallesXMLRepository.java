@@ -39,12 +39,16 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
             AND (:producto IS NULL OR dx.producto LIKE CONCAT('%', :producto, '%'))
             AND (:centro IS NULL OR dx.id_centro_de_costo = :centro)
-            AND (:estatus IS NULL OR dcx.estatus = :estatus)
+            AND (
+            (:filtrarNulos = false AND (:estatus IS NULL OR dcx.estatus = :estatus))
+            OR (:filtrarNulos = true AND dcx.estatus IS NULL)
+            )
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerDetallesXML(@Param("fecha") String fecha, @Param("emisor") String emisor,
                                                  @Param("uso") String uso, @Param("tipo") String tipo, @Param("metodo") String metodo,
                                                  @Param("formaPago") Integer formaPago, @Param("producto") String producto,
-                                                 @Param("centro") Integer centro, @Param("estatus") Integer estatus, Pageable pageable);
+                                                 @Param("centro") Integer centro, @Param("estatus") Integer estatus,
+                                                 @Param("filtrarNulos") boolean filtrarNulos, Pageable pageable);
 
 
     @Transactional(readOnly = true)

@@ -57,12 +57,23 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer formaPago = (Integer) filtrosMap.get("formaPago");
         String producto = (String) filtrosMap.get("nombre");
         Integer centro = (Integer) filtrosMap.get("centro");
-        Integer estatus =  filtrosMap.get("estatus") != null ? (Integer) filtrosMap.get("estatus") : 1;
-        Integer page = (Integer) filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
+        int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
         String fecha = filtrosMap.get("ejercicio") + "-" + filtrosMap.get("periodo");
+        Integer estatus = null;
+        boolean filtrarNulos = false;
+
+        switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
+            case 1 -> estatus = 0;
+            case 2 -> estatus = 1;
+            case 3 -> estatus = 2;
+            case 4 -> filtrarNulos = true; // estatus IS NULL
+            case 5 -> estatus = null; // sin filtro
+
+            default -> throw new IllegalStateException("Unexpected estatus: " + filtrosMap.get("estatus"));
+        }
 
         Pageable pageable = PageRequest.of(page, 30);
-        return detallesXMLRepository.obtenerDetallesXML(fecha, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, pageable);
+        return detallesXMLRepository.obtenerDetallesXML(fecha, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
     }
 
 
