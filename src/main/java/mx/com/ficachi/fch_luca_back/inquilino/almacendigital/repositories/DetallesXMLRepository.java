@@ -18,7 +18,8 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT dx.id_detalle_xml, dcx.fecha_emision as fecha, Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) as emisor_RFC,
+            SELECT dx.id_detalle_xml, DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha,
+            Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) as emisor_RFC,
             dcx.id_catalogo_cfdi, cuc.id_catalogo_uso_cfdi as uso,
             dcx.tipo_comprobante, dcx.metodo_pago, dcx.id_forma_pago,dx.producto,
             dx.id_centro_de_costo, dx.total, dcx.estatus, dx.subtotal,
