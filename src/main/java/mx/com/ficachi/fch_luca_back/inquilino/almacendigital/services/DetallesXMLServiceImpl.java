@@ -58,8 +58,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String producto = (String) filtrosMap.get("nombre");
         Integer centro = (Integer) filtrosMap.get("centro");
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
-        String fecha = filtrosMap.get("ejercicio") + "-" + filtrosMap.get("periodo");
-        Integer estatus = null;
+        String ejercicio = (String) filtrosMap.get("ejercicio");
+        String periodo = (String) filtrosMap.get("periodo");
+        String dia = (String) filtrosMap.get("dia");
+        String fecha;
+        if(dia != null){
+            fecha = dia + "-" + periodo + "-" + ejercicio;
+        }else{
+            fecha = periodo + "-" + ejercicio;
+        }Integer estatus = null;
         boolean filtrarNulos = false;
 
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
