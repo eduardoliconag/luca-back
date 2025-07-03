@@ -70,4 +70,10 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
         SELECT id_tipo_regimen FROM fch_luca_general.tipos_regimenes WHERE regimen_fiscal = :regimenFiscal
         """, nativeQuery = true)
     Integer obtenerIdTipoRegimen(Integer regimenFiscal);
+
+    @Transactional( readOnly = true )
+    @Query(value = """
+            SELECT Concat(regimen_fiscal, ' - ', nombre_tipo) FROM fch_luca_general.tipos_regimenes where id_tipo_regimen = :id
+            """, nativeQuery = true)
+    String obtenerRegimenFiscal(@Param("id") Integer id);
 }

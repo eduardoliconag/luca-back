@@ -3,13 +3,15 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.util.Units;
 import org.apache.poi.xssf.usermodel.*;
 import org.apache.poi.xwpf.usermodel.*;
 import org.jetbrains.annotations.NotNull;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTcPr;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,23 +24,27 @@ import java.util.logging.Level;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
-
 @Component
 public class ArchivosDetallesXML {
     private final DetallesXMLRepository detallesXMLRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final EmpresaRepository empresaRepository;
     private final CatalogoFormaPagoRepository catalogoFormaPagoRepository;
+    private final TipoRegimenRepository tipoRegimenRepository;
+    private final DomicilioRepository domicilioRepository;
     private static final Logger logger = LoggerFactory.getLogger(ArchivosDetallesXML.class.getName());
 
 
     @Autowired
     public ArchivosDetallesXML(DetallesXMLRepository detallesXMLRepository, DatosCFDIXMLRepository datosCFDIXMLRepository,
-                               EmpresaRepository empresaRepository, CatalogoFormaPagoRepository catalogoFormaPagoRepository) {
+                               EmpresaRepository empresaRepository, CatalogoFormaPagoRepository catalogoFormaPagoRepository,
+                               TipoRegimenRepository tipoRegimenRepository, DomicilioRepository domicilioRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.empresaRepository = empresaRepository;
         this.catalogoFormaPagoRepository = catalogoFormaPagoRepository;
+        this.tipoRegimenRepository = tipoRegimenRepository;
+        this.domicilioRepository = domicilioRepository;
     }
 
     public List<ByteArrayInputStream> exportarDetallesXMLPorLotes(List<Map<String, Object>> detallesXML) {
@@ -58,7 +64,6 @@ public class ArchivosDetallesXML {
 
             archivos.add(exportarDetallesXML(registrosArchivo, filasPorHoja));
         }
-
         return archivos;
     }
 
@@ -194,14 +199,14 @@ public class ArchivosDetallesXML {
     private static XSSFCellStyle crearEstiloDecimal(XSSFWorkbook workbook, XSSFCellStyle estiloCuerpo, DataFormat formato) {
         XSSFCellStyle estiloDecimal = workbook.createCellStyle();
         estiloDecimal.cloneStyleFrom(estiloCuerpo);
-        estiloDecimal.setDataFormat(formato.getFormat("#,##0.00"));
+        estiloDecimal.setDataFormat(formato.getFormat("\"$\"#,##0.00"));
         return estiloDecimal;
     }
     @NotNull
     private static XSSFCellStyle crearEstiloDecimalPadre(XSSFWorkbook workbook, XSSFCellStyle estiloCuerpo, DataFormat formato) {
         XSSFCellStyle estiloDecimal = workbook.createCellStyle();
         estiloDecimal.cloneStyleFrom(estiloCuerpo);
-        estiloDecimal.setDataFormat(formato.getFormat("#,##0.00"));
+        estiloDecimal.setDataFormat(formato.getFormat("\"$\"#,##0.00"));
         return estiloDecimal;
     }
 
@@ -270,7 +275,7 @@ public class ArchivosDetallesXML {
             } else {
                 decimalValue = new BigDecimal(value.toString());
             }
-            cell.setCellValue("$" + decimalValue.doubleValue());
+            cell.setCellValue(decimalValue.doubleValue());
         } else if (value instanceof Date) {
             cell.setCellValue(convertirFecha(value.toString())); // o aplica formato si quieres
         } else {
@@ -306,80 +311,56 @@ public class ArchivosDetallesXML {
         return dia + "-" + mes + "-" + anio; // yyyy-MM-dd
     }
 
-
-    public ByteArrayOutputStream GenerarDocumento(int idDetalleXML) throws Exception {
-
-        Map<String, Object> detalleXML = detallesXMLRepository.obtenerDetalleXML(idDetalleXML);
-        int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
-        Map<String, Object> datoCFDI = datosCFDIXMLRepository.obtenerCFDI(idDatoCFDIXML);
-
-        XWPFDocument doc = new XWPFDocument();
-        String rutaLogo = "src\\main\\resources\\images\\logo_fch_soluciones.png";
-        String razonSocial = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
-
-        generarEncabezado(doc, razonSocial, rutaLogo);
-
-        String nombreArchivo = "test_" + razonSocial + ".docx";
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            doc.write(out);
-            System.out.println("Documento generado: " + nombreArchivo);
-            return out;
-        }
-
-    }
-
-    public void generarEncabezado(XWPFDocument doc, String razonSocial, String rutaLogo) throws Exception {
-        XWPFTable table = doc.createTable(1,2);
-        table.setWidth("100%");
-
-        XWPFTableCell logo = table.getRow(0).getCell(0);
-        logo.removeParagraph(0);
-        XWPFParagraph parrafoLogo = logo.addParagraph();
-        parrafoLogo.setAlignment(ParagraphAlignment.LEFT);
-
-        XWPFRun runLogo = parrafoLogo.createRun();
-        try(InputStream is  = new FileInputStream(rutaLogo)){
-            runLogo.addPicture(is,
-                    XWPFDocument.PICTURE_TYPE_PNG,
-                    rutaLogo,
-                    Units.toEMU(2.6),
-                    Units.toEMU(1.62));
-        } catch (IOException e) {
-            throw new Exception(e);
-        }
-
-        XWPFTableCell tituloCell = table.getRow(0).getCell(1);
-        tituloCell.removeParagraph(0);
-        XWPFParagraph parrafoTitulo = tituloCell.addParagraph();
-        parrafoTitulo.setAlignment(ParagraphAlignment.RIGHT);
-        XWPFRun runTitulo = parrafoTitulo.createRun();
-        runTitulo.setText("Comprobante de Pago");
-        runTitulo.setFontFamily("Arial");
-        runTitulo.setFontSize(8);
-        runTitulo.setBold(true);
-
-
-        XWPFParagraph parrafoEmpresa = doc.createParagraph();
-        parrafoEmpresa.setAlignment(ParagraphAlignment.CENTER);
-        XWPFRun runRazonSocial = parrafoEmpresa.createRun();
-        runRazonSocial.setText(razonSocial);
-        runRazonSocial.setFontFamily("Arial");
-        runRazonSocial.setFontSize(14);
-
-        XWPFParagraph linea = doc.createParagraph();
-        XWPFRun runLinea = linea.createRun();
-        runLinea.setText(" ");
-        linea.setBorderBottom(Borders.SINGLE);
-        linea.setBorderBottom(Borders.SINGLE);
-        linea.setBorderBottom(Borders.SINGLE);
-
-    }
-
     public void reemplazarTextoEnPlantilla(XWPFDocument doc, Map<String, String>datos) {
 
+        for(XWPFParagraph parrafo : doc.getParagraphs()) {
+            reemplazarTextoENParrafo(parrafo, datos, false);
+        }
+
+        for(XWPFTable tabla : doc.getTables()) {
+            for(XWPFTableRow fila : tabla.getRows()) {
+                for(XWPFTableCell celda : fila.getTableCells()) {
+                    for(XWPFParagraph parrafo : celda.getParagraphs()) {
+                        reemplazarTextoENParrafo(parrafo, datos, false);
+                    }
+                }
+            }
+        }
+
+        for (XWPFHeader header : doc.getHeaderList()) {
+            for (XWPFParagraph parrafo : header.getParagraphs()) {
+                reemplazarTextoENParrafo(parrafo, datos, true);
+            }
+
+            for (XWPFTable tabla : header.getTables()) {
+                for (XWPFTableRow fila : tabla.getRows()) {
+                    for (XWPFTableCell celda : fila.getTableCells()) {
+                        for (XWPFParagraph parrafo : celda.getParagraphs()) {
+                            reemplazarTextoENParrafo(parrafo, datos, true);
+                        }
+                    }
+                }
+            }
+        }
+
+        for (XWPFFooter footer : doc.getFooterList()) {
+            for (XWPFParagraph parrafo : footer.getParagraphs()) {
+                reemplazarTextoENParrafo(parrafo, datos, false);
+            }
+
+            for (XWPFTable tabla : footer.getTables()) {
+                for (XWPFTableRow fila : tabla.getRows()) {
+                    for (XWPFTableCell celda : fila.getTableCells()) {
+                        for (XWPFParagraph parrafo : celda.getParagraphs()) {
+                            reemplazarTextoENParrafo(parrafo, datos, false);
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    public void reemplazarTextoENParrafo(XWPFParagraph parrafo, Map<String, String>datos) {
+    public void reemplazarTextoENParrafo(XWPFParagraph parrafo, Map<String, String>datos, boolean header) {
 
         List<XWPFRun> runs = parrafo.getRuns();
 
@@ -409,53 +390,216 @@ public class ArchivosDetallesXML {
             XWPFRun nuevoRun = parrafo.createRun();
             nuevoRun.setText(textoCompleto);
 
-            XWPFRun ejemplo = runs.get(0);
-            nuevoRun.setFontSize(ejemplo.getFontSize());
-            nuevoRun.setFontFamily(ejemplo.getFontFamily());
-            nuevoRun.setBold(ejemplo.isBold());
-        }
+            if(header){
+                nuevoRun.setFontSize(14);
+                nuevoRun.setFontFamily("Arial");
+                nuevoRun.setBold(true);
+                nuevoRun.setColor("000000");
 
+            }else {
+                nuevoRun.setFontSize(9);
+                nuevoRun.setFontFamily("Open Sans");
+            }
+        }
     }
 
-    public ByteArrayOutputStream generarConPlantilla(int idDetalleXML) throws Exception {
+    public ByteArrayOutputStream generarConPlantilla(int idDetalleXML) throws IOException {
 
-        Map<String, Object> detalleXML = detallesXMLRepository.obtenerDetalleXML(idDetalleXML);
         int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
+        List<Map<String, Object>> detallesXML = detallesXMLRepository.obtenerDetalleXML(idDatoCFDIXML);
         Map<String, Object> datoCFDI = datosCFDIXMLRepository.obtenerCFDI(idDatoCFDIXML);
 
-        XWPFDocument doc = new XWPFDocument();
-        String rutaLogo = "src\\main\\resources\\images\\logo_fch_soluciones.png";
-        String razonSocialConRegimenSocietario = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
-        String razonSocialONombre = String.valueOf(datoCFDI.get("razon_social"));
-        if (razonSocialONombre == null) {
-            razonSocialONombre = String.valueOf(datoCFDI.get("nombre_completo"));
+        String tipoComprobante = String.valueOf(datoCFDI.get("tipo_comprobante"));
+        String ruta = "C:\\srv\\luca_files\\IMP_Plantilla\\";
+
+        if(tipoComprobante.equals("E") || tipoComprobante.equals("I")) {
+            int cantidadDescuentos = 0;
+
+            for (Map<String, Object> detalle : detallesXML) {
+                BigDecimal descuento =  (BigDecimal) detalle.get("descuento");
+                if (descuento.compareTo(BigDecimal.ZERO) > 0) {
+                    cantidadDescuentos++;
+                }
+            }
+
+            if (cantidadDescuentos == 0) {
+                ruta = ruta + "Plantilla-Representación CFDI - Ingreso - Egreso .docx";
+            }else{
+                ruta = ruta + "Plantilla-Representación CFDI - Ingreso - Egreso - con descuentos .docx";
+            }
+        }else{
+            ruta = ruta + "Plantilla-Representación CFDI - Pagos.docx";
         }
-        String formaDePago = catalogoFormaPagoRepository.obtenerFormasPago(Integer.valueOf((String) datoCFDI.get("forma_pago")));
-        String metodoPago = String.valueOf(datoCFDI.get("metodo_pago"));
+
+        try {
+            InputStream templateStream = new FileInputStream(ruta);
+            XWPFDocument doc = new XWPFDocument(templateStream);
+            String razonSocialConRegimenSocietario = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
+            String razonSocialONombre = datoCFDI.get("razon_social") != null ?
+                    String.valueOf(datoCFDI.get("razon_social")) : String.valueOf(datoCFDI.get("nombre_completo"));
+
+            String formaDePago = obtenerFormaDePago(datoCFDI);
+            String metodoPago = obtenerMetodoPago(datoCFDI);
+            String serieFolio = combinarSerieFolio(datoCFDI.get("serie"), datoCFDI.get("folio"));
+            String regimenFiscal = tipoRegimenRepository.obtenerRegimenFiscal((Integer) datoCFDI.get("id_tipo_regimen"));
+            long idEmpresaActual = empresaRepository.obtenerEmpresaPorUrl(TenantContext.getCurrentTenant());
+            String domicilio = domicilioRepository.obtenerDomicilio(idEmpresaActual);
+            BigDecimal trasladado = ((BigDecimal) datoCFDI.get("impuestos_trasladado_iva"))
+                    .add((BigDecimal) datoCFDI.get("impuesto_trasladado_ieps"))
+                    .add((BigDecimal) datoCFDI.get("impuestos_trasladado_local"));
+            BigDecimal retenido = ((BigDecimal) datoCFDI.get("impuestos_retenido_iva"))
+                    .add((BigDecimal) datoCFDI.get("impuesto_retenido_isr"))
+                    .add((BigDecimal) datoCFDI.get("impuesto_retenido_ieps"))
+                    .add((BigDecimal) datoCFDI.get("impuestos_retenido_local"));
+            BigDecimal subtotal = datoCFDI.get("subtotal") != null ? (BigDecimal) datoCFDI.get("subtotal") : BigDecimal.ZERO;
+            tipoComprobante = switch (tipoComprobante) {
+                case "I" -> "I - Ingreso";
+                case "E" -> "E - Egreso";
+                default -> "P - Pago";
+            };
+
+            Map<String, String> datos = new HashMap<>();
+            datos.put("{{razonSocialRegimenSocietario}}", razonSocialConRegimenSocietario);
+            datos.put("{{emisor}}", razonSocialONombre);
+            datos.put("{{tipoComprobante}}", tipoComprobante);
+            datos.put("{{rfcEmisor}}", String.valueOf(datoCFDI.get("RFC_emisor")));
+            datos.put("{{UUID}}", String.valueOf(datoCFDI.get("id_catalogo_cfdi")));
+            datos.put("{{fechaEmision}}", String.valueOf(datoCFDI.get("fecha_emision")));
+            datos.put("{{codigoPostal}}", datoCFDI.get("lugar_expedicion") != null ? String.valueOf(datoCFDI.get("lugar_expedicion")) : "");
+            datos.put("{{regimenFiscal}}", regimenFiscal);
+            datos.put("{{serieFolio}}", serieFolio);
+            datos.put("{{formaDePago}}", formaDePago);
+            datos.put("{{metodoDePago}}", metodoPago);
+            datos.put("{{moneda}}", String.valueOf(datoCFDI.get("id_moneda")));
+            datos.put("{{razonSocial}}", razonSocialConRegimenSocietario);
+            datos.put("{{rfcReceptor}}", String.valueOf(datoCFDI.get("RFC_receptor")));
+            datos.put("{{domicilioEmpresaActual}}", domicilio);
+            datos.put("{{UsoCFDI}}", String.valueOf(datoCFDI.get("id_catalogo_uso_cfdi")));
+            datos.put("{{subtotal}}", subtotal.toPlainString());
+            datos.put("{{trasladado}}", String.valueOf(trasladado));
+            datos.put("{{retenido}}", String.valueOf(retenido));
+            datos.put("{{total}}", String.valueOf(datoCFDI.get("total")));
+
+            List<Map<String, String>> productos = new ArrayList<>();
+            int num = 1;
+            for (Map<String, Object> detalle : detallesXML) {
+                Map<String, String> producto = new HashMap<>();
+                producto.put("{{num}}", String.valueOf(num));
+                producto.put("{{nombreProducto}}", String.valueOf(detalle.get("producto")));
+                producto.put("{{medida}}", String.valueOf(detalle.get("id_unidad_medida")));
+                producto.put("{{clave}}", String.valueOf(detalle.get("id_clave_producto_servicio")));
+                producto.put("{{cantidad}}", String.valueOf(detalle.get("cantidad")));
+                producto.put("{{precioU}}", String.valueOf(detalle.get("precio_unitario")));
+                producto.put("{{totalProd}}", String.valueOf(detalle.get("total")));
+
+                productos.add(producto);
+                num++;
+
+            }
+            reemplazarTablaImportes(doc, productos);
+            reemplazarTextoEnPlantilla(doc, datos);
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            doc.write(baos);
+            return baos;
+        }catch (Exception e) {
+            throw new IOException("Error al generar el archivo XML: " + e.getMessage());
+        }
+    }
+
+    public void reemplazarTablaImportes(XWPFDocument doc, List<Map<String, String>> productos) {
+        for (XWPFTable tabla : doc.getTables()) {
+            List<XWPFTableRow> filas = tabla.getRows();
+            for (int i = 0; i < filas.size(); i++) {
+                XWPFTableRow fila = filas.get(i);
+
+                // Verifica si esta fila contiene los placeholders de productos
+                boolean esFilaEjemplo = fila.getTableCells().stream()
+                        .anyMatch(celda -> celda.getText().contains("{{nombreProducto}}"));
+
+                if (esFilaEjemplo) {
+                    XWPFTableRow filaEjemplo = fila;
+
+                    // Insertar productos reales
+                    for (int j = 0; j < productos.size(); j++) {
+                        Map<String, String> producto = productos.get(j);
+                        XWPFTableRow nuevaFila = tabla.insertNewTableRow(i + j);
+
+                        for (XWPFTableCell celdaEjemplo : filaEjemplo.getTableCells()) {
+                            XWPFTableCell nuevaCelda = nuevaFila.addNewTableCell();
+                            copiarFormatoCelda(celdaEjemplo, nuevaCelda);
+
+                            String textoCelda = celdaEjemplo.getText();
+
+                            boolean bold = textoCelda.equals("{{num}}");
+                            for (Map.Entry<String, String> entry : producto.entrySet()) {
+                                textoCelda = textoCelda.replace(entry.getKey(), entry.getValue());
+                            }
+
+                            XWPFParagraph p = nuevaCelda.getParagraphs().get(0);
+                            p.setAlignment(celdaEjemplo.getParagraphs().get(0).getAlignment());
+
+                            XWPFRun run = p.createRun();
+                            if(bold) run.setBold(true);
+                            run.setText(textoCelda);
+                            run.setFontFamily("Open Sans");
+                            run.setFontSize(9);
+                        }
+                    }
+
+                    // Eliminar la fila de plantilla
+                    tabla.removeRow(i + productos.size());
+                    return;
+                }
+            }
+        }
+    }
+
+    private void copiarFormatoCelda(XWPFTableCell origen, XWPFTableCell destino) {
+        // Copia las propiedades visuales de la celda (bordes, ancho, sombreado)
+        if (origen.getCTTc().isSetTcPr()) {
+            destino.getCTTc().setTcPr((CTTcPr) origen.getCTTc().getTcPr().copy());
+        }
+
+        // Copia alineación vertical si existe
+        destino.setVerticalAlignment(origen.getVerticalAlignment());
+
+        // (opcional) Copiar color de fondo
+        String color = origen.getColor();
+        if (color != null) {
+            destino.setColor(color);
+        }
+
+        // No copiamos contenido de párrafos para evitar basura
+    }
+
+    private String obtenerFormaDePago(Map<String, Object> datoCFDI) {
+        String formaDePago = datoCFDI.get("forma_pago") != null ? String.valueOf(datoCFDI.get("forma_pago")) : null;
+        if (formaDePago != null) {
+            formaDePago = catalogoFormaPagoRepository.obtenerFormasPago(Integer.valueOf(formaDePago));
+        }else{
+            formaDePago = "";
+        }
+        return formaDePago;
+    }
+
+    @NotNull
+    private static String obtenerMetodoPago(Map<String, Object> datoCFDI) {
+        String metodoPago = datoCFDI.get("metodo_pago")!= null ? String.valueOf(datoCFDI.get("metodo_pago")) : "";
+
         if (metodoPago.equals("PUE")) {
             metodoPago = "PUE – Pago en una sola Exhibición";
-        } else {
+        } else if( metodoPago.equals("PPD")) {
             metodoPago = "PPD – Pago en Parcialidades o diferido";
         }
-        Map<String, String> datos = new HashMap<>();
-        datos.put("{{razonSocialRegimenSocietario}}", razonSocialConRegimenSocietario);
-        datos.put("{{emisor}}", razonSocialONombre);
-        datos.put("{{rfcEmisor}}", String.valueOf(datoCFDI.get("RFC_emisor")));
-        datos.put("{{UUID}}", String.valueOf(datoCFDI.get("id_catalogo_cfdi")));
-        datos.put("{{fechaEmision}}", String.valueOf(datoCFDI.get("fecha_emision")));
-        datos.put("{{codigoPostal}}", "PlaceHolder CP");
-        datos.put("{{regimenFiscal}}", "PlaceHolder regimenFiscal");
-        datos.put("{{serieFolio}}", datoCFDI.get("serie") + "-" + datoCFDI.get("folio"));
-        datos.put("{{formaDePago}}", formaDePago);
-        datos.put("{{metodoDePago}}", metodoPago);
-        datos.put("{{moneda}}", String.valueOf(datoCFDI.get("id_moneda")));
-        datos.put("{{razonSocial}}", String.valueOf(datoCFDI.get("receptor_nombre")));
-        datos.put("{{rfcReceptor}}", String.valueOf(datoCFDI.get("receptor_rfc")));
-        datos.put("{{domicilioEmpresaActual}}", String.valueOf(datoCFDI.get("domicilio_fiscal")));
-        datos.put("{{UsoCFDI}}", String.valueOf(datoCFDI.get("uso_cfdi")));
-
-        doc.write(new FileOutputStream("prueba.docx"));
-        return null;
+        return metodoPago;
     }
+
+    public static String combinarSerieFolio(Object serie, Object folio) {
+        String s = Objects.toString(serie, "").trim();
+        String f = Objects.toString(folio, "").trim();
+        return (!s.isEmpty() || !f.isEmpty()) ? (s + "-" + f).replaceAll("^-|-$|^-$", "") : "";
+    }
+
 
 }

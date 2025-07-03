@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -60,9 +61,9 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT * from detalles_xml where id_detalle_xml = :idDetalleXML
+            SELECT * from detalles_xml where id_dato_cfdi_xml = :id
             """, nativeQuery = true)
-    Map<String, Object> obtenerDetalleXML(@Param("idDetalleXML") long idDetalleXML);
+    List<Map<String, Object>> obtenerDetalleXML(@Param("id") long id);
 
     @Transactional
     @Modifying

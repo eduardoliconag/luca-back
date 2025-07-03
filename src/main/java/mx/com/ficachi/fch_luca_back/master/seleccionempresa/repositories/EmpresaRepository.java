@@ -772,7 +772,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT
-                CASE\
+                CASE
                     WHEN p.tipo = 'moral' THEN CONCAT(m.razon_social, ' ', rs.clave)
                     WHEN p.tipo = 'fisica' THEN COALESCE(CONCAT(f.nombre, ' ', COALESCE(f.nombres, ''), ' ', f.primer_apellido, ' ', COALESCE(f.segundo_apellido, '')), null)
                     ELSE NULL

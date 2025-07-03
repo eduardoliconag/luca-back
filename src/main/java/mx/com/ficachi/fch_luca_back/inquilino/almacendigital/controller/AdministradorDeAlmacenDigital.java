@@ -3,8 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CatalogoFormaPago;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoUsoCFDIRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import org.json.JSONObject;
@@ -16,13 +14,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.FileOutputStream;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
-import static org.bouncycastle.asn1.cms.CMSAttributes.contentType;
 
 @RestController
 @RequestMapping( "/fch-luca/almacen-digital" )
@@ -123,7 +119,7 @@ public class AdministradorDeAlmacenDigital {
 
     @GetMapping("/consultar-representacion")
     public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws Exception {
-        ByteArrayOutputStream archivo = archivosDetallesXML.GenerarDocumento(idDetalleXML);
+        ByteArrayOutputStream archivo = archivosDetallesXML.generarConPlantilla(idDetalleXML);
         byte[] contenido = archivo.toByteArray();
 
         return ResponseEntity.ok()
