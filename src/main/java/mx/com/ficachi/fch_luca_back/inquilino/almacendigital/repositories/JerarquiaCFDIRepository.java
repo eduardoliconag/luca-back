@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
+
 @Repository
 public interface JerarquiaCFDIRepository extends JpaRepository<JerarquiaCFDI, Long> {
 
@@ -23,5 +25,11 @@ public interface JerarquiaCFDIRepository extends JpaRepository<JerarquiaCFDI, Lo
                 id_catalogo_cfdi_superior = :uuid AND id_tipo_relacion_cfdi = '04'
             """, nativeQuery = true)
     int validarRelacionPorUUID(@Param("uuid") String uuid);
+
+    @Transactional(readOnly = true)
+    @Query( value = """
+            SELECT * FROM fch_luca_cdj201230ag6.jerarquia_cfdi where id_catalogo_cfdi = :uuid;
+            """, nativeQuery = true)
+    Map<String, Object> existPorUUID(@Param("uuid") String uuid);
 
 }

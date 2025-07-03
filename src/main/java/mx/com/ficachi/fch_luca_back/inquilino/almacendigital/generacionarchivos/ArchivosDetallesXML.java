@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.logging.Level;
 
@@ -475,10 +476,10 @@ public class ArchivosDetallesXML {
             datos.put("{{rfcReceptor}}", String.valueOf(datoCFDI.get("RFC_receptor")));
             datos.put("{{domicilioEmpresaActual}}", domicilio);
             datos.put("{{UsoCFDI}}", String.valueOf(datoCFDI.get("id_catalogo_uso_cfdi")));
-            datos.put("{{subtotal}}", subtotal.toPlainString());
-            datos.put("{{trasladado}}", String.valueOf(trasladado));
-            datos.put("{{retenido}}", String.valueOf(retenido));
-            datos.put("{{total}}", String.valueOf(datoCFDI.get("total")));
+            datos.put("{{subtotal}}",  formatoPesos.format(subtotal));
+            datos.put("{{trasladado}}",  formatoPesos.format(trasladado));
+            datos.put("{{retenido}}",  formatoPesos.format(retenido));
+            datos.put("{{total}}",  formatoPesos.format(datoCFDI.get("total")));
 
             List<Map<String, String>> productos = new ArrayList<>();
             int num = 1;
@@ -489,8 +490,8 @@ public class ArchivosDetallesXML {
                 producto.put("{{medida}}", String.valueOf(detalle.get("id_unidad_medida")));
                 producto.put("{{clave}}", String.valueOf(detalle.get("id_clave_producto_servicio")));
                 producto.put("{{cantidad}}", String.valueOf(detalle.get("cantidad")));
-                producto.put("{{precioU}}", String.valueOf(detalle.get("precio_unitario")));
-                producto.put("{{totalProd}}", String.valueOf(detalle.get("total")));
+                producto.put("{{precioU}}",  formatoPesos.format(detalle.get("precio_unitario")));
+                producto.put("{{totalProd}}", formatoPesos.format(detalle.get("total")));
 
                 productos.add(producto);
                 num++;
@@ -554,6 +555,7 @@ public class ArchivosDetallesXML {
             }
         }
     }
+    private static final DecimalFormat formatoPesos = new DecimalFormat("#,##0.00");
 
     private void copiarFormatoCelda(XWPFTableCell origen, XWPFTableCell destino) {
         // Copia las propiedades visuales de la celda (bordes, ancho, sombreado)
