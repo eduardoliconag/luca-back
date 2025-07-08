@@ -33,4 +33,17 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
     @Query(value = "DELETE FROM archivos WHERE nombre = :nombre", nativeQuery = true)
     void eliminarArchivoByNombre(@Param("nombre") String nombre);
 
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT id_archivo FROM archivos WHERE nombre LIKE CONCAT('%',  :nombre , '%')
+            """, nativeQuery = true)
+    Integer archivoExistente(@Param("nombre") String nombre);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT Concat(ruta, nombre) FROM fch_luca_cdj201230ag6.archivos where id_archivo = :id
+            """, nativeQuery = true)
+    String obtenerRutaArchivo(@Param("id") Integer id);
+
 }

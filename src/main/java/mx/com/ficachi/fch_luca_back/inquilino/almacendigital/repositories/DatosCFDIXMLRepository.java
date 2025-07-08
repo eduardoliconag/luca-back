@@ -176,4 +176,10 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             SELECT * from datos_cfdi_xml where id_dato_cfdi_xml = :id
             """, nativeQuery = true)
     Map<String, Object> obtenerCFDI(@Param("id") long id);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT id_catalogo_cfdi from datos_cfdi_xml where id_dato_cfdi_xml = :id
+            """, nativeQuery = true)
+    String obtenerIdCatalogoCFDI(@Param("id") int id);
 }

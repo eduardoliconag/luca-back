@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Repository
 public interface CatalogoCFDIRepository extends JpaRepository<CatalogoCFDI, Long> {
 
@@ -33,4 +35,9 @@ public interface CatalogoCFDIRepository extends JpaRepository<CatalogoCFDI, Long
             """, nativeQuery = true)
     int getEstatusPorExistencia(@Param("uuid") String uuid);
 
+    @Query(value = """
+        SELECT id_catalogo_cfdi FROM fch_luca_cdj201230ag6.catalogo_cfdi 
+        WHERE id_catalogo_cfdi IN (:uuids)
+        """, nativeQuery = true)
+    List<String> obtenerUUIDsExistentes(@Param("uuids") List<String> uuids);
 }

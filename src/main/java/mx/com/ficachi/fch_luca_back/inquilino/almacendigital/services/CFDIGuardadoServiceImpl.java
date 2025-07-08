@@ -16,7 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -61,18 +63,30 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     @Transactional(rollbackFor = Exception.class)
     public void guardarCFDIsProcesadosConRollback(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
                                                   String botId, Long idUsuario, int totalAux) {
-        int total = archivosProcesados.size();
 
         if(archivosProcesados.isEmpty()){
             sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
         }
 
-        for (int i = 0; i < total; i++) {
-            CFDIProcesado procesado = archivosProcesados.get(i);
-            String uuidOriginal = procesado.getUuid();
+        List<String> uuids = archivosProcesados.stream()
+                .map(CFDIProcesado::getUuid)
+                .toList();
 
+        Set<String> existentes = new HashSet<>(catalogoCFDIRepo.obtenerUUIDsExistentes(uuids));
+
+        List<CFDIProcesado> archivosProcesadosSinRepetidos = archivosProcesados.stream()
+                .filter(p -> !existentes.contains(p.getUuid()))
+                .toList();
+        int archivosFiltrados = archivosProcesados.size() - archivosProcesadosSinRepetidos.size();
+        logger.severe("Se filtraron {" + archivosFiltrados + "} CFDIs duplicados");
+        int total = archivosProcesadosSinRepetidos.size();
+
+        for (int i = 0; i < total; i++) {
+            CFDIProcesado procesado = archivosProcesadosSinRepetidos.get(i);
+            String uuidOriginal = procesado.getUuid();
             try {
                 CFDI cfdi = procesado.getCfdi();
+
 
                 guardarCatalogodeCFDI(uuidOriginal, false);
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));

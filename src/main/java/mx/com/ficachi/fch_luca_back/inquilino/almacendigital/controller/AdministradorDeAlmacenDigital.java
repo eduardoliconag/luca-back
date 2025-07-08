@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
@@ -119,12 +120,14 @@ public class AdministradorDeAlmacenDigital {
 
     @GetMapping("/consultar-representacion")
     public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws Exception {
-        ByteArrayOutputStream archivo = archivosDetallesXML.generarConPlantilla(idDetalleXML);
-        byte[] contenido = archivo.toByteArray();
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + "test.docx")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(contenido);
+        CFDI cfdi = archivosDetallesXML.obtenerDatosCDFDI(idDetalleXML);
+        Map<String, Object> archivo = archivosDetallesXML.generarConPlantilla(cfdi);
+//        byte[] contenido = archivo.toByteArray();
+//
+//        return ResponseEntity.ok()
+//                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + "test.pdf")
+//                .contentType(MediaType.APPLICATION_PDF)
+//                .body(contenido);
+        return ResponseEntity.ok().body(archivo);
     }
 }
