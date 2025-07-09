@@ -1,0 +1,49 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities;
+
+import org.springframework.stereotype.Component;
+
+import java.text.DecimalFormat;
+import java.util.HashMap;
+import java.util.Map;
+
+@Component
+public class Utilities {
+
+    public static String convertirFecha(String fecha) {
+        Map<String, String> meses = new HashMap<>();
+        meses.put("01", "ene");
+        meses.put("02", "feb");
+        meses.put("03", "mar");
+        meses.put("04", "abr");
+        meses.put("05", "may");
+        meses.put("06", "jun");
+        meses.put("07", "jul");
+        meses.put("08", "ago");
+        meses.put("09", "sep");
+        meses.put("10", "oct");
+        meses.put("11", "nov");
+        meses.put("12", "dic");
+        String[] soloFecha = fecha.split(" ");
+        String fechaSinHora = soloFecha[0];
+        String[] partes = fechaSinHora.split("-");
+        if (partes.length != 3) throw new IllegalArgumentException("Fecha inválida");
+
+        String dia = partes[2];
+        String mes = meses.get(partes[1]);
+        String anio = partes[0];
+
+        if (mes == null) throw new IllegalArgumentException("Mes inválido");
+        return dia + "-" + mes + "-" + anio; // yyyy-MM-dd
+    }
+
+    public static final DecimalFormat formatoPesos = new DecimalFormat("#,##0.00");
+
+    // Para conversiones de cm a puntos (1 pulgada = 2.54 cm = 72 puntos)
+    public static float convertCmToPoints(float cm) {
+        return cm * 72 / 2.54f;
+    }
+
+    public static float convertPointsToFloat(float points) {
+        return points; // Los puntos ya son float
+    }
+}

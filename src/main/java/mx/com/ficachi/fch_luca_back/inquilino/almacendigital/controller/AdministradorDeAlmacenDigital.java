@@ -1,7 +1,9 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import com.itextpdf.text.DocumentException;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
@@ -9,12 +11,13 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.Cata
 import org.json.JSONObject;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -30,17 +33,19 @@ public class AdministradorDeAlmacenDigital {
     private final CatalogoUsosCFDIService catalogoUsosCFDIService;
     private final CatalogoFormaPagoService catalogoFormasPagoService;
     private final ArchivosDetallesXML archivosDetallesXML;
+    private final GenerarArchivoPDF generarArchivoPDF;
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
     public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ, DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
-                                         ArchivosDetallesXML archivosDetallesXML) {
+                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF) {
         this.almacenDigitalServ = almacenDigitalServ;
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
         this.archivosDetallesXML = archivosDetallesXML;
+        this.generarArchivoPDF = generarArchivoPDF;
     }
 
     @PutMapping("/obtener-lista-xml")
@@ -121,13 +126,20 @@ public class AdministradorDeAlmacenDigital {
     @GetMapping("/consultar-representacion")
     public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws Exception {
         CFDI cfdi = archivosDetallesXML.obtenerDatosCDFDI(idDetalleXML);
-        Map<String, Object> archivo = archivosDetallesXML.generarConPlantilla(cfdi);
-//        byte[] contenido = archivo.toByteArray();
-//
-//        return ResponseEntity.ok()
-//                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + "test.pdf")
-//                .contentType(MediaType.APPLICATION_PDF)
-//                .body(contenido);
-        return ResponseEntity.ok().body(archivo);
+        try {
+            byte[] pdfBytes = generarArchivoPDF.generarPDF(cfdi);
+            // **Paso 3: Configurar la respuesta HTTP**
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            // El nombre del archivo se puede basar en el UUID del CFDI [cite: 78]
+            String fileName = cfdi.getComplemento().getTimbreFiscalDigital().getUuid() + ".pdf";
+            headers.setContentDispositionFormData("attachment", fileName);
+            headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+
+            return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+        }catch (DocumentException e) {
+            e.printStackTrace(); // Considera usar un logger para errores
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 }
