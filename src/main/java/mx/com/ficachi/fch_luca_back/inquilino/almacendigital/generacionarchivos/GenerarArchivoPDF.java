@@ -394,6 +394,8 @@ public class GenerarArchivoPDF {
             ));
             List<DoctoRelacionado> doctosRelacionados = (List<DoctoRelacionado>) pago.get("doctosRelacionados");
             document.add(createDetallesPagoTable(doctosRelacionados));
+            document.add(new Paragraph(" ", smallSpaceFont));
+
         }
 
     }
@@ -448,7 +450,7 @@ public class GenerarArchivoPDF {
 
         try{
             table.setWidths(new float[]{2.2f, 1.2f, 2.2f, 1.2f, 1.1f, 0.5f, 1.5f});
-            for(int i = 0; i <= rows.length; i++){
+            for(int i = 0; i < rows.length; i++){
                 String[] row = rows[i];
                 switch (row.length) {
                     case 7: {
