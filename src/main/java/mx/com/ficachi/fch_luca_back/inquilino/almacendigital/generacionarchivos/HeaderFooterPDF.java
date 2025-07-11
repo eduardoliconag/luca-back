@@ -41,8 +41,8 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
     protected BaseFont openSans7N;
     protected Font openSans7NFont;
     protected Font openSans9NFont;
-    protected Font openSans10NFont;
-    protected Font openSans14NFont;
+    protected Font arial8_5Font;
+    protected Font arial14NFont;
     protected Font openSans8_5CursiveFont;
 
     private PdfTemplate pdfTemplate;
@@ -51,19 +51,17 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         try {
             // Cargar BaseFont (estos son temporales para crear los objetos Font)
             URL openSansRegularUrl = new ClassPathResource("fonts/OpenSans-Regular.ttf").getURL();
-            URL openSansBoldUrl = new ClassPathResource("fonts/OpenSans-Bold.ttf").getURL();
             URL arialUrl = new ClassPathResource("fonts/arial.ttf").getURL();
             URL arialBoldUrl = new ClassPathResource("fonts/arialbd.ttf").getURL();
 
             BaseFont opnSsNormal = BaseFont.createFont(openSansRegularUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-            BaseFont opnSsNegrita = BaseFont.createFont(openSansBoldUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
             BaseFont arialNormal = BaseFont.createFont(arialUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
             BaseFont arialBold = BaseFont.createFont(arialBoldUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
 
             openSans7NFont = new Font(opnSsNormal, 8.5f, Font.NORMAL);
             openSans9NFont = new Font(opnSsNormal, 9f, Font.NORMAL);
-            openSans10NFont = new Font(arialNormal, 8.5f, Font.NORMAL);
-            openSans14NFont = new Font(arialBold, 14f, Font.NORMAL);
+            arial8_5Font = new Font(arialNormal, 8.5f, Font.NORMAL);
+            arial14NFont = new Font(arialBold, 14f, Font.NORMAL);
             openSans8_5CursiveFont = new Font(opnSsNormal, 8.5f, Font.ITALIC, new BaseColor(64, 64, 64));
 
             // Cargar logo
@@ -85,7 +83,14 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
     public void onEndPage(PdfWriter writer, Document document) {
         // Encabezado
         PdfPTable headerTable = new PdfPTable(3);
+
         headerTable.setWidthPercentage(100);
+        try {
+            headerTable.setWidths(new float[]{1.8f, 2f, 1f});
+        } catch (DocumentException e) {
+            throw new RuntimeException(e);
+        }
+
         headerTable.setTotalWidth(document.getPageSize().getWidth() - document.leftMargin() - document.rightMargin());
 
         // Columna 1: Logo
@@ -101,8 +106,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         companyInfoCell.setBorder(Rectangle.NO_BORDER);
         companyInfoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
         companyInfoCell.setVerticalAlignment(Element.ALIGN_CENTER);
-        // ***** CAMBIO: Usar openSans14NFont directamente *****
-        Paragraph companyName = new Paragraph(this.nombreEmpresa, openSans14NFont);
+        Paragraph companyName = new Paragraph(this.nombreEmpresa, arial14NFont);
         companyName.setAlignment(Element.ALIGN_CENTER);
         companyInfoCell.addElement(companyName);
         companyInfoCell.setPaddingBottom(Utilities.convertCmToPoints(0.1f));
@@ -113,7 +117,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         titleCell.setBorder(Rectangle.NO_BORDER);
         titleCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
         titleCell.setVerticalAlignment(Element.ALIGN_BOTTOM);
-        Paragraph titlePara = new Paragraph("REPRESENTACIÓN DE CFDI", openSans10NFont);
+        Paragraph titlePara = new Paragraph("REPRESENTACIÓN DE CFDI", arial8_5Font);
         titlePara.setAlignment(Element.ALIGN_RIGHT);
         titleCell.addElement(titlePara);
         titleCell.setPaddingTop(Utilities.convertCmToPoints(0.8f));

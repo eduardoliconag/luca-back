@@ -215,11 +215,13 @@ public class CFDI {
             resultado.append("""   
                                 RELACIONES PAGOS [
                              """);
-            complemento.getPagos().getPago().getDoctoRelacionado().forEach(relacion ->
-                    resultado.append(String.format("""
+            for(Pago pago : complemento.getPagos().getPago()){
+                pago.getDoctoRelacionado().forEach(relacion ->
+                        resultado.append(String.format("""
                                                         Tipo Relación = 'P01',
                                                         UUID = '%s'
                                                     """, relacion.getIdDocumento())));
+            }
             resultado.append("""
                               ]
                              """);

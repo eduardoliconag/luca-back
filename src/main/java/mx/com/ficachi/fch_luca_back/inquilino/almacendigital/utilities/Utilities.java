@@ -46,4 +46,21 @@ public class Utilities {
     public static float convertPointsToFloat(float points) {
         return points; // Los puntos ya son float
     }
+
+    public static String porcesarFechasCFDI(String fecha) {
+
+        if(fecha.contains("T")) {
+            fecha = fecha.replace("T", " ");
+        }
+
+        String[] partes = fecha.split(" ");
+        String fechaSinHora = partes[0];
+        fechaSinHora = convertirFecha(fechaSinHora);
+
+        String hora = partes[1];
+        String[] partesHora = hora.split(":");
+        String horaConSegundos = partesHora[0] + ":" + partesHora[1] + ":" + partesHora[2];
+        return fechaSinHora + " " + horaConSegundos;
+
+    }
 }

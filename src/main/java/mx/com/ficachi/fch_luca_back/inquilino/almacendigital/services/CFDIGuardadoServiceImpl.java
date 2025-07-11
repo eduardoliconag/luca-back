@@ -271,11 +271,14 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private void guardarRelaciones(CFDI cfdi, String uuidOriginal) {
         if(cfdi.getTipoDeComprobante().equals("P")){
             if(cfdi.getComplemento().getPagos() != null){
-                cfdi.getComplemento().getPagos().getPago().getDoctoRelacionado().forEach(relacion -> {
-                    String uuidRelacion = relacion.getIdDocumento();
-                    guardarCatalogodeCFDI(uuidRelacion, true);
-                    guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, "P01");
-                });
+                List<Pago> pagos = cfdi.getComplemento().getPagos().getPago();
+                for(Pago pago : pagos){
+                    for(DoctoRelacionado doctoRel : pago.getDoctoRelacionado()){
+                        String uuidRelacion = doctoRel.getIdDocumento();
+                        guardarCatalogodeCFDI(uuidRelacion, true);
+                        guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, "P01");
+                    }
+                }
             }
         } else {
             if(cfdi.getCfdiRelacionados() != null){

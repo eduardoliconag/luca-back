@@ -26,5 +26,5 @@ public interface CatalogoFormaPagoRepository extends JpaRepository<CatalogoForma
             SELECT CONCAT(id_forma_pago, ' - ', descripcion) as clave_descripcion FROM fch_luca_general.catalogo_forma_pago
             WHERE id_forma_pago = :id
             """, nativeQuery = true)
-    String obtenerFormasPago(@Param("id") Integer id);
+    String obtenerFormaPago(@Param("id") Integer id);
 }
