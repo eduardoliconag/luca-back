@@ -19,17 +19,29 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT dx.id_detalle_xml, DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha,
+            SELECT dx.id_detalle_xml,
+            DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
+            DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
             Concat(dcx.razon_social , ' - ', dcx.RFC_emisor) as emisor_RFC,
-            dcx.id_catalogo_cfdi, cuc.id_catalogo_uso_cfdi as uso,
-            dcx.tipo_comprobante, dcx.metodo_pago, dcx.id_forma_pago,dx.producto,
-            dx.id_centro_de_costo, dx.total, dcx.estatus, dx.subtotal,
-            dx.descuento, dx.impuesto_trasladado_iva, dx.impuesto_trasladado_ieps,
-            (COALESCE(dx.impuesto_trasladado_iva, 0) + COALESCE(dx.impuesto_trasladado_ieps, 0)) AS imp_trasladado,
+            dcx.id_catalogo_cfdi,
+            cuc.id_catalogo_uso_cfdi as uso,
+            dcx.tipo_comprobante,
+            dcx.metodo_pago,
+            dcx.id_forma_pago,
+            dcx.tipo_cambio,
+            dx.producto,
+            dx.id_centro_de_costo,
+            dcx.estatus,
+            dx.subtotal,
+            dx.descuento,
+            dx.impuesto_trasladado_iva,
+            dx.impuesto_trasladado_ieps,
+            dcx.impuestos_trasladado_local,
             dx.impuesto_retenido_iva,
             dx.impuesto_retenido_ieps,
             dx.impuesto_retenido_isr,
-            (COALESCE(dx.impuesto_retenido_iva, 0) + COALESCE(dx.impuesto_retenido_ieps, 0) + COALESCE(dx.impuesto_retenido_isr, 0)) AS imp_retenido
+            dcx.impuestos_retenido_local,
+            dx.total
             FROM detalles_xml dx
             join datos_cfdi_xml dcx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
             join fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi

@@ -181,7 +181,6 @@ public class GenerarArchivoPDF {
     }
 
     private void obtenerValoresIngresosEgresos(CFDI cfdi) {
-        BigDecimal totalDescuentoValor;
         subTotal = Utilities.formatoPesos.format(cfdi.getSubTotal() != null ? cfdi.getSubTotal() : BigDecimal.ZERO);
         total = Utilities.formatoPesos.format(cfdi.getTotal() != null ? cfdi.getTotal() : BigDecimal.ZERO);
 
@@ -204,6 +203,34 @@ public class GenerarArchivoPDF {
         trasladado = Utilities.formatoPesos.format(totalTraslado);
         retenido = Utilities.formatoPesos.format(totalRetenido);
 
+        obtenerListaProductos(cfdi);
+        List<CfdiRelacionados> relacionados = cfdi.getCfdiRelacionados();
+        if (relacionados != null && !relacionados.isEmpty()) {
+            obtenerListaCFDIsRelacionados(relacionados);
+        } else {
+            cfdiRelacionados = Collections.emptyList();
+        }
+    }
+
+    private void obtenerListaCFDIsRelacionados(List<CfdiRelacionados> relacionados) {
+        int num;
+        cfdiRelacionados = new ArrayList<>();
+        num = 1;
+        for (CfdiRelacionados cfdiRelacionado : relacionados) {
+            Map<String, String> cfdis = new HashMap<>();
+            String uuidRelacionado = cfdiRelacionado.getRelacionado() != null && cfdiRelacionado.getRelacionado().getUuid() != null ? cfdiRelacionado.getRelacionado().getUuid() : "";
+            String tipoRelacion = cfdiRelacionado.getTipoRelacion() != null ? cfdiRelacionado.getTipoRelacion() : "";
+            tipoRelacion = tiposRelacionCFDIRepository.obtenerTipoRelacion(tipoRelacion);
+            cfdis.put("num", String.valueOf(num));
+            cfdis.put("uuidRelacionado", uuidRelacionado);
+            cfdis.put("tipoRelacion", tipoRelacion);
+            cfdiRelacionados.add(cfdis);
+            num++;
+        }
+    }
+
+    private void obtenerListaProductos(CFDI cfdi) {
+        BigDecimal totalDescuentoValor;
         productos = new ArrayList<>();
         int num = 1;
         totalDescuentoValor = BigDecimal.ZERO;
@@ -212,9 +239,9 @@ public class GenerarArchivoPDF {
                 Map<String, String> producto = new HashMap<>();
                 BigDecimal descuentoProducto = concepto.getDescuento() != null ? concepto.getDescuento() : BigDecimal.ZERO;
                 producto.put("num", String.valueOf(num));
-                producto.put("nombreProducto", concepto.getDescripcion() != null ? concepto.getDescripcion() : "");
-                producto.put("medida", concepto.getClaveUnidad() != null ? concepto.getClaveUnidad() : "");
-                producto.put("clave", concepto.getClaveProdServ() != null ? concepto.getClaveProdServ() : "");
+                producto.put("nombreProducto", Utilities.valorOEmpty(concepto.getDescripcion()));
+                producto.put("medida", Utilities.valorOEmpty(concepto.getClaveUnidad()));
+                producto.put("clave", Utilities.valorOEmpty(concepto.getClaveProdServ()));
                 producto.put("cantidad", concepto.getCantidad() != null ? concepto.getCantidad().toString() : "0");
                 producto.put("precioU", Utilities.formatoPesos.format(concepto.getValorUnitario() != null ? concepto.getValorUnitario() : BigDecimal.ZERO));
                 producto.put("totalProd", Utilities.formatoPesos.format(concepto.getTotal() != null ? concepto.getTotal() : BigDecimal.ZERO));
@@ -225,55 +252,79 @@ public class GenerarArchivoPDF {
                 num++;
             }
         }
-
-        List<CfdiRelacionados> relacionados = cfdi.getCfdiRelacionados();
-        if (relacionados != null && !relacionados.isEmpty()) {
-            cfdiRelacionados = new ArrayList<>();
-            num = 1;
-            for (CfdiRelacionados cfdiRelacionado : relacionados) {
-                Map<String, String> cfdis = new HashMap<>();
-                String uuidRelacionado = cfdiRelacionado.getRelacionado() != null && cfdiRelacionado.getRelacionado().getUuid() != null ? cfdiRelacionado.getRelacionado().getUuid() : "";
-                String tipoRelacion = cfdiRelacionado.getTipoRelacion() != null ? cfdiRelacionado.getTipoRelacion() : "";
-                tipoRelacion = tiposRelacionCFDIRepository.obtenerTipoRelacion(tipoRelacion);
-                cfdis.put("num", String.valueOf(num));
-                cfdis.put("uuidRelacionado", uuidRelacionado);
-                cfdis.put("tipoRelacion", tipoRelacion);
-                cfdiRelacionados.add(cfdis);
-                num++;
-            }
-        } else {
-            cfdiRelacionados = Collections.emptyList();
-        }
     }
+
 
     private void obtenerValoresPagos(CFDI cfdi) {
         pagos = new ArrayList<>();
         List<Pago> pagosXML = cfdi.getComplemento().getPagos().getPago();
+        pagosXML = procesarListaPagos(pagosXML);
         for(Pago pago : pagosXML) {
             Map<String, Object> map = new HashMap<>();
             String fechaPago = pago.getFechaPago() != null ? pago.getFechaPago() : "";
             fechaPago = Utilities.porcesarFechasCFDI(fechaPago);
-            map.put("rfcEmisorCtaOrd", pago.getRfcEmisorCtaOrd() != null ? pago.getRfcEmisorCtaOrd() : "-");
-            map.put("rfcEmisorCtaBen", pago.getRfcEmisorCtaBen() != null ? pago.getRfcEmisorCtaBen() : "-");
-            map.put("numOperacion", pago.getNumOperacion() != null ? pago.getNumOperacion() : "-");
-            map.put("nomBanco", pago.getNomBancoOrdExt() != null ? pago.getNomBancoOrdExt() : "-");
-            map.put("ctaBeneficiario", pago.getCtaBeneficiario() != null ? pago.getCtaBeneficiario() : "-");
+            map.put("rfcEmisorCtaOrd", Utilities.valorOEmpty(pago.getRfcEmisorCtaOrd()));
+            map.put("rfcEmisorCtaBen", Utilities.valorOEmpty(pago.getRfcEmisorCtaBen()));
+            map.put("numOperacion", Utilities.valorOEmpty(pago.getNumOperacion()));
+            map.put("nomBanco", Utilities.valorOEmpty(pago.getNomBancoOrdExt()));
+            map.put("ctaBeneficiario", Utilities.valorOEmpty(pago.getCtaBeneficiario()));
             map.put("fechaPago", fechaPago);
-            map.put("ctaOrdenante", pago.getCtaOrdenante() != null ? pago.getCtaOrdenante() : "-");
-            map.put("moneda", pago.getMonedaP() != null ? pago.getMonedaP() : "-");
+            map.put("ctaOrdenante", Utilities.valorOEmpty(pago.getCtaOrdenante()));
+            map.put("moneda", Utilities.valorOEmpty(pago.getMonedaP()));
             String tipoCambioString = pago.getTipoCambioP() != null ? pago.getTipoCambioP() : null;
             BigDecimal tipoCambio = tipoCambioString != null ? BigDecimal.valueOf(Double.parseDouble(tipoCambioString)) : BigDecimal.ZERO;
             map.put("tipoCambio", Utilities.formatoPesos.format(tipoCambio));
             int formaPago = pago.getFormaDePagoP() != null ? pago.getFormaDePagoP() : 0;
             String formaPagoString = catalogoFormaPagoRepository.obtenerFormaPago(formaPago);
-            map.put("formaPago",formaPagoString != null ? formaPagoString : "-");
+            map.put("formaPago",Utilities.valorOEmpty(formaPagoString));
             map.put("monto", Utilities.formatoPesos.format(pago.getMonto()));
             map.put("doctosRelacionados", pago.getDoctoRelacionado());
             pagos.add(map);
         }
+    }
 
+    public List<Pago> procesarListaPagos(List<Pago> pagos) {
+        Map<String, Pago> pagosAgrupados = new HashMap<>();
 
+        for (Pago pago : pagos) {
+            String key = (Utilities.valorOEmpty(pago.getRfcEmisorCtaOrd())) + "||" +
+                    (Utilities.valorOEmpty(pago.getRfcEmisorCtaBen())) + "||" +
+                    (Utilities.valorOEmpty(pago.getNumOperacion())) + "||" +
+                    (Utilities.valorOEmpty(pago.getNomBancoOrdExt())) + "||" +
+                    (Utilities.valorOEmpty(pago.getCtaBeneficiario())) + "||" +
+                    (Utilities.valorOEmpty(pago.getFechaPago())) + "||" +
+                    (Utilities.valorOEmpty(pago.getCtaOrdenante())) + "||" +
+                    (Utilities.valorOEmpty(pago.getMonedaP())) + "||" +
+                    (Utilities.valorOEmpty(pago.getTipoCambioP())) + "||" +
+                    (Utilities.valorOEmpty(String.valueOf(pago.getFormaDePagoP())));
 
+            Pago existingPago = pagosAgrupados.get(key);
+
+            if (existingPago == null) {
+                if (pago.getMonto() == null) {
+                    pago.setMonto(BigDecimal.ZERO);
+                }
+                pagosAgrupados.put(key, pago);
+            } else {
+
+                BigDecimal montoActual = pago.getMonto();
+                if (montoActual == null) {
+                    montoActual = BigDecimal.ZERO;
+                }
+
+                BigDecimal montoExistente = existingPago.getMonto();
+                if (montoExistente == null) {
+                    montoExistente = BigDecimal.ZERO;
+                }
+
+                existingPago.setMonto(montoExistente.add(montoActual));
+
+                if (pago.getDoctoRelacionado() != null) {
+                    existingPago.getDoctoRelacionado().addAll(pago.getDoctoRelacionado());
+                }
+            }
+        }
+        return new ArrayList<>(pagosAgrupados.values());
     }
 
     public byte [] generarPDF(CFDI cfdi) throws DocumentException {
@@ -421,7 +472,7 @@ public class GenerarArchivoPDF {
             // Ajusta las anchuras relativas de las columnas (ej: 1f para etiquetas, 2f para valores)
             table.setWidths(new float[]{2f, 3f, 1f, 1.5f, 3.5f});
         } catch (DocumentException e) {
-            logr.log(Level.WARNING, "Error al establecer las anchuras de la tabla en createDataTable", e);
+            logr.log(Level.WARNING, "Error al establecer el ancho de la tabla en createDataTable" + e);
         }
 
         for (String[] row : rows) {

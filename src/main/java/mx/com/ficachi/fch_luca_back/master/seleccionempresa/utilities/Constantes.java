@@ -382,10 +382,21 @@ public final class Constantes {
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR = "impuesto_retenido_isr";
     public static final String EXPORTACIONDETALLESXML_TOTAL = "total";
 
-    //LLaves usadas para la entidad 'tipos_monedas'
-    public static final String TIPOS_MONEDAS_ID = "id_tipos_moneda";
-    public static final String TIPOS_MONEDAS_DESCRIPCION = "descripcion";
-    public static final String TIPOS_MONEDAS_CLAVE = "clave";
+    //Llaves usadas para el objeto 'Pagos'
+    public static final String PAGOS_PAGO = "Pago";
+
+    //Llaves usadas para el objeto 'Pago'
+    public static final String PAGO_RFC_EMISOR_CTA_ORD = "RfcEmisorCtaOrd";
+    public static final String PAGO_RFC_EMISOR_CTA_BEN = "RfcEmisorCtaBen";
+    public static final String PAGO_NUM_OPERACION = "NumOperacion";
+    public static final String PAGO_NOM_BANCO_ORD_EXT = "NomBancoOrdExt";
+    public static final String PAGO_CTA_BENEFICIARIO = "CtaBeneficiario";
+    public static final String PAGO_FECHA_PAGO = "FechaPago";
+    public static final String PAGO_CTA_ORDENANTE = "CtaOrdenante";
+    public static final String PAGO_MONEDA_P = "MonedaP";
+    public static final String PAGO_TIPO_CAMBIO_P = "TipoCambioP";
+    public static final String PAGO_FORMA_DE_PAGO_P = "FormaDePagoP";
+    public static final String PAGO_MONTO = "Monto";
 
     // Llaves compartidas.
     public static final String CADENA_ACTUAL = "actual";

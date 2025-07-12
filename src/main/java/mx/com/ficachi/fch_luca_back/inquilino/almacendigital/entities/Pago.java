@@ -9,7 +9,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.List;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CFDI_DOCTORELACIONADO;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Setter
 @Getter
@@ -20,38 +20,37 @@ public class Pago {
     @JacksonXmlProperty(localName = CFDI_DOCTORELACIONADO)
     private List<DoctoRelacionado> doctoRelacionado;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "RfcEmisorCtaOrd")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_RFC_EMISOR_CTA_ORD)
     private String rfcEmisorCtaOrd;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "RfcEmisorCtaBen")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_RFC_EMISOR_CTA_BEN)
     private String rfcEmisorCtaBen;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "NumOperacion")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_NUM_OPERACION)
     private String numOperacion;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "NomBancoOrdExt")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_NOM_BANCO_ORD_EXT)
     private String nomBancoOrdExt;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "CtaBeneficiario")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_CTA_BENEFICIARIO)
     private String ctaBeneficiario;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "FechaPago")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_FECHA_PAGO)
     private String fechaPago;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "CtaOrdenante")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_CTA_ORDENANTE)
     private String ctaOrdenante;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "MonedaP")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_MONEDA_P)
     private String monedaP;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "TipoCambioP")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_TIPO_CAMBIO_P)
     private String tipoCambioP;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "FormaDePagoP")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_FORMA_DE_PAGO_P)
     private Integer formaDePagoP;
 
-    @JacksonXmlProperty(isAttribute = true,localName = "Monto")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGO_MONTO)
     private BigDecimal monto;
-
 
 }

@@ -7,12 +7,14 @@ import lombok.Getter;
 
 import java.util.List;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.PAGOS_PAGO;
+
 @Getter
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Pagos {
 
     @JacksonXmlElementWrapper(useWrapping = false)
-    @JacksonXmlProperty(isAttribute = true,localName = "Pago")
+    @JacksonXmlProperty(isAttribute = true,localName = PAGOS_PAGO)
     private List<Pago> pago;
 
 

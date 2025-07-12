@@ -317,6 +317,13 @@ public class ArchivosDetallesXML {
         String rutaXML = archivoRepository.obtenerRutaArchivo(idArchivo);
         File file = new File(rutaXML);
         InputStream fileRead = new FileInputStream(file);
-        return mapeoDeXML.readValue(fileRead, CFDI.class);
+
+        CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
+        if(cfdi == null){
+            logger.error("No se encontró el archivo: " + idCatalogoCFDI);
+            throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);
+        }
+
+        return cfdi;
     }
 }

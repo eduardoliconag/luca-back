@@ -63,4 +63,8 @@ public class Utilities {
         return fechaSinHora + " " + horaConSegundos;
 
     }
+
+    public static String valorOEmpty(String valor) {
+        return valor != null ? valor : "";
+    }
 }
