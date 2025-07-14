@@ -28,6 +28,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             cuc.id_catalogo_uso_cfdi as uso,
             dcx.tipo_comprobante,
             dcx.metodo_pago,
+            dcx.id_moneda,
             dcx.id_forma_pago,
             dcx.tipo_cambio,
             dx.producto,
