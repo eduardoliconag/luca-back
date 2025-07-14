@@ -49,7 +49,9 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         JOIN datos_cfdi_xml dcx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
         JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
         left JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
-        WHERE (:fecha IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fecha, '%'))
+        WHERE (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
+        AND (:fecha IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
+        AND (:serieFolio IS NULL OR CONCAT(dcx.serie, '-', dcx.folio) LIKE CONCAT('%', :serieFolio, '%'))
         AND (:emisor IS NULL OR CONCAT(dcx.razon_social , ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
         AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
         AND (:tipo IS NULL OR dcx.tipo_comprobante = :tipo)
