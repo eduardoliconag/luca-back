@@ -13,6 +13,7 @@ const selectedMonth = args[4];
 const diaInicio = parseInt(args[5]);
 const diaFin = parseInt(args[6]);
 const downloadPath = path.resolve(args[7]);
+const rfc = args[10]; 
 const botId = args[8];
 const todoElMes = args[9] === "true";
 
@@ -24,13 +25,17 @@ async function main() {
 
     try {
         await abrirPagina(page);
-        await elementoClick(page, '#buttonFiel', 5000, 1000, '#privateKeyPassword');
+        await elementoClick(page, '#buttonFiel', 5000, 3000, '#privateKeyPassword');
         const rutaCertificado = path.resolve(rutaCert);
         await subirArchivo(page, '#fileCertificate', rutaCertificado);
         const rutaLlave = path.resolve(rutaKey);
         await subirArchivo(page, '#filePrivateKey', rutaLlave);
+        await comprobarRFC(page, '#rfc', 3000);
         await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
         await elementoClick(page, '#submit', 25000, 1000, '#ctl00_MainContent_UpnlBusqueda', '#divError');
+        await verificarErroresInternos(page)
+        await verificarCredenciales(page)
+        await verificarBloqueoSesionAntesDeClick(page)
         await elementoClick(page, 'a[title="Facturas Recibidas"]', 5000);
         await elementoClick(page, '#ctl00_MainContent_RdoFechas', 5000);
         await seleccionarOpcion(page, '#DdlAnio', selectedYear, 1000, 1000);
@@ -44,7 +49,6 @@ async function main() {
         if (page.url().includes("ConsultaReceptor.aspx")) {
             await elementoClick(page, '#anchorClose', 5000, 500);
         }
-
         // console.log(JSON.stringify(resultados));
         // console.log(`(${botId}) --- Navegador cerrado ---`);
         await browser.close();
@@ -129,7 +133,11 @@ async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle
 
         // Si no se logró el acceso, intenta nuevamente (hasta el máximo permitido)
         if (intento === intentosMax) {
-            throw new Error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
+            //throw new Error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
+            //console.error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
+            console.error(`No se pudo acceder a la página.
+`);
+            process.exit();
         }
     }
 }
@@ -152,6 +160,7 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
     try {
         // Espera a que el elemento esté disponible en la página
         const elemento = await page.waitForSelector(selector, { timeout });
+        //await verificarBloqueoSesionAntesDeClick (page);
         await elemento.click(); // Realiza la acción de clic
         // console.log(`(${botId}) ✅ Se interactuó con el elemento ${selector}.`);
 
@@ -164,7 +173,7 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
 
             if (visible) {
                 const mensajeError = await page.$eval(selectorError, el => el.innerText.trim());
-                throw new Error(`login${mensajeError}`);
+                //throw new Error(`login${mensajeError}`);
             }
         }
 
@@ -174,7 +183,7 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
                 await page.waitForSelector(selectorAux, { timeout }); // Espera a que aparezca el elemento auxiliar
                //  console.log(`(${botId}) ✅ Se detectó ${selectorAux}, confirmando que la acción fue exitosa.`);
             } catch {
-                throw new Error(`No se encontró el elemento ${selectorAux}, confirmando que la acción no fue exitosa.`);
+                //throw new Error(`No se encontró el elemento ${selectorAux}, confirmando que la acción no fue exitosa.`);
             }
         } else {
             // Si no hay selector auxiliar, espera un tiempo predeterminado (2s)
@@ -182,7 +191,51 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
         }
         return true; // Indica que la interacción fue exitosa
     } catch (error) {
-        throw new Error(`${error.message}`);
+       // throw new Error(`${error.message}`);
+    }
+}
+
+/**
+ * Verifica si existe un mensaje de bloqueo por exceso de sesiones.
+ * Si lo detecta, lanza una excepción antes de continuar con el flujo.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página.
+ * @throws {Error} Si se encuentra el mensaje de bloqueo del SAT.
+ */
+async function verificarBloqueoSesionAntesDeClick(page) {
+    const mensajeBloqueo = await page.evaluate(() => {
+        const posiblesMensajes = Array.from(document.querySelectorAll('div, span, p'))
+            .map(el => el.innerText.trim())
+            .filter(texto => texto.includes('Se ha alcanzado la cantidad máxima de sesiones permitidas'));
+        return posiblesMensajes.length > 0 ? posiblesMensajes[0] : null;
+    });
+
+    if (mensajeBloqueo) {
+        //throw new Error(`Cantidad se sesiones permitidas excedida`);
+        console.error(`Cantidad se sesiones permitidas excedida.`);
+        process.exit();
+
+    }
+}
+
+/**
+ * Verifica si existe un mensaje generado por un error interno.
+ * Si lo detecta, lanza una excepción antes de continuar con el flujo.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página.
+ * @throws {Error} Si se encuentra el mensaje de error por parte del SAT.
+ */
+async function verificarErroresInternos(page) {
+await new Promise(resolve => setTimeout(resolve, 2000));
+ const mensajeBloqueo = await page.evaluate(() => {
+        const bodyText = document.body?.innerText || '';
+        return bodyText.includes('Error: HTTP 500 Internal Server Error') ? 'HTTP 500 Internal Server Error' : null;
+    });
+
+    if (mensajeBloqueo && mensajeBloqueo != null) {
+        //throw new Error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error`);
+        console.error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error.`);
+        process.exit();
     }
 }
 
@@ -202,7 +255,9 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
        //  console.log(`(${botId}) ✅ Archivo subido exitosamente: ${rutaArchivo}`);
         return true;
     } catch (error) {
-        throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
+        //throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
+        console.error(`Error al subir el archivo (${rutaArchivo}).`);
+        process.exit();
     }
 }
 
@@ -232,7 +287,9 @@ async function escribirEnElemento(page, selector, texto, timeout = 5000, tiempoT
         // console.log(`(${botId}) ✅ Se escribió correctamente en ${selector}.`);
         return true;
     } catch (error) {
-        throw new Error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        //throw new Error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        console.error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        process.exit();
     }
 }
 
@@ -266,7 +323,9 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
         }, selector, valor);
 
         if (!existeOpcion) {
-            throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
+            //throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
+            console.error(`El valor ${valor} no está disponible en ${selector}.`);
+            process.exit();
         }
 
         // Seleccionar la opción dentro del `<select>`
@@ -284,7 +343,10 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 
         return true; // Indicar éxito
     } catch (error) {
-        throw new Error(`Error al seleccionar en ${selector}.`);
+        //throw new Error(`Error al seleccionar en ${selector}.`);
+        console.error(`Error al seleccionar en ${selector}.`);
+        process.exit();
+
     }
 }
 
@@ -298,7 +360,6 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
  */
 async function seleccionarDia(page, selector, inicio, fin) {
     try {
-        await new Promise(r => setTimeout(r,1000));
         let paginas = await page.$$('li.pg-normal a');
         let numPaginas = paginas.length;
 
@@ -315,7 +376,14 @@ async function seleccionarDia(page, selector, inicio, fin) {
             await seleccionarDiasConPaginacion(page, selector, inicio, fin);
         }
     } catch (error) {
-        throw new Error(`Error al seleccionar ${selector}.`);
+        if(error.message.includes("Se ha alcanzado el limite de 2,000 descargas por día")){
+            console.error(error)
+            process.exit();
+            //throw error;
+        }
+        //throw new Error(`Error al seleccionar ${selector} :`+ error);
+        console.error(`Error al seleccionar ${selector} :`+ error);
+        process.exit();
     }
 }
 
@@ -343,13 +411,54 @@ async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
 }
 
 /**
+ * Verifica si se ha alcanzado el límite de 2,000 descargas diarias impuesto por el SAT.
+ *
+ * @param {import('puppeteer').Page} page - Instancia actual de la página.
+ * @throws {Error} Si el mensaje de límite de descarga es visible.
+ */
+async function verificarLimiteDescargasSAT(page) {
+    //await new Promise(resolve => setTimeout(resolve, 1000));
+    const mensajeLimite = await page.evaluate(() => {
+        const elementos = Array.from(document.querySelectorAll('div, span, p'));
+        return elementos.map(el => el.innerText.trim())
+            .find(texto =>
+                texto.includes('Ya no puedes descargar más documentos') ||
+                texto.includes('únicamente se permite descargar un máximo de 2,000')
+            );
+    });
+
+    if (mensajeLimite) {
+        //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
+        console.error(`Se ha alcanzado el limite de 2,000 descargas por día.`);
+        process.exit();
+    }
+}
+
+async function verificarCredenciales(page) {
+    //await new Promise(resolve => setTimeout(resolve, 1000));
+    const mensajeLimite = await page.evaluate(() => {
+        const elementos = Array.from(document.querySelectorAll('div, span, p'));
+        return elementos.map(el => el.innerText.trim())
+            .find(texto =>
+                texto.includes('Certificado, clave privada o contraseña de clave privada inválidos, inténtelo nuevamente.')
+            );
+    });
+
+    if (mensajeLimite) {
+        //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
+        console.error(`Certificado, clave privada o contraseña de clave privada inválidos. Inténtelo nuevamente. 
+`);
+        process.exit();
+    }
+}
+
+/**
  * Maneja la selección de días cuando hay 20 páginas o menos.
  */
 async function seleccionarDiasSinPaginacion(page) {
     let paginas = await page.$$('li.pg-normal a');
     let numPaginas = paginas.length;
-    resultados.totalPag = paginas.length;
-
+    resultados.totalPag = numPaginas;
     await buscarbotonesDeDescarga(page, `Página 1 de ${numPaginas + 1}`);
     console.log(JSON.stringify(resultados));
 
@@ -358,12 +467,16 @@ async function seleccionarDiasSinPaginacion(page) {
         if (paginas[actual]) {
             resultados.diaOrPag++;
             await paginas[actual].click();
-            await new Promise(r => setTimeout(r, 1000));
+            await new Promise(r => setTimeout(r, 100));
+            if(actual == 5){
+                console.log("homlam");
+            }
             await buscarbotonesDeDescarga(page, `Página ${actual + 2} de ${numPaginas + 1}`);
-            console.log(JSON.stringify(resultados));
+            console.log(`${JSON.stringify(resultados)}`);
         }
     }
 }
+
 
 /**
  * Busca los botones de descarga de CFDIs en la página y los activa si están disponibles.
@@ -383,33 +496,28 @@ async function buscarbotonesDeDescarga(page, cadena) {
 
         // Si la fila no está oculta, buscar el botón de descarga
         if (!style.includes('display: none;')) {
-
-            const textos = await fila.$$eval('td', tds => tds.map(td => td.innerText.trim()));
-
-			// Si NO contiene "Nómina" ni "Traslado", agregar el botón
-			const tiposExcluidos = ['Nómina', 'Traslado'];
-            const contieneTipoExcluido = textos.some(texto =>
-            tiposExcluidos.some(tipo => texto.includes(tipo))
-            );
-            if (!contieneTipoExcluido) {
-                const boton = await fila.$('span#BtnDescarga');
-                if (boton) botones.push(boton);
-            }
-
+            const boton = await fila.$('span#BtnDescarga');
+            if (boton) botones.push(boton);
         }
     }
 
     // Si no se encontraron botones, registrar un mensaje de error
     if (botones.length > 0) {
+        
         for (const boton of botones) {
+         try{
             // Hacer clic en cada botón de descarga
-            await boton.click();
+            await page.evaluate(el => el.click(), boton);
 
+            await verificarLimiteDescargasSAT(page);
             // Esperar a que se complete la descarga antes de continuar
             await esperarDescarga(downloadPath);
 
             // Pequeño retraso entre descargas para evitar saturación
-            await new Promise(r => setTimeout(r, 100));
+            await new Promise(r => setTimeout(r, 250));
+            }catch(error){
+                console.error('Error inesperado: ' + error)
+            }
         }
         // console.log(`(${botId})  ✅ Se encontraron ${botones.length} CFDIs en la ${cadena}.`);
     }
@@ -429,7 +537,7 @@ async function buscarbotonesDeDescarga(page, cadena) {
  *
  * 📌 Nota: `watcher.close()` detiene la observación una vez que se detecta el archivo.
  */
-function esperarDescarga(downloadPath) {
+/*function esperarDescarga(downloadPath) {
     return new Promise((resolve) => {
         const watcher = fs.watch(downloadPath, (eventType, filename) => {
             if (eventType === 'rename' && filename) {
@@ -439,6 +547,52 @@ function esperarDescarga(downloadPath) {
             }
         });
     });
+}*/
+function esperarDescarga(downloadPath, timeout = 10000) {
+    return new Promise((resolve, reject) => {
+        const inicio = Date.now();
+
+        const interval = setInterval(() => {
+            const archivos = fs.readdirSync(downloadPath);
+            const archivo = archivos.find(name => !name.endsWith('.crdownload'));
+
+            if (archivo) {
+                clearInterval(interval);
+                resultados.descargados++;
+                resolve(archivo);
+            }
+
+            if (Date.now() - inicio > timeout) {
+                clearInterval(interval);
+                reject(new Error("Tiempo de espera agotado para descarga"));
+            }
+        }, 500);
+    });
+}
+
+
+async function comprobarRFC(page, selector, timeout = 5000) {
+    try {
+        // Espera a que el elemento esté disponible en la página
+        const elemento = await page.waitForSelector(selector, { timeout });
+		
+		const rfcOnPage = await page.$eval(selector, el => el.value.trim());
+		
+		if(rfc !== rfcOnPage){
+			resultados.error = `El RFC de la empresa no coincide las credenciales.`;
+			/*console.log(`${JSON.stringify(resultados)}`);
+			throw new Error(`${resultados.error}`);*/
+            console.error(`${resultados.error}`);
+            process.exit();
+		} 
+		
+    } catch (error) {
+		resultados.error = error.message;
+		//console.log(`${JSON.stringify(resultados)}`);
+        //throw new Error(`${error.message}`);
+        console.error(`${resultados.error}`)
+        process.exit();
+    }
 }
 
 main();

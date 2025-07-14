@@ -464,7 +464,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 Thread.currentThread().interrupt(); // Marcamos el hilo como interrumpido
                 procesosActivos.remove(keyProceso);
                 procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, MENSAJE_ERROR_BOT+ ": " + e.getMessage()));
+                        botId, /*MENSAJE_ERROR_BOT+ ": " + */e.getMessage()));
                 logger.log(Level.WARNING, String.format(LOGGER_ERROR_INTERRUPCIONBOT, botId, e.getMessage()), e);
 
             } catch (Exception e) {
