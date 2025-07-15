@@ -68,23 +68,23 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
         }
 
-        List<String> uuids = archivosProcesados.stream()
-                .map(CFDIProcesado::getUuid)
-                .toList();
-
-        Set<String> existentes = new HashSet<>(catalogoCFDIRepo.obtenerUUIDsExistentes(uuids));
-
-        List<CFDIProcesado> archivosProcesadosSinRepetidos = archivosProcesados.stream()
-                .filter(p -> !existentes.contains(p.getUuid()))
-                .toList();
-        int archivosFiltrados = archivosProcesados.size() - archivosProcesadosSinRepetidos.size();
-        if(archivosFiltrados > 0) {
-            logger.severe("Se filtraron {" + archivosFiltrados + "} CFDIs duplicados");
-        }
-        int total = archivosProcesadosSinRepetidos.size();
-
+//        List<String> uuids = archivosProcesados.stream()
+//                .map(CFDIProcesado::getUuid)
+//                .toList();
+//
+//        Set<String> existentes = new HashSet<>(catalogoCFDIRepo.obtenerUUIDsExistentes(uuids));
+//
+//        List<CFDIProcesado> archivosProcesadosSinRepetidos = archivosProcesados.stream()
+//                .filter(p -> !existentes.contains(p.getUuid()))
+//                .toList();
+//        int archivosFiltrados = archivosProcesados.size() - archivosProcesadosSinRepetidos.size();
+//        if (archivosFiltrados > 0) {
+//            logger.severe("Se filtraron {" + archivosFiltrados + "} CFDIs duplicados");
+//        }
+//        int total = archivosProcesadosSinRepetidos.size();
+        int total = archivosProcesados.size();
         for (int i = 0; i < total; i++) {
-            CFDIProcesado procesado = archivosProcesadosSinRepetidos.get(i);
+            CFDIProcesado procesado = archivosProcesados.get(i);
             String uuidOriginal = procesado.getUuid();
             try {
                 CFDI cfdi = procesado.getCfdi();

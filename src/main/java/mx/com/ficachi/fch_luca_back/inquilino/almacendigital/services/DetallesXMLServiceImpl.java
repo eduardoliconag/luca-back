@@ -227,6 +227,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    public int verificacionMultiple(List<Integer> listaXML){
+
+        if(listaXML.isEmpty()){
+            return 1;
+        }
+
+        for (int i = 0; i < listaXML.size(); i++) {
+            Integer idDetalleXMl = listaXML.get(i);
+            int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
+            int nuevoEstatus;
+            nuevoEstatus = estatusActual != 1 ? 1 : 0;
+            datosCFDIXMLRepository.cambiarEstatus(i, nuevoEstatus);
+        }
+        return 0;
+    }
+
 
     public int mandarAMetodos (List<Map<String, Object>> detallesXML) {
         if (detallesXML.isEmpty()) {
@@ -260,7 +276,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     public int descartarXML(long idDetalleXMl) {
         try{
-            datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl);
+            //datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl);
             return 0;
         }catch(Exception e){
             logger.error("Error al cambiar el estatus", e);

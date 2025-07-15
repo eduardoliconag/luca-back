@@ -17,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -104,9 +103,9 @@ public class AdministradorDeAlmacenDigital {
     }
 
     @PostMapping("/guardar-detalles-xml")
-    public ResponseEntity<?> asignarCentroDeCostos(@RequestBody List<Map<String, Object>> detallesXML) {
+    public ResponseEntity<?> asignarVerificacionMultiple(@RequestBody List<Integer> detallesXML) {
 
-        int respuesta = detallesXMLService.mandarAMetodos(detallesXML);
+        int respuesta = detallesXMLService.verificacionMultiple(detallesXML);
         Map<String, Object> resultado = new HashMap<>();
         resultado.put(KEY_ESTATUS, respuesta);
         if(respuesta == 0){

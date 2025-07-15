@@ -135,8 +135,7 @@ async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle
         if (intento === intentosMax) {
             //throw new Error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
             //console.error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
-            console.error(`No se pudo acceder a la página.
-`);
+            console.error(`No se pudo acceder a la página.`);
             process.exit();
         }
     }
@@ -212,7 +211,7 @@ async function verificarBloqueoSesionAntesDeClick(page) {
 
     if (mensajeBloqueo) {
         //throw new Error(`Cantidad se sesiones permitidas excedida`);
-        console.error(`Cantidad se sesiones permitidas excedida.`);
+        console.error(`Se ha excedido el número de sesiones permitidas. Cierre otra sesión para continuar.`);
         process.exit();
 
     }
@@ -234,7 +233,7 @@ await new Promise(resolve => setTimeout(resolve, 2000));
 
     if (mensajeBloqueo && mensajeBloqueo != null) {
         //throw new Error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error`);
-        console.error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error.`);
+        console.error(`Error en el portal. Inténtelo nuevamente más tarde. `);
         process.exit();
     }
 }
@@ -256,7 +255,7 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
         return true;
     } catch (error) {
         //throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
-        console.error(`Error al subir el archivo (${rutaArchivo}).`);
+        console.error(`Error al cargar los archivos .cer y .key. Inténtelo nuevamente.`);
         process.exit();
     }
 }
@@ -288,7 +287,7 @@ async function escribirEnElemento(page, selector, texto, timeout = 5000, tiempoT
         return true;
     } catch (error) {
         //throw new Error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
-        console.error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        console.error(`$$$ No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
         process.exit();
     }
 }
@@ -324,7 +323,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 
         if (!existeOpcion) {
             //throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
-            console.error(`El valor ${valor} no está disponible en ${selector}.`);
+            console.error(`$$$ El valor ${valor} no está disponible en ${selector}.`);
             process.exit();
         }
 
@@ -344,7 +343,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
         return true; // Indicar éxito
     } catch (error) {
         //throw new Error(`Error al seleccionar en ${selector}.`);
-        console.error(`Error al seleccionar en ${selector}.`);
+        console.error(`$$$ Error al seleccionar en ${selector}.`);
         process.exit();
 
     }
@@ -382,7 +381,7 @@ async function seleccionarDia(page, selector, inicio, fin) {
             //throw error;
         }
         //throw new Error(`Error al seleccionar ${selector} :`+ error);
-        console.error(`Error al seleccionar ${selector} :`+ error);
+        console.error(`$$$ Error al seleccionar ${selector} :`+ error);
         process.exit();
     }
 }
@@ -516,7 +515,7 @@ async function buscarbotonesDeDescarga(page, cadena) {
             // Pequeño retraso entre descargas para evitar saturación
             await new Promise(r => setTimeout(r, 250));
             }catch(error){
-                console.error('Error inesperado: ' + error)
+                console.error('$$$ Error inesperado: ' + error)
             }
         }
         // console.log(`(${botId})  ✅ Se encontraron ${botones.length} CFDIs en la ${cadena}.`);
@@ -564,7 +563,7 @@ function esperarDescarga(downloadPath, timeout = 10000) {
 
             if (Date.now() - inicio > timeout) {
                 clearInterval(interval);
-                reject(new Error("Tiempo de espera agotado para descarga"));
+                reject(new Error("$$$ Tiempo de espera agotado para descarga"));
             }
         }, 500);
     });
@@ -579,7 +578,7 @@ async function comprobarRFC(page, selector, timeout = 5000) {
 		const rfcOnPage = await page.$eval(selector, el => el.value.trim());
 		
 		if(rfc !== rfcOnPage){
-			resultados.error = `El RFC de la empresa no coincide las credenciales.`;
+			resultados.error = `Las credenciales no corresponden al RFC registrado. Verifique e inténtelo nuevamente.`;
 			/*console.log(`${JSON.stringify(resultados)}`);
 			throw new Error(`${resultados.error}`);*/
             console.error(`${resultados.error}`);

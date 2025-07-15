@@ -72,6 +72,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
     public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso";
+    public static final String MENSAJE_ERROR_ERRORGENERAL = "Error inesperado. Inténtelo nuevamente.";
     public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
     public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
     public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
@@ -87,15 +88,15 @@ public final class Constantes {
             "'<strong>XML</strong>'.";
     public static final String MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA = "El archivo <strong>%s</strong> se subió " +
             "correctamente.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = "%s : El CFDI no es versión 4.0.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = "%s : El RFC del receptor no coincide con la " +
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = "El archivo %s : El CFDI no es versión 4.0.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = "El archivo %s : El RFC del receptor no coincide con la " +
             "empresa actual.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = "%s : El ejercicio no correponde con el " +
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = "El archivo %s : El ejercicio no correponde con el " +
             "seleccionado en la tabla.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = "%s : El periodo no corresponde con el " +
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = "El archivo %s : El periodo no corresponde con el " +
             "seleccionado en la tabla.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = "%s : El CFDI ya existe en la BD.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = "%s : El tipo de comprobante del CFDI ingresado " +
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = "El archivo %s : El CFDI ya existe en la Empresa.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = "El archivo %s : El tipo de comprobante del CFDI ingresado " +
             "no es admitido.";
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'

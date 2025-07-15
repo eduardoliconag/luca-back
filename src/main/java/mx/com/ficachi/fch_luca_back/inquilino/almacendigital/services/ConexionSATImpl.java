@@ -638,9 +638,14 @@ public class ConexionSATImpl implements ConexionSAT{
         String line;
         while ((line = errorReader.readLine()) != null) {
             logger.severe(line);
-            errorBuilder.append(line);
+            if(line.startsWith("$") || line.contains("$$$")) {
+                errorBuilder = new StringBuilder(MENSAJE_ERROR_ERRORGENERAL);
+            }else {
+                errorBuilder.append(line);
+            }
         }
         if (errorBuilder.length() > 0) {
+
             procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder.toString()));
             sessionServ.registerDescargaBot(-1, 0, 0, botId);
             procesosActivos.remove(keyProceso);
@@ -723,6 +728,7 @@ public class ConexionSATImpl implements ConexionSAT{
                     proceso.destroyForcibly(); // Forzar si no se detuvo
                     proceso.waitFor(3, TimeUnit.SECONDS);
                 }
+                //LECHUGA
                 return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
                         KEY_ESTATUS, CODIGO_EXITO);
             } catch (InterruptedException e) {

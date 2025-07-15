@@ -341,8 +341,8 @@ public class CFDIServiceImpl implements CFDIService{
 
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
-            if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0){
-//               procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE, nameNegrita));
+            if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 ){
+               procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE, nameNegrita));
                procesado.setExiste(true);
                return procesado;
             }

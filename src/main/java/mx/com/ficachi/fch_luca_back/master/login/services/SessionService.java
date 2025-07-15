@@ -341,7 +341,7 @@ public class SessionService {
             if (partes.length == 3) {
                 try {
                     resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
-                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]));
+                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]) + 1);
                     resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
                     return resultado;
                 } catch (NumberFormatException e) {

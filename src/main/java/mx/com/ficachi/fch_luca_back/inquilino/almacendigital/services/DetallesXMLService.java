@@ -24,6 +24,5 @@ public interface DetallesXMLService {
 
     int cambiarEstatusCancelacion(long idDetalleXMl);
 
-    int mandarAMetodos (List<Map<String, Object>> detallesXML);
-
+    int verificacionMultiple(List<Integer> listaXML);
 }
