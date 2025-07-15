@@ -48,7 +48,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
         ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<Map<String, Object>>() {});
+        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
 
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
@@ -60,13 +60,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
-        String dia = (String) filtrosMap.get("dia");
+        String diaEmision = (String) filtrosMap.get("emision");
+        String diaTimbrado = (String) filtrosMap.get("timbrado");
+        String serieFolio = (String) filtrosMap.get("serieFolio");
         String fecha;
-        if(dia != null){
-            fecha = dia + "-" + periodo + "-" + ejercicio;
-        }else{
-            fecha = periodo + "-" + ejercicio;
-        }Integer estatus = null;
+
+        boolean esEmision = diaEmision != null;
+
+        Integer estatus = null;
         boolean filtrarNulos = false;
 
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
@@ -80,7 +81,18 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
 
         Pageable pageable = PageRequest.of(page, 30);
-        return detallesXMLRepository.obtenerDetallesXML(fecha, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
+        if(esEmision) {
+            fecha = diaEmision + "-" + periodo + "-" + ejercicio;
+            return detallesXMLRepository.obtenerDetallesXML(fecha, null,serieFolio, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
+
+        }else if(diaTimbrado != null){
+            fecha = diaTimbrado + "-" + periodo + "-" + ejercicio;
+            return detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
+        }
+
+        fecha = periodo + "-" + ejercicio;
+        return detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
+
     }
 
 

@@ -425,6 +425,8 @@ public final class Constantes {
     public static final String CADENA_CAPITAL_FECHA = "Fecha";
     public static final String CADENA_FECHAS = "Fechas";
     public static final String CADENA_FECHATIMBRADO = "FechaTimbrado";
+    public static final String CADENA_TIMBRADO = "timbrado";
+    public static final String CADENA_EMISION = "emision";
     public static final String CADENA_FIN = "fin";
     public static final String CADENA_FISICA = "fisica";
     public static final String CADENA_FORMA = "forma";

@@ -50,7 +50,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
         left JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
         WHERE (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
-        AND (:fecha IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
+        AND (:fechaTimbrado IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaTimbrado, '%'))
         AND (:serieFolio IS NULL OR CONCAT(dcx.serie, '-', dcx.folio) LIKE CONCAT('%', :serieFolio, '%'))
         AND (:emisor IS NULL OR CONCAT(dcx.razon_social , ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
         AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
@@ -65,7 +65,9 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         )
         ORDER BY dcx.fecha_emision
         """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerDetallesXML(@Param("fecha") String fecha, @Param("emisor") String emisor,
+    Page<Map<String, Object>> obtenerDetallesXML(@Param("fechaEmision") String fechaEmision,
+                                                 @Param("fechaTimbrado") String fechaTimbrado,
+                                                 @Param("serieFolio") String serieFolio,@Param("emisor") String emisor,
                                                  @Param("uso") String uso, @Param("tipo") String tipo, @Param("metodo") String metodo,
                                                  @Param("formaPago") Integer formaPago, @Param("producto") String producto,
                                                  @Param("centro") Integer centro, @Param("estatus") Integer estatus,

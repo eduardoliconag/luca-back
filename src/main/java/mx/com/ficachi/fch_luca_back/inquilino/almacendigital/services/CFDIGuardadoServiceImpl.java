@@ -78,7 +78,9 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 .filter(p -> !existentes.contains(p.getUuid()))
                 .toList();
         int archivosFiltrados = archivosProcesados.size() - archivosProcesadosSinRepetidos.size();
-        logger.severe("Se filtraron {" + archivosFiltrados + "} CFDIs duplicados");
+        if(archivosFiltrados > 0) {
+            logger.severe("Se filtraron {" + archivosFiltrados + "} CFDIs duplicados");
+        }
         int total = archivosProcesadosSinRepetidos.size();
 
         for (int i = 0; i < total; i++) {

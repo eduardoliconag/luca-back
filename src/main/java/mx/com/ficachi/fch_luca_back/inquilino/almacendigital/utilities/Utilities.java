@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities;
 
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.text.DecimalFormat;
@@ -23,17 +24,27 @@ public class Utilities {
         meses.put("10", "oct");
         meses.put("11", "nov");
         meses.put("12", "dic");
+        return fechaDDMMYYYY(fecha, meses);
+    }
+
+    @NotNull
+    private static String fechaDDMMYYYY(String fecha, Map<String, String> meses) {
         String[] soloFecha = fecha.split(" ");
         String fechaSinHora = soloFecha[0];
         String[] partes = fechaSinHora.split("-");
         if (partes.length != 3) throw new IllegalArgumentException("Fecha inválida");
 
         String dia = partes[2];
-        String mes = meses.get(partes[1]);
+        String mes = "";
+        if(meses != null) {
+            mes = meses.get(partes[1]);
+        }else{
+            mes = partes[1];
+        }
         String anio = partes[0];
 
         if (mes == null) throw new IllegalArgumentException("Mes inválido");
-        return dia + "-" + mes + "-" + anio; // yyyy-MM-dd
+        return dia + "-" + mes + "-" + anio;
     }
 
     public static final DecimalFormat formatoPesos = new DecimalFormat("#,##0.00");
