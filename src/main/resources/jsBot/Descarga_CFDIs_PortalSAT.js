@@ -32,7 +32,7 @@ async function main() {
         await subirArchivo(page, '#filePrivateKey', rutaLlave);
         await comprobarRFC(page, '#rfc', 3000);
         await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
-        await elementoClick(page, '#submit', 25000, 1000, '#ctl00_MainContent_UpnlBusqueda', '#divError');
+        await elementoClick(page, '#submit', 5000, 1000, '#ctl00_MainContent_UpnlBusqueda', '#divError');
         await verificarErroresInternos(page)
         await verificarCredenciales(page)
         await verificarBloqueoSesionAntesDeClick(page)
