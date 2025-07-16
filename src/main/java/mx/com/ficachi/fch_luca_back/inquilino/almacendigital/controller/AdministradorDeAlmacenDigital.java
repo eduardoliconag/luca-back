@@ -71,6 +71,11 @@ public class AdministradorDeAlmacenDigital {
         return ResponseEntity.ok().body(catalogoFormasPagoService.catalogoFormasPago(filtro, pagina).getContent());
     }
 
+    @GetMapping("/obtener-centros-de-costos")
+    public ResponseEntity<?> obtenerCentrosDeCostos() {
+        return ResponseEntity.ok().body(almacenDigitalServ.obtenerCentrosDeCostosYSucursales());
+    }
+
     @GetMapping("/exportar-detalles-xml")
     public ResponseEntity<?> exportarDetallesXML(@RequestParam String periodo,
                                                  @RequestParam String ejercicio) {
@@ -103,9 +108,9 @@ public class AdministradorDeAlmacenDigital {
     }
 
     @PostMapping("/guardar-detalles-xml")
-    public ResponseEntity<?> asignarVerificacionMultiple(@RequestBody List<Integer> detallesXML) {
+    public ResponseEntity<?> asignarVerificacionMultiple(@RequestBody Map<String, Object> detallesXML) {
 
-        int respuesta = detallesXMLService.verificacionMultiple(detallesXML);
+        int respuesta = detallesXMLService.mandarAMetodos(detallesXML);
         Map<String, Object> resultado = new HashMap<>();
         resultado.put(KEY_ESTATUS, respuesta);
         if(respuesta == 0){

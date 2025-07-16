@@ -8,4 +8,5 @@ import java.util.Map;
 @Service
 public interface AlmacenDigitalService {
     Map<String, Object> validarFiltrosCFDIs(JSONObject jsonFiltros);
+    Map<String, Object> obtenerCentrosDeCostosYSucursales();
 }

@@ -26,6 +26,7 @@ public final class Constantes {
     public static final String KEY_NODEPATH = "NODE_PATH";
     public static final String KEY_NOMBREARCHIVO = "nombre_archivo";
     public static final String KEY_PERMISOS = "permisos";
+    public static final String KEY_TIPO = "tipoUsuario";
     public static final String KEY_RESULTADO = "resultado";
     public static final String KEY_TOKENTEMPORAL = "tokentemporal";
     public static final String KEY_TOKENPRINCIPAL = "tokenprincipal";

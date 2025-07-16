@@ -542,7 +542,8 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Si el código de salida es diferente a 0, indicar un error
             if (exitCode != 0) {
-                throw new InterruptedException(String.format("Error en el proceso Node.js. Código de salida: %d", exitCode));
+                logger.log(Level.SEVERE, LOGGER_ERROR_NOCONTROLADOBOT, botId + ": " + exitCode);
+                throw new InterruptedException("Error inesperado. Inténtelo nuevamente.");
             }
 
         } finally {
@@ -722,13 +723,20 @@ public class ConexionSATImpl implements ConexionSAT{
 
         if (proceso != null) {
             try {
-                sessionServ.eliminarRegistrosBot(rfc, null);
+                Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
+                sessionServ.eliminarBotDescarga(rfc, null);
+                procesosErrores.remove(keyProceso);
                 proceso.destroy();
                 if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
                     proceso.destroyForcibly(); // Forzar si no se detuvo
                     proceso.waitFor(3, TimeUnit.SECONDS);
                 }
-                //LECHUGA
+
+                String botId = String.valueOf(botInfo.get("idBot"));
+                sessionServ.registerSubidaBot(1, 0, descargados, botId);
+                iniciarSubidaBot(rfc, String.valueOf(botInfo.get("month")),
+                        String.valueOf(botInfo.get("year")), botId);
+
                 return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
                         KEY_ESTATUS, CODIGO_EXITO);
             } catch (InterruptedException e) {

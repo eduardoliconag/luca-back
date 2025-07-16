@@ -228,11 +228,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     public int verificacionMultiple(List<Integer> listaXML){
-
-        if(listaXML.isEmpty()){
-            return 1;
-        }
-
         for (int i = 0; i < listaXML.size(); i++) {
             Integer idDetalleXMl = listaXML.get(i);
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
@@ -244,44 +239,33 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-    public int mandarAMetodos (List<Map<String, Object>> detallesXML) {
-        if (detallesXML.isEmpty()) {
-            return 1;
-        }
-        for (Map<String, Object> detalle : detallesXML) {
-            Integer idDetalleXMl = (Integer) detalle.get(CADENA_IDDETALLE);
-            Integer idCentroCosto = (Integer) detalle.get(CADENA_CENTRO_DE_COSTOS);
-            boolean cancelado = (boolean) detalle.get(CADENA_CANCELADO);
-            boolean descartado = (boolean) detalle.get(CADENA_DESCARTADO);
-            int result = 0;
+    public int mandarAMetodos (Map<String, Object> detallesXML) {
 
-            if (cancelado) {
-                result = cambiarEstatusCancelacion(idDetalleXMl);
-            } else if (descartado) {
-                result = descartarXML(idDetalleXMl);
-            }
-            if (result != 0) {
-                return result;
-            }
-            if (idCentroCosto != 0) {
-                result = asignarCentrosDeCosto(idDetalleXMl, idCentroCosto);
-            }
-            if (result != 0) {
-                return result;
-            }
-        }
+
+        List<Integer> listaXML = new ArrayList<>((List<Integer>) detallesXML.get("verificacionMultiple"));
+        verificacionMultiple(listaXML);
+
         return 0;
     }
 
 
-    public int descartarXML(long idDetalleXMl) {
-        try{
-            //datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl);
+    public int descartarXML(List<Long> idDetalleXMl) {
+        int estatusDescartado = 2;
+        try {
+            for (int i = 0; i < idDetalleXMl.size(); i++) {
+                idDetalleXMl.get(i);
+                int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl.get(i));
+                if(estatusActual == 2) {
+                    estatusDescartado = 1;
+                }
+                datosCFDIXMLRepository.cambiarEstatus(i, estatusDescartado);
+            }
             return 0;
-        }catch(Exception e){
+        }catch (Exception e) {
             logger.error("Error al cambiar el estatus", e);
             return 5;
         }
+
     }
 
     public int cambiarEstatusCancelacion(long idDetalleXMl) {

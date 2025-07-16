@@ -1,14 +1,16 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
-import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.SucursalRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.NodeTree;
 import org.json.JSONObject;
+
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -18,14 +20,14 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
 
-    private final DatosCFDIXMLRepository datosCFDIXMLRepo;
-    private final EmpresaRepository empresaRepo;
+    private final CentroDeCostoRepository centroDeCostoRepo;
+    private final SucursalRepository sucursalRepo;
 
     Logger logger = Logger.getLogger(AlmacenDigitalServiceImpl.class.getName());
 
-    public AlmacenDigitalServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, EmpresaRepository empresaRepo) {
-        this.datosCFDIXMLRepo = datosCFDIXMLRepo;
-        this.empresaRepo = empresaRepo;
+    public AlmacenDigitalServiceImpl(CentroDeCostoRepository centroDeCostoRepo, SucursalRepository sucursalRepo) {
+        this.centroDeCostoRepo = centroDeCostoRepo;
+        this.sucursalRepo = sucursalRepo;
     }
 
     @Override
@@ -88,4 +90,19 @@ public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
         }
         return CODIGO_EXITO;
     }
+
+
+    public Map<String, Object> obtenerCentrosDeCostosYSucursales() {
+        Map<String, Object> resultado = new HashMap<>();
+        List<Map<String, Object>> nodosBD = centroDeCostoRepo.obtenerCentrosDeCostos();
+        resultado.put("CentrosDeCostos", NodeTree.buildTree(nodosBD, null));
+        resultado.put("Sucursales",sucursalRepo.obtenerSucursalesSinPaginacion());
+
+        return resultado;
+    }
+
+
+
+
+
 }

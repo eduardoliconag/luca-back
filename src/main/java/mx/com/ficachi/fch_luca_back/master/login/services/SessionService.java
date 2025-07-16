@@ -271,6 +271,12 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
     }
 
+    public void eliminarBotDescarga(String rfc, String idBot) {
+        String id = idBot != null ? idBot : getInfoBot(rfc).get(CADENA_IDBOT).toString();
+
+        redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
+    }
+
     public String getTempToken(String email) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
     }

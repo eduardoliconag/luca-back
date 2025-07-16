@@ -249,9 +249,9 @@ public class UsuarioServiceImpl implements UsuarioService {
                 Usuario usuario = userOpt.get();
                 if (usuario.getPermisos() != null && !usuario.getPermisos().equals(CADENA_NULL)) {
                     JsonNode permisosJson = objectMapper.readTree(usuario.getPermisos());
-
                     resultado.put(KEY_ESTATUS, CODIGO_EXITO);
                     resultado.put(KEY_PERMISOS, permisosJson);
+                    resultado.put(KEY_TIPO, usuario.getTipoUsuario());
                 }
             }
         } catch (Exception e) {

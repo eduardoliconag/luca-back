@@ -362,7 +362,7 @@ async function seleccionarDia(page, selector, inicio, fin) {
         let paginas = await page.$$('li.pg-normal a');
         let numPaginas = paginas.length;
 
-        if(todoElMes){
+        /*if(todoElMes){
             if (numPaginas > limiteDePaginas) {
                 resultados.isForDay = 1;
                 await seleccionarDiasConPaginacion(page, selector, inicio, fin);
@@ -373,7 +373,9 @@ async function seleccionarDia(page, selector, inicio, fin) {
         } else {
             resultados.isForDay = 1;
             await seleccionarDiasConPaginacion(page, selector, inicio, fin);
-        }
+        }*/
+        resultados.isForDay = 1;
+            await seleccionarDiasConPaginacion(page, selector, inicio, fin);
     } catch (error) {
         if(error.message.includes("Se ha alcanzado el limite de 2,000 descargas por día")){
             console.error(error)
@@ -563,7 +565,7 @@ function esperarDescarga(downloadPath, timeout = 10000) {
 
             if (Date.now() - inicio > timeout) {
                 clearInterval(interval);
-                reject(new Error("$$$ Tiempo de espera agotado para descarga"));
+                reject(console.error("$$$ Tiempo de espera agotado para descarga"));
             }
         }, 500);
     });

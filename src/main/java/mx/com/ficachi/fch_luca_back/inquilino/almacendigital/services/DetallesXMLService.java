@@ -18,11 +18,5 @@ public interface DetallesXMLService {
 
     ByteArrayInputStream comprimirArchivosExcel(List<ByteArrayInputStream> archivos, String nombreBase);
 
-    int asignarCentrosDeCosto(long idDetalleXMl, long idCentroCosto);
-
-    int descartarXML(long idDetalleXMl);
-
-    int cambiarEstatusCancelacion(long idDetalleXMl);
-
-    int verificacionMultiple(List<Integer> listaXML);
+    int mandarAMetodos (Map<String, Object> detallesXML);
 }

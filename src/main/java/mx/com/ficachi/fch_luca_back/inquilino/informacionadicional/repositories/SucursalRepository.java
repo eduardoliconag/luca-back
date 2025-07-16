@@ -7,9 +7,11 @@ import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -40,10 +42,18 @@ public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT * FROM sucursales WHERE nombre_sucursal LIKE CONCAT('%', :fNombre, '%') AND
-            	codigo_postal LIKE CONCAT('%', :fCodigo, '%')
-            	ORDER BY nombre_sucursal
+            codigo_postal LIKE CONCAT('%', :fCodigo, '%')
+            ORDER BY nombre_sucursal
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerSucursales(String fNombre, String fCodigo, Pageable pageable);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT nombre_sucursal FROM sucursales
+            ORDER BY nombre_sucursal
+            """, nativeQuery = true)
+    List<Map<String, Object>> obtenerSucursalesSinPaginacion();
+
 
     /**
      * Extrae una Sucursal por medio de su id.
