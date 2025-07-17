@@ -46,4 +46,10 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
             """, nativeQuery = true)
     String obtenerRutaArchivo(@Param("id") Integer id);
 
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT Concat(ruta, nombre) FROM fch_luca_cdj201230ag6.archivos where nombre = :nombre
+            """, nativeQuery = true)
+    String obtenerRutaArchivoPorNombre(@Param("nombre") String nombre);
+
 }

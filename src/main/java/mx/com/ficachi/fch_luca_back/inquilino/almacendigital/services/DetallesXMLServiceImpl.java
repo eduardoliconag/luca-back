@@ -9,6 +9,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Claves
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,22 +34,26 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     private final DetallesXMLRepository detallesXMLRepository;
     private final ExportacionDetallesXMLRepository exportacionDetallesXMLRepository;
-    private static final Logger logger = LoggerFactory.getLogger(DetallesXMLServiceImpl.class.getName());
     private final CentroDeCostoRepository centroDeCostoRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
+    private final ArchivoRepository archivoRepository;
+    private static final Logger logger = LoggerFactory.getLogger(DetallesXMLServiceImpl.class.getName());
+
 
     @Autowired
     public DetallesXMLServiceImpl(DetallesXMLRepository detallesXMLRepository,
                                   ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
                                   CentroDeCostoRepository centroDeCostoRepository,
                                   DatosCFDIXMLRepository datosCFDIXMLRepository,
-                                  ClavesProductosServiciosRepository clavesProductosServiciosRepository) {
+                                  ClavesProductosServiciosRepository clavesProductosServiciosRepository,
+                                  ArchivoRepository archivoRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
         this.centroDeCostoRepository = centroDeCostoRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
+        this.archivoRepository = archivoRepository;
     }
 
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
@@ -330,4 +335,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return consulta;
     }
 
+    public String descargarXML (Integer idDetalleXML) {
+        int idDatosCFDI = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
+        String uuid = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatosCFDI);
+        return archivoRepository.obtenerRutaArchivoPorNombre(uuid + ".xml");
+    }
 }

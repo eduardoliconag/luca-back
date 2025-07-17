@@ -8,7 +8,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDig
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
-import org.json.JSONObject;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,6 +17,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -138,6 +142,39 @@ public class AdministradorDeAlmacenDigital {
         }catch (DocumentException e) {
             e.printStackTrace(); // Considera usar un logger para errores
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Descarga el 11 excel de la plantilla
+     * @return descarga la plantilla para cargar empresas vacia
+     */
+    @GetMapping("/descargar-xml")
+    public ResponseEntity<?> descargarXML(@RequestParam Integer idDetalleXML){
+
+
+        String rute = detallesXMLService.descargarXML(idDetalleXML);
+        File ArchivoXML = new File(rute);
+
+        // Depuración: Verificar la ruta del archivo
+        System.out.println("Ruta del archivo: " + rute);
+
+        if (!ArchivoXML.exists()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("4"+ ArchivoXML);
+        }
+
+        try {
+            Path path = ArchivoXML.toPath();
+            ByteArrayResource resource = new ByteArrayResource(Files.readAllBytes(path));
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + ArchivoXML.getName())
+                    .contentType(MediaType.parseMediaType("application/xml"))
+                    .contentLength(ArchivoXML.length())
+                    .body(resource);
+        } catch (IOException e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
     }
 }

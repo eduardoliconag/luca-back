@@ -21,4 +21,6 @@ public interface DetallesXMLService {
     int mandarAMetodos (Map<String, Object> detallesXML);
 
     Map<String, Object> mostrarDetallesXML(long idDetalleXML);
+
+    String descargarXML (Integer idDetalleXML);
 }
