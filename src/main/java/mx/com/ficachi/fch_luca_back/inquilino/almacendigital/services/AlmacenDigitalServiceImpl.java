@@ -91,18 +91,4 @@ public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
         return CODIGO_EXITO;
     }
 
-
-    public Map<String, Object> obtenerCentrosDeCostosYSucursales() {
-        Map<String, Object> resultado = new HashMap<>();
-        List<Map<String, Object>> nodosBD = centroDeCostoRepo.obtenerCentrosDeCostos();
-        resultado.put("CentrosDeCostos", NodeTree.buildTree(nodosBD, null));
-        resultado.put("Sucursales",sucursalRepo.obtenerSucursalesSinPaginacion());
-
-        return resultado;
-    }
-
-
-
-
-
 }
