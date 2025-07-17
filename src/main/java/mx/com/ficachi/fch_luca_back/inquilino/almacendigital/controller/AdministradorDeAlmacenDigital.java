@@ -71,9 +71,11 @@ public class AdministradorDeAlmacenDigital {
         return ResponseEntity.ok().body(catalogoFormasPagoService.catalogoFormasPago(filtro, pagina).getContent());
     }
 
-    @GetMapping("/obtener-centros-de-costos")
-    public ResponseEntity<?> obtenerCentrosDeCostos() {
-        return ResponseEntity.ok().body(almacenDigitalServ.obtenerCentrosDeCostosYSucursales());
+    @GetMapping("/mostrar-productos-xml")
+    public ResponseEntity<?> mostrarProductosXML(@RequestParam int idDetalleXML) {
+
+        return ResponseEntity.ok().body(detallesXMLService.mostrarDetallesXML(idDetalleXML));
+
     }
 
     @GetMapping("/exportar-detalles-xml")

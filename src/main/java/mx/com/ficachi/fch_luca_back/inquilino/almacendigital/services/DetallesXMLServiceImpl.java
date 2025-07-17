@@ -3,7 +3,9 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
@@ -34,16 +36,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private static final Logger logger = LoggerFactory.getLogger(DetallesXMLServiceImpl.class.getName());
     private final CentroDeCostoRepository centroDeCostoRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
+    private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
 
     @Autowired
     public DetallesXMLServiceImpl(DetallesXMLRepository detallesXMLRepository,
                                   ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
                                   CentroDeCostoRepository centroDeCostoRepository,
-                                  DatosCFDIXMLRepository datosCFDIXMLRepository) {
+                                  DatosCFDIXMLRepository datosCFDIXMLRepository,
+                                  ClavesProductosServiciosRepository clavesProductosServiciosRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
         this.centroDeCostoRepository = centroDeCostoRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
+        this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
     }
 
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
@@ -238,16 +243,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return 0;
     }
 
-
     public int mandarAMetodos (Map<String, Object> detallesXML) {
-
 
         List<Integer> listaXML = new ArrayList<>((List<Integer>) detallesXML.get("verificacionMultiple"));
         verificacionMultiple(listaXML);
 
         return 0;
     }
-
 
     public int descartarXML(List<Long> idDetalleXMl) {
         int estatusDescartado = 2;
@@ -292,6 +294,40 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         detalle.setIdCentroCosto(idCentroCosto);
         detallesXMLRepository.save(detalle);
         return 0;
+    }
+
+    public Map<String, Object> mostrarDetallesXML(long idDetalleXML){
+        int idDatosCFDI = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
+        Map<String, Object> cfdi = datosCFDIXMLRepository.obtenerCFDI(idDatosCFDI);
+        List<Map<String, Object>> detallesXML = detallesXMLRepository.obtenerListaDetallesXML(idDetalleXML);
+
+        Map<String, Object> consulta = new HashMap<>();
+        consulta.put("fecha", cfdi.get("fecha_emision"));
+        consulta.put("emisorRfc", cfdi.get("razon_social") + "-" + cfdi.get("RFC_emisor"));
+        consulta.put("uso", cfdi.get("id_catalogo_uso_cfdi"));
+        consulta.put("tipo", cfdi.get("tipo_comprobante"));
+        consulta.put("metodoPago", cfdi.get("metodo_pago"));
+        consulta.put("formaPago", cfdi.get("id_forma_pago"));
+        consulta.put("total", cfdi.get("total"));
+        consulta.put("centroCosto", cfdi.get("total"));
+
+        List<Map<String, Object>> productos = new ArrayList<>();
+        for (int i = 0; i < detallesXML.size(); i++) {
+            Map<String, Object> detalle = new HashMap<>(detallesXML.get(i));
+            Map<String, Object> producto = new HashMap<>();
+            String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle.get("id_clave_producto_servicio").toString());
+            producto.put("#", i + 1);
+            producto.put("producto", detalle.get("producto"));
+            producto.put("claveDescripcion", claveDescripcion);
+            producto.put("cantidad", detalle.get("cantidad"));
+            producto.put("precioU", detalle.get("precio_unitario"));
+            producto.put("totalProd", detalle.get("total"));
+            producto.put("descuento", detalle.get("descuento"));
+            producto.put("centroCosto", detalle.get("id_centro_de_costo"));
+            productos.add(producto);
+        }
+        consulta.put("productos", productos);
+        return consulta;
     }
 
 }

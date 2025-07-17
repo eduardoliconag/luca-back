@@ -84,7 +84,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     @Query(value = """
             SELECT * from detalles_xml where id_dato_cfdi_xml = :id
             """, nativeQuery = true)
-    List<Map<String, Object>> obtenerDetalleXML(@Param("id") long id);
+    List<Map<String, Object>> obtenerListaDetallesXML(@Param("id") long id);
 
     @Transactional
     @Modifying
