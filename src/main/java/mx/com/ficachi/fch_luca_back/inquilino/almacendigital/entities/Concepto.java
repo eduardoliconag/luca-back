@@ -38,6 +38,10 @@ public class Concepto {
     private BigDecimal descuento;
 
     @Getter
+    @JacksonXmlProperty(isAttribute = true, localName = "ObjetoImp")
+    private String objetoImp;
+
+    @Getter
     @JacksonXmlProperty(localName = CFDI_IMPUESTOS)
     private Impuestos impuestos;
 

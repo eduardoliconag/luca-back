@@ -4,12 +4,14 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+
 @Setter
 @Getter
 public class CFDIProcesado {
 
     private String uuid;
-    private String mensajeError;
+    private List<String> mensajeError;
     private String rutaArchivo;
     private CFDI cfdi;
     private boolean existe;

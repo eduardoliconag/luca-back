@@ -21,4 +21,7 @@ public class Complemento {
     @JacksonXmlProperty(localName = CFDI_IMPUESTOSLOCALES)
     private ImpuestosLocales impuestosLocales;
 
+    @JacksonXmlProperty(localName = "ComercioExterior")
+    private ComercioExterior comercioExterior;
+
 }

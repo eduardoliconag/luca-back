@@ -85,20 +85,63 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_PERMISOS = "El usuario no cuenta con los permisos para realizar esta acción.";
 
     // Mensajes concatenados
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_XML = "El archivo <strong>%s</strong> no es de tipo " +
-            "'<strong>XML</strong>'.";
-    public static final String MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA = "El archivo <strong>%s</strong> se subió " +
-            "correctamente.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = "El archivo %s : El CFDI no es versión 4.0.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = "El archivo %s : El RFC del receptor no coincide con la " +
-            "empresa actual.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = "El archivo %s : El ejercicio no correponde con el " +
-            "seleccionado en la tabla.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = "El archivo %s : El periodo no corresponde con el " +
-            "seleccionado en la tabla.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = "El archivo %s : El CFDI ya existe en la Empresa.";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = "El archivo %s : El tipo de comprobante del CFDI ingresado " +
-            "no es admitido.";
+    public static final String MENSAJE_ERROR_CONCATENADO_ARCHIVO = "El archivo %s";
+    public static final String MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA = " se subió correctamente.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_XML = " no es de tipo <strong>XML</strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = " tiene un tipo de comprobante no admitido";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = " no coindice con el ejercicio en el que se encuentra";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = " tiene un RFC que no coincide con la empresa actual";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = " no es la versión actual";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = " no coindice con el periodo en el que se encuentra";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = " ya se encuentra cargado en la Empresa";
+
+    // Mensajes concatenados para las validaciones de los CFDIs.
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_COMPROBANTE_METODO_PAGO = ", el comprobante contiene el método de pago <Strong>%s</Strong>, ";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PPD = "por lo que se requiere la forma de pago: <Strong>99 - Por definir</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PUE = "por lo que <Strong>no</Strong> se requiere la forma de pago: <Strong>99 - Por definir</Strong>.";
+
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE = ", el comprobante es de tipo <Strong>Pago</Strong>, ";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO = "por lo que el  debe ser igual a <Strong>$0.00</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_TOTAL = "por lo que el <Strong>Total</Strong> debe ser igual a <Strong>$ 0.00</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_CONDICIONES_PAGO = "por lo que <Strong>no</Strong> debe contener <Strong>Condiciones de Pago.</Strong>";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO = "por lo que <Strong>no</Strong> debe contener <Strong>Descuentos</Strong>";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_IMPUESTOS = "por lo que <Strong>no</Strong> debe contener <Strong>Impuestos</Strong>";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_FORMA_METODO_PAGO = "por lo que <Strong>no</Strong> debe contener <Strong>Forma de Pago ni Método de Pago</Strong>";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_PAGOS = "porque su importe total debe ser <Strong>igual</Strong> a <Strong>$ 0.00</Strong>";
+
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS = ", el comprobante es de tipo <Strong>Ingreso</Strong>," +
+            "porque su importe total debe ser <Strong>mayor</Strong> a <Strong>$ 0.00</Strong>";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_EGRESOS = ", el comprobante es de tipo <Strong>Egreso</Strong>," +
+            "porque su importe total debe ser <Strong>mayor</Strong> a <Strong>$ 0.00</Strong>";
+
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PRODUCTO_SERVICIO = ", el comprobante indica que el producto o servicio es ";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_01 = "<Strong>02 - Sí objeto de impuesto</Strong>, por lo que " +
+            "<Strong>se deben</Strong> desglosar los <Strong>impuestos</Strong> a nivel de concepto.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_02 = "<Strong>01 - No objeto de impuesto</Strong>, por lo que " +
+            "<Strong>no</Strong> se deben desglosar <Strong>impuestos</Strong> a nivel de concepto.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_03 = "<Strong>03 - Sí objeto de impuesto y no obligado al desglose</Strong>, por lo que " +
+            "<Strong>no</Strong> se deben desglosar <Strong>impuestos</Strong> a nivel de concepto.";
+
+
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION = ", el comprobante contiene una relación con clave <Strong>%s</Strong>, ";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_1_2 = "por lo que el CFDI relacionado debe ser de tipo <Strong>Ingreso o Egreso</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3 = "por lo que el CFDI relacionado debe ser de tipo <Strong>Ingreso o Egreso</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_4 = "por lo que, si este comprobante es de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>, " +
+            "debe sustituir un comprobante del mismo tipo o entre ellos.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_6 = "por lo que, si este comprobante es de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>, " +
+            " y los comprobantes relacionados deben ser de tipo <Strong>Traslado</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_7 = "por lo que este y los relacionados deben ser de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>.";
+
+
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_COMERCIO_EXTERIOR = ", el comprobante indica operación de exportación " +
+            "con clave <Strong>02</Strong>, por lo que es obligatorio incluir el <Strong>Complemento para Comercio Exterior</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_SUBTOTAL = ", el comprobante contiene un <Strong>descuento</Strong> " +
+            "que excede el valor del <Strong>Subtotal</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_OBLIGATORIO = ", el comprobante contiene una moneda distinta " +
+            "a <Strong>MXN</Strong>, por lo que es obligatorio registrar el <Strong>Tipo de Cambio</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_INCORRECTO = ", el comprobante contiene la moneda <Strong>MXN</Strong> y un " +
+            "<Strong>Tipo de Cambio</Strong> registrado, por lo que su valor debe ser <Strong>$1.00</Strong>.";
+
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'
     public static final String ACENTAMIENTO_ID = "id_acentamiento";

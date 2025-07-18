@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -35,17 +36,20 @@ public class CFDIServiceImpl implements CFDIService{
     private final SessionService sessionServ;
     private final CFDIGuardadoService cfdiGuardadoServ;
     private final UsuarioRepository usuarioRepo;
+    private final DatosCFDIXMLRepository datosCFDIRepository;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
     public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, SessionService sessionServ,
-                           CFDIGuardadoService cfdiGuardadoServ, UsuarioRepository usuarioRepo) {
+                           CFDIGuardadoService cfdiGuardadoServ, UsuarioRepository usuarioRepo,
+                           DatosCFDIXMLRepository datosCFDIRepository) {
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
         this.sessionServ = sessionServ;
         this.cfdiGuardadoServ = cfdiGuardadoServ;
         this.usuarioRepo = usuarioRepo;
+        this.datosCFDIRepository = datosCFDIRepository;
     }
 
     /**
@@ -194,7 +198,9 @@ public class CFDIServiceImpl implements CFDIService{
                 uuids.add(uuidProcesado);
             }
         } else {
-            archivosInvalidos.add(procesado.getMensajeError());
+            for(String mensajeError : procesado.getMensajeError()) {
+                archivosInvalidos.add(mensajeError);
+            }
         }
     }
 
@@ -269,11 +275,11 @@ public class CFDIServiceImpl implements CFDIService{
         CFDIProcesado procesado = new CFDIProcesado();
 
         if (fileName == null || fileName.isBlank()) {
-            procesado.setMensajeError(MENSAJE_ERROR_ARCHIVOVACIO);
+            procesado.setMensajeError(List.of(MENSAJE_ERROR_ARCHIVOVACIO));
             return procesado;
         }
         if (!fileName.endsWith(EXTENSION_XML)) {
-            procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, fileName));
+            procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, fileName)));
             return procesado;
         }
 
@@ -316,51 +322,230 @@ public class CFDIServiceImpl implements CFDIService{
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
             logger.info(cfdi.toString());
+            String fecha = String.valueOf(cfdi.getFecha());
+            String tipoComprobante = cfdi.getTipoDeComprobante();
+            String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
             if(!cfdi.getVersion().equals(CADENA_VERSION4)){
-                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION, nameNegrita));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +MENSAJE_ERROR_CONCATENADO_CFDI_VERSION));
                 return procesado;
             }
 
             if(!cfdi.getReceptor().getRfc().equals(rfc)){
-                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR, nameNegrita));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR));
                 return procesado;
             }
 
-            String fecha = String.valueOf(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
-
+            List<String> erroresProcesado = new ArrayList<>();
             if(!fecha.substring(0, 4).equals(year)){
-                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO, nameNegrita));
-                return procesado;
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO);
             }
 
             if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
-                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO, nameNegrita));
-                return procesado;
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO );
             }
-
-            String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
 
             if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 ){
-               procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE, nameNegrita));
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE);
                procesado.setExiste(true);
-               return procesado;
             }
 
-            if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(cfdi.getTipoDeComprobante())){
-                procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_TIPO, nameNegrita));
+            if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(tipoComprobante)){
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO);
+            }
+            if(cfdi.getDescuento().compareTo(cfdi.getSubTotal()) > 0){
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_SUBTOTAL);
+            }
+            if("02".equals(cfdi.getExportacion()) && cfdi.getComplemento().getComercioExterior() == null) {
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_COMERCIO_EXTERIOR);
+            }
+
+            if(tipoComprobante.equals("P")) {
+                validarComprobantesPagos(cfdi, erroresProcesado, nameNegrita);
+            }
+            validacionesMetodoPago(cfdi, erroresProcesado, nameNegrita);
+            validacionMonedas(cfdi, erroresProcesado, nameNegrita);
+            validacionTotales(cfdi, tipoComprobante, erroresProcesado, nameNegrita);
+            validacionesObjetosImp(cfdi, erroresProcesado, nameNegrita);
+            List<CfdiRelacionados> cfdiRelacionados = cfdi.getCfdiRelacionados();
+            if(cfdiRelacionados != null && !cfdiRelacionados.isEmpty()) {
+                validarCFDIRelacionados(cfdiRelacionados, erroresProcesado, nameNegrita, tipoComprobante);
+            }
+            if(!erroresProcesado.isEmpty()){
+                procesado.setMensajeError(erroresProcesado);
                 return procesado;
             }
+
             procesado.setUuid(uuidOriginal);
             procesado.setCfdi(cfdi);
             procesado.setRutaArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
-
             return procesado;
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            procesado.setMensajeError(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, nameNegrita));
+            List<String> erroresProcesado = List.of(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, nameNegrita));
+            procesado.setMensajeError(erroresProcesado);
             return procesado;
         }
+    }
+
+    private static void validacionesMetodoPago(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+        String metodoPago = cfdi.getMetodoPago();
+        if("PPD".equals(metodoPago) && !cfdi.getFormaPago().contains("99")){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_COMPROBANTE_METODO_PAGO, metodoPago) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_PPD);
+        }
+
+        if("PUE".equals(metodoPago) && cfdi.getFormaPago().contains("99")){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_COMPROBANTE_METODO_PAGO, metodoPago) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_PUE);
+        }
+    }
+
+    private static void validacionMonedas(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+        if(!cfdi.getMoneda().equals("MXN") && cfdi.getTipoCambio() == null){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_OBLIGATORIO);
+        }
+        if(cfdi.getMoneda().equals("MXN") && cfdi.getTipoCambio().compareTo(BigDecimal.ONE) != 1.00) {
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_INCORRECTO);
+        }
+    }
+
+    private static void validacionesObjetosImp(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+        List<Concepto> objetos = new ArrayList<>(cfdi.getConcepto().getValores());
+        for (Concepto concepto : objetos) {
+            String objetoImp = concepto.getObjetoImp();
+            switch (objetoImp) {
+                case "01" -> {
+                    if (concepto.getImpuestos() != null) {
+                        erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_PRODUCTO_SERVICIO +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_01);
+                    }
+                }
+                case "02" -> {
+                    if (concepto.getImpuestos() == null) {
+                        erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_PRODUCTO_SERVICIO +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_02);
+                    }
+                }
+                case "03" -> {
+                    if (concepto.getImpuestos() != null) {
+                        erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_PRODUCTO_SERVICIO +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_03);
+                    }
+                }
+                default -> {
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void validacionTotales(CFDI cfdi, String tipoComprobante, List<String> erroresProcesado, String nameNegrita) {
+        if(cfdi.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
+
+            if (tipoComprobante.equals("I")) {
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS);
+            }
+            if (tipoComprobante.equals("E")) {
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_EGRESOS);
+            }
+        }
+    }
+
+    private static void validarComprobantesPagos(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+        if(cfdi.getDescuento() != null){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO);
+        }
+        if(!cfdi.getSubTotal().equals(BigDecimal.ZERO)) {
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_PAGO);
+        }
+
+        if(cfdi.getTotal().compareTo(BigDecimal.ZERO) != 0){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_TOTAL);
+        }
+        if(cfdi.getCondicionesDePago()!= null){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_CONDICIONES_PAGO);
+        }
+        if(cfdi.getImpuestos() != null){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_IMPUESTOS);
+        }
+        if(cfdi.getFormaPago() != null || cfdi.getMetodoPago() != null){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_FORMA_METODO_PAGO);
+        }
+        if(cfdi.getTotal().compareTo(BigDecimal.ZERO) != 0){
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_PAGOS);
+        }
+
+    }
+
+    private void validarCFDIRelacionados(List<CfdiRelacionados> cfdiRelacionados, List<String> erroresProcesado, String nameNegrita, String tipoComprobante) {
+
+        for(CfdiRelacionados cfdiRelacionado : cfdiRelacionados){
+            String tipoRelacion = cfdiRelacionado.getTipoRelacion();
+            CfdiRelacionado relacionado = cfdiRelacionado.getRelacionado();
+            String uuid = relacionado.getUuid();
+            if(datosCFDIRepository.existPorUUID(uuid) > 0) {
+                String tipoComprobanteRelacionado = datosCFDIRepository.obtenerTipoComprobante(uuid);
+
+                switch (tipoRelacion) {
+                    case "01", "02" -> {
+                        if(tipoComprobanteRelacionado.equals("P")) {
+                        erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                        String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_1_2);
+                        }
+                    }
+                    case "03" -> {
+                        if(tipoComprobanteRelacionado.equals("P")) {
+                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                        MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3);
+                        }
+                    }
+                    case "04" -> {
+                        if(!(tipoComprobanteRelacionado.equals("I") && tipoComprobante.equals("E") ||
+                                !(tipoComprobanteRelacionado.equals("E") && tipoComprobante.equals("I")))) {
+                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_4);
+                        }
+                    }
+                    case "06" -> {
+                        if(!tipoComprobanteRelacionado.equals("T")) {
+                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_6);
+                        }
+                    }
+                    case "07" -> {
+                        if(tipoComprobanteRelacionado.equals("P") && tipoComprobante.equals("P")) {
+                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_7);
+                        }
+                    }
+                }
+            }
+        }
+
     }
 
     /**
