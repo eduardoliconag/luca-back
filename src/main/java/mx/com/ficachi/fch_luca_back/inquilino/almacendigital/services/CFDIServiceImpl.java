@@ -143,6 +143,7 @@ public class CFDIServiceImpl implements CFDIService{
             String nombreOriginal = file.getName().substring(firstAt + 1);
 
             CFDIProcesado procesado = validacionesDeCFDI(file, null, nombreOriginal, solicitud);
+
             procesado.setNombreOriginal(nombreOriginal);
 
             filtroDeListados(archivosProcesados, procesado, archivosValidos, archivosInvalidos, uuidsProcesados);
@@ -152,7 +153,14 @@ public class CFDIServiceImpl implements CFDIService{
             sessionServ.registerBot(solicitud.getRfc(), botId, solicitud.getMonth(), solicitud.getYear());
             int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 90);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
+            try {
+                Thread.sleep(1000); // Espera de 1 segundo entre cada archivo
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt(); // Respetar la interrupción del hilo
+                return;
+            }
         }
+
     }
 
     /**
@@ -279,7 +287,7 @@ public class CFDIServiceImpl implements CFDIService{
             return procesado;
         }
         if (!fileName.endsWith(EXTENSION_XML)) {
-            procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, fileName)));
+            procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, fileName) + MENSAJE_ERROR_CONCATENADO_CFDI_XML));
             return procesado;
         }
 
@@ -347,13 +355,15 @@ public class CFDIServiceImpl implements CFDIService{
 
             if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 ){
                 erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE);
-               procesado.setExiste(true);
+                procesado.setExiste(true);
+                procesado.setMensajeError(erroresProcesado);
+                return procesado;
             }
 
             if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(tipoComprobante)){
                 erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO);
             }
-            if(cfdi.getDescuento().compareTo(cfdi.getSubTotal()) > 0){
+            if(cfdi.getDescuento() != null && cfdi.getDescuento().compareTo(cfdi.getSubTotal()) > 0){
                 erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_SUBTOTAL);
             }
             if("02".equals(cfdi.getExportacion()) && cfdi.getComplemento().getComercioExterior() == null) {
@@ -383,7 +393,7 @@ public class CFDIServiceImpl implements CFDIService{
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            List<String> erroresProcesado = List.of(String.format(MENSAJE_ERROR_CONCATENADO_CFDI_XML, nameNegrita));
+            List<String> erroresProcesado = List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_XML);
             procesado.setMensajeError(erroresProcesado);
             return procesado;
         }
@@ -408,7 +418,7 @@ public class CFDIServiceImpl implements CFDIService{
         if(!cfdi.getMoneda().equals("MXN") && cfdi.getTipoCambio() == null){
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_OBLIGATORIO);
         }
-        if(cfdi.getMoneda().equals("MXN") && cfdi.getTipoCambio().compareTo(BigDecimal.ONE) != 1.00) {
+        if(cfdi.getMoneda().equals("MXN") && cfdi.getTipoCambio() != null && cfdi.getTipoCambio().compareTo(BigDecimal.ONE) != 1.00) {
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_INCORRECTO);
         }
     }
@@ -447,7 +457,7 @@ public class CFDIServiceImpl implements CFDIService{
     }
 
     private static void validacionTotales(CFDI cfdi, String tipoComprobante, List<String> erroresProcesado, String nameNegrita) {
-        if(cfdi.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
+        if(cfdi.getTotal() != null && cfdi.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
 
             if (tipoComprobante.equals("I")) {
                 erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS);
@@ -462,13 +472,13 @@ public class CFDIServiceImpl implements CFDIService{
         if(cfdi.getDescuento() != null){
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO);
         }
-        if(!cfdi.getSubTotal().equals(BigDecimal.ZERO)) {
+        if(cfdi.getSubTotal() != null && !cfdi.getSubTotal().equals(BigDecimal.ZERO)) {
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                     MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
                     MENSAJE_ERROR_CONCATENADO_CFDI_PAGO);
         }
 
-        if(cfdi.getTotal().compareTo(BigDecimal.ZERO) != 0){
+        if(cfdi.getTotal() != null && cfdi.getTotal().compareTo(BigDecimal.ZERO) != 0){
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                     MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
                     MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_TOTAL);
@@ -488,7 +498,7 @@ public class CFDIServiceImpl implements CFDIService{
                     MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
                     MENSAJE_ERROR_CONCATENADO_CFDI_FORMA_METODO_PAGO);
         }
-        if(cfdi.getTotal().compareTo(BigDecimal.ZERO) != 0){
+        if(cfdi.getTotal() != null && cfdi.getTotal().compareTo(BigDecimal.ZERO) != 0){
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                     MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE +
                     MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_PAGOS);
