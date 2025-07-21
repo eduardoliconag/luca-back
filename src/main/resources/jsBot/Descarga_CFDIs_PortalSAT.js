@@ -497,8 +497,18 @@ async function buscarbotonesDeDescarga(page, cadena) {
 
         // Si la fila no está oculta, buscar el botón de descarga
         if (!style.includes('display: none;')) {
-            const boton = await fila.$('span#BtnDescarga');
-            if (boton) botones.push(boton);
+
+            const textos = await fila.$$eval('td', tds => tds.map(td => td.innerText.trim()));
+
+			// Si NO contiene "Nómina" ni "Traslado", agregar el botón
+			const contienePalabraProhibida = textos.some(texto =>
+				texto.includes('Nómina') || texto.includes('Traslado')
+			);
+
+            if (!contienePalabraProhibida) {
+				const boton = await fila.$('span#BtnDescarga');
+				if (boton) botones.push(boton);
+			}
         }
     }
 

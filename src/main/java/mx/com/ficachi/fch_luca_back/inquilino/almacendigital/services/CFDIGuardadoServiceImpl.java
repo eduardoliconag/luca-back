@@ -96,7 +96,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 guardarDatosCFDI(cfdi);
                 guardarRelaciones(cfdi, uuidOriginal);
 
-                archivosValidos.add(String.format(MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA, procesado.getNombreOriginal()));
+                archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
 
                 // Avance por archivo guardado
                 int ubicacion = i + 1;

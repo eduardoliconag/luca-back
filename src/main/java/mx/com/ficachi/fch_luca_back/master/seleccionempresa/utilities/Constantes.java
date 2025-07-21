@@ -109,9 +109,9 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_FORMA_METODO_PAGO = "por lo que <Strong>no</Strong> debe contener <Strong>Forma de Pago ni Método de Pago</Strong>";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_PAGOS = "porque su importe total debe ser <Strong>igual</Strong> a <Strong>$ 0.00</Strong>";
 
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS = ", el comprobante es de tipo <Strong>Ingreso</Strong>," +
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS = ", el comprobante es de tipo <Strong>Ingreso</Strong>, " +
             "porque su importe total debe ser <Strong>mayor</Strong> a <Strong>$ 0.00</Strong>";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_EGRESOS = ", el comprobante es de tipo <Strong>Egreso</Strong>," +
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_EGRESOS = ", el comprobante es de tipo <Strong>Egreso</Strong>, " +
             "porque su importe total debe ser <Strong>mayor</Strong> a <Strong>$ 0.00</Strong>";
 
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PRODUCTO_SERVICIO = ", el comprobante indica que el producto o servicio es ";

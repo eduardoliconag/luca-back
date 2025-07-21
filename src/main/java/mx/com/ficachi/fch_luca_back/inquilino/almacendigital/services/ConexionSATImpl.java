@@ -639,13 +639,13 @@ public class ConexionSATImpl implements ConexionSAT{
         String line;
         while ((line = errorReader.readLine()) != null) {
             logger.severe(line);
-            if(line.startsWith("$") || line.contains("$$$")) {
+            if(line.startsWith("$") || line.contains("$$$") || line.contains("Execution context was destroyed, most likely because of a navigation.")){
                 errorBuilder = new StringBuilder(MENSAJE_ERROR_ERRORGENERAL);
             }else {
                 errorBuilder.append(line);
             }
         }
-        if (errorBuilder.length() > 0) {
+        if (!errorBuilder.isEmpty()) {
 
             procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder.toString()));
             sessionServ.registerDescargaBot(-1, 0, 0, botId);

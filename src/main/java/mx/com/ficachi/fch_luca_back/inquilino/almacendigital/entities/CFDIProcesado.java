@@ -16,10 +16,6 @@ public class CFDIProcesado {
     private CFDI cfdi;
     private boolean existe;
     private String nombreOriginal;
-
-
-    public boolean esValido(){
-        return mensajeError == null;
-    }
+    private boolean esValido;
 
 }
