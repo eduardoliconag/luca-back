@@ -140,7 +140,7 @@ public class AdministradorDeAlmacenDigital {
 
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         }catch (DocumentException e) {
-            e.printStackTrace(); // Considera usar un logger para errores
+            logger.log(Level.SEVERE, e.getMessage(), e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

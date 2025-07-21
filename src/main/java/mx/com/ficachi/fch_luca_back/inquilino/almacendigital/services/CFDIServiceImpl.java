@@ -371,19 +371,15 @@ public class CFDIServiceImpl implements CFDIService{
             List<String> erroresProcesado = new ArrayList<>();
             esValido = validarIncidencias(tipoComprobante, erroresProcesado, nameNegrita, cfdi, esValido);
 
+            procesado.setEsValido(esValido);
+            procesado.setUuid(uuidOriginal);
+
             if(!erroresProcesado.isEmpty()){
                 procesado.setMensajeError(erroresProcesado);
-                procesado.setEsValido(esValido);
-                procesado.setUuid(uuidOriginal);
                 return procesado;
             }
 
-            if(name.equals("39BA19F4-9392-41BB-827A-977E59551831.xml")){
-                System.out.println("Za Warudo");
-            }
-            procesado.setUuid(uuidOriginal);
             procesado.setCfdi(cfdi);
-            procesado.setEsValido(esValido);
             procesado.setRutaArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
             return procesado;
 

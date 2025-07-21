@@ -16,9 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -101,7 +100,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 // Avance por archivo guardado
                 int ubicacion = i + 1;
                 int porcentaje = Generar.calcularPorcentajeRango(ubicacion, total, 90, 100);
-                sessionServ.registerSubidaBot(porcentaje, totalAux, totalAux, botId);
+                sessionServ.registerSubidaBot(porcentaje, ubicacion, totalAux, botId);
             } catch (RedisSystemException errorRedis) { // Este catch atrapa la exepción de detención manual.
                 throw new RedisSystemException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, errorRedis.getMessage()), errorRedis.getCause());
             } catch (Exception e) { // Aqui se atrapa cualquier otra excepción ocurrida por la lectura de los CFDIs.
@@ -135,11 +134,17 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @return Identificador del archivo en la BD.
      */
     private Long guardarArchivoCFDIEnBD(String rutaArchivo, String nombreArchivo) {
-        Archivo nuevo = new Archivo(rutaArchivo, nombreArchivo);
+        try {
+            Archivo nuevo = new Archivo(rutaArchivo, nombreArchivo);
 
-        archivoRepo.save(nuevo);
+            archivoRepo.save(nuevo);
 
-        return nuevo.getIdArchivo();
+            return nuevo.getIdArchivo();
+        }catch (Exception e) {
+            String mensaje = "No se pudo guardar el archivo en la BD";
+            logger.log(Level.SEVERE, String.format(LOGGER_ERROR_SUBIDACFDI, nombreArchivo, mensaje) +  e.getMessage());
+            throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, nombreArchivo, mensaje) +  e.getMessage());
+        }
     }
 
     /**
