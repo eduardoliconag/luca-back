@@ -5,8 +5,10 @@ import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
+import jakarta.annotation.PostConstruct;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.TiposRelacionCFDIRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoUsoCFDIRepository;
@@ -23,51 +25,58 @@ import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
-import java.net.URL; // Importar URL
 import java.util.*;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class GenerarArchivoPDF {
-    @Autowired
+
     private EmpresaRepository empresaRepository;
-    @Autowired
     private CatalogoUsoCFDIRepository catalogoUsoCFDIRepository;
-
-    @Autowired
     private CatalogoFormaPagoRepository catalogoFormaPagoRepository;
-
-    @Autowired
     private TipoRegimenRepository tipoRegimenRepository;
-
-    @Autowired
     private DomicilioRepository domicilioRepository;
-
-    @Autowired
     private HeaderFooterPDF headerFooterPDF;
-
-    @Autowired
     private TiposRelacionCFDIRepository tiposRelacionCFDIRepository;
-
-    @Autowired
-    private CatalogoFormaPagoRepository formaPagoRepository;
+    private ConexionSAT conexionSAT;
 
     protected Logger logr = Logger.getLogger(GenerarArchivoPDF.class.getName());
 
+    @Autowired
+    public GenerarArchivoPDF(EmpresaRepository empresaRepository, CatalogoUsoCFDIRepository catalogoUsoCFDIRepository,
+                             CatalogoFormaPagoRepository catalogoFormaPagoRepository, TipoRegimenRepository tipoRegimenRepository,
+                             DomicilioRepository domicilioRepository, HeaderFooterPDF headerFooterPDF,
+                             TiposRelacionCFDIRepository tiposRelacionCFDIRepository,
+                             ConexionSAT conexionSAT) {
+        this.empresaRepository = empresaRepository;
+        this.catalogoUsoCFDIRepository = catalogoUsoCFDIRepository;
+        this.catalogoFormaPagoRepository = catalogoFormaPagoRepository;
+        this.tipoRegimenRepository = tipoRegimenRepository;
+        this.domicilioRepository = domicilioRepository;
+        this.headerFooterPDF = headerFooterPDF;
+        this.tiposRelacionCFDIRepository = tiposRelacionCFDIRepository;
+        this.conexionSAT = conexionSAT;
+    }
+
     BaseFont opnSsNegrita;
     BaseFont opnSsNormal;
-    protected Font opnS9N;
-    protected Font opnS8N;
+
     protected Font smallSpaceFont;
-    protected Font opnS9;
-    protected Font opnS8;
     protected Font opnS6;
+    protected Font opnS8;
+    protected Font opnS8N;
+    protected Font opnS9;
+    protected Font opnS10;
+    protected Font opnS9N;
     protected Font opnS9R;
-    protected Font opnS9NW;
-    protected Font opnS9W;
+    protected Font opnS9RN;
+    protected Font opnS9WN;
     protected Font openSans9SemiBold;
     protected Font openSans9Bold;
     protected Font openSans8Bold;
@@ -97,6 +106,12 @@ public class GenerarArchivoPDF {
     private List<Map<String, String>> productos;
     private List<Map<String, String>> cfdiRelacionados;
 
+    //Datos Incidencias
+    private List<Map<String, String>> incidencias;
+    private String periodo;
+    private String ejercicio;
+    private String fechaDescarga;
+
     private List<Map<String, Object>> pagos;
 
     private final Set<String> montos = Set.of("Precio U.", "Desc. Unitario", "Importe", "Saldo Anterior", "Pago", "Saldo Insoluto");
@@ -113,39 +128,42 @@ public class GenerarArchivoPDF {
     protected List<JSONObject> detalles = new ArrayList<>();
     protected JSONArray detallesExtra;
 
-    public GenerarArchivoPDF() {
+    @PostConstruct
+    public void init() {
         try {
-            URL openSansRegularUrl = new ClassPathResource("fonts/OpenSans-Regular.ttf").getURL();
-            URL openSansBoldUrl = new ClassPathResource("fonts/OpenSans-Bold.ttf").getURL();
+            InputStream openSansRegular = new ClassPathResource("fonts/OpenSans-Regular.ttf").getInputStream();
+            InputStream openSansBold = new ClassPathResource("fonts/OpenSans-Bold.ttf").getInputStream();
 
-            opnSsNegrita = BaseFont.createFont(openSansBoldUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-            opnSsNormal = BaseFont.createFont(openSansRegularUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+            byte[] regularBytes = openSansRegular.readAllBytes();
+            byte[] boldBytes = openSansBold.readAllBytes();
 
-            opnS9N = new Font(opnSsNegrita, 9, Font.NORMAL);
-            opnS8N = new Font(opnSsNegrita, 8, Font.NORMAL);
-            opnS9 = new Font(opnSsNormal, 9, Font.NORMAL);
-            opnS8 = new Font(opnSsNormal, 8, Font.NORMAL);
-            opnS6 = new Font(opnSsNormal, 6, Font.NORMAL);
-            opnS9R = new Font(opnSsNormal, 9, Font.NORMAL, BaseColor.RED);
-            opnS9NW = new Font(opnSsNegrita, 9, Font.NORMAL, BaseColor.WHITE);
-            opnS9W = new Font(opnSsNegrita, 9, Font.NORMAL, BaseColor.RED);
+            opnSsNormal = BaseFont.createFont("OpenSans-Regular.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, regularBytes, null);
+            opnSsNegrita = BaseFont.createFont("OpenSans-Bold.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, boldBytes, null);
+
             smallSpaceFont = new Font(opnSsNormal, 3f, Font.NORMAL);
-            openSans9SemiBold = new Font(opnSsNegrita, 9, Font.NORMAL);
-            openSans9Bold = new Font(opnSsNegrita, 9, Font.NORMAL);
-            openSans8Bold = new Font(opnSsNegrita, 8, Font.NORMAL);
-
+            opnS6 = new Font(opnSsNormal, 6f, Font.NORMAL);
+            opnS8 = new Font(opnSsNormal, 8f, Font.NORMAL);
+            opnS9 = new Font(opnSsNormal, 9f, Font.NORMAL);
+            opnS10 = new Font(opnSsNormal, 10f, Font.NORMAL);
+            opnS8N = new Font(opnSsNegrita, 8f, Font.NORMAL);
+            opnS9N = new Font(opnSsNegrita, 9f, Font.NORMAL);
+            openSans8Bold = new Font(opnSsNegrita, 8f, Font.NORMAL);
+            openSans9Bold = new Font(opnSsNegrita, 9f, Font.NORMAL);
+            opnS9R = new Font(opnSsNormal, 9f, Font.NORMAL, BaseColor.RED);
+            opnS9RN = new Font(opnSsNegrita, 9f, Font.NORMAL, BaseColor.RED);
+            opnS9WN = new Font(opnSsNegrita, 9f, Font.NORMAL, BaseColor.WHITE);
+            openSans9SemiBold = new Font(opnSsNegrita, 9f, Font.NORMAL);
 
         } catch (DocumentException | IOException e) {
-            logr.log(Level.SEVERE, "Error al cargar fuentes para PDF", e);
+            logr.severe("Error al cargar fuentes para PDF" + e.getMessage());
         }
     }
+
     public static final int BORDER_ALL_EXCEPT_LEFT = Rectangle.TOP | Rectangle.BOTTOM | Rectangle.RIGHT;
 
     public static final int BORDER_ALL_EXCEPT_RIGHT= Rectangle.TOP | Rectangle.BOTTOM | Rectangle.LEFT;
 
     private void extraerInformacion (CFDI cfdi) {
-
-
         razonSocial = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
         emisor = cfdi.getEmisor().getNombre();
         tipoComprobante = cfdi.getTipoDeComprobante();
@@ -254,7 +272,6 @@ public class GenerarArchivoPDF {
         }
     }
 
-
     private void obtenerValoresPagos(CFDI cfdi) {
         pagos = new ArrayList<>();
         List<Pago> pagosXML = cfdi.getComplemento().getPagos().getPago();
@@ -326,8 +343,124 @@ public class GenerarArchivoPDF {
         }
         return new ArrayList<>(pagosAgrupados.values());
     }
+    public void obtenerIncidencias() {
+        Map<String, Object> resultados = new HashMap<>(conexionSAT.obtenerResultadosHilos());
+        long idEmpresaActual = empresaRepository.obtenerEmpresaPorUrl(TenantContext.getCurrentTenant());
+        domicilioEmpresaActual = domicilioRepository.obtenerDomicilio(idEmpresaActual);
+        periodo = (String) resultados.get("month");
+        ejercicio = (String) resultados.get("year");
 
-    public byte [] generarPDF(CFDI cfdi) throws DocumentException {
+        List<String> invalidos = (List<String>) resultados.get(CADENA_INVALIDOS);
+
+        if (invalidos == null || invalidos.isEmpty()) {
+            return;
+        }
+        incidencias = new ArrayList<>();
+
+        if(invalidos.size() > 1) {
+            for (String invalidEntry : invalidos) {
+                Map<String, String> incidenciasPorArchivo = new HashMap<>();
+
+                int startIndexArchivo = invalidEntry.toLowerCase().indexOf("<strong>") + 1;
+                int endIndexArchivo = invalidEntry.toLowerCase().indexOf("</strong>");
+
+                if (startIndexArchivo != -1 && endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
+                    String archivo = invalidEntry.substring(startIndexArchivo + 7, endIndexArchivo);
+                    incidenciasPorArchivo.put(CADENA_ARCHIVO, archivo);
+                } else {
+                    incidenciasPorArchivo.put(CADENA_ARCHIVO, "N/A");
+                }
+                String incidencia = "";
+                if (endIndexArchivo != -1 && endIndexArchivo + 8 < invalidEntry.length()) {
+                    incidencia = invalidEntry.substring(endIndexArchivo + 9).trim();
+                }
+
+                incidenciasPorArchivo.put(CADENA_INCIDENCIA, incidencia);
+                incidencias.add(incidenciasPorArchivo);
+            }
+        }
+    }
+    public byte[] generarIncidenciasPDF() throws DocumentException {
+        obtenerIncidencias();
+        Document document = new Document(
+                PageSize.LETTER,
+                Utilities.convertCmToPoints(0.5f),
+                Utilities.convertCmToPoints(0.44f),
+                Utilities.convertCmToPoints(2.4f),
+                Utilities.convertCmToPoints(1.3f));
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        PdfWriter writer = PdfWriter.getInstance(document, baos);
+
+        headerFooterPDF.setPeriodo(this.periodo);
+        headerFooterPDF.setEjercicio(this.ejercicio);
+        headerFooterPDF.setFechaDescarga(this.fechaDescarga);
+        headerFooterPDF.setNombreEmpresa(this.razonSocial);
+        headerFooterPDF.setEsReporte(true);
+
+        writer.setPageEvent(headerFooterPDF);
+        document.open();
+
+        try{
+            estructuraIncidencias(document);
+        } catch (Exception e) {
+            logr.severe("Error al generar el PDF de CFDI: " + e.getMessage());
+            throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
+        } finally{
+            document.close();
+            writer.close();
+        }
+        return baos.toByteArray();
+    }
+
+    private void estructuraIncidencias(Document document) throws DocumentException {
+        // Espacio al inicio
+        try {
+            document.add(new Paragraph("A continuación, se detallan los  errores o  inconsistencias encontradas en los archivos cargados. " +
+                    "Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.",
+                    opnS10));
+            document.add(new Paragraph(" ", smallSpaceFont));
+
+            document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
+            document.add(new Paragraph(" ", smallSpaceFont));
+            document.add(createDetalleErrores(this.incidencias));
+        }catch (Exception e) {
+            logr.severe("Error al generar el PDF de CFDI: " + e.getMessage());
+            throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
+        }
+    }
+
+    private PdfPTable createDetalleErrores(List<Map<String, String>> incidencias){
+        // #,UUID,Tipo de Relación
+        PdfPTable table = new PdfPTable(new float[]{0.3f, 5.0f, 5.0f});
+        table.setWidthPercentage(widthPtage);
+        table.setSpacingAfter(5f);
+
+        // Header
+        table.addCell(createHeaderCell("#", grisAzuladoClaro));
+        table.addCell(createHeaderCell("Archivo", grisAzuladoClaro));
+        table.addCell(createHeaderCell("Tipo de Error", grisAzuladoClaro));
+
+        // Rows
+        if (incidencias != null && !incidencias.isEmpty()) {
+            if(incidencias.size() == 1){
+
+            }else {
+                for (int i = 0; i < incidencias.size(); i++) {
+                    Map<String, String> incidencia = incidencias.get(i);
+                    table.addCell(createContentCell(String.valueOf(i + 1), opnS9N, Element.ALIGN_CENTER, blanco, Rectangle.BOX));
+                    table.addCell(createContentCell(" " + incidencia.get(CADENA_ARCHIVO), opnS9, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
+                    table.addCell(createContentCell(" " + CADENA_EL_ARCHIVO + incidencia.get(CADENA_INCIDENCIA), opnS9,
+                            Element.ALIGN_LEFT, blanco, Rectangle.BOX));
+
+                }
+            }
+        }
+
+        return table;
+    }
+
+    public byte [] generarPDFRepresentacion(CFDI cfdi) throws DocumentException {
         extraerInformacion(cfdi);
         Document document = new Document(
                 PageSize.LETTER,
@@ -346,13 +479,14 @@ public class GenerarArchivoPDF {
         headerFooterPDF.setNombreEmpresa(this.razonSocial);
         headerFooterPDF.setDomicilioFiscal(this.domicilioEmpresaActual);
         headerFooterPDF.setRfc(this.rfcEmisor);
+        headerFooterPDF.setEsReporte(false);
+
 
         writer.setPageEvent(headerFooterPDF);
         document.open();
 
         try{
             if(tipoComprobante.equals("I - Ingreso") || tipoComprobante.equals("E - Egreso")){
-
                 estructuraIngresosEgresos(document);
             }else{
                 estructuraPagos(document);
@@ -378,7 +512,7 @@ public class GenerarArchivoPDF {
                 new String[]{"UUID:", this.UUID} // Un solo par, ocupará tod0 el ancho
         ));
         document.add(new Paragraph(" ", smallSpaceFont));
-        // Bloque de Forma de Pago, Método de Pago, Moneda y Serie-Folio
+        // Bloque de Forma de Pago, Metodo de Pago, Moneda y Serie-Folio
         document.add(createDataTable(
                 new String[]{"Forma de Pago:", this.formaDePago, "Serie-Folio:", this.serieFolio},
                 new String[]{"Método de Pago:", this.metodoDePago, "Fecha:", this.fechaEmision},
@@ -392,7 +526,6 @@ public class GenerarArchivoPDF {
                 new String[]{"Domicilio:", this.domicilioEmpresaActual}, // Un solo par
                 new String[]{"Uso de CFDI:", this.usoCFDI} // Un solo par
         ));
-
 
         // Sección 3: IMPORTES (Tabla de Productos)
         document.add(createSectionTitle("IMPORTES", blanco));

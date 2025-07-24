@@ -1,13 +1,17 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import com.itextpdf.text.DocumentException;
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -32,14 +36,16 @@ public class AdministradorDeCFDIs {
     private final CFDIService cfdiServ;
     private final ConexionSAT conexionSATServ;
     private final EmpresaRepository empresaRepo;
+    private final GenerarArchivoPDF generarArchivoPDF;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
-                                EmpresaRepository empresaRepo) {
+                                EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
+        this.generarArchivoPDF = generarArchivoPDF;
     }
 
     /**
@@ -449,6 +455,33 @@ public class AdministradorDeCFDIs {
         }
 
         return ResponseEntity.ok(respuesta);
+    }
+
+    @DeleteMapping("/borrar-resultado")
+    public ResponseEntity<?> borrarResultado() {
+        try{
+            return ResponseEntity.ok(conexionSATServ.eliminarResultados());
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/descargar-incidencias")
+    public ResponseEntity<?> descargarIncidencias(){
+        try {
+
+            byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            String fileName = "incidencias" + ".pdf";
+            headers.setContentDispositionFormData("attachment", fileName);
+            headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+
+            return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+        }catch (DocumentException e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
     /**

@@ -534,8 +534,9 @@ public final class Constantes {
     public static final String CADENA_CANCELADO = "cancelado";
     public static final String CADENA_DESCARTADO = "descartado";
     public static final String CADENA_IDDETALLE= "idDetalle";
-
-
+    public static final String CADENA_INVALIDOS= "invalidos";
+    public static final String CADENA_INCIDENCIA= "Incidencia";
+    public static final String CADENA_EL_ARCHIVO= "El archivo ";
 
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";

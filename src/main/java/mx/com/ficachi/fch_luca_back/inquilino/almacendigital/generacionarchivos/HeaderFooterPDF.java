@@ -3,22 +3,25 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+@Slf4j
 @Component
 public class HeaderFooterPDF extends PdfPageEventHelper {
 
     private static final Logger logger = Logger.getLogger(HeaderFooterPDF.class.getName());
 
     private Image logo;
-    // Setters para inyectar los datos necesarios
+    // Setters para inyectar los datos necesarios para el encabezado y pie de la representación CFDI
     @Setter
     private String title;
     @Setter
@@ -37,42 +40,75 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
     private String domicilioFiscal;
     @Setter
     private String rfc;
+    //datos Incidencias
+    @Setter
+    private String fechaDescarga;
+    @Setter
+    private String ejercicio;
+    @Setter
+    private String periodo;
+    @Setter
+    private boolean esReporte;
 
-    protected BaseFont openSans7N;
-    protected Font openSans7NFont;
+    // Setters para inyectar los datos necesarios para el encabezado y pie de las incidencias
+    protected BaseFont openSansNormal;
+    protected BaseFont openSansNegrita;
+    protected BaseFont arialNormal;
+    protected BaseFont arialBold;
+    protected Font openSans8_5NFont;
     protected Font openSans9NFont;
+    protected Font openSans9BoldFont;
     protected Font arial8_5Font;
     protected Font arial14NFont;
     protected Font openSans8_5CursiveFont;
 
     private PdfTemplate pdfTemplate;
 
-    public HeaderFooterPDF() {
+    public HeaderFooterPDF() throws DocumentException, IOException {
+        BaseFont fallback = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
+
         try {
-            // Cargar BaseFont (estos son temporales para crear los objetos Font)
-            URL openSansRegularUrl = new ClassPathResource("fonts/OpenSans-Regular.ttf").getURL();
-            URL arialUrl = new ClassPathResource("fonts/arial.ttf").getURL();
-            URL arialBoldUrl = new ClassPathResource("fonts/arialbd.ttf").getURL();
+            InputStream openSansStream = new ClassPathResource("fonts/OpenSans-Regular.ttf").getInputStream();
+            InputStream openSansBold = new ClassPathResource("fonts/OpenSans-Bold.ttf").getInputStream();
+            InputStream arialStream = new ClassPathResource("fonts/arial.ttf").getInputStream();
+            InputStream arialBoldStream = new ClassPathResource("fonts/arialbd.ttf").getInputStream();
 
-            BaseFont opnSsNormal = BaseFont.createFont(openSansRegularUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-            BaseFont arialNormal = BaseFont.createFont(arialUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-            BaseFont arialBold = BaseFont.createFont(arialBoldUrl.toExternalForm(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+            byte[] openSansBytes = openSansStream.readAllBytes();
+            byte[] boldBytes = openSansBold.readAllBytes();
+            byte[] arialBytes = arialStream.readAllBytes();
+            byte[] arialBoldBytes = arialBoldStream.readAllBytes();
 
-            openSans7NFont = new Font(opnSsNormal, 8.5f, Font.NORMAL);
-            openSans9NFont = new Font(opnSsNormal, 9f, Font.NORMAL);
-            arial8_5Font = new Font(arialNormal, 8.5f, Font.NORMAL);
-            arial14NFont = new Font(arialBold, 14f, Font.NORMAL);
-            openSans8_5CursiveFont = new Font(opnSsNormal, 8.5f, Font.ITALIC, new BaseColor(64, 64, 64));
+            // ✅ Asignación a campos de clase
+            openSansNormal = BaseFont.createFont("OpenSans-Regular.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, openSansBytes, null);
+            openSansNegrita = BaseFont.createFont("OpenSans-Bold.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, boldBytes, null);
+            arialNormal = BaseFont.createFont("Arial.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, arialBytes, null);
+            arialBold = BaseFont.createFont("Arial-Bold.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, arialBoldBytes, null);
 
-            // Cargar logo
-            URL logoUrl = new ClassPathResource("images/FicachiLogo.png").getURL();
+            // ✅ Fonts utilizando los campos correctamente
+            openSans8_5NFont = new Font(openSansNormal != null ? openSansNormal : fallback, 8.5f, Font.NORMAL);
+            openSans8_5NFont = new Font(openSansNormal != null ? openSansNormal : fallback, 8.5f, Font.NORMAL);
+            openSans9NFont = new Font(openSansNormal != null ? openSansNormal : fallback, 9f, Font.NORMAL);
+            openSans9BoldFont = new Font(openSansNormal != null ? openSansNormal : fallback, 9f, Font.BOLD);
+            arial8_5Font = new Font(arialNormal != null ? arialNormal : fallback, 8.5f, Font.NORMAL);
+            arial14NFont = new Font(arialBold != null ? arialBold : fallback, 14f, Font.NORMAL);
+            openSans8_5CursiveFont = new Font(openSansNormal != null ? openSansNormal : fallback, 8.5f, Font.ITALIC, new BaseColor(64, 64, 64));
+
+            // ✅ Logo
+            URL logoUrl = new ClassPathResource("images/logo_fch_soluciones_WBG.png").getURL();
             logo = Image.getInstance(logoUrl);
-            logo.scaleAbsolute(Utilities.convertCmToPoints(2.6f), Utilities.convertCmToPoints(1.62f));
+            logo.scaleAbsolute(Utilities.convertCmToPoints(3.5f), Utilities.convertCmToPoints(1.5f));
 
-        } catch (DocumentException | IOException e) {
-            logger.log(Level.SEVERE, "Error al cargar recursos para HeaderFooterPDF", e);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al cargar fuentes o logo. Usando fuentes por defecto.", e);
+
+            openSans8_5NFont = new Font(fallback, 8.5f, Font.NORMAL);
+            openSans9NFont = new Font(fallback, 9f, Font.NORMAL);
+            arial8_5Font = new Font(fallback, 8.5f, Font.NORMAL);
+            arial14NFont = new Font(fallback, 14f, Font.NORMAL);
+            openSans8_5CursiveFont = new Font(fallback, 8.5f, Font.ITALIC);
         }
     }
+
 
     @Override
     public void onOpenDocument(PdfWriter writer, Document document) {
@@ -86,7 +122,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
 
         headerTable.setWidthPercentage(100);
         try {
-            headerTable.setWidths(new float[]{1.8f, 2f, 1f});
+            headerTable.setWidths(new float[]{2.5f, 3.5f, 3f});
         } catch (DocumentException e) {
             throw new RuntimeException(e);
         }
@@ -97,16 +133,23 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         PdfPCell logoCell = new PdfPCell(logo);
         logoCell.setBorder(Rectangle.NO_BORDER);
         logoCell.setHorizontalAlignment(Element.ALIGN_LEFT);
-        logoCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        logoCell.setVerticalAlignment(Element.ALIGN_TOP);
         logoCell.setPaddingLeft(0);
         headerTable.addCell(logoCell);
 
         // Columna : Nombre Completo / Razón Social + Régimen de la Empresa
         PdfPCell companyInfoCell = new PdfPCell();
         companyInfoCell.setBorder(Rectangle.NO_BORDER);
-        companyInfoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
         companyInfoCell.setVerticalAlignment(Element.ALIGN_CENTER);
-        Paragraph companyName = new Paragraph(this.nombreEmpresa, arial14NFont);
+        Paragraph companyName;
+        if(esReporte) {
+            companyName = new Paragraph( "DETALLES XML"+ " \n " + this.nombreEmpresa, openSans9BoldFont);
+            companyInfoCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        }else{
+            companyName = new Paragraph(this.nombreEmpresa, arial14NFont);
+            companyInfoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+
+        }
         companyName.setAlignment(Element.ALIGN_CENTER);
         companyInfoCell.addElement(companyName);
         companyInfoCell.setPaddingBottom(Utilities.convertCmToPoints(0.1f));
@@ -116,8 +159,14 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         PdfPCell titleCell = new PdfPCell();
         titleCell.setBorder(Rectangle.NO_BORDER);
         titleCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        titleCell.setVerticalAlignment(Element.ALIGN_BOTTOM);
-        Paragraph titlePara = new Paragraph("REPRESENTACIÓN DE CFDI", arial8_5Font);
+        titleCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        Paragraph titlePara;
+        if(esReporte) {
+            titlePara = new Paragraph("Fecha de Descarga: " + this.fechaDescarga + " \n " +
+                    "Ejercicio-Periodo: " + this.periodo + "-" + this.ejercicio, openSans9BoldFont);
+        }else {
+            titlePara = new Paragraph("REPRESENTACIÓN DE CFDI", arial8_5Font);
+        }
         titlePara.setAlignment(Element.ALIGN_RIGHT);
         titleCell.addElement(titlePara);
         titleCell.setPaddingTop(Utilities.convertCmToPoints(0.8f));
@@ -158,7 +207,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
 
         // Número de página
         Phrase pagePhrase = new Phrase();
-        pagePhrase.add(new Chunk(writer.getPageNumber() + " de ", openSans7NFont));
+        pagePhrase.add(new Chunk(writer.getPageNumber() + " de ", openSans8_5NFont));
 
         try {
             Image totalPagesImage = Image.getInstance(pdfTemplate);
@@ -183,7 +232,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
     @Override
     public void onCloseDocument(PdfWriter writer, Document document) {
         // El pdfTemplate ya tiene su tamaño asignado en onOpenDocument
-        ColumnText.showTextAligned(pdfTemplate, Element.ALIGN_CENTER, new Phrase(String.valueOf(writer.getPageNumber()), new Font(openSans7N, 21f)),
+        ColumnText.showTextAligned(pdfTemplate, Element.ALIGN_CENTER, new Phrase(String.valueOf(writer.getPageNumber()), new Font(openSansNormal, 21f)),
                 2.7f, 0f, 0);
     }
 }

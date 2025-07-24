@@ -335,5 +335,12 @@
 
 		</plugins>
 	</build>
-
+	<resources>
+		<resource>
+			<directory>src/main/resources</directory>
+			<includes>
+				<include>**/*.ttf</include>
+			</includes>
+		</resource>
+	</resources>
 </project>

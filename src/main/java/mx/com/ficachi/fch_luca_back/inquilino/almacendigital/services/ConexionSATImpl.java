@@ -1,21 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
-//import com.sat.ws.auth.*;
-//import com.sat.ws.check.*;
-////import com.sat.ws.request.*;
-//import jakarta.xml.ws.BindingProvider;
-//import jakarta.xml.ws.handler.Handler;
-//import jakarta.xml.ws.handler.MessageContext;
-//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Descarga;
-//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Solicitud;
-//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.Verificacion;
-//import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat.WSSecurityHandler;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +40,14 @@ public class ConexionSATImpl implements ConexionSAT{
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
+
+    public Map<String, Object> obtenerResultadosHilos() {
+        String rfc = TenantContext.getCurrentRfc();
+        String usuario = TenantContext.getCurrentUser();
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, usuario);
+        Map<String, Object> resultado = resultadosHilos.get(key);
+        return resultado;
+    }
 
     public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ) {
         this.sessionServ = sessionServ;
@@ -292,12 +289,27 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
         // Eliminamos los resultados ya entregados y el ID del bot
-        resultadosHilos.remove(key);
-        resultado.remove(CADENA_IDBOT);
+//        resultadosHilos.remove(key);
+//        resultado.remove(CADENA_IDBOT);
 
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado);
     }
 
+    public Map<String, Object> eliminarResultados() {
+        String rfc = TenantContext.getCurrentRfc();
+        String usuario = TenantContext.getCurrentUser();
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, usuario);
+        Map<String, Object> resultado = resultadosHilos.get(key);
+
+        if (resultado == null) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        }
+
+        resultadosHilos.remove(key);
+        resultado.remove(CADENA_IDBOT);
+
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO);
+    }
     /**
      * Se encarga de darle seguimiento a los procesos de descarga o subida en redis dependiendo lo que se necesite.
      * @param isDescarga <li>True - Consultar Descarga</li>

@@ -129,7 +129,7 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws Exception {
         try {
             CFDI cfdi = archivosDetallesXML.obtenerDatosCDFDI(idDetalleXML);
-            byte[] pdfBytes = generarArchivoPDF.generarPDF(cfdi);
+            byte[] pdfBytes = generarArchivoPDF.generarPDFRepresentacion(cfdi);
             // **Paso 3: Configurar la respuesta HTTP**
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_PDF);
