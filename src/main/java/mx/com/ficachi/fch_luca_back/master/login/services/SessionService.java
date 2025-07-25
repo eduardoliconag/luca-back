@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -559,7 +560,8 @@ public class SessionService {
             for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
                 if (cookie.getName().equals(name)) {
 
-                    return  new String(Base64.getUrlDecoder().decode(cookie.getValue()), StandardCharsets.UTF_8);
+                    String encoded = cookie.getValue();
+                    return URLDecoder.decode(encoded, StandardCharsets.UTF_8);
                 }
             }
         }
