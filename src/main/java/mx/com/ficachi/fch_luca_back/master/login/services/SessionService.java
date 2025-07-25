@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -556,7 +558,8 @@ public class SessionService {
         if (request.getCookies() != null) {
             for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
                 if (cookie.getName().equals(name)) {
-                    return cookie.getValue();
+
+                    return  new String(Base64.getUrlDecoder().decode(cookie.getValue()), StandardCharsets.UTF_8);
                 }
             }
         }
@@ -564,6 +567,7 @@ public class SessionService {
     }
 
     public static void setCookie(HttpServletResponse response, String name, String value, int maxAge) {
+        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
         cookie.setHttpOnly(true);
         cookie.setSecure(true); // sólo si estás en HTTPS

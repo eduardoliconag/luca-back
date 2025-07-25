@@ -14,6 +14,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.io.IOException;
@@ -76,16 +77,28 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
             Authentication authResult) throws IOException, ServletException {
 
-        String tokenTemp, tokenMn;
+        String tokenTemp = "", tokenMn = "";
         String requestUserAgent = request.getHeader(CADENA_USERAGENT); // Obtenemos la cabecera que guarda el tipo de dispositivo con el que se inicio sesión.
-        String correo = ((org.springframework.security.core.userdetails.User) authResult.getPrincipal())
+        String correo = ((User) authResult.getPrincipal())
                 .getUsername();
         Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
 
-        if (sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false)) { // Si el usuario tiene el token Main y Temporal activos en Redis.
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE)));
-            return;
+        boolean hasActiveSession = sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false);
+        boolean hasCookies = SessionService.getCookieValue(request, "TEMP_TOKEN") != null
+                && SessionService.getCookieValue(request, "MAIN_TOKEN") != null;
+
+        if (hasActiveSession) {
+            if(hasCookies) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE)));
+                return;
+            }else {
+                sessionServ.logoutUser(correo);
+            }
+//        if (sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false)) { // Si el usuario tiene el token Main y Temporal activos en Redis.
+//            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+//            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE)));
+//            return;
         } else if(!sessionServ.isUserLoggedIn(correo, true)) { // Si el usuario no tiene el token Main activo en Redis.
             tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
             tokenMn = TokenJwtConfig.generateMainToken(correo);
@@ -109,6 +122,10 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         SessionService.setCookie(response, "TEMP_TOKEN", tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
         SessionService.setCookie(response, "MAIN_TOKEN", tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         SessionService.setCookie(response, "FUSION_TOKEN", sessionServ.getFusionToken(correo), 3600); // 61 mins
+
+        if(sessionServ.getFusionToken(correo).equals(SessionService.getCookieValue(request,"FUSION_TOKEN"))) {
+            logger.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
+        }
         body.put(KEY_ESTATUS, CODIGO_EXITO);
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(200);
