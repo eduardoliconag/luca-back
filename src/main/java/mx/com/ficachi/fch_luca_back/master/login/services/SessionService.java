@@ -2,6 +2,9 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -528,4 +531,45 @@ public class SessionService {
                 .format(DateTimeFormatter.ofPattern(FECHA_ISO8601));
         usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);
     }
+
+    public static void eliminarCookies(HttpServletResponse response) {
+        eliminarCookie("MAIN_TOKEN", response);
+        eliminarCookie("TEMP_TOKEN", response);
+        eliminarCookie("FUSION_TOKEN", response);
+    }
+
+    public static void eliminarCookiesRecuperacion(HttpServletResponse response) {
+        eliminarCookie("RECUPERACION_TOKEN", response);
+    }
+
+
+    private static void eliminarCookie(String nombre, HttpServletResponse response) {
+        Cookie cookie = new Cookie(nombre, null);
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(true); // solo si usas HTTPS
+        cookie.setMaxAge(0); // Esto indica al navegador que elimine la cookie
+        response.addCookie(cookie);
+    }
+
+    public static String getCookieValue(HttpServletRequest request, String name) {
+        if (request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+                if (cookie.getName().equals(name)) {
+                    return cookie.getValue();
+                }
+            }
+        }
+        return null;
+    }
+
+    public static void setCookie(HttpServletResponse response, String name, String value, int maxAge) {
+        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(true); // sólo si estás en HTTPS
+        cookie.setPath("/");
+        cookie.setMaxAge(maxAge);
+        response.addCookie(cookie);
+    }
+
 }

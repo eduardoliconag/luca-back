@@ -106,9 +106,10 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo);
         sessionServ.eliminarTknRecp(correo);
         sessionServ.actualizarUltimaConexion(correo);
-        body.put(KEY_TOKENTEMPORAL, tokenTemp);
-        body.put(KEY_TOKENPRINCIPAL, tokenMn);
-        body.put(CADENA_CORREO, correo);
+        SessionService.setCookie(response, "TEMP_TOKEN", tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, "MAIN_TOKEN", tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, "FUSION_TOKEN", sessionServ.getFusionToken(correo), 3600); // 61 mins
+        body.put(KEY_ESTATUS, CODIGO_EXITO);
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(200);
         response.setContentType(TIPODECONTENIDO_JSON);

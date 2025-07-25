@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
@@ -152,7 +153,7 @@ public class EmailServiceImpl implements EmailService {
      */
     private void attachInlineImages(MimeMessageHelper helper, Boolean changeFromLuca) throws MessagingException {
         Map<String, String> images = new HashMap<>();
-        images.put("logo_id", "images/logo_fch.png");
+        images.put("logo_id", "images/logo_fch_soluciones_WBG.png");
         images.put("fch_id", "images/logo_fch_soluciones.png");
         images.put("fch_qr", "images/qr_fch_soluciones.png");
         if(changeFromLuca){
@@ -174,7 +175,7 @@ public class EmailServiceImpl implements EmailService {
      * <li>tkn - Se genero correctamente el tokenRecuperación.</li>
      */
     @Override
-    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso){
+    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso, HttpServletResponse response) {
         Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
 
         if(!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
@@ -192,10 +193,10 @@ public class EmailServiceImpl implements EmailService {
         logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_VALIDACIONCODIGO);
         TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         usuarioRepo.save(usuarioOptional.get());
-        String tkn = TokenJwtConfig.generateRecpToken(correo);
-
+        String tkn = TokenJwtConfig.generateRecpToken(correo);;
         sessionServ.registerSessionRecp(correo, tkn);
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TOKENRECUPERACION, tkn);
+        SessionService.setCookie(response, "RECUPERACION_TOKEN", tkn, (int) TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO);
     }
 
     /**
@@ -208,7 +209,7 @@ public class EmailServiceImpl implements EmailService {
      * <li>4 - El usuario con el correo proporcionado no existe.</li>
      */
     @Override
-    public Integer resetPassword(String password) { // Método de reseteo de contraseña
+    public Integer resetPassword(String password, HttpServletResponse response) { // Método de reseteo de contraseña
         Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser());
         int validCurrent = ComDatosGen.comprobarCadenaPassword(password);
 
@@ -230,6 +231,7 @@ public class EmailServiceImpl implements EmailService {
         TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         usuarioRepo.save(usuario);
         sessionServ.logoutUser(TenantContext.getCurrentUser());
+        SessionService.eliminarCookiesRecuperacion(response);
         TenantContext.limpiarListasPorLogOut();
         return CODIGO_EXITO; //usuario se guardo con éxito
     }

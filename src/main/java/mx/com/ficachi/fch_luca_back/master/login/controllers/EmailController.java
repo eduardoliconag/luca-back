@@ -1,15 +1,11 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
+import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpMessage;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -38,7 +34,7 @@ public class EmailController {
      * Este método confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
      */
     @PostMapping( "/validation-code")
-    public ResponseEntity<?> compareCode(@RequestBody String request){
+    public ResponseEntity<?> compareCode(@RequestBody String request, HttpServletResponse response){
         try {
             JSONObject json = new JSONObject(request);
             String correo = json.optString(CADENA_CORREO, CARACTER_VACIO);
@@ -48,7 +44,7 @@ public class EmailController {
             if(correo.isBlank() || codigoAcceso.isBlank()){
                 return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO));
             } else {
-                body = emailService.codigoAccesoValido(correo,codigoAcceso);
+                body = emailService.codigoAccesoValido(correo,codigoAcceso, response);
             }
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
@@ -73,7 +69,7 @@ public class EmailController {
      * @throws MessagingException
      */
     @PostMapping("/forgot-password") // Envío de correo con archivos adjuntos
-    public ResponseEntity<?> sendMailWithTemplate(@RequestBody String request) throws MessagingException {
+    public ResponseEntity<?> sendMailWithTemplate(@RequestBody String request) {
         try {
 
             JSONObject json = new JSONObject(request);
@@ -106,11 +102,11 @@ public class EmailController {
      * si es igual a ' 0 ' la contraseña es valida
      */
    @PostMapping("/reset-password") // Cambiar la contraseña
-   public ResponseEntity<?> resetPassword(@RequestBody String request){
+   public ResponseEntity<?> resetPassword(@RequestBody String request, HttpServletResponse response) {
        try {
            JSONObject json = new JSONObject(request);
            String password = json.optString(USUARIOGENERAL_PASSWORD, CARACTER_VACIO);
-            Integer status = emailService.resetPassword(password);
+            Integer status = emailService.resetPassword(password, response);
             Map<String, Object> body = new HashMap<>();
 
            body.put(KEY_ESTATUS, status);

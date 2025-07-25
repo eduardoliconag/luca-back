@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -61,26 +62,27 @@ public class AdministradorDeMiPerfil {
      * Permite cerrar la sesión del usuario que mando la solicitud.
      */
     @GetMapping("/cerrarSesion")
-    public ResponseEntity<?> cerrarSesionDelUsuario() {
-        Map<String, Object> response = new HashMap<>();
+    public ResponseEntity<?> cerrarSesionDelUsuario(HttpServletResponse response){
+        Map<String, Object> body = new HashMap<>();
         try {
             String correo = TenantContext.getCurrentUser();
 
             if(!sessionServ.isFusionLoggedIn(correo)){
-                response.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-                response.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
-                return ResponseEntity.badRequest().body(response);
+                body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
+                return ResponseEntity.badRequest().body(body);
             }
             sessionServ.logoutUser(correo);
             TenantContext.limpiarListasPorLogOut();
-            response.put(KEY_ESTATUS, CODIGO_EXITO);
-            response.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
-            return ResponseEntity.ok(response);
+            SessionService.eliminarCookies(response);
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
+            body.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
+            return ResponseEntity.ok(body);
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
-            response.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-            response.put(KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.badRequest().body(response);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.badRequest().body(body);
         }
     }
 

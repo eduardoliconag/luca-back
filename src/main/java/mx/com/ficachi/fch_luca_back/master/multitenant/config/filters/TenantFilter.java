@@ -2,10 +2,10 @@ package mx.com.ficachi.fch_luca_back.master.multitenant.config.filters;
 
 
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -15,6 +15,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+import static org.springframework.web.util.WebUtils.getCookie;
 
 /**
  * Filtro para gestionar el contexto del tenant, aquí pasan todas las solicitudes con excepción del login.
@@ -28,17 +29,34 @@ public class TenantFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain)
-            throws ServletException, java.io.IOException {
+            throws  java.io.IOException {
 
         try {
-            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autentación de la solicitud.
+//            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autentación de la solicitud.
+//            if (header == null) {
+//                filterChain.doFilter(request, response);
+//                return;
+//            }
+            String uri = request.getRequestURI();
 
-            if (header == null) {
+            // Endpoints públicos sin autenticación
+            if (uri.contains("/forgot-password") || uri.contains("/validation-code")) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+            if(uri.contains("/reset-password")) {
+                String tokenRecuperacion = SessionService.getCookieValue(request, "RECUPERACION_TOKEN");
+                asignarCorreoDelUsuarioActual(request.getRequestURI(), tokenRecuperacion);
                 filterChain.doFilter(request, response);
                 return;
             }
 
-            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
+            Cookie cookie = getCookie(request, "MAIN_TOKEN");
+            if (cookie == null) {
+                sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
+                return;
+            }
+            String token  = cookie.getValue();
 
             asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
 

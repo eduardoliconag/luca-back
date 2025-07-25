@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,6 +39,61 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * con el cual se valida que el token de
      * autenticacion sea correcto.
      */
+//    @Override
+//    protected void doFilterInternal(HttpServletRequest request,
+//                                    HttpServletResponse response,
+//                                    FilterChain chain) throws IOException, ServletException {
+//        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
+//        String reqUri = request.getRequestURI(); // Dirección del EndPoint al que se dirige la solicitud.
+//
+//        if (reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/swagger")) {
+//            chain.doFilter(request, response);
+//            return;
+//        }
+//
+//        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")) { // Si la solicitud es de recuperación y paso los filtros.
+//            sinBearer(request, response, chain, header);
+//            return;
+//        }
+//
+//        if(header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)){ // Si el token es invalido.
+//            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
+//            return;
+//        }
+//
+//        if (reqUri.contains("reconexion")) { // Si la solicitud es una reconexión y paso los filtros.
+//            reconexionMain(request, response, chain, header);
+//            return;
+//        }
+//
+//        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
+//
+//        try {
+//            Claims claims = TokenJwtConfig.parseToken(token);
+//
+//            String username = claims.getSubject(); // Correo de quien manda la solicitud.
+//
+//            if (!esValidoTokenTemporal(username)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
+//                mensajeDeError(response, 2,"Token Temporal Caducado, inicie sesion nuevamente.", 401);
+//                return;
+//            }
+//
+//            if (!token.equals(sessionServ.getTempToken(username))) { // Si el token del usuario que se tiene en Redis no es el mismo que el que se recibio.
+//                mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
+//                return;
+//            }
+//
+//            UsernamePasswordAuthenticationToken authtentication = new UsernamePasswordAuthenticationToken(username, null,
+//                    Collections.emptyList()); // Indicamos que las solicitudes de este usuario son validas.
+//            SecurityContextHolder.getContext().setAuthentication(authtentication);
+//
+//            chain.doFilter(request, response);
+//        } catch(JwtException e) {
+//            loggerJWT.log(Level.SEVERE, e.getMessage(), e);
+//            mensajeDeError(response, 5, e.getMessage(), 401);
+//        }
+//    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -55,41 +111,49 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         }
 
-        if(header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)){ // Si el token es invalido.
-            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
-            return;
-        }
-
-        if (reqUri.contains("reconexion")) { // Si la solicitud es una reconexión y paso los filtros.
-            reconexionMain(request, response, chain, header);
-            return;
-        }
-
-        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
-
+        String tempToken = SessionService.getCookieValue(request, "TEMP_TOKEN");
+        String fusionToken = SessionService.getCookieValue(request, "FUSION_TOKEN");
         try {
-            Claims claims = TokenJwtConfig.parseToken(token);
+            if (tempToken != null && !tempToken.isEmpty()) {
+                Claims claims = TokenJwtConfig.parseToken(tempToken);
+                String correo = claims.getSubject();
 
-            String username = claims.getSubject(); // Correo de quien manda la solicitud.
+                if (sessionServ.isUserLoggedIn(correo, false) &&
+                        tempToken.equals(sessionServ.getTempToken(correo))) {
 
-            if (!esValidoTokenTemporal(username)) { // Si el usuario no tiene un Token Temporal registrado en Redis.
-                mensajeDeError(response, 2,"Token Temporal Caducado, inicie sesion nuevamente.", 401);
-                return;
+                    autenticarUsuario(correo);
+                    TenantContext.setCurrentUserByCorreo(correo);
+                    chain.doFilter(request, response);
+                    return;
+                }
             }
 
-            if (!token.equals(sessionServ.getTempToken(username))) { // Si el token del usuario que se tiene en Redis no es el mismo que el que se recibio.
-                mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
-                return;
+            if (fusionToken != null && !fusionToken.isEmpty()) {
+
+                String[] partes = fusionToken.split("@");
+
+                if (partes.length == 3) {
+                    String tokenMain = partes[0];
+                    String userAgent = partes[1];
+                    String tokenTemp = partes[2];
+
+                    Claims claims = TokenJwtConfig.parseToken(tokenMain);
+                    String correo = claims.getSubject();
+
+                    Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent);
+                    if(respuesta.containsValue(MENSAJE_ERROR_VALIDARROKENS_RECONEXION)) {
+                        throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
+                    }
+                    return;
+                    
+                }
             }
 
-            UsernamePasswordAuthenticationToken authtentication = new UsernamePasswordAuthenticationToken(username, null,
-                    Collections.emptyList()); // Indicamos que las solicitudes de este usuario son validas.
-            SecurityContextHolder.getContext().setAuthentication(authtentication);
+            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401);
 
-            chain.doFilter(request, response);
-        } catch(JwtException e) {
-            loggerJWT.log(Level.SEVERE, e.getMessage(), e);
-            mensajeDeError(response, 5, e.getMessage(), 401);
+        } catch (JwtException e) {
+            loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
+            mensajeDeError(response, 5, "Token inválido o expirado.", 401);
         }
     }
 
@@ -171,12 +235,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
         String endP = request.getRequestURI();
 
-        if(header == null && (endP.contains("/forgot-password") || endP.contains("/validation-code"))){ // Son los unicos endPoints que no necesitan TokenBearer.
+        if((endP.contains("/forgot-password") || endP.contains("/validation-code"))){ // Son los unicos endPoints que no necesitan TokenBearer.
             chain.doFilter(request, response);
             return;
-        } else if(header != null && endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
+        } else if(endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
             try {
-                String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
+                String token = SessionService.getCookieValue(request, "RECUPERACION_TOKEN");
                 Claims claims = TokenJwtConfig.parseToken(token);
                 String correo = claims.getSubject();
 
@@ -193,5 +257,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
         mensajeDeError(response, 5, "No cumple con los requisitos para la recuperación.", 401);
     }
+
+    private void autenticarUsuario(String correo) {
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(correo, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
 
 }
