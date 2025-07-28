@@ -147,9 +147,9 @@ public class ArchivosDetallesXML {
 
                     if (esProducto) {
                         setCell(fila, columna++, indiceMostrar, estiloCabecera);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA), estiloCuerpo);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION), estiloCuerpo);
                         setCell(fila, columna++, emisorRFC, estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS), estiloCuerpo);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML), estiloCuerpo);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_USO), estiloCuerpo);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_TIPO), estiloCuerpo);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO), estiloCuerpo);
@@ -168,9 +168,9 @@ public class ArchivosDetallesXML {
                         setCell(fila, columna, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimal);
                     } else {
                         setCell(fila, columna++, indiceMostrar, estiloCabecera);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION), estiloIndicePadre);
                         setCell(fila, columna++, emisorRFC, estiloIndicePadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_USO), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_TIPO), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO), estiloIndicePadre);

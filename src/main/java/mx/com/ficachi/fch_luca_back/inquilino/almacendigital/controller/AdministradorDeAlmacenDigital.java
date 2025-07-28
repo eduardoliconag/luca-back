@@ -76,9 +76,9 @@ public class AdministradorDeAlmacenDigital {
     }
 
     @GetMapping("/mostrar-productos-xml")
-    public ResponseEntity<?> mostrarProductosXML(@RequestParam int idDetalleXML) {
+    public ResponseEntity<?> mostrarProductosXML(@RequestParam int idDetalleXML, @RequestParam(required = false) String filtro) {
 
-        return ResponseEntity.ok().body(detallesXMLService.mostrarDetallesXML(idDetalleXML));
+        return ResponseEntity.ok().body(detallesXMLService.mostrarDetallesXML(idDetalleXML, filtro));
 
     }
 

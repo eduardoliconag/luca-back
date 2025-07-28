@@ -96,10 +96,10 @@ public final class Constantes {
     public static final String MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA = " se subió correctamente.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_XML = " no es de tipo <strong>XML</strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO = " tiene un tipo de comprobante no admitido";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = " no coindice con el ejercicio en el que se encuentra";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO = " no coincide con el ejercicio en el que se encuentra";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR = " tiene un RFC que no coincide con la empresa actual";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = " no es la versión actual";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = " no coindice con el periodo en el que se encuentra";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = " no coincide con el periodo en el que se encuentra";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = " ya se encuentra cargado en la Empresa";
 
     // Mensajes concatenados para las validaciones de los CFDIs.
@@ -108,7 +108,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PUE = "por lo que <Strong>no</Strong> se requiere la forma de pago: <Strong>99 - Por definir</Strong>.";
 
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE = ", el comprobante es de tipo <Strong>Pago</Strong>, ";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO = "por lo que el  debe ser igual a <Strong>$0.00</Strong>.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO = "por lo que el <Strong>Subtotal</Strong> debe ser igual a <Strong>$0.00</Strong>..";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_TOTAL = "por lo que el <Strong>Total</Strong> debe ser igual a <Strong>$ 0.00</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_CONDICIONES_PAGO = "por lo que <Strong>no</Strong> debe contener <Strong>Condiciones de Pago.</Strong>";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO = "por lo que <Strong>no</Strong> debe contener <Strong>Descuentos</Strong>";
@@ -135,6 +135,8 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3 = "por lo que el CFDI relacionado debe ser de tipo <Strong>Ingreso o Egreso</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_4 = "por lo que, si este comprobante es de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>, " +
             "debe sustituir un comprobante del mismo tipo o entre ellos.";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_5 = "por lo que, si este comprobante es de tipo <Strong>Tralsado</Strong>, " +
+            " y los comprobantes relacionados deben ser de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_6 = "por lo que, si este comprobante es de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>, " +
             " y los comprobantes relacionados deben ser de tipo <Strong>Traslado</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_7 = "por lo que este y los relacionados deben ser de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>.";
@@ -414,24 +416,32 @@ public final class Constantes {
     public static final String ZONAHORARIA_ID = "id_zona_horaria";
 
     //Llaves usadas para la entidad 'Exportacion_detalles_xml'
-    public static final String EXPORTACIONDETALLESXML_FECHA = "fecha";
+    public static final String EXPORTACIONDETALLESXML_ESTATUS_XML = "estatus";
+    public static final String EXPORTACIONDETALLESXML_DESCARTADO = "descartado";
+    public static final String EXPORTACIONDETALLESXML_INCIDENCIAS = "incidencias";
+    public static final String EXPORTACIONDETALLESXML_FECHA_EMISION = "fecha_emision";
+    public static final String EXPORTACIONDETALLESXML_FECHA_TIMBRADO = "fecha_timbrado";
+    public static final String EXPORTACIONDETALLESXML_SERIE_FOLIO = "serie_folio";
+    public static final String EXPORTACIONDETALLESXML_UUID = "UUID";
     public static final String EXPORTACIONDETALLESXML_EMISOR_RFC = "emisor_rfc";
-    public static final String EXPORTACIONDETALLESXML_ESTATUS = "estatus";
-    public static final String EXPORTACIONDETALLESXML_USO = "uso";
     public static final String EXPORTACIONDETALLESXML_TIPO = "tipo";
+    public static final String EXPORTACIONDETALLESXML_USO = "uso";
     public static final String EXPORTACIONDETALLESXML_METODO_PAGO = "metodo_pago";
     public static final String EXPORTACIONDETALLESXML_FORMA_PAGO = "forma_pago";
     public static final String EXPORTACIONDETALLESXML_PRODUCTO = "producto";
-    public static final String EXPORTACIONDETALLESXML_UUID = "UUUID_serie_folio";
-    public static final String EXPORTACIONDETALLESXML_SERIE_FOLIO = "serie_folio";
     public static final String EXPORTACIONDETALLESXML_CENTRO_COSTO = "centro_de_costos";
+    public static final String EXPORTACIONDETALLESXML_ESTATUS_POLIZA = "estatus_poliza";
+    public static final String EXPORTACIONDETALLESXML_MONEDA = "moneda";
+    public static final String EXPORTACIONDETALLESXML_CAMBIO = "tipo_cambio";
     public static final String EXPORTACIONDETALLESXML_SUBTOTAL = "subtotal";
     public static final String EXPORTACIONDETALLESXML_DESCUENTO = "descuento";
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA = "impuesto_trasladado_iva";
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IEPS = "impuesto_trasladado_ieps";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_LOCAL = "impuesto_trasladado_local";
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IVA = "impuesto_retenido_iva";
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS = "impuesto_retenido_ieps";
     public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR = "impuesto_retenido_isr";
+    public static final String EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_LOCAL = "impuesto_retenido_local";
     public static final String EXPORTACIONDETALLESXML_TOTAL = "total";
 
     //Llaves usadas para el objeto 'Pagos'

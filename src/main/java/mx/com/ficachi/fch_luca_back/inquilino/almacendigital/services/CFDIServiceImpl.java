@@ -570,6 +570,13 @@ public class CFDIServiceImpl implements CFDIService{
                                     MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_4);
                         }
                     }
+                    case "05" -> {
+                        if (!tipoComprobante.equals("T") || !(tipoComprobanteRelacionado.equals("I") || tipoComprobanteRelacionado.equals("E"))) {
+                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_5);
+                        }
+                    }
                     case "06" -> {
                         if(!tipoComprobanteRelacionado.equals("T")) {
                             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
@@ -587,7 +594,6 @@ public class CFDIServiceImpl implements CFDIService{
                 }
             }
         }
-
     }
 
     /**

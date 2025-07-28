@@ -9,6 +9,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Claves
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import org.slf4j.Logger;
@@ -23,6 +24,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -61,6 +63,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
 
         String emisor = (String) filtrosMap.get("emisor");
+
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
         String metodo = (String) filtrosMap.get("metodo");
@@ -127,9 +130,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if(emisoresGuardados.contains(emisor)){
                 continue;
             }
-            emisorMap.put(EXPORTACIONDETALLESXML_FECHA, detalle.get(EXPORTACIONDETALLESXML_FECHA));
+            emisorMap.put(EXPORTACIONDETALLESXML_FECHA_EMISION, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION));
             emisorMap.put(EXPORTACIONDETALLESXML_EMISOR_RFC, emisor);
-            emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS, detalle.get(EXPORTACIONDETALLESXML_ESTATUS));
+            emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML));
             emisorMap.put(EXPORTACIONDETALLESXML_USO, detalle.get(EXPORTACIONDETALLESXML_USO));
             emisorMap.put(EXPORTACIONDETALLESXML_TIPO, detalle.get(EXPORTACIONDETALLESXML_TIPO));
             emisorMap.put(EXPORTACIONDETALLESXML_METODO_PAGO, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO));
@@ -301,10 +304,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return 0;
     }
 
-    public Map<String, Object> mostrarDetallesXML(long idDetalleXML){
+    public Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro){
+        DecimalFormat formatoCantidad = new DecimalFormat("0.0000");
         int idDatosCFDI = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
         Map<String, Object> cfdi = datosCFDIXMLRepository.obtenerCFDI(idDatosCFDI);
-        List<Map<String, Object>> detallesXML = detallesXMLRepository.obtenerListaDetallesXML(idDetalleXML);
+        List<Map<String, Object>> detallesXML = detallesXMLRepository.obtenerListaDetallesXML(idDatosCFDI);
 
         Map<String, Object> consulta = new HashMap<>();
         consulta.put("fecha", cfdi.get("fecha_emision"));
@@ -319,14 +323,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         List<Map<String, Object>> productos = new ArrayList<>();
         for (int i = 0; i < detallesXML.size(); i++) {
             Map<String, Object> detalle = new HashMap<>(detallesXML.get(i));
+            if (filtro != null && !detalle.get("producto").toString().toLowerCase().contains(filtro.toLowerCase())) {
+                continue; // No coincide, lo ignoro
+            }
             Map<String, Object> producto = new HashMap<>();
+            String cantidad = formatoCantidad.format(new BigDecimal(String.valueOf(detalle.get("cantidad"))));
+            BigDecimal precioUnitario = new BigDecimal(String.valueOf(detalle.get("precio_unitario")));
+            BigDecimal total = new BigDecimal(String.valueOf(detalle.get("total")));
+
             String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle.get("id_clave_producto_servicio").toString());
             producto.put("#", i + 1);
+            producto.put("idDetalleXML", detalle.get("id_detalle_xml"));
             producto.put("producto", detalle.get("producto"));
             producto.put("claveDescripcion", claveDescripcion);
-            producto.put("cantidad", detalle.get("cantidad"));
-            producto.put("precioU", detalle.get("precio_unitario"));
-            producto.put("totalProd", detalle.get("total"));
+            producto.put("cantidad", cantidad);
+            producto.put("precioU", "$ " + Utilities.formatoPesos.format(precioUnitario));
+            producto.put("totalProd", "$ " + Utilities.formatoPesos.format(total));
             producto.put("descuento", detalle.get("descuento"));
             producto.put("centroCosto", detalle.get("id_centro_de_costo"));
             productos.add(producto);
