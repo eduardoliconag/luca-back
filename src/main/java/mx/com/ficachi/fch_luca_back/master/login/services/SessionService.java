@@ -171,8 +171,8 @@ public class SessionService {
      * @param tmp Token temporal.
      * @param dispositivo Dispositivo del usuario.
      */
-    public void registerSessionFusion(String mn, String tmp, String dispositivo, String correo) {
-        String fusion = String.format(CONCATENACIONCONARROBA_3_VALORES, mn, dispositivo, tmp);
+    public void registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip) {
+        String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
     }
@@ -464,24 +464,23 @@ public class SessionService {
         if(tmp != null){
             fTemp = tmp.toString();
         }
-        registerSessionFusion(fMain, fTemp, dispo, correo);
+        //registerSessionFusion(fMain, fTemp, dispo, correo, ip);
     }
 
     /**
      * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
      *  valido retornar los nuevos tokens.
      */
-    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo) {
+    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip) {
         Map<String, Object> body = new HashMap<>();
-        String fusionActual = String.format(CONCATENACIONCONARROBA_3_VALORES, mn, dispositivo, tmp);
+        String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
         String fusionRedis = getFusionToken(correo);
-
-        if(fusionRedis.equals(fusionActual)){ // Validamos que el token Fusion recibido y el de Redis sean iguales.
+        if (Objects.equals(fusionRedis, fusionActual )) {
             crearTokens(correo, body, tmp);
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
                 body.put(KEY_TOKENPRINCIPAL, mn);
             }
-            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo);
+            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip);
         } else {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
             return body;
@@ -575,6 +574,7 @@ public class SessionService {
         cookie.setSecure(true); // sólo si estás en HTTPS
         cookie.setPath("/");
         cookie.setMaxAge(maxAge);
+        cookie.setAttribute("SameSite", "Strict");
         response.addCookie(cookie);
     }
 

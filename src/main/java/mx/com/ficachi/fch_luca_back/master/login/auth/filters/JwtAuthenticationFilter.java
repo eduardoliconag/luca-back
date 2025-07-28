@@ -116,7 +116,11 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         }
         Map<String, Object> body = new HashMap<>();
 
-        sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo);
+        String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
+        if (ip == null || ip.isBlank()) {
+            ip = request.getRemoteAddr(); // IP directa si no hay proxy
+        }
+        sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip);
         sessionServ.eliminarTknRecp(correo);
         sessionServ.actualizarUltimaConexion(correo);
         SessionService.setCookie(response, "TEMP_TOKEN", tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);

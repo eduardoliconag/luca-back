@@ -69,6 +69,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_GENERARTOKEN = "No se logró generar el token, tienes que iniciar sesión.";
     public static final String MENSAJE_ERROR_VALIDARTOKENS = "Tokens inválidos, sesión no válida.";
     public static final String MENSAJE_ERROR_VALIDARROKENS_RECONEXION = "Valores inválidos, reconexión no válida.";
+    public static final String MENSAJE_ERROR_IPDISTINTA = "No se encuentra en una IP registrada, cerrando sesión.";
     public static final String MENSAJE_ERROR_TOKENAUTENTICACION = "El token de autenticación es invalido.";
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
@@ -541,7 +542,7 @@ public final class Constantes {
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
     public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
-    public static final String CONCATENACIONCONARROBA_4_VALORES = "%s@%s@%s@%s";
+    public static final String CONCATENACIONCONARROBA_4_VALORES = "%s|%s|%s|%s";
     public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong>%s</strong>";
 
     // Caracterés en formato de texto.

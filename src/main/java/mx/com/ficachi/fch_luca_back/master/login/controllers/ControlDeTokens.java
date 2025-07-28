@@ -33,7 +33,7 @@ public class ControlDeTokens {
      * Se utiliza para generar un token temporal y/o main dependiendo el caso.
      * @param request Cadena que contiene los tokens a validar.
      */
-    @PostMapping("/generar")
+    /*@PostMapping("/generar")
     public ResponseEntity<Map<String, Object> > generarToken(@RequestBody String request) {
         try {
 
@@ -70,7 +70,7 @@ public class ControlDeTokens {
      *  una falla en su internet.
      * @param request Cadena que contiene los tokens a validar.
      */
-    @PostMapping("/reconexion")
+    /*@PostMapping("/reconexion")
     public ResponseEntity<Map<String, Object> > aplicarReconexion(@RequestBody String request, @RequestHeader(CADENA_USERAGENT) String userAgent) {
         try {
 
@@ -95,6 +95,6 @@ public class ControlDeTokens {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR));
         }
-    }
+    }*/
 
 }

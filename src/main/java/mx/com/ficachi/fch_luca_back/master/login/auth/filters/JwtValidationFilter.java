@@ -113,49 +113,73 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
         String tempToken = SessionService.getCookieValue(request, "TEMP_TOKEN");
         String fusionToken = SessionService.getCookieValue(request, "FUSION_TOKEN");
+
+
         try {
+            if (fusionToken == null || fusionToken.isEmpty()) {
+                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
+            }
+
+            String[] partes = fusionToken.split("\\|");
+            if (partes.length != 4) {
+                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
+            }
+
+            String ip = partes[3];
+            String ipActual = request.getHeader("X-Forwarded-For");
+            if (ipActual == null || ipActual.isBlank()) {
+                ipActual = request.getRemoteAddr();
+            } else if (ipActual.contains(",")) {
+                ipActual = ipActual.split(",")[0].trim(); // por si vienen múltiples IPs
+            }
+
+            if(!ip.equals(ipActual)) {
+                throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
+            }
+
             if (tempToken != null && !tempToken.isEmpty()) {
                 Claims claims = TokenJwtConfig.parseToken(tempToken);
                 String correo = claims.getSubject();
 
                 if (sessionServ.isUserLoggedIn(correo, false) &&
                         tempToken.equals(sessionServ.getTempToken(correo))) {
-
                     autenticarUsuario(correo);
                     TenantContext.setCurrentUserByCorreo(correo);
                     chain.doFilter(request, response);
                     return;
                 }
-            }
+            }else {
 
-            if (fusionToken != null && !fusionToken.isEmpty()) {
+                String tokenMain = partes[0];
+                String userAgent = partes[1];
+                String tokenTemp = partes[2];
+                Claims claims = TokenJwtConfig.parseToken(tokenMain);
+                String correo = claims.getSubject();
 
-                String[] partes = fusionToken.split("@");
+                Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent, ip);
+                if (respuesta.containsKey(KEY_TOKENPRINCIPAL) && respuesta.containsKey(KEY_TOKENTEMPORAL)) {
+                    String nuevoMn = respuesta.get(KEY_TOKENPRINCIPAL).toString();
+                    String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
+                    String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
 
-                if (partes.length == 3) {
-                    String tokenMain = partes[0];
-                    String userAgent = partes[1];
-                    String tokenTemp = partes[2];
-
-                    Claims claims = TokenJwtConfig.parseToken(tokenMain);
-                    String correo = claims.getSubject();
-
-                    Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent);
-                    if(respuesta.containsValue(MENSAJE_ERROR_VALIDARROKENS_RECONEXION)) {
-                        throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
-                    }
-                    return;
-                    
+                    SessionService.setCookie(response, "MAIN_TOKEN", nuevoMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+                    SessionService.setCookie(response, "TEMP_TOKEN", nuevoTmp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                    SessionService.setCookie(response, "FUSION_TOKEN", nuevoFusion, 3600);
+                    autenticarUsuario(correo);
+                    TenantContext.setCurrentUserByCorreo(correo);
+                    chain.doFilter(request, response);
+                } else {
+                    throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 }
+                return;
             }
 
-            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401);
-
-        } catch (JwtException e) {
-            loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
-            mensajeDeError(response, 5, "Token inválido o expirado.", 401);
-        }
+        mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401);
+    } catch (JwtException e) {
+        loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
+        mensajeDeError(response, 5, "Token inválido o expirado.", 401);
     }
+}
 
     /**
      * Verifica si hay un token temporal activo para el usuario recibido.
