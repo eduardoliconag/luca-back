@@ -534,14 +534,32 @@ public class SessionService {
         usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);
     }
 
+    public Map<String, Object> sesionActiva(HttpServletRequest request) {
+        Map<String, Object> body = new HashMap<>();
+        String correo = TenantContext.getCurrentUser();
+        String mn = getCookieValue(request, TOKEN_MAIN);
+        String fusion = getCookieValue(request, TOKEN_FUSION);
+        String mnRedis = getMainToken(correo);
+        String fusionRedis = getFusionToken(correo);
+
+        if (mn == null || fusion == null || mnRedis == null || fusionRedis == null) {
+            body.put(CADENA_SESION_ACTIVA, false);
+            return body;
+        }
+
+        boolean sesionActiva = Objects.equals(mn, mnRedis) && Objects.equals(fusion, fusionRedis);
+        body.put(CADENA_SESION_ACTIVA, sesionActiva);
+        return body;
+    }
+
     public static void eliminarCookies(HttpServletResponse response) {
-        eliminarCookie("MAIN_TOKEN", response);
-        eliminarCookie("TEMP_TOKEN", response);
-        eliminarCookie("FUSION_TOKEN", response);
+        eliminarCookie(TOKEN_MAIN, response);
+        eliminarCookie(TOKEN_TEMPORAL, response);
+        eliminarCookie(TOKEN_FUSION, response);
     }
 
     public static void eliminarCookiesRecuperacion(HttpServletResponse response) {
-        eliminarCookie("RECUPERACION_TOKEN", response);
+        eliminarCookie(TOKEN_RECUPERACION, response);
     }
 
 

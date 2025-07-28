@@ -84,8 +84,8 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
 
         boolean hasActiveSession = sessionServ.isUserLoggedIn(correo, true) && sessionServ.isUserLoggedIn(correo, false);
-        boolean hasCookies = SessionService.getCookieValue(request, "TEMP_TOKEN") != null
-                && SessionService.getCookieValue(request, "MAIN_TOKEN") != null;
+        boolean hasCookies = SessionService.getCookieValue(request, TOKEN_TEMPORAL) != null
+                && SessionService.getCookieValue(request, TOKEN_MAIN) != null;
 
         if (hasActiveSession) {
             if(hasCookies) {
@@ -123,11 +123,11 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip);
         sessionServ.eliminarTknRecp(correo);
         sessionServ.actualizarUltimaConexion(correo);
-        SessionService.setCookie(response, "TEMP_TOKEN", tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, "MAIN_TOKEN", tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, "FUSION_TOKEN", sessionServ.getFusionToken(correo), 3600); // 61 mins
+        SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_FUSION, sessionServ.getFusionToken(correo), 3600); // 61 mins
 
-        if(sessionServ.getFusionToken(correo).equals(SessionService.getCookieValue(request,"FUSION_TOKEN"))) {
+        if(sessionServ.getFusionToken(correo).equals(SessionService.getCookieValue(request,TOKEN_FUSION))) {
             logger.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
         }
         body.put(KEY_ESTATUS, CODIGO_EXITO);

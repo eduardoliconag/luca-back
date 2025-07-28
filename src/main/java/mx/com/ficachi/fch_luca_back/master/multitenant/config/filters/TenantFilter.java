@@ -45,13 +45,13 @@ public class TenantFilter extends OncePerRequestFilter {
                 return;
             }
             if(uri.contains("/reset-password")) {
-                String tokenRecuperacion = SessionService.getCookieValue(request, "RECUPERACION_TOKEN");
+                String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
                 asignarCorreoDelUsuarioActual(request.getRequestURI(), tokenRecuperacion);
                 filterChain.doFilter(request, response);
                 return;
             }
 
-            Cookie cookie = getCookie(request, "MAIN_TOKEN");
+            Cookie cookie = getCookie(request, TOKEN_MAIN);
             if (cookie == null) {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 return;

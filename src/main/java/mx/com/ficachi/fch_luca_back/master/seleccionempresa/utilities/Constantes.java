@@ -42,6 +42,12 @@ public final class Constantes {
     public static final String MENSAJE_ERROR = "ERROR";
     public static final String MENSAJE_EXITO = "EXITO";
 
+    //Etiquetas para los Tokens.
+    public static final String TOKEN_TEMPORAL = "TEMP_TOKEN";
+    public static final String TOKEN_MAIN = "MAIN_TOKEN";
+    public static final String TOKEN_FUSION = "FUSION_TOKEN";
+    public static final String TOKEN_RECUPERACION = "RECUPERACION_TOKEN";
+
     // Mensajes de loggers.
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en ";
     public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: ";
@@ -538,6 +544,8 @@ public final class Constantes {
     public static final String CADENA_INVALIDOS= "invalidos";
     public static final String CADENA_INCIDENCIA= "Incidencia";
     public static final String CADENA_EL_ARCHIVO= "El archivo ";
+    public static final String CADENA_SESION_ACTIVA= "sesionActiva";
+
 
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";

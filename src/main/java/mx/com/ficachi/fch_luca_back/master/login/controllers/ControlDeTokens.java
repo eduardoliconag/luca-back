@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
+import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONException;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -96,5 +98,17 @@ public class ControlDeTokens {
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR));
         }
     }*/
+
+    @GetMapping("/sesion-activa")
+    public ResponseEntity<Map<String, Object> > sesionActiva(HttpServletRequest request) {
+        Map<String, Object> body;
+
+        body = sessionServ.sesionActiva(request);
+        if(body.get(CADENA_SESION_ACTIVA).equals(true)) {
+            return ResponseEntity.ok(body);
+        }else{
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+        }
+    }
 
 }

@@ -111,8 +111,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         }
 
-        String tempToken = SessionService.getCookieValue(request, "TEMP_TOKEN");
-        String fusionToken = SessionService.getCookieValue(request, "FUSION_TOKEN");
+        String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
 
 
         try {
@@ -162,9 +162,9 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
                     String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
 
-                    SessionService.setCookie(response, "MAIN_TOKEN", nuevoMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-                    SessionService.setCookie(response, "TEMP_TOKEN", nuevoTmp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-                    SessionService.setCookie(response, "FUSION_TOKEN", nuevoFusion, 3600);
+                    SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+                    SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoTmp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                    SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, 3600);
                     autenticarUsuario(correo);
                     TenantContext.setCurrentUserByCorreo(correo);
                     chain.doFilter(request, response);
@@ -264,7 +264,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         } else if(endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
             try {
-                String token = SessionService.getCookieValue(request, "RECUPERACION_TOKEN");
+                String token = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
                 Claims claims = TokenJwtConfig.parseToken(token);
                 String correo = claims.getSubject();
 
