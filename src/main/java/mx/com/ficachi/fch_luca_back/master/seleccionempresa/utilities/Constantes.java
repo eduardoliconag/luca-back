@@ -108,7 +108,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PUE = "por lo que <Strong>no</Strong> se requiere la forma de pago: <Strong>99 - Por definir</Strong>.";
 
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_COMPROBANTE = ", el comprobante es de tipo <Strong>Pago</Strong>, ";
-    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO = "por lo que el <Strong>Subtotal</Strong> debe ser igual a <Strong>$0.00</Strong>..";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO = "por lo que el <Strong>Subtotal</Strong> debe ser igual a <Strong>$0.00</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_TOTAL = "por lo que el <Strong>Total</Strong> debe ser igual a <Strong>$ 0.00</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_CONDICIONES_PAGO = "por lo que <Strong>no</Strong> debe contener <Strong>Condiciones de Pago.</Strong>";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO = "por lo que <Strong>no</Strong> debe contener <Strong>Descuentos</Strong>";

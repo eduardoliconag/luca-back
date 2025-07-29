@@ -73,6 +73,7 @@ public class GenerarArchivoPDF {
     protected Font opnS8N;
     protected Font opnS9;
     protected Font opnS10;
+    protected Font opnS10N;
     protected Font opnS9N;
     protected Font opnS9R;
     protected Font opnS9RN;
@@ -108,6 +109,7 @@ public class GenerarArchivoPDF {
 
     //Datos Incidencias
     private List<Map<String, String>> incidencias;
+    private String nombreArchivo;
     private String periodo;
     private String ejercicio;
     private String fechaDescarga;
@@ -145,6 +147,7 @@ public class GenerarArchivoPDF {
             opnS8 = new Font(opnSsNormal, 8f, Font.NORMAL);
             opnS9 = new Font(opnSsNormal, 9f, Font.NORMAL);
             opnS10 = new Font(opnSsNormal, 10f, Font.NORMAL);
+            opnS10N = new Font(opnSsNegrita, 10f, Font.NORMAL);
             opnS8N = new Font(opnSsNegrita, 8f, Font.NORMAL);
             opnS9N = new Font(opnSsNegrita, 9f, Font.NORMAL);
             openSans8Bold = new Font(opnSsNegrita, 8f, Font.NORMAL);
@@ -343,6 +346,7 @@ public class GenerarArchivoPDF {
         }
         return new ArrayList<>(pagosAgrupados.values());
     }
+
     public void obtenerIncidencias() {
         Map<String, Object> resultados = new HashMap<>(conexionSAT.obtenerResultadosHilos());
         long idEmpresaActual = empresaRepository.obtenerEmpresaPorUrl(TenantContext.getCurrentTenant());
@@ -355,31 +359,41 @@ public class GenerarArchivoPDF {
         if (invalidos == null || invalidos.isEmpty()) {
             return;
         }
+
+        Set<String> archivosUnicos = new HashSet<>();
         incidencias = new ArrayList<>();
 
-        if(invalidos.size() > 1) {
-            for (String invalidEntry : invalidos) {
-                Map<String, String> incidenciasPorArchivo = new HashMap<>();
+        for (String invalidEntry : invalidos) {
+            Map<String, String> incidenciaPorArchivo = new HashMap<>();
 
-                int startIndexArchivo = invalidEntry.toLowerCase().indexOf("<strong>") + 1;
-                int endIndexArchivo = invalidEntry.toLowerCase().indexOf("</strong>");
+            int startIndexArchivo = invalidEntry.toLowerCase().indexOf("<strong>") + 1;
+            int endIndexArchivo = invalidEntry.toLowerCase().indexOf("</strong>");
 
-                if (startIndexArchivo != -1 && endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
-                    String archivo = invalidEntry.substring(startIndexArchivo + 7, endIndexArchivo);
-                    incidenciasPorArchivo.put(CADENA_ARCHIVO, archivo);
-                } else {
-                    incidenciasPorArchivo.put(CADENA_ARCHIVO, "N/A");
-                }
-                String incidencia = "";
-                if (endIndexArchivo != -1 && endIndexArchivo + 8 < invalidEntry.length()) {
-                    incidencia = invalidEntry.substring(endIndexArchivo + 9).trim();
-                }
-
-                incidenciasPorArchivo.put(CADENA_INCIDENCIA, incidencia);
-                incidencias.add(incidenciasPorArchivo);
+            String archivo = "N/A";
+            if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
+                archivo = invalidEntry.substring(startIndexArchivo + 7, endIndexArchivo);
             }
+
+            archivosUnicos.add(archivo);
+            incidenciaPorArchivo.put(CADENA_ARCHIVO, archivo);
+
+            String incidencia = "";
+            if (endIndexArchivo != -1 && endIndexArchivo + 8 < invalidEntry.length()) {
+                incidencia = invalidEntry.substring(endIndexArchivo + 9).trim();
+            }
+
+            incidenciaPorArchivo.put(CADENA_INCIDENCIA, incidencia);
+            incidencias.add(incidenciaPorArchivo);
+        }
+
+        if (archivosUnicos.size() == 1) {
+            this.nombreArchivo = archivosUnicos.iterator().next();
+        } else {
+            this.nombreArchivo = null;
         }
     }
+
+
     public byte[] generarIncidenciasPDF() throws DocumentException {
         obtenerIncidencias();
         Document document = new Document(
@@ -416,6 +430,10 @@ public class GenerarArchivoPDF {
     private void estructuraIncidencias(Document document) throws DocumentException {
         // Espacio al inicio
         try {
+            if(this.nombreArchivo != null) {
+                estructuraIncidenciasUnArchivo(document);
+                return;
+            }
             document.add(new Paragraph("A continuación, se detallan los  errores o  inconsistencias encontradas en los archivos cargados. " +
                     "Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.",
                     opnS10));
@@ -430,12 +448,55 @@ public class GenerarArchivoPDF {
         }
     }
 
+    private void estructuraIncidenciasUnArchivo(Document document) throws DocumentException {
+        // Espacio al inicio
+        try {
+            Paragraph archivoParrafo = new Paragraph();
+            archivoParrafo.setSpacingAfter(5f); // Opcional
+
+            Chunk chunkLabel = new Chunk("Archivo: ", opnS10N); // Fuente negrita
+            archivoParrafo.add(chunkLabel);
+
+            Chunk chunkArchivo = new Chunk(this.nombreArchivo, opnS10); // Fuente regular
+            archivoParrafo.add(chunkArchivo);
+
+            document.add(archivoParrafo);
+            document.add(new Paragraph(" ", smallSpaceFont));
+
+            Paragraph menasaje = new Paragraph();
+            menasaje.setSpacingAfter(5f); // Opcional
+
+            Chunk chunckTexto1 = new Chunk("A continuación, se detallan los ", opnS10); // Fuente negrita
+            menasaje.add(chunckTexto1);
+
+            Chunk chunkErroresN = new Chunk("errores ", opnS10N); // Fuente regular
+            menasaje.add(chunkErroresN);
+
+            Chunk chunckTexto2 = new Chunk("o ", opnS10); // Fuente negrita
+            menasaje.add(chunckTexto2);
+
+            Chunk chunkInconsistenciasN = new Chunk("inconsistencias ", opnS10N); // Fuente regular
+            menasaje.add(chunkInconsistenciasN);
+            document.add(menasaje);
+
+            Chunk chunckTexto3 = new Chunk("encontradas en el archivo cargado.", opnS10); // Fuente negrita
+            menasaje.add(chunckTexto3);
+
+            document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
+            document.add(new Paragraph(" ", smallSpaceFont));
+            document.add(createDetalleErroresUnArchivo(this.incidencias));
+        }catch (Exception e) {
+            logr.severe("Error al generar el PDF de CFDI: " + e.getMessage());
+            throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
+        }
+    }
+
     private PdfPTable createDetalleErrores(List<Map<String, String>> incidencias){
         // #,UUID,Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.3f, 5.0f, 5.0f});
+
         table.setWidthPercentage(widthPtage);
         table.setSpacingAfter(5f);
-
         // Header
         table.addCell(createHeaderCell("#", grisAzuladoClaro));
         table.addCell(createHeaderCell("Archivo", grisAzuladoClaro));
@@ -443,20 +504,44 @@ public class GenerarArchivoPDF {
 
         // Rows
         if (incidencias != null && !incidencias.isEmpty()) {
-            if(incidencias.size() == 1){
-
-            }else {
-                for (int i = 0; i < incidencias.size(); i++) {
-                    Map<String, String> incidencia = incidencias.get(i);
-                    table.addCell(createContentCell(String.valueOf(i + 1), opnS9N, Element.ALIGN_CENTER, blanco, Rectangle.BOX));
-                    table.addCell(createContentCell(" " + incidencia.get(CADENA_ARCHIVO), opnS9, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
-                    table.addCell(createContentCell(" " + CADENA_EL_ARCHIVO + incidencia.get(CADENA_INCIDENCIA), opnS9,
-                            Element.ALIGN_LEFT, blanco, Rectangle.BOX));
-
-                }
+            for (int i = 0; i < incidencias.size(); i++) {
+                Map<String, String> incidencia = incidencias.get(i);
+                table.addCell(createContentCell(String.valueOf(i + 1), opnS9N,
+                        Element.ALIGN_CENTER, blanco, Rectangle.BOX));
+                table.addCell(createContentCell(" " + incidencia.get(CADENA_ARCHIVO), opnS9,
+                        Element.ALIGN_LEFT, blanco, Rectangle.BOX));
+                String error = incidencia.get(CADENA_INCIDENCIA);
+                error = Character.toUpperCase(error.charAt(0)) + error.substring(1);
+                table.addCell(createContentCell(" " + CADENA_EL_ARCHIVO + error, opnS9,
+                        Element.ALIGN_LEFT, blanco, Rectangle.BOX));
             }
         }
+        return table;
+    }
 
+    private PdfPTable createDetalleErroresUnArchivo(List<Map<String, String>> incidencias){
+        // #,UUID,Tipo de Relación
+        PdfPTable table = new PdfPTable(new float[]{0.3f, 10.0f});
+        table.setWidthPercentage(widthPtage);
+        table.setSpacingAfter(5f);
+        // Header
+        table.addCell(createHeaderCell("#", grisAzuladoClaro));
+
+        table.addCell(createHeaderCell("Tipo de Error", grisAzuladoClaro));
+
+        // Rows
+        if (incidencias != null && !incidencias.isEmpty()) {
+            for (int i = 0; i < incidencias.size(); i++) {
+                Map<String, String> incidencia = incidencias.get(i);
+                table.addCell(createContentCell(String.valueOf(i + 1), opnS9N, Element.ALIGN_CENTER, blanco, Rectangle.BOX));
+                String error = incidencia.get(CADENA_INCIDENCIA);
+                if (error.startsWith(", ")) {
+                    error = error.replaceFirst(",\\s*", ""); // Elimina la coma y espacio inicial
+                }
+                error = Character.toUpperCase(error.charAt(0)) + error.substring(1); // Capitaliza primera letra
+                table.addCell(createContentCell(" " + error, opnS9, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
+            }
+        }
         return table;
     }
 
@@ -886,11 +971,38 @@ public class GenerarArchivoPDF {
     }
 
     private PdfPCell createContentCell(String text, Font font, int align, BaseColor bgColor, int border) {
-        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        PdfPCell cell;
+        Phrase phrase = new Phrase();  // Utilizamos Phrase para agregar varios elementos
+
+        // Busca todas las ocurrencias de <strong> y </strong>
+        while (text.contains("<Strong>") && text.contains("</Strong>")) {
+            int startIndex = text.indexOf("<Strong>");
+            int endIndex = text.indexOf("</Strong>");
+
+            // Añadir texto normal antes de la etiqueta <strong>
+            String normalText = text.substring(0, startIndex);
+            phrase.add(new Chunk(normalText, font));
+
+            // Obtener el texto en negrita
+            String boldText = text.substring(startIndex + 8, endIndex);
+            Font boldFont = new Font(font.getFamily(), font.getSize(), Font.BOLD);  // Fuente en negrita
+            phrase.add(new Chunk(boldText, boldFont));
+
+            // Eliminar el texto procesado (que incluye las etiquetas <strong>...</strong>)
+            text = text.substring(endIndex + 9);
+        }
+
+        // Agregar cualquier texto restante
+        if (!text.isEmpty()) {
+            phrase.add(new Chunk(text, font));
+        }
+
+        // Crear la celda con la frase ya procesada
+        cell = new PdfPCell(phrase);
         cell.setBackgroundColor(bgColor);
         cell.setHorizontalAlignment(align);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setBorder(border); // Control de borde individual
+        cell.setBorder(border);  // Control de borde individual
         return cell;
     }
 

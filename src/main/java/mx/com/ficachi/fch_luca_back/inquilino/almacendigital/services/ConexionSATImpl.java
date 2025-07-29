@@ -304,7 +304,6 @@ public class ConexionSATImpl implements ConexionSAT{
         if (resultado == null) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
-
         resultadosHilos.remove(key);
         resultado.remove(CADENA_IDBOT);
 
