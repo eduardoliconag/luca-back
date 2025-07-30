@@ -24,6 +24,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 
 import java.io.*;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.logging.Level;
@@ -235,8 +236,8 @@ public class ArchivosDetallesXML {
             String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
             String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
 
-            boolean isSingleFile = archivosUnicos != null && archivosUnicos.size() == 1;
-            String fileNameForReport = isSingleFile ? archivosUnicos.iterator().next() : null;
+            boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
+            String fileNameForReport = unArchivo ? archivosUnicos.iterator().next() : null;
 
             int rowNum = 0;
 
@@ -268,7 +269,7 @@ public class ArchivosDetallesXML {
             celdaEjercicioPeriodo.setCellStyle(styleHeader);
             sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
 
-            if (isSingleFile) {
+            if (unArchivo) {
                 Row rowArchivo = sheet.createRow(rowNum++);
                 XSSFCell celdaArchivo = (XSSFCell) rowArchivo.createCell(0);
                 XSSFRichTextString rsArchivo = new XSSFRichTextString();
@@ -292,7 +293,7 @@ public class ArchivosDetallesXML {
             sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
 
             Row headerRow = sheet.createRow(rowNum);
-            if (isSingleFile) {
+            if (unArchivo) {
                 setCell(headerRow, 0, "#", styleNumeracion);
                 setCell(headerRow, 1, "Tipo de Error", styleHeaderTable);
 
@@ -305,11 +306,11 @@ public class ArchivosDetallesXML {
 
             // Populate data
             if (incidencias != null && !incidencias.isEmpty()) {
-                llenarCeldasIncidencias(incidencias, sheet, fontNormal, fontBold, isSingleFile, workbook);
+                llenarCeldasIncidencias(incidencias, sheet, fontNormal, fontBold, unArchivo, workbook);
             }
 
             sheet.setColumnWidth(0, 4 * 256);
-            if (isSingleFile) {
+            if (unArchivo) {
                 sheet.setColumnWidth(1, 160 * 256);
             } else {
                 sheet.setColumnWidth(1, 80 * 256);
@@ -325,10 +326,10 @@ public class ArchivosDetallesXML {
         }
     }
 
-    private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet, XSSFFont fontNormal, XSSFFont fontBold, boolean isSingleFile, Workbook workbook) {
+    private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet, XSSFFont fontNormal, XSSFFont fontBold, boolean unArchivo, Workbook workbook) {
         int incidenceIndex = 1;
         int rowNum;
-        rowNum = isSingleFile ? 7 : 6;
+        rowNum = unArchivo ? 7 : 6;
         XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
         XSSFCellStyle styleHeaderTable = generarHeaderTableStyle((XSSFWorkbook) workbook, fontBold, headerTableColor);
         XSSFCellStyle styleIncidencias = generarIncidenciasStyle((XSSFWorkbook) workbook);
@@ -343,7 +344,7 @@ public class ArchivosDetallesXML {
 
             XSSFRichTextString richTextIncidencia = createRichTextIncidencia(incidencia, fontNormal, fontBold);
 
-            if (isSingleFile) {
+            if (unArchivo) {
                 setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleHeaderTable);
                 XSSFCell incidenciaCell = (XSSFCell) dataRow.createCell(1);
                 incidenciaCell.setCellValue(richTextIncidencia);
@@ -373,6 +374,77 @@ public class ArchivosDetallesXML {
         }
         return richString;
     }
+
+    public ByteArrayInputStream generarReporteIncidenciasTXT(Map<String, Object> incidenciasData) {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            StringBuilder sb = new StringBuilder();
+
+            List<Map<String, String>> incidencias = (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+            Set<String> archivosUnicos = (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+
+            String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
+            String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
+
+            boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
+            String nombreArchivo = unArchivo ? archivosUnicos.iterator().next() : null;
+
+            sb.append("Fecha de Descarga: ").append(fechaDescarga).append("\n");
+            sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
+            sb.append("Ejercicio-Periodo: ").append(incidenciasData.get("ejercicio")).append("-").append(incidenciasData.get("periodo")).append("\n");
+
+            if (unArchivo) {
+                sb.append("Archivo: ").append(nombreArchivo).append("\n");
+            }
+
+            sb.append("\n");
+
+            sb.append("A continuación, se detallan los errores o inconsistencias encontradas en ");
+            sb.append(unArchivo ? "el archivo cargado." : "los archivos cargados.").append("\n");
+
+            if (!unArchivo) {
+                sb.append("Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.").append("\n");
+            }
+
+            sb.append("\n");
+
+            if (incidencias != null && !incidencias.isEmpty()) {
+                armarIncidenciasTxt(incidencias, sb, unArchivo);
+            }
+
+            out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, String.format("Error al generar el reporte: %s", e.getMessage()));
+            return null;
+        }
+    }
+
+    private static void armarIncidenciasTxt(List<Map<String, String>> incidencias, StringBuilder sb, boolean unArchivo) {
+        int incidenceIndex = 1;
+        for (Map<String, String> incidenciaMap : incidencias) {
+            String archivo = incidenciaMap.get(CADENA_ARCHIVO);
+            String rawIncidencia = incidenciaMap.get(CADENA_INCIDENCIA);
+
+            if (rawIncidencia.startsWith(", ")) {
+                rawIncidencia = rawIncidencia.replaceFirst(",\\s*", "");
+            }
+            if (!rawIncidencia.isEmpty()) {
+                rawIncidencia = Character.toUpperCase(rawIncidencia.charAt(0)) + rawIncidencia.substring(1);
+            }
+
+            rawIncidencia = rawIncidencia.replaceAll("<Strong>(.*?)</Strong>", "$1");
+
+            sb.append(incidenceIndex++).append(") ");
+
+            if (unArchivo) {
+                sb.append(rawIncidencia).append("\n");
+            } else {
+                sb.append("El archivo ").append(archivo).append(" ").append(rawIncidencia).append("\n");
+            }
+        }
+    }
+
 
     private static void aplicarCabecera(XSSFSheet hoja, String[] columnas, XSSFCellStyle estiloCabecera) {
         Row cabecera = hoja.createRow(0);
@@ -540,6 +612,14 @@ public class ArchivosDetallesXML {
         estilo.setBorderLeft(BorderStyle.THIN);
         estilo.setBorderRight(BorderStyle.THIN);
         return estilo;
+    }
+    private String determinarNombreArchivo(Set<String> archivosUnicos, String baseName, String extension) {
+        if (archivosUnicos != null && archivosUnicos.size() == 1) {
+            String singleFileName = archivosUnicos.iterator().next();
+            String serieFolio = singleFileName.replace(".xml", "");
+            return baseName + "_" + serieFolio + "." + extension;
+        }
+        return baseName + "_Incidencias." + extension;
     }
 
 }
