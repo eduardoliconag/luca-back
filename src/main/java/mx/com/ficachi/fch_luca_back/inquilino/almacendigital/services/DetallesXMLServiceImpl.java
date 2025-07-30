@@ -12,6 +12,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Export
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -259,50 +260,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return 0;
     }
 
-    public int descartarXML(List<Long> idDetalleXMl) {
-        int estatusDescartado = 2;
-        try {
-            for (int i = 0; i < idDetalleXMl.size(); i++) {
-                idDetalleXMl.get(i);
-                int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl.get(i));
-                if(estatusActual == 2) {
-                    estatusDescartado = 1;
-                }
-                datosCFDIXMLRepository.cambiarEstatus(i, estatusDescartado);
-            }
-            return 0;
-        }catch (Exception e) {
-            logger.error("Error al cambiar el estatus", e);
-            return 5;
-        }
-
-    }
-
-    public int cambiarEstatusCancelacion(long idDetalleXMl) {
-        try {
-            datosCFDIXMLRepository.cambiarEstatusCancelado(idDetalleXMl);
-            return 0;
-        } catch (Exception e) {
-            logger.error("Error al cambiar el estatus", e);
-            return 5;
-        }
-    }
-
-    public int asignarCentrosDeCosto(long idDetalle, long idCentroCosto) {
-        int idDetalleXMl = datosCFDIXMLRepository.obtenerIdDetallexml(idDetalle);
-        Optional<DetallesXML> detallesXMLOpt = detallesXMLRepository.obtenerDetallesXML(idDetalleXMl);
-        int centroDeCostoExistente = centroDeCostoRepository.findPorIdCentroDeCosto(idCentroCosto);
-
-        // Validamos si NO existe el detalle o NO existe el centro de costo
-        if (detallesXMLOpt.isEmpty() || centroDeCostoExistente == 0) {
-            return 4;
-        }
-
-        DetallesXML detalle = detallesXMLOpt.get();
-        detalle.setIdCentroCosto(idCentroCosto);
-        detallesXMLRepository.save(detalle);
-        return 0;
-    }
 
     public Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro){
         DecimalFormat formatoCantidad = new DecimalFormat("0.0000");

@@ -109,6 +109,11 @@ public class CFDIServiceImpl implements CFDIService{
                         botId, MENSAJE_ERROR_SUBIDACFDIS));
             } finally {
                 limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
+                try {
+                    Thread.sleep(1000); // Espera de 1 segundo entre cada archivo
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
                 sessionServ.eliminarRegistrosBot(rfc, botId);
                 if (Thread.currentThread().isInterrupted()) {

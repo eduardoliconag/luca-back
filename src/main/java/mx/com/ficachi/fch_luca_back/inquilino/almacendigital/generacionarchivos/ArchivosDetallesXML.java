@@ -15,19 +15,21 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegim
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.*;
 import org.jetbrains.annotations.NotNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 
 import java.io.*;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -44,7 +46,7 @@ public class ArchivosDetallesXML {
     private final ArchivoRepository archivoRepository;
     private final CatalogoUsoCFDIRepository catalogoUsoCFDIRepository;
     private final SpringTemplateEngine templateEngine;
-    private static final Logger logger = LoggerFactory.getLogger(ArchivosDetallesXML.class.getName());
+    java.util.logging.Logger logger = Logger.getLogger(ArchivosDetallesXML.class.getName());
 
 
     @Autowired
@@ -197,9 +199,179 @@ public class ArchivosDetallesXML {
             return new ByteArrayInputStream(out.toByteArray());
         }
         catch (Exception e) {
-            logger.error(e.getMessage(), e, Level.SEVERE);
+            logger.log(Level.SEVERE, e.getMessage());
             return null;
         }
+    }
+
+    public ByteArrayInputStream generarReporteIncidenciasExcel(Map<String, Object> incidenciasData) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            XSSFSheet sheet = workbook.createSheet("DETALLES XML");
+
+            XSSFFont fontNormal = workbook.createFont();
+            fontNormal.setBold(false);
+
+            XSSFFont fontBold = workbook.createFont();
+            fontBold.setBold(true);
+
+            XSSFCellStyle styleHeader = workbook.createCellStyle();
+            styleHeader.setFont(fontBold);
+            styleHeader.setAlignment(HorizontalAlignment.LEFT);
+
+            XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
+
+            XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
+
+            XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
+
+            XSSFCellStyle styleContent = workbook.createCellStyle();
+            styleContent.setAlignment(HorizontalAlignment.LEFT);
+
+            List<Map<String, String>> incidencias = (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+            Set<String> archivosUnicos = (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+
+            String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
+            String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
+
+            boolean isSingleFile = archivosUnicos != null && archivosUnicos.size() == 1;
+            String fileNameForReport = isSingleFile ? archivosUnicos.iterator().next() : null;
+
+            int rowNum = 0;
+
+            // Header information - merged across columns 0-7
+            Row rowFecha = sheet.createRow(rowNum++);
+            XSSFCell celdaFecha = (XSSFCell) rowFecha.createCell(0);
+            XSSFRichTextString rsFecha = new XSSFRichTextString();
+            rsFecha.append("Fecha de Descarga: ", fontBold);
+            rsFecha.append(fechaDescarga, fontNormal);
+            celdaFecha.setCellValue(rsFecha);
+            celdaFecha.setCellStyle(styleHeader);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
+
+            Row rowEmpresa = sheet.createRow(rowNum++);
+            XSSFCell celdaEmpresa = (XSSFCell) rowEmpresa.createCell(0);
+            XSSFRichTextString rsEmpresa = new XSSFRichTextString();
+            rsEmpresa.append("Empresa: ", fontBold);
+            rsEmpresa.append(nombreEmpresa, fontNormal);
+            celdaEmpresa.setCellValue(rsEmpresa);
+            celdaEmpresa.setCellStyle(styleHeader);
+            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+
+            Row rowEjercicioPeriodo = sheet.createRow(rowNum++);
+            XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
+            XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
+            rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
+            rsEjercicioPeriodo.append(incidenciasData.get("ejercicio") + "-" + incidenciasData.get("periodo"), fontNormal);
+            celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
+            celdaEjercicioPeriodo.setCellStyle(styleHeader);
+            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+
+            if (isSingleFile) {
+                Row rowArchivo = sheet.createRow(rowNum++);
+                XSSFCell celdaArchivo = (XSSFCell) rowArchivo.createCell(0);
+                XSSFRichTextString rsArchivo = new XSSFRichTextString();
+                rsArchivo.append("Archivo: ", fontBold);
+                rsArchivo.append(fileNameForReport, fontNormal);
+                celdaArchivo.setCellValue(rsArchivo);
+                celdaArchivo.setCellStyle(styleHeader);
+                sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+            }
+
+            Row rowLegend = sheet.createRow(rowNum++);
+            XSSFCell legendCell = (XSSFCell) rowLegend.createCell(0);
+            XSSFRichTextString rsLeyenda = new XSSFRichTextString();
+            rsLeyenda.append("A continuación, se detallan los ", fontNormal);
+            rsLeyenda.append("errores ", fontBold);
+            rsLeyenda.append("o ", fontNormal);
+            rsLeyenda.append("inconsistencias ", fontBold);
+            rsLeyenda.append("en los archivos cargados. ", fontNormal);
+            legendCell.setCellValue(rsLeyenda);
+            legendCell.setCellStyle(styleContent);
+            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+
+            Row headerRow = sheet.createRow(rowNum);
+            if (isSingleFile) {
+                setCell(headerRow, 0, "#", styleNumeracion);
+                setCell(headerRow, 1, "Tipo de Error", styleHeaderTable);
+
+            } else {
+                setCell(headerRow, 0, "#", styleNumeracion);
+                setCell(headerRow, 1, "Archivo", styleHeaderTable);
+
+                setCell(headerRow, 2, "Tipo de Error", styleHeaderTable);
+            }
+
+            // Populate data
+            if (incidencias != null && !incidencias.isEmpty()) {
+                llenarCeldasIncidencias(incidencias, sheet, fontNormal, fontBold, isSingleFile, workbook);
+            }
+
+            sheet.setColumnWidth(0, 4 * 256);
+            if (isSingleFile) {
+                sheet.setColumnWidth(1, 160 * 256);
+            } else {
+                sheet.setColumnWidth(1, 80 * 256);
+                sheet.setColumnWidth(2, 80 * 256);
+            }
+
+            workbook.write(out);
+            return new ByteArrayInputStream(out.toByteArray());
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, String.format("Error generating incidence Excel report: %s", e.getMessage()));
+            return null;
+        }
+    }
+
+    private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet, XSSFFont fontNormal, XSSFFont fontBold, boolean isSingleFile, Workbook workbook) {
+        int incidenceIndex = 1;
+        int rowNum;
+        rowNum = isSingleFile ? 7 : 6;
+        XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
+        XSSFCellStyle styleHeaderTable = generarHeaderTableStyle((XSSFWorkbook) workbook, fontBold, headerTableColor);
+        XSSFCellStyle styleIncidencias = generarIncidenciasStyle((XSSFWorkbook) workbook);
+        for (Map<String, String> incidenciaMap : incidencias) {
+            Row dataRow = sheet.createRow(rowNum++);
+            String archivo = incidenciaMap.get(CADENA_ARCHIVO);
+            String incidencia = incidenciaMap.get(CADENA_INCIDENCIA);
+            if (incidencia.startsWith(", ")) {
+                incidencia = incidencia.replaceFirst(",\\s*", "");
+            }
+            incidencia = Character.toUpperCase(incidencia.charAt(0)) + incidencia.substring(1);
+
+            XSSFRichTextString richTextIncidencia = createRichTextIncidencia(incidencia, fontNormal, fontBold);
+
+            if (isSingleFile) {
+                setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleHeaderTable);
+                XSSFCell incidenciaCell = (XSSFCell) dataRow.createCell(1);
+                incidenciaCell.setCellValue(richTextIncidencia);
+                incidenciaCell.setCellStyle(styleIncidencias);
+            } else { // Multiple files
+                setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleHeaderTable);
+                setCell(dataRow, 1, archivo, styleIncidencias);
+                XSSFCell incidenciaCellVarios = (XSSFCell) dataRow.createCell(2);
+                incidenciaCellVarios.setCellValue(richTextIncidencia);
+                incidenciaCellVarios.setCellStyle(styleIncidencias);
+            }
+        }
+    }
+
+    private XSSFRichTextString createRichTextIncidencia(String incidenciaText, XSSFFont fontNormal, XSSFFont fontBold) {
+        XSSFRichTextString richString = new XSSFRichTextString();
+        // Regex to find text inside <strong> tags and text outside
+        Pattern pattern = Pattern.compile("<Strong>(.*?)</Strong>|([^<]+)");
+        Matcher matcher = pattern.matcher(incidenciaText);
+
+        while (matcher.find()) {
+            if (matcher.group(1) != null) { // Text inside <strong> tags (group 1)
+                richString.append(matcher.group(1), fontBold);
+            } else if (matcher.group(2) != null) { // Text outside <strong> tags (group 2)
+                richString.append(matcher.group(2), fontNormal);
+            }
+        }
+        return richString;
     }
 
     private static void aplicarCabecera(XSSFSheet hoja, String[] columnas, XSSFCellStyle estiloCabecera) {
@@ -210,6 +382,98 @@ public class ArchivosDetallesXML {
             cell.setCellStyle(estiloCabecera);
             hoja.autoSizeColumn(i);
         }
+    }
+
+
+    private void setCell(Row row, int col, Object value, CellStyle style) {
+
+        Cell cell = row.createCell(col);
+        if (value instanceof String) {
+            cell.setCellValue((String) value);
+        } else if (value instanceof Number) {
+            BigDecimal decimalValue;
+            if (value instanceof BigDecimal) {
+                decimalValue = (BigDecimal) value;
+            } else {
+                decimalValue = new BigDecimal(value.toString());
+            }
+            cell.setCellValue(decimalValue.doubleValue());
+        } else if (value instanceof Date) {
+            cell.setCellValue(Utilities.convertirFecha(value.toString())); // o aplica formato si quieres
+        } else {
+            cell.setCellValue(value != null ? value.toString() : "-");
+        }
+        cell.setCellStyle(style);
+    }
+
+
+    public CFDI obtenerDatosCDFDI(int idDetalleXML) throws IOException {
+        XmlMapper mapeoDeXML = new XmlMapper();
+        int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
+        String idCatalogoCFDI = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatoCFDIXML);
+        idCatalogoCFDI = idCatalogoCFDI + ".xml";
+        Integer idArchivo =archivoRepository.archivoExistente(idCatalogoCFDI);
+
+        if(idArchivo == null){
+            logger.log(Level.SEVERE, "No se encontró el archivo: {0}",  idCatalogoCFDI);
+            throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);
+        }
+
+        String rutaXML = archivoRepository.obtenerRutaArchivo(idArchivo);
+        File file = new File(rutaXML);
+        InputStream fileRead = new FileInputStream(file);
+
+        CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
+        if(cfdi == null){
+            logger.log(Level.SEVERE, "No se encontró el archivo: {0}", idCatalogoCFDI);
+            throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);
+        }
+
+        return cfdi;
+    }
+
+    //GENERACION DE ESTILOS PARA EL EXCEL
+    @NotNull
+    private static XSSFCellStyle generarIncidenciasStyle(XSSFWorkbook workbook) {
+        XSSFCellStyle styleIncidencias = workbook.createCellStyle();
+        styleIncidencias.setAlignment(HorizontalAlignment.LEFT);
+        styleIncidencias.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        styleIncidencias.setBorderBottom(BorderStyle.THIN);
+        styleIncidencias.setBorderTop(BorderStyle.THIN);
+        styleIncidencias.setBorderLeft(BorderStyle.THIN);
+        styleIncidencias.setBorderRight(BorderStyle.THIN);
+        styleIncidencias.setWrapText(true);
+        return styleIncidencias;
+    }
+
+    @NotNull
+    private static XSSFCellStyle generarNumeracionStyle(XSSFWorkbook workbook, XSSFFont fontBold, XSSFColor headerTableColor) {
+        XSSFCellStyle styleNumeracion = workbook.createCellStyle();
+        styleNumeracion.setFont(fontBold);
+        styleNumeracion.setAlignment(HorizontalAlignment.RIGHT);
+        styleNumeracion.setFillForegroundColor(headerTableColor);
+        styleNumeracion.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        styleNumeracion.setBorderBottom(BorderStyle.THIN);
+        styleNumeracion.setBorderTop(BorderStyle.THIN);
+        styleNumeracion.setBorderLeft(BorderStyle.THIN);
+        styleNumeracion.setBorderRight(BorderStyle.THIN);
+        styleNumeracion.setWrapText(true);
+        return styleNumeracion;
+    }
+
+    @NotNull
+    private static XSSFCellStyle generarHeaderTableStyle(XSSFWorkbook workbook, XSSFFont fontBold, XSSFColor headerTableColor) {
+        XSSFCellStyle styleHeaderTable = workbook.createCellStyle();
+        styleHeaderTable.setFont(fontBold);
+        styleHeaderTable.setAlignment(HorizontalAlignment.CENTER);
+        styleHeaderTable.setFillForegroundColor(headerTableColor);
+        styleHeaderTable.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        styleHeaderTable.setBorderBottom(BorderStyle.THIN);
+        styleHeaderTable.setBorderTop(BorderStyle.THIN);
+        styleHeaderTable.setBorderLeft(BorderStyle.THIN);
+        styleHeaderTable.setBorderRight(BorderStyle.THIN);
+        styleHeaderTable.setWrapText(true);
+        return styleHeaderTable;
     }
 
     @NotNull
@@ -278,52 +542,4 @@ public class ArchivosDetallesXML {
         return estilo;
     }
 
-
-    private void setCell(Row row, int col, Object value, CellStyle style) {
-
-
-        Cell cell = row.createCell(col);
-        if (value instanceof String) {
-            cell.setCellValue((String) value);
-        } else if (value instanceof Number) {
-            BigDecimal decimalValue;
-            if (value instanceof BigDecimal) {
-                decimalValue = (BigDecimal) value;
-            } else {
-                decimalValue = new BigDecimal(value.toString());
-            }
-            cell.setCellValue(decimalValue.doubleValue());
-        } else if (value instanceof Date) {
-            cell.setCellValue(Utilities.convertirFecha(value.toString())); // o aplica formato si quieres
-        } else {
-            cell.setCellValue(value != null ? value.toString() : "-");
-        }
-        cell.setCellStyle(style);
-    }
-
-
-    public CFDI obtenerDatosCDFDI(int idDetalleXML) throws IOException {
-        XmlMapper mapeoDeXML = new XmlMapper();
-        int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
-        String idCatalogoCFDI = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatoCFDIXML);
-        idCatalogoCFDI = idCatalogoCFDI + ".xml";
-        Integer idArchivo =archivoRepository.archivoExistente(idCatalogoCFDI);
-
-        if(idArchivo == null){
-            logger.error("No se encontró el archivo: " + idCatalogoCFDI);
-            throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);
-        }
-
-        String rutaXML = archivoRepository.obtenerRutaArchivo(idArchivo);
-        File file = new File(rutaXML);
-        InputStream fileRead = new FileInputStream(file);
-
-        CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
-        if(cfdi == null){
-            logger.error("No se encontró el archivo: " + idCatalogoCFDI);
-            throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);
-        }
-
-        return cfdi;
-    }
 }

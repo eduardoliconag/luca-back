@@ -347,7 +347,7 @@ public class GenerarArchivoPDF {
         return new ArrayList<>(pagosAgrupados.values());
     }
 
-    public void obtenerIncidencias() {
+    public Map<String, Object> obtenerIncidencias(boolean esPDF) {
         Map<String, Object> resultados = new HashMap<>(conexionSAT.obtenerResultadosHilos());
         long idEmpresaActual = empresaRepository.obtenerEmpresaPorUrl(TenantContext.getCurrentTenant());
         domicilioEmpresaActual = domicilioRepository.obtenerDomicilio(idEmpresaActual);
@@ -357,7 +357,7 @@ public class GenerarArchivoPDF {
         List<String> invalidos = (List<String>) resultados.get(CADENA_INVALIDOS);
 
         if (invalidos == null || invalidos.isEmpty()) {
-            return;
+            return null;
         }
 
         Set<String> archivosUnicos = new HashSet<>();
@@ -391,11 +391,20 @@ public class GenerarArchivoPDF {
         } else {
             this.nombreArchivo = null;
         }
+        if(!esPDF){
+            Map<String, Object> incidenciasMap = new HashMap<>();
+            incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
+            incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
+            incidenciasMap.put(CADENA_EJERCICIO, ejercicio);
+            incidenciasMap.put(CADENA_PERIODO, periodo);
+            return incidenciasMap;
+        }
+        return null;
     }
 
 
     public byte[] generarIncidenciasPDF() throws DocumentException {
-        obtenerIncidencias();
+        obtenerIncidencias(true);
         Document document = new Document(
                 PageSize.LETTER,
                 Utilities.convertCmToPoints(0.5f),

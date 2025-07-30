@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 import com.itextpdf.text.DocumentException;
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
@@ -37,15 +38,18 @@ public class AdministradorDeCFDIs {
     private final ConexionSAT conexionSATServ;
     private final EmpresaRepository empresaRepo;
     private final GenerarArchivoPDF generarArchivoPDF;
+    private final ArchivosDetallesXML archivosDetallesXML;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
-                                EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF) {
+                                EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
+                                ArchivosDetallesXML archivosDetallesXML) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
         this.generarArchivoPDF = generarArchivoPDF;
+        this.archivosDetallesXML = archivosDetallesXML;
     }
 
     /**
@@ -467,22 +471,54 @@ public class AdministradorDeCFDIs {
     }
 
     @GetMapping("/descargar-incidencias")
-    public ResponseEntity<?> descargarIncidencias(){
+    public ResponseEntity<?> descargarIncidencias(@RequestParam Integer archivo) {
         try {
+            switch (archivo) {
+                case 1: {
+                    byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF();
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_PDF);
+                    String fileName = "incidencias" + ".pdf";
+                    headers.setContentDispositionFormData("attachment", fileName);
+                    headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
-            byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF();
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            String fileName = "incidencias" + ".pdf";
-            headers.setContentDispositionFormData("attachment", fileName);
-            headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+                    return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+                }
+                case 2:{
+                    Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidencias(false);
+                    ByteArrayInputStream xlsxBytes = archivosDetallesXML.generarReporteIncidenciasExcel(incidenciasData);
+                    if (xlsxBytes == null) {
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+                    }
+                    // Convertir ByteArrayInputStream a byte[]
+                    byte[] xlsxByteArray = new byte[xlsxBytes.available()];
+                    xlsxBytes.read(xlsxByteArray);
 
-            return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
-        }catch (DocumentException e) {
-            logger.log(Level.SEVERE, e.getMessage(), e);
+                    HttpHeaders headers = new HttpHeaders();
+                    String filename = "ReporteXML_Incidencias.xlsx";
+
+                    Set<String> archivosUnicos = (Set<String>) incidenciasData.get("archivo");
+                    if (archivosUnicos != null && archivosUnicos.size() == 1) {
+                        String singleFileName = archivosUnicos.iterator().next();
+                        String serieFolio = singleFileName.replace(".xml", "");
+                        filename = "ReporteXML_" + serieFolio + ".xlsx";
+                    }
+
+                    headers.setContentDispositionFormData("attachment", filename);
+                    return ResponseEntity.ok()
+                            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                            .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                            .body(xlsxByteArray);
+                }
+                default: return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            }
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, String.format("Error generating report: {0}", e.getMessage()));
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
 
     /**
      * Aqui se hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
