@@ -27,6 +27,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import java.util.logging.Level;
@@ -417,7 +418,7 @@ public class GenerarArchivoPDF {
 
         headerFooterPDF.setPeriodo(this.periodo);
         headerFooterPDF.setEjercicio(this.ejercicio);
-        headerFooterPDF.setFechaDescarga(this.fechaDescarga);
+        headerFooterPDF.setFechaDescarga(Utilities.convertirFecha(String.valueOf(LocalDate.now())));
         headerFooterPDF.setNombreEmpresa(this.razonSocial);
         headerFooterPDF.setEsReporte(true);
 
