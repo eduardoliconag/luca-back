@@ -113,7 +113,6 @@ public class GenerarArchivoPDF {
     private String nombreArchivo;
     private String periodo;
     private String ejercicio;
-    private String fechaDescarga;
 
     private List<Map<String, Object>> pagos;
 
@@ -209,16 +208,19 @@ public class GenerarArchivoPDF {
         BigDecimal totalTraslado = BigDecimal.ZERO;
         BigDecimal totalRetenido = BigDecimal.ZERO;
 
-        if (cfdi.getConcepto() != null && cfdi.getConcepto().getValores() != null) {
-            for (Concepto concepto : cfdi.getConcepto().getValores()) {
-                if (concepto.getImpuestos() != null) {
-                    if (concepto.getImpuestos().getTrasladado() != null && concepto.getImpuestos().getTrasladado().getTotal() != null) {
-                        totalTraslado = totalTraslado.add(concepto.getImpuestos().getTrasladado().getTotal());
-                    }
-                    if (concepto.getImpuestos().getRetencion() != null && concepto.getImpuestos().getRetencion().getTotal() != null) {
-                        totalRetenido = totalRetenido.add(concepto.getImpuestos().getRetencion().getTotal());
-                    }
-                }
+        if (cfdi.getConcepto() == null && cfdi.getConcepto().getValores() == null) {
+            return;
+        }
+        for (Concepto concepto : cfdi.getConcepto().getValores()) {
+            if (concepto.getImpuestos() == null) {
+                continue;
+
+            }
+            if (concepto.getImpuestos().getTrasladado() != null && concepto.getImpuestos().getTrasladado().getTotal() != null) {
+                totalTraslado = totalTraslado.add(concepto.getImpuestos().getTrasladado().getTotal());
+            }
+            if (concepto.getImpuestos().getRetencion() != null && concepto.getImpuestos().getRetencion().getTotal() != null) {
+                totalRetenido = totalRetenido.add(concepto.getImpuestos().getRetencion().getTotal());
             }
         }
 
@@ -229,9 +231,11 @@ public class GenerarArchivoPDF {
         List<CfdiRelacionados> relacionados = cfdi.getCfdiRelacionados();
         if (relacionados != null && !relacionados.isEmpty()) {
             obtenerListaCFDIsRelacionados(relacionados);
-        } else {
-            cfdiRelacionados = Collections.emptyList();
+            return;
         }
+
+        cfdiRelacionados = Collections.emptyList();
+
     }
 
     private void obtenerListaCFDIsRelacionados(List<CfdiRelacionados> relacionados) {
@@ -259,14 +263,14 @@ public class GenerarArchivoPDF {
         if (cfdi.getConcepto() != null && cfdi.getConcepto().getValores() != null) {
             for (Concepto concepto : cfdi.getConcepto().getValores()) {
                 Map<String, String> producto = new HashMap<>();
-                BigDecimal descuentoProducto = concepto.getDescuento() != null ? concepto.getDescuento() : BigDecimal.ZERO;
+                BigDecimal descuentoProducto = Utilities.valorOBigDecimalZero(concepto.getDescuento());
                 producto.put("num", String.valueOf(num));
                 producto.put("nombreProducto", Utilities.valorOEmpty(concepto.getDescripcion()));
                 producto.put("medida", Utilities.valorOEmpty(concepto.getClaveUnidad()));
                 producto.put("clave", Utilities.valorOEmpty(concepto.getClaveProdServ()));
                 producto.put("cantidad", concepto.getCantidad() != null ? concepto.getCantidad().toString() : "0");
-                producto.put("precioU", Utilities.formatoPesos.format(concepto.getValorUnitario() != null ? concepto.getValorUnitario() : BigDecimal.ZERO));
-                producto.put("totalProd", Utilities.formatoPesos.format(concepto.getTotal() != null ? concepto.getTotal() : BigDecimal.ZERO));
+                producto.put("precioU", Utilities.formatoPesos.format(Utilities.valorOBigDecimalZero(concepto.getValorUnitario())));
+                producto.put("totalProd", Utilities.formatoPesos.format(Utilities.valorOBigDecimalZero(concepto.getTotal())));
                 producto.put("descuento", Utilities.formatoPesos.format(descuentoProducto));
                 totalDescuentoValor = totalDescuentoValor.add(descuentoProducto);
                 productos.add(producto);
@@ -326,17 +330,15 @@ public class GenerarArchivoPDF {
                     pago.setMonto(BigDecimal.ZERO);
                 }
                 pagosAgrupados.put(key, pago);
+
             } else {
 
                 BigDecimal montoActual = pago.getMonto();
-                if (montoActual == null) {
-                    montoActual = BigDecimal.ZERO;
-                }
+                montoActual = Utilities.valorOBigDecimalZero(montoActual);
+
 
                 BigDecimal montoExistente = existingPago.getMonto();
-                if (montoExistente == null) {
-                    montoExistente = BigDecimal.ZERO;
-                }
+                montoExistente = Utilities.valorOBigDecimalZero(montoExistente);
 
                 existingPago.setMonto(montoExistente.add(montoActual));
 
@@ -358,7 +360,7 @@ public class GenerarArchivoPDF {
         List<String> invalidos = (List<String>) resultados.get(CADENA_INVALIDOS);
 
         if (invalidos == null || invalidos.isEmpty()) {
-            return null;
+            return Collections.emptyMap();
         }
 
         Set<String> archivosUnicos = new HashSet<>();
@@ -400,7 +402,7 @@ public class GenerarArchivoPDF {
             incidenciasMap.put(CADENA_PERIODO, periodo);
             return incidenciasMap;
         }
-        return null;
+        return Collections.emptyMap();
     }
 
 
@@ -427,9 +429,8 @@ public class GenerarArchivoPDF {
 
         try{
             estructuraIncidencias(document);
-        } catch (Exception e) {
-            logr.severe("Error al generar el PDF de CFDI: " + e.getMessage());
-            throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
+        } catch (DocumentException e) {
+            throw new DocumentException(MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF + e.getMessage());
         } finally{
             document.close();
             writer.close();
@@ -453,8 +454,7 @@ public class GenerarArchivoPDF {
             document.add(new Paragraph(" ", smallSpaceFont));
             document.add(createDetalleErrores(this.incidencias));
         }catch (Exception e) {
-            logr.severe("Error al generar el PDF de CFDI: " + e.getMessage());
-            throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
+            throw new DocumentException(MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF + e.getMessage());
         }
     }
 
@@ -495,9 +495,8 @@ public class GenerarArchivoPDF {
             document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
             document.add(new Paragraph(" ", smallSpaceFont));
             document.add(createDetalleErroresUnArchivo(this.incidencias));
-        }catch (Exception e) {
-            logr.severe("Error al generar el PDF de CFDI: " + e.getMessage());
-            throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
+        }catch (DocumentException e) {
+            throw new DocumentException(MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF + e.getMessage());
         }
     }
 
@@ -700,7 +699,7 @@ public class GenerarArchivoPDF {
             // Ajusta las anchuras relativas de las columnas (ej: 1f para etiquetas, 2f para valores)
             table.setWidths(new float[]{2f, 3f, 1f, 1.5f, 3.5f});
         } catch (DocumentException e) {
-            logr.log(Level.WARNING, "Error al establecer el ancho de la tabla en createDataTable" + e);
+            logr.log(Level.SEVERE, "Error al establecer el ancho de la tabla en createDataTable: {0}" ,e.getMessage());
         }
 
         for (String[] row : rows) {
@@ -715,7 +714,7 @@ public class GenerarArchivoPDF {
                 table.addCell(whiteCellsContent(row[0], opnS9N, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                 table.addCell(whiteCellsContent(row[1], opnS9, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 4, blanco));
             } else {
-                logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: " + row.length);
+                logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: {0}", row.length);
                 table.addCell(whiteCellsContent("Error: Datos de fila inválidos", opnS9R, Element.ALIGN_CENTER, Rectangle.NO_BORDER, 4, blanco));
             }
         }
@@ -764,14 +763,11 @@ public class GenerarArchivoPDF {
                         break;
                     }
                     default: {
-                        logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: " + row.length);
+                        logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: {0}", row.length);
                         break;
                     }
                 }
-
-
             }
-
         }catch(Exception e){
             logr.log(Level.WARNING, "Error al establecer las anchuras de la tabla en createDataTable", e);
         }

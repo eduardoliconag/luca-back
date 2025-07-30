@@ -101,6 +101,8 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_VERSION = " no es la versión actual";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = " no coincide con el periodo en el que se encuentra";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = " ya se encuentra cargado en la Empresa";
+    public static final String MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF = "Error al generar el PDF de CFDI: ";
+
 
     // Mensajes concatenados para las validaciones de los CFDIs.
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_COMPROBANTE_METODO_PAGO = ", el comprobante contiene el método de pago <Strong>%s</Strong>, ";

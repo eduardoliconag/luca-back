@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
-import com.itextpdf.text.DocumentException;
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;

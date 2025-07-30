@@ -613,13 +613,5 @@ public class ArchivosDetallesXML {
         estilo.setBorderRight(BorderStyle.THIN);
         return estilo;
     }
-    private String determinarNombreArchivo(Set<String> archivosUnicos, String baseName, String extension) {
-        if (archivosUnicos != null && archivosUnicos.size() == 1) {
-            String singleFileName = archivosUnicos.iterator().next();
-            String serieFolio = singleFileName.replace(".xml", "");
-            return baseName + "_" + serieFolio + "." + extension;
-        }
-        return baseName + "_Incidencias." + extension;
-    }
 
 }

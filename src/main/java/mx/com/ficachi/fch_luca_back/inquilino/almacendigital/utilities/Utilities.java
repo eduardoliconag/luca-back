@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.util.HashMap;
 import java.util.Map;
@@ -77,5 +78,9 @@ public class Utilities {
 
     public static String valorOEmpty(String valor) {
         return valor != null ? valor : "";
+    }
+
+    public static BigDecimal valorOBigDecimalZero(BigDecimal valor) {
+        return valor != null ? valor : BigDecimal.ZERO;
     }
 }
