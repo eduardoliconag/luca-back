@@ -113,16 +113,15 @@ public class AdministradorDeAlmacenDigital {
                 .body(resource);
     }
 
-    @PostMapping("/guardar-detalles-xml")
+    @PostMapping("/guardar-datos-detalles-xml")
     public ResponseEntity<?> asignarVerificacionMultiple(@RequestBody Map<String, Object> detallesXML) {
 
-        int respuesta = detallesXMLService.mandarAMetodos(detallesXML);
-        Map<String, Object> resultado = new HashMap<>();
-        resultado.put(KEY_ESTATUS, respuesta);
-        if(respuesta == 0){
-            return ResponseEntity.ok().body(resultado);
+        Map<String, String> respuesta = detallesXMLService.mandarAMetodos(detallesXML);
+
+        if(respuesta.get(KEY_MENSAJE) == null) {
+            return ResponseEntity.ok().body(respuesta);
         }
-        return ResponseEntity.badRequest().body(resultado);
+        return ResponseEntity.badRequest().body(respuesta);
     }
 
     @GetMapping("/consultar-representacion")

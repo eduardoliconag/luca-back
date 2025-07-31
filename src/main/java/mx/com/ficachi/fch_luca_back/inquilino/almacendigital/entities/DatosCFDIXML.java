@@ -163,7 +163,7 @@ public class DatosCFDIXML {
     @JsonProperty ( DATOSCFDIXML_LUGAR_EXPEDICION)
     private Integer lugarExpedicion;
 
-    @Column(name = DATOSCFDIXML_tipo_cambio)
-    @JsonProperty ( DATOSCFDIXML_tipo_cambio)
+    @Column(name = DATOSCFDIXML_TIPO_CAMBIO)
+    @JsonProperty ( DATOSCFDIXML_TIPO_CAMBIO)
     private BigDecimal tipoCambio;
 }

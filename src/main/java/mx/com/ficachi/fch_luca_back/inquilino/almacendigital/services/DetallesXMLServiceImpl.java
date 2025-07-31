@@ -3,8 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
@@ -12,14 +10,13 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Export
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
-import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -27,6 +24,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -37,23 +36,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     private final DetallesXMLRepository detallesXMLRepository;
     private final ExportacionDetallesXMLRepository exportacionDetallesXMLRepository;
-    private final CentroDeCostoRepository centroDeCostoRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
     private final ArchivoRepository archivoRepository;
-    private static final Logger logger = LoggerFactory.getLogger(DetallesXMLServiceImpl.class.getName());
-
+    Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
     @Autowired
     public DetallesXMLServiceImpl(DetallesXMLRepository detallesXMLRepository,
                                   ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
-                                  CentroDeCostoRepository centroDeCostoRepository,
                                   DatosCFDIXMLRepository datosCFDIXMLRepository,
                                   ClavesProductosServiciosRepository clavesProductosServiciosRepository,
                                   ArchivoRepository archivoRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
-        this.centroDeCostoRepository = centroDeCostoRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
         this.archivoRepository = archivoRepository;
@@ -236,28 +231,134 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return new ByteArrayInputStream(byteArrayOutputStream.toByteArray());
 
         } catch (IOException e) {
-            logger.error("Error al comprimir archivos Excel", e);
+            logger.log(Level.SEVERE, "Error al comprimir archivos Excel", e);
             return null;
         }
     }
+    @Transactional
+    public Map<String, String> mandarAMetodos (Map<String, Object> detallesXML) {
+        List<Integer> listaVerificacion = new ArrayList<>((List<Integer>) detallesXML.get("verificacionMultiple"));
+        List<Integer> listaCancelados = new ArrayList<>((List<Integer>) detallesXML.get("cancelados"));
+        List<Integer> listaDescartados = new ArrayList<>((List<Integer>) detallesXML.get("descartados"));
+        List<Integer> listaVigentes = new ArrayList<>((List<Integer>) detallesXML.get("vigentes"));
+        List<Map<String, Integer>> asignacionCentroCosto = new ArrayList<>((List<Map<String, Integer>>) detallesXML.get("centroCostos"));
+        Map<String, String> respuesta = new HashMap<>(evitarDuplicadosEnListas(listaVerificacion, listaCancelados, listaDescartados));
+        if (!respuesta.isEmpty()) return respuesta;
+        try{
+        asignarCentroCosto(asignacionCentroCosto);
+        verificacionMultiple(listaVerificacion);
+        cancelados(listaVerificacion);
+        descartados(listaDescartados);
+        deshacerDescarteCancelacionOVinculacion(listaVigentes);
 
-    public int verificacionMultiple(List<Integer> listaXML){
-        for (int i = 0; i < listaXML.size(); i++) {
-            Integer idDetalleXMl = listaXML.get(i);
-            int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
-            int nuevoEstatus;
-            nuevoEstatus = estatusActual != 1 ? 1 : 0;
-            datosCFDIXMLRepository.cambiarEstatus(i, nuevoEstatus);
+        respuesta.put(KEY_ESTATUS, String.valueOf(CODIGO_EXITO));
+        }catch (Exception e){
+            logger.log(Level.SEVERE, "Error al mandar a los metodos: {}", e.getMessage());
+            respuesta.put(KEY_ESTATUS, MENSAJE_ERROR_CONCATENADO_VERIFICACION_MULTIPLE + e.getMessage());
+            respuesta.put(KEY_MENSAJE, String.valueOf(CODIGO_ERRORINESPERADO));
         }
-        return 0;
+        return respuesta;
     }
 
-    public int mandarAMetodos (Map<String, Object> detallesXML) {
+    public void asignarCentroCosto( List<Map<String, Integer>> asignacionCentroCosto) {
+        if(asignacionCentroCosto.isEmpty()) return;
 
-        List<Integer> listaXML = new ArrayList<>((List<Integer>) detallesXML.get("verificacionMultiple"));
-        verificacionMultiple(listaXML);
+        for (Map<String, Integer> centroCosto : asignacionCentroCosto) {
+            Integer idDetalleXML = centroCosto.get("idDetalleXML");
+            Integer idCentroCosto = centroCosto.get("idCentroCosto");
+            datosCFDIXMLRepository.asignarCentroCosto(idDetalleXML, idCentroCosto);
+        }
+    }
+    @Transactional
+    public void verificacionMultiple(List<Integer> listaXML){
+        if(listaXML.isEmpty()) return;
 
-        return 0;
+        for (Integer idDetalleXMl : listaXML) {
+            int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
+            if (estatusActual != 1) {
+                continue;
+            }
+            datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, 3);
+        }
+    }
+
+
+    @Transactional
+    public void cancelados(List<Integer> listaCancelados){
+
+        if(listaCancelados.isEmpty()) return;
+
+        for (Integer idDetalleXMl : listaCancelados) {
+            int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
+            if (estatusActual == 0) {
+                continue;
+            }
+            datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, 3);
+        }
+    }
+
+    @Transactional
+    public void descartados(List<Integer> listaDescartados){
+        if(listaDescartados.isEmpty()) return;
+
+        for (Integer idDetalleXMl : listaDescartados) {
+            int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
+            if (estatusActual == 2) {
+                continue;
+            }
+            int estatus = estatusActual == 0 ? 4 : 2;
+            datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, estatus);
+        }
+    }
+
+    @Transactional
+    public void deshacerDescarteCancelacionOVinculacion(List<Integer> listaVigentes){
+        if(listaVigentes.isEmpty()) return;
+
+        for (Integer idDetalleXMl : listaVigentes) {
+            int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
+            if (estatusActual == 1 || estatusActual == 4) {
+                continue;
+            }
+            datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, 1);
+        }
+    }
+
+    private Map<String, String> evitarDuplicadosEnListas(List<Integer> listaVerificacion, List<Integer> listaCancelados, List<Integer> listaDescartados) {
+        Map<String, String> respuesta = new HashMap<>();
+        String mensaje;
+        Set<Integer> verificacion = new HashSet<>(listaVerificacion);
+        Set<Integer> cancelados = new HashSet<>(listaCancelados);
+        Set<Integer> descartados = new HashSet<>(listaDescartados);
+
+        respuesta.put(KEY_ERROR, String.valueOf(CODIGO_EXISTENTE));
+
+        Set<Integer> choqueVerificacionCancelados = new HashSet<>(verificacion);
+        choqueVerificacionCancelados.retainAll(cancelados);
+        if (!choqueVerificacionCancelados.isEmpty()) {
+            mensaje = "ADVERTENCIA: Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': " + choqueVerificacionCancelados;
+            logger.log(Level.SEVERE, mensaje);
+            respuesta.put(KEY_MENSAJE, mensaje);
+            return respuesta;
+        }
+
+        Set<Integer> choqueVerificacionDescartados = new HashSet<>(verificacion);
+        choqueVerificacionDescartados.retainAll(descartados);
+        if (!choqueVerificacionDescartados.isEmpty()) {
+            mensaje = "ADVERTENCIA: Se encontraron IDs duplicados entre 'verificacionMultiple' y 'descartados': " + choqueVerificacionDescartados;
+            logger.log(Level.SEVERE, mensaje);
+            respuesta.put(KEY_MENSAJE, mensaje);
+            return respuesta;
+        }
+        Set<Integer> choqueCanceladosDescartados = new HashSet<>(cancelados);
+        choqueCanceladosDescartados.retainAll(descartados);
+        if (!choqueCanceladosDescartados.isEmpty()) {
+            mensaje = "ADVERTENCIA: Se encontraron IDs duplicados entre 'cancelados' y 'descartados': " + choqueCanceladosDescartados;
+            logger.log(Level.SEVERE, mensaje);
+            respuesta.put(KEY_MENSAJE, mensaje);
+            return respuesta;
+        }
+        return Collections.emptyMap();
     }
 
 

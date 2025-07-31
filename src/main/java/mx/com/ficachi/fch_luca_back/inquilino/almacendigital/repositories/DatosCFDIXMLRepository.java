@@ -142,36 +142,21 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Transactional
     @Modifying
     @Query(value = """
-            UPDATE datos_cfdi_xml
+            UPDATE datos_cfdi_xml dcx
+            join detalles_xml dx ON dcx.id_dato_cfdi_xml = dx.id_dato_cfdi_xml
             SET estatus = :estatus
-            WHERE id_dato_cfdi_xml = :id;
+            where id_detalle_xml = :id
             """, nativeQuery = true)
     void cambiarEstatus(@Param("id") long id, @Param("estatus") int estatus);
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT estatus FROM datos_cfdi_xml where id_dato_cfdi_xml = :id
+            select estatus from datos_cfdi_xml dcx
+            join detalles_xml dx ON dcx.id_dato_cfdi_xml = dx.id_dato_cfdi_xml
+            where id_detalle_xml = :id
             """, nativeQuery = true)
     int obtenerEstatusCFDI(@Param("id") long id);
 
-    @Transactional(readOnly = true)
-    @Query(value = """
-            SELECT id_detalle_xml FROM detalles_xml where id_dato_cfdi_xml = :id
-            """, nativeQuery = true)
-    int obtenerIdDetallexml(@Param("id") long id);
-
-    @Transactional
-    @Modifying
-    @Query(value = """
-            UPDATE datos_cfdi_xml
-            SET estatus = CASE
-                WHEN estatus IN (1,2) THEN 0
-                WHEN estatus = 0 THEN 1
-                ELSE estatus
-            END
-            WHERE id_dato_cfdi_xml = :id;
-            """, nativeQuery = true)
-    void cambiarEstatusCancelado(@Param("id") long id);
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -190,5 +175,14 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             SELECT tipo_comprobante from datos_cfdi_xml where id_catalogo_cfdi = :id
             """, nativeQuery = true)
     String obtenerTipoComprobante(@Param("id") String id);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            UPDATE detalles_xml
+            SET id_centro_de_costo = :idCentroCosto
+            WHERE id_detalle_xml = :idDetalleXML
+            """, nativeQuery = true)
+    void asignarCentroCosto(Integer idDetalleXML, Integer idCentroCosto);
 
 }

@@ -18,7 +18,7 @@ public interface DetallesXMLService {
 
     ByteArrayInputStream comprimirArchivosExcel(List<ByteArrayInputStream> archivos, String nombreBase);
 
-    int mandarAMetodos (Map<String, Object> detallesXML);
+    Map<String, String> mandarAMetodos (Map<String, Object> detallesXML);
 
     Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro);
 

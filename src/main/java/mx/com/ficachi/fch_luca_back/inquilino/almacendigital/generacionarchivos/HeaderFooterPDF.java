@@ -124,8 +124,10 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         try {
             headerTable.setWidths(new float[]{2.5f, 3.5f, 3f});
         } catch (DocumentException e) {
-            throw new RuntimeException(e);
+            throw new IllegalArgumentException("Error al establecer el ancho de las columnas del encabezado. " + e.getMessage());
         }
+
+
 
         headerTable.setTotalWidth(document.getPageSize().getWidth() - document.leftMargin() - document.rightMargin());
 

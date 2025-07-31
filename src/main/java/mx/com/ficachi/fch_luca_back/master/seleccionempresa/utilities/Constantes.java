@@ -102,9 +102,11 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO = " no coincide con el periodo en el que se encuentra";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = " ya se encuentra cargado en la Empresa";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF = "Error al generar el PDF de CFDI: ";
+    public static final String MENSAJE_ERROR_CONCATENADO_VERIFICACION_MULTIPLE = "Error inesperado en el guardado de los datos del Almacen Digital: %s";
 
 
-    // Mensajes concatenados para las validaciones de los CFDIs.
+
+    // Mensajes concatenados para las validaciones de los CFDI.
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_COMPROBANTE_METODO_PAGO = ", el comprobante contiene el método de pago <Strong>%s</Strong>, ";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PPD = "por lo que se requiere la forma de pago: <Strong>99 - Por definir</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_PUE = "por lo que <Strong>no</Strong> se requiere la forma de pago: <Strong>99 - Por definir</Strong>.";
@@ -268,8 +270,7 @@ public final class Constantes {
     public static final String DATOSCFDIXML_IDCENTROCOSTOS = "id_centro_de_costo";
     public static final String DATOSCFDIXML_IDTIPOREGIMEN = "id_tipo_regimen";
     public static final String DATOSCFDIXML_LUGAR_EXPEDICION = "lugar_expedicion";
-    public static final String DATOSCFDIXML_ID_TIPO_MONEDA = "id_tipo_moneda";
-    public static final String DATOSCFDIXML_tipo_cambio= "tipo_cambio";
+    public static final String DATOSCFDIXML_TIPO_CAMBIO = "tipo_cambio";
 
     // Llaves usadas para la entidad 'DETALLESXML'
     public static final String DETALLESXML_CANTIDAD = "cantidad";

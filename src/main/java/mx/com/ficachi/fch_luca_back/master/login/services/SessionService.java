@@ -419,54 +419,6 @@ public class SessionService {
         return redisTemplate.getExpire(USER_SESSION_PREFIX + correo + PERMISOS, TimeUnit.SECONDS);
     }
 
-
-    /**
-     * Validamos ambos tokens para generar ya sea un token temporal o main dependiendo lo que se necesite.
-     */
-    public Map<String, Object> comprobarTokens(String correo, String mn, String tmp) {
-        Map<String, Object> body = new HashMap<>();
-
-        if (!isUserLoggedIn(correo, true) || !isUserLoggedIn(correo, false)) { // Validamos que los tokens main y temporal existan en redis.
-            body.put(KEY_MENSAJE, MENSAJE_ERROR_GENERARTOKEN);
-            return body;
-        }
-
-        if (!mn.equals(getMainToken(correo)) || !tmp.equals(getTempToken(correo))) { // Validamos que los tokens de redis sean iguales a los recibidos.
-            body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARTOKENS);
-            return body;
-        }
-
-        crearTokens(correo, body, tmp);
-        validarActualizacionDeFusion(correo, body.get(KEY_TOKENPRINCIPAL),  body.get(KEY_TOKENTEMPORAL));
-        TenantContext.setCurrentInteraction(false);
-        return body;
-    }
-
-    /**
-     * Validamos los valores recibidos para crear el token fusion que se almacenara en Redis.
-     * @param correo Correo dle suuario que actualizara su token Fusion.
-     * @param mn Si se generó un nuevo token Main se usa para el nuevo token Fusion.
-     * @param tmp Si se generó un nuevo token Temporal se usa para el nuevo token Fusion.
-     */
-    private void validarActualizacionDeFusion(String correo, Object mn, Object tmp) {
-        String fusion = getFusionToken(correo);
-
-        int firstAt = fusion.indexOf(CARACTER_ARROBA);
-        int secondAt = fusion.indexOf(CARACTER_ARROBA, firstAt + 1);
-
-        String fMain = fusion.substring(0, firstAt);
-        String fTemp = fusion.substring(secondAt + 1);
-        String dispo = fusion.substring(firstAt + 1, secondAt);
-
-        if(mn != null){
-            fMain = mn.toString();
-        }
-        if(tmp != null){
-            fTemp = tmp.toString();
-        }
-        //registerSessionFusion(fMain, fTemp, dispo, correo, ip);
-    }
-
     /**
      * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
      *  valido retornar los nuevos tokens.
