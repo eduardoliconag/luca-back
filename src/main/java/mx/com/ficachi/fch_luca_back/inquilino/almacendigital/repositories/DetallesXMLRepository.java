@@ -34,7 +34,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         dcx.tipo_cambio,
         dx.producto,
         cc.nombre AS centro_de_costo,
-        dcx.estatus AS estatus_poliza,
+        dcx.estatus,
         dx.subtotal,
         dx.descuento,
         dx.impuesto_trasladado_iva,
@@ -44,7 +44,8 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         dx.impuesto_retenido_ieps,
         dx.impuesto_retenido_isr,
         dcx.impuestos_retenido_local,
-        dx.total
+        dx.total,
+        dcx.advertencia
         FROM detalles_xml dx
         JOIN datos_cfdi_xml dcx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
         JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
