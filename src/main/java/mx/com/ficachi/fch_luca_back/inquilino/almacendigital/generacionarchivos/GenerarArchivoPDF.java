@@ -7,15 +7,19 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import jakarta.annotation.PostConstruct;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.TiposRelacionCFDIRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoUsoCFDIRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -23,9 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
@@ -33,19 +35,23 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServiceImpl.convertirFileAInputStream;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class GenerarArchivoPDF {
 
-    private EmpresaRepository empresaRepository;
-    private CatalogoUsoCFDIRepository catalogoUsoCFDIRepository;
-    private CatalogoFormaPagoRepository catalogoFormaPagoRepository;
-    private TipoRegimenRepository tipoRegimenRepository;
-    private DomicilioRepository domicilioRepository;
-    private HeaderFooterPDF headerFooterPDF;
-    private TiposRelacionCFDIRepository tiposRelacionCFDIRepository;
-    private ConexionSAT conexionSAT;
+    private final EmpresaRepository empresaRepository;
+    private final CatalogoUsoCFDIRepository catalogoUsoCFDIRepository;
+    private final CatalogoFormaPagoRepository catalogoFormaPagoRepository;
+    private final TipoRegimenRepository tipoRegimenRepository;
+    private final DomicilioRepository domicilioRepository;
+    private final HeaderFooterPDF headerFooterPDF;
+    private final TiposRelacionCFDIRepository tiposRelacionCFDIRepository;
+    private final ConexionSAT conexionSAT;
+    private final CFDIService cfdiServ;
+    private final DatosCFDIXMLRepository datosCFDIRepository;
+    private final ArchivoRepository archivoRepository;
 
     protected Logger logr = Logger.getLogger(GenerarArchivoPDF.class.getName());
 
@@ -54,7 +60,10 @@ public class GenerarArchivoPDF {
                              CatalogoFormaPagoRepository catalogoFormaPagoRepository, TipoRegimenRepository tipoRegimenRepository,
                              DomicilioRepository domicilioRepository, HeaderFooterPDF headerFooterPDF,
                              TiposRelacionCFDIRepository tiposRelacionCFDIRepository,
-                             ConexionSAT conexionSAT) {
+                             ConexionSAT conexionSAT,
+                             CFDIService cfdiServ,
+                             DatosCFDIXMLRepository datosCFDIRepository,
+                             ArchivoRepository archivoRepository) {
         this.empresaRepository = empresaRepository;
         this.catalogoUsoCFDIRepository = catalogoUsoCFDIRepository;
         this.catalogoFormaPagoRepository = catalogoFormaPagoRepository;
@@ -63,6 +72,9 @@ public class GenerarArchivoPDF {
         this.headerFooterPDF = headerFooterPDF;
         this.tiposRelacionCFDIRepository = tiposRelacionCFDIRepository;
         this.conexionSAT = conexionSAT;
+        this.cfdiServ = cfdiServ;
+        this.datosCFDIRepository = datosCFDIRepository;
+        this.archivoRepository = archivoRepository;
     }
 
     BaseFont opnSsNegrita;
@@ -406,8 +418,12 @@ public class GenerarArchivoPDF {
     }
 
 
-    public byte[] generarIncidenciasPDF() throws DocumentException {
-        obtenerIncidencias(true);
+    public byte[] generarIncidenciasPDF(boolean archivoGuardado, String mes, String anio, Integer idDetalleXML) throws DocumentException, IOException {
+        if(!archivoGuardado) {
+            obtenerIncidencias(true);
+        }else{
+            obtenerIncidenciasArchivosGuardados(idDetalleXML, mes, anio, 1);
+        }
         Document document = new Document(
                 PageSize.LETTER,
                 Utilities.convertCmToPoints(0.5f),
@@ -445,9 +461,25 @@ public class GenerarArchivoPDF {
                 estructuraIncidenciasUnArchivo(document);
                 return;
             }
-            document.add(new Paragraph("A continuación, se detallan los  errores o  inconsistencias encontradas en los archivos cargados. " +
-                    "Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.",
-                    opnS10));
+            Paragraph menasaje = new Paragraph();
+            menasaje.setSpacingAfter(5f); // Opcional
+
+            Chunk chunckTexto1 = new Chunk("A continuación, se detallan los ", opnS10); // Fuente negrita
+            menasaje.add(chunckTexto1);
+
+            Chunk chunkErroresN = new Chunk("errores ", opnS10N); // Fuente regular
+            menasaje.add(chunkErroresN);
+
+            Chunk chunckTexto2 = new Chunk("o ", opnS10); // Fuente negrita
+            menasaje.add(chunckTexto2);
+
+            Chunk chunkInconsistenciasN = new Chunk("inconsistencias ", opnS10N); // Fuente regular
+            menasaje.add(chunkInconsistenciasN);
+            document.add(menasaje);
+
+            Chunk chunckTexto3 = new Chunk("encontradas en el archivo cargado. " +
+                    "Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.", opnS10); // Fuente negrita
+            menasaje.add(chunckTexto3);
             document.add(new Paragraph(" ", smallSpaceFont));
 
             document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
@@ -1058,5 +1090,75 @@ public class GenerarArchivoPDF {
             usoCfdi = "";
         }
         return usoCfdi;
+    }
+
+    public Map<String, Object> obtenerIncidenciasArchivosGuardados(Integer idDetalleXML,String periodo, String ejercicio, int tipoReporte) throws IOException {
+        List<Map<String, String>>incidencias = new ArrayList<>();
+        List<File> listaArchivosIncidencias = new ArrayList<>();
+        List<String> nombreArchivos = new ArrayList<>();
+        List<String> listaDeIncidencias = new ArrayList<>();
+        Set<String> archivosUnicos = new HashSet<>();
+        File archivo;
+
+        List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertencia(idDetalleXML);
+
+        for(Integer id : idIncidencias){
+            String nombreArchivo = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
+
+            if(nombreArchivo == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
+
+            archivo = new File(FilesPath.pathGenerator(nombreArchivo.replace("\\", "/")));
+            listaArchivosIncidencias.add(archivo);
+            nombreArchivos.add(nombreArchivo);
+        }
+
+        for(int i = 0; i < listaArchivosIncidencias.size(); i++) {
+            String nombre = nombreArchivos.get(i).replace("\\", "/");
+            nombre = nombre.replace(".xml", "");
+            String[] nombrePartes = nombre.split("/");
+            File file = listaArchivosIncidencias.get(i);
+            SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(periodo, ejercicio, TenantContext.getCurrentRfc());
+            CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes [10]. replace(".xml", ""), solicitud, true);
+            listaDeIncidencias.addAll(procesado.getMensajeError());
+        }
+
+        for (String mensaje : listaDeIncidencias) {
+            Map<String, String> incidenciaPorArchivo = new HashMap<>();
+
+            int startIndexArchivo = mensaje.toLowerCase().indexOf("<strong>") + 1;
+            int endIndexArchivo = mensaje.toLowerCase().indexOf("</strong>");
+
+            String nombreArchivo = "N/A";
+            if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
+                nombreArchivo = mensaje.substring(startIndexArchivo + 7, endIndexArchivo);
+            }
+
+            archivosUnicos.add(nombreArchivo);
+            incidenciaPorArchivo.put(CADENA_ARCHIVO, nombreArchivo);
+
+            String incidencia = "";
+            if (endIndexArchivo != -1 && endIndexArchivo + 8 < mensaje.length()) {
+                incidencia = mensaje.substring(endIndexArchivo + 9).trim();
+            }
+
+            incidenciaPorArchivo.put(CADENA_INCIDENCIA, incidencia);
+            incidencias.add(incidenciaPorArchivo);
+        }
+        if(tipoReporte != 1) {
+            Map<String, Object> incidenciasMap = new HashMap<>();
+            incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
+            incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
+            incidenciasMap.put(CADENA_EJERCICIO, ejercicio);
+            incidenciasMap.put(CADENA_PERIODO, periodo);
+
+            return incidenciasMap;
+        }
+        this.ejercicio = ejercicio;
+        this.periodo = periodo;
+        this.incidencias = incidencias;
+        if(archivosUnicos.size() == 1) {
+            this.nombreArchivo = archivosUnicos.iterator().next();
+        }
+        return Collections.emptyMap();
     }
 }

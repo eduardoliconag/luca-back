@@ -470,11 +470,11 @@ public class AdministradorDeCFDIs {
     }
 
     @GetMapping("/descargar-incidencias")
-    public ResponseEntity<?> descargarIncidencias(@RequestParam Integer archivo) {
+    public ResponseEntity<?> descargarIncidencias(@RequestParam Integer tipoReporte) {
         try {
-            switch (archivo) {
+            switch (tipoReporte) {
                 case 1: {
-                    byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF();
+                    byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(false, null, null, null);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
                     String fileName = "incidencias" + ".pdf";
@@ -551,6 +551,84 @@ public class AdministradorDeCFDIs {
         }
     }
 
+    @GetMapping("/descargar-incidencias_archivos_guardados")
+    public ResponseEntity<?> descargarIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) {
+        try {
+            switch (tipoReporte) {
+                case 1: {
+                    byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(true, periodo, ejercicio, idDetalleXML);
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_PDF);
+                    String fileName = "incidencias" + ".pdf";
+                    headers.setContentDispositionFormData("attachment", fileName);
+                    headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+                    return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+                }
+                case 2:{
+                    Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, tipoReporte);
+                    if(incidenciasData == null) {
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+                    }
+                    ByteArrayInputStream xlsxBytes = archivosDetallesXML.generarReporteIncidenciasExcel(incidenciasData);
+                    if (xlsxBytes == null) {
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+                    }
+                    // Convertir ByteArrayInputStream a byte[]
+                    byte[] xlsxByteArray = new byte[xlsxBytes.available()];
+                    xlsxBytes.read(xlsxByteArray);
+
+                    HttpHeaders headers = new HttpHeaders();
+                    String filename = "ReporteXML_Incidencias.xlsx";
+
+                    Set<String> archivosUnicos = (Set<String>) incidenciasData.get("archivo");
+                    if (archivosUnicos != null && archivosUnicos.size() == 1) {
+                        String singleFileName = archivosUnicos.iterator().next();
+                        String serieFolio = singleFileName.replace(".xml", "");
+                        filename = "ReporteXML_" + serieFolio + ".xlsx";
+                    }
+                    headers.setContentDispositionFormData("attachment", filename);
+                    return ResponseEntity.ok()
+                            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                            .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                            .body(xlsxByteArray);
+                }
+                case 3:{
+                    Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, tipoReporte);
+                    if(incidenciasData == null) {
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+                    }
+                    ByteArrayInputStream txtBytes = archivosDetallesXML.generarReporteIncidenciasTXT(incidenciasData);
+                    if (txtBytes == null) {
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+                    }
+                    // Convertir ByteArrayInputStream a byte[]
+                    byte[] txtByteArray = new byte[txtBytes.available()];
+                    txtBytes.read(txtByteArray);
+
+                    HttpHeaders headers = new HttpHeaders();
+                    String filename = "ReporteXML_Incidencias.txt";
+
+                    Set<String> archivosUnicos = (Set<String>) incidenciasData.get("archivo");
+                    if (archivosUnicos != null && archivosUnicos.size() == 1) {
+                        String singleFileName = archivosUnicos.iterator().next();
+                        String serieFolio = singleFileName.replace(".xml", "");
+                        filename = "ReporteXML_" + serieFolio + ".txt";
+                    }
+
+                    headers.setContentDispositionFormData("attachment", filename);
+                    return ResponseEntity.ok()
+                            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                            .contentType(MediaType.parseMediaType("text/plain"))
+                            .body(txtByteArray);
+
+                }
+                default: return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            }
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, String.format("Error generating report: {0}", e.getMessage()));
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 
     /**
      * Aqui se hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional

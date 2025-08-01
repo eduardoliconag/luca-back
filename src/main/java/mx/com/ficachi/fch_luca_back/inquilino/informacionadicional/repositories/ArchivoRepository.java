@@ -52,4 +52,13 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
             """, nativeQuery = true)
     String obtenerRutaArchivoPorNombre(@Param("nombre") String nombre);
 
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT Concat(ruta, nombre) FROM archivos a
+            join datos_cfdi_xml dcx ON a.nombre = CONCAT(dcx.id_catalogo_cfdi, '.xml')
+            join detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            where dcx.id_dato_cfdi_xml = :id
+            """, nativeQuery = true)
+    String obtenerRutaArchivoPorDatoCFDIXML(@Param("id") Integer id);
+
 }

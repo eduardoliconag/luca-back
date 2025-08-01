@@ -271,6 +271,7 @@ public final class Constantes {
     public static final String DATOSCFDIXML_IDTIPOREGIMEN = "id_tipo_regimen";
     public static final String DATOSCFDIXML_LUGAR_EXPEDICION = "lugar_expedicion";
     public static final String DATOSCFDIXML_TIPO_CAMBIO = "tipo_cambio";
+    public static final String DATOSCFDIXML_ADVERTENCIA = "advertencia";
 
     // Llaves usadas para la entidad 'DETALLESXML'
     public static final String DETALLESXML_CANTIDAD = "cantidad";

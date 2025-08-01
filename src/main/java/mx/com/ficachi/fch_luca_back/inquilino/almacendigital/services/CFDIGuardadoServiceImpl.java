@@ -1,10 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.CatalogoCFDIRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.JerarquiaCFDIRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.*;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
@@ -33,6 +30,8 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final TipoRegimenServiceImpl tipoRegimenServ;
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
     private final DateServer dateServer;
+;
+
 
     Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
 
@@ -48,6 +47,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         this.tipoRegimenServ = tipoRegimenServ;
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
         this.dateServer = dateServer;
+
     }
 
     /**
@@ -61,26 +61,12 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void guardarCFDIsProcesadosConRollback(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
-                                                  String botId, Long idUsuario, int totalAux) {
+                                                  String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos) {
 
         if(archivosProcesados.isEmpty()){
             sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
         }
 
-//        List<String> uuids = archivosProcesados.stream()
-//                .map(CFDIProcesado::getUuid)
-//                .toList();
-//
-//        Set<String> existentes = new HashSet<>(catalogoCFDIRepo.obtenerUUIDsExistentes(uuids));
-//
-//        List<CFDIProcesado> archivosProcesadosSinRepetidos = archivosProcesados.stream()
-//                .filter(p -> !existentes.contains(p.getUuid()))
-//                .toList();
-//        int archivosFiltrados = archivosProcesados.size() - archivosProcesadosSinRepetidos.size();
-//        if (archivosFiltrados > 0) {
-//            logger.severe("Se filtraron {" + archivosFiltrados + "} CFDIs duplicados");
-//        }
-//        int total = archivosProcesadosSinRepetidos.size();
         int total = archivosProcesados.size();
         for (int i = 0; i < total; i++) {
             CFDIProcesado procesado = archivosProcesados.get(i);
@@ -88,14 +74,17 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             try {
                 CFDI cfdi = procesado.getCfdi();
 
-
                 guardarCatalogodeCFDI(uuidOriginal, false);
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
                 cfdi.setIdUsuarioGeneral(idUsuario);
-                guardarDatosCFDI(cfdi);
+                guardarDatosCFDI(cfdi, procesado.getAdvertencias());
                 guardarRelaciones(cfdi, uuidOriginal);
 
-                archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
+                if(procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
+                    archivosInvalidos.addAll(procesado.getMensajeError());
+                }else {
+                    archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
+                }
 
                 // Avance por archivo guardado
                 int ubicacion = i + 1;
@@ -151,7 +140,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * Se encarga de extraer todos los datos necesarios del CFDI para subirlo a la tabla datos_cfdi_xml.
      * @param cfdi Objeto que extrajo toda la información del CFDI.
      */
-    private void guardarDatosCFDI(CFDI cfdi) {
+    private void guardarDatosCFDI(CFDI cfdi, int incidencias) {
         DatosCFDIXML nuevo = new DatosCFDIXML();
 
         String uuidActual = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
@@ -172,6 +161,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
         nuevo.setFechaEmision(cfdi.getFecha());
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
+        nuevo.setAdvertencia(incidencias);
         // IMPORTANTE: A diferencia de la Fecha Timbrado y Fecha Emisión donde las fechas se suben tal cual a la BD, aqui
         //              con la Fecha Alta es diferente ya que se usa la Zona UTC y a la hora de hacer una consulta de este
         //              dato será necesario formatearlo a la Zona escogida por la empresa.
@@ -316,5 +306,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         }
         jerarquiaCFDIRepo.save(nuevo);
     }
+
 
 }

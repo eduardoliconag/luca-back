@@ -154,7 +154,6 @@ public class DatosCFDIXML {
     @JsonProperty ( DATOSCFDIXML_DESCUENTO)
     private BigDecimal descuento = BigDecimal.ZERO;
 
-
     @Column(name = DATOSCFDIXML_IDTIPOREGIMEN)
     @JsonProperty ( DATOSCFDIXML_IDTIPOREGIMEN)
     private Integer idTipoRegimen;
@@ -166,4 +165,8 @@ public class DatosCFDIXML {
     @Column(name = DATOSCFDIXML_TIPO_CAMBIO)
     @JsonProperty ( DATOSCFDIXML_TIPO_CAMBIO)
     private BigDecimal tipoCambio;
+
+    @Column(name = DATOSCFDIXML_ADVERTENCIA)
+    @JsonProperty ( DATOSCFDIXML_ADVERTENCIA)
+    private int advertencia;
 }

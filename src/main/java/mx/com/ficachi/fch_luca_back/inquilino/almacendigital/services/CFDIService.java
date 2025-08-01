@@ -18,7 +18,8 @@ public interface CFDIService {
     CFDIProcesado validacionesDeCFDI(File suelto, File comprimido, String fileName, SolicitudCrearBotDTO solicitud)
             throws IOException;
 
-    CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave,String name, SolicitudCrearBotDTO solicitud)
+    CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave,String name, SolicitudCrearBotDTO solicitud, boolean esConsulta)
             throws IOException;
+
 
 }

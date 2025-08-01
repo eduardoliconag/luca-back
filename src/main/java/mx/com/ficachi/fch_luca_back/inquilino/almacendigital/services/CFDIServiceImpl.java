@@ -15,9 +15,7 @@ import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.util.*;
@@ -97,7 +95,7 @@ public class CFDIServiceImpl implements CFDIService{
                         key, botId);
 
                 cfdiGuardadoServ.guardarCFDIsProcesadosConRollback(archivosProcesados, archivosValidos, botId, idUsuario,
-                        archivosTemporales.size());
+                        archivosTemporales.size(), archivosInvalidos);
 
                 cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
                 ConexionSATImpl.setResultado(key, body);
@@ -208,15 +206,17 @@ public class CFDIServiceImpl implements CFDIService{
 
         if(procesado.isEsValido()) {
             if(yaExiste || procesado.isExiste()){
+                if(!procesado.getMensajeError().isEmpty()){
+                    archivosInvalidos.addAll(procesado.getMensajeError());
+                    archivosProcesados.add(procesado);
+                }
                 archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
             } else {
                 archivosProcesados.add(procesado);
                 uuids.add(uuidProcesado);
             }
         } else {
-            for(String mensajeError : procesado.getMensajeError()) {
-                archivosInvalidos.add(mensajeError);
-            }
+            archivosInvalidos.addAll(procesado.getMensajeError());
         }
     }
 
@@ -301,9 +301,9 @@ public class CFDIServiceImpl implements CFDIService{
 
         if(suelto == null){
             return subirCFDI(convertirFileAInputStream(comprimido), convertirFileAInputStream(comprimido),
-                    fileName, solicitud);
+                    fileName, solicitud, false);
         } else {
-            return subirCFDI(convertirFileAInputStream(suelto), convertirFileAInputStream(suelto), fileName, solicitud);
+            return subirCFDI(convertirFileAInputStream(suelto), convertirFileAInputStream(suelto), fileName, solicitud, false);
         }
     }
 
@@ -324,8 +324,7 @@ public class CFDIServiceImpl implements CFDIService{
      * @return <li>null - Se subío correctamente.</li> <li>Otro mensaje - Indica el problema que hice que le archivo fuera
      *  invalido.</li>
      */
-    @Override
-    public CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave, String name, SolicitudCrearBotDTO solicitud) {
+    public CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave, String name, SolicitudCrearBotDTO solicitud, boolean esConsulta) {
         XmlMapper mapeoDeXML = new XmlMapper();
         mapeoDeXML.registerModule(new JavaTimeModule());
         String nameNegrita = String.format(CONCATENAMIENTO_NEGRITAHTML, name);
@@ -343,7 +342,7 @@ public class CFDIServiceImpl implements CFDIService{
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
             boolean esValido = true;
 
-            if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 ){
+            if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 && !esConsulta){
                 procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE));
                 procesado.setExiste(true);
                 esValido = false;
@@ -375,18 +374,22 @@ public class CFDIServiceImpl implements CFDIService{
             }
 
             List<String> erroresProcesado = new ArrayList<>();
-            esValido = validarIncidencias(tipoComprobante, erroresProcesado, nameNegrita, cfdi, esValido);
+            validarIncidencias(tipoComprobante, erroresProcesado, nameNegrita, cfdi, esValido);
 
             procesado.setEsValido(esValido);
             procesado.setUuid(uuidOriginal);
 
+            int incidencias = 0;
             if(!erroresProcesado.isEmpty()){
                 procesado.setMensajeError(erroresProcesado);
-                return procesado;
+                incidencias = 1;
+            }
+            if(!esConsulta) {
+                procesado.setAdvertencias(incidencias);
+                procesado.setCfdi(cfdi);
+                procesado.setRutaArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
             }
 
-            procesado.setCfdi(cfdi);
-            procesado.setRutaArchivo(guardarArchivoCFDI(fileSave, uuidOriginal + EXTENSION_XML, cfdi, rfc));
             return procesado;
 
         } catch (Exception e) {

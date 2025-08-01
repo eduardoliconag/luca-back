@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 @Repository
@@ -184,5 +185,14 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             WHERE id_detalle_xml = :idDetalleXML
             """, nativeQuery = true)
     void asignarCentroCosto(Integer idDetalleXML, Integer idCentroCosto);
+
+    @Transactional (readOnly = true)
+    @Query(value = """
+           SELECT dcx.id_dato_cfdi_xml FROM datos_cfdi_xml dcx
+           join detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+           where advertencia = 1
+           and (:id is null or dx.id_detalle_xml = :id)
+           """, nativeQuery = true)
+    List<Integer> obtenerCFDIsConAdvertencia(@Param("id") Integer id);
 
 }

@@ -98,7 +98,9 @@ public class ArchivosDetallesXML {
             for (int hojaIndex = 0; hojaIndex < totalHojas; hojaIndex++) {
                 int inicio = hojaIndex * filasPorHoja;
                 int fin = Math.min(inicio + filasPorHoja, totalFilas);
+
                 XSSFSheet hoja = workbook.createSheet("XML-" + (hojaIndex + 1));
+                DataFormat formato = workbook.createDataFormat();
 
                 XSSFFont fuenteCabecera = workbook.createFont();
                 fuenteCabecera.setBold(true);
@@ -106,13 +108,9 @@ public class ArchivosDetallesXML {
 
                 XSSFCellStyle estiloCabecera = crearEstiloCabecera(workbook, fuenteCabecera);
                 XSSFCellStyle estiloIndicePadre = crearEstiloIndicePadre(workbook, fuenteCabecera);
-
                 XSSFCellStyle estiloCuerpo = crearEstiloCuerpo(workbook);
-
-                DataFormat formato = workbook.createDataFormat();
                 XSSFCellStyle estiloDecimal = crearEstiloDecimal(workbook, estiloCuerpo, formato);
                 XSSFCellStyle estiloDecimalPadre = crearEstiloDecimalPadre(workbook, estiloIndicePadre, formato);
-
 
                 String[] columnas = {
                         "#", "Fecha", "Emisor - RFC", "Estatus", "Uso CFDI", "Tipo",
@@ -300,7 +298,6 @@ public class ArchivosDetallesXML {
             } else {
                 setCell(headerRow, 0, "#", styleNumeracion);
                 setCell(headerRow, 1, "Archivo", styleHeaderTable);
-
                 setCell(headerRow, 2, "Tipo de Error", styleHeaderTable);
             }
 
@@ -329,7 +326,7 @@ public class ArchivosDetallesXML {
     private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet, XSSFFont fontNormal, XSSFFont fontBold, boolean unArchivo, Workbook workbook) {
         int incidenceIndex = 1;
         int rowNum;
-        rowNum = unArchivo ? 7 : 6;
+        rowNum = unArchivo ? 6 :5;
         XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
         XSSFCellStyle styleHeaderTable = generarHeaderTableStyle((XSSFWorkbook) workbook, fontBold, headerTableColor);
         XSSFCellStyle styleIncidencias = generarIncidenciasStyle((XSSFWorkbook) workbook);

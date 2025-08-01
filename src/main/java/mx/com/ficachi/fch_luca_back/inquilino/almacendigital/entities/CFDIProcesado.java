@@ -2,8 +2,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import java.util.List;
 
 @Setter
@@ -17,5 +15,6 @@ public class CFDIProcesado {
     private boolean existe;
     private String nombreOriginal;
     private boolean esValido;
+    private int advertencias;
 
 }
