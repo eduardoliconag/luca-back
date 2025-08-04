@@ -108,7 +108,9 @@ public class CFDIServiceImpl implements CFDIService{
             } finally {
                 limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
-                sessionServ.eliminarRegistrosBot(rfc, botId);
+                sessionServ.registerSubidaBot(100, archivosValidos.size(), archivosValidos.size(), botId);
+
+                //sessionServ.eliminarRegistrosBot(rfc, botId);
                 if (Thread.currentThread().isInterrupted()) {
                     ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                             botId, MENSAJE_ERROR_BOT));

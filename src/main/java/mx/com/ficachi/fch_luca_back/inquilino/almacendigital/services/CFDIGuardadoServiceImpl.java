@@ -94,7 +94,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 sessionServ.registerSubidaBot(-1, 0, 0, botId);
                 throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, e.getMessage()));
             }finally{
-                sessionServ.registerSubidaBot(100, total, totalAux, botId);
+                sessionServ.registerSubidaBot(99, total, totalAux, botId);
             }
         }
     }
