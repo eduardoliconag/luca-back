@@ -87,14 +87,14 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 }
 
                 // Avance por archivo guardado
-                int ubicacion = i + 1;
-                int porcentaje = Generar.calcularPorcentajeRango(ubicacion, total, 90, 100);
-                sessionServ.registerSubidaBot(porcentaje, ubicacion, totalAux, botId);
+
             } catch (RedisSystemException errorRedis) { // Este catch atrapa la exepción de detención manual.
                 throw new RedisSystemException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, errorRedis.getMessage()), errorRedis.getCause());
             } catch (Exception e) { // Aqui se atrapa cualquier otra excepción ocurrida por la lectura de los CFDIs.
                 sessionServ.registerSubidaBot(-1, 0, 0, botId);
                 throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, e.getMessage()));
+            }finally{
+                sessionServ.registerSubidaBot(100, total, totalAux, botId);
             }
         }
     }

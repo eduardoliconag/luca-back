@@ -107,11 +107,6 @@ public class CFDIServiceImpl implements CFDIService{
                         botId, MENSAJE_ERROR_SUBIDACFDIS));
             } finally {
                 limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
-                try {
-                    Thread.sleep(1000); // Espera de 1 segundo entre cada archivo
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
                 sessionServ.eliminarRegistrosBot(rfc, botId);
                 if (Thread.currentThread().isInterrupted()) {
@@ -158,6 +153,8 @@ public class CFDIServiceImpl implements CFDIService{
 
             sessionServ.registerBot(solicitud.getRfc(), botId, solicitud.getMonth(), solicitud.getYear());
             int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 90);
+            logger.log(Level.INFO, "Ubicacion: {0}", i + 1);
+            logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
             try {
                 Thread.sleep(1000); // Espera de 1 segundo entre cada archivo
