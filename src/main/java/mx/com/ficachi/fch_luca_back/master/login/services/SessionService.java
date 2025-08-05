@@ -543,13 +543,13 @@ public class SessionService {
 
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
 
+        // Verifica si la solicitud es HTTPS o HTTP
         if (isHttpsRequest(request)) {
-            cookie.setSecure(true);
-            cookie.setAttribute("SameSite", "Strict");
-
+            cookie.setSecure(true); // Solo en HTTPS
+            cookie.setAttribute("SameSite", "Strict"); // Más seguro en HTTPS
         } else {
             cookie.setSecure(false); // No usar Secure si no se usa HTTPS
-            cookie.setAttribute("SameSite", "None");
+            cookie.setAttribute("SameSite", "None"); // Permitir cookies cross-origin en HTTP
         }
 
         // Marcar como HttpOnly para evitar el acceso desde JavaScript
