@@ -537,15 +537,38 @@ public class SessionService {
         return null;
     }
 
-    public static void setCookie(HttpServletResponse response, String name, String value, int maxAge) {
-        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
+    public static void setCookie(HttpServletRequest request, HttpServletResponse response, String name, String value, int maxAge) {
+        // Asegúrate de que los datos se codifiquen correctamente para evitar problemas con caracteres especiales
+        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8);
+
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
+
+        if (isHttpsRequest(request)) {
+            cookie.setSecure(true);
+        } else {
+            cookie.setSecure(false); // No usar Secure si no se usa HTTPS
+        }
+
+        // Marcar como HttpOnly para evitar el acceso desde JavaScript
         cookie.setHttpOnly(true);
-        cookie.setSecure(true); // sólo si estás en HTTPS
-        cookie.setPath("/");
+
+        // Establecer la duración de la cookie
         cookie.setMaxAge(maxAge);
+
+        // Establecer el path para limitar el alcance de la cookie
+        cookie.setPath("/");
+
+        // Establecer SameSite para protección contra CSRF
         cookie.setAttribute("SameSite", "Strict");
+
+        // Añadir la cookie a la respuesta
         response.addCookie(cookie);
     }
+
+    private static boolean isHttpsRequest(HttpServletRequest request) {
+        return "https".equalsIgnoreCase(request.getScheme());
+    }
+
+
 
 }

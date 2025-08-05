@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
 import jakarta.mail.MessagingException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -34,7 +35,7 @@ public class EmailController {
      * Este método confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
      */
     @PostMapping( "/validation-code")
-    public ResponseEntity<?> compareCode(@RequestBody String request, HttpServletResponse response){
+    public ResponseEntity<?> compareCode(@RequestBody String request, HttpServletResponse response, HttpServletRequest request1) {
         try {
             JSONObject json = new JSONObject(request);
             String correo = json.optString(CADENA_CORREO, CARACTER_VACIO);
@@ -44,7 +45,7 @@ public class EmailController {
             if(correo.isBlank() || codigoAcceso.isBlank()){
                 return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO));
             } else {
-                body = emailService.codigoAccesoValido(correo,codigoAcceso, response);
+                body = emailService.codigoAccesoValido(correo,codigoAcceso, response, request1);
             }
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {

@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
@@ -175,7 +176,7 @@ public class EmailServiceImpl implements EmailService {
      * <li>tkn - Se genero correctamente el tokenRecuperación.</li>
      */
     @Override
-    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso, HttpServletResponse response) {
+    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso, HttpServletResponse response, HttpServletRequest request) {
         Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
 
         if(!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
@@ -193,9 +194,9 @@ public class EmailServiceImpl implements EmailService {
         logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_VALIDACIONCODIGO);
         TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         usuarioRepo.save(usuarioOptional.get());
-        String tkn = TokenJwtConfig.generateRecpToken(correo);;
+        String tkn = TokenJwtConfig.generateRecpToken(correo);
         sessionServ.registerSessionRecp(correo, tkn);
-        SessionService.setCookie(response, TOKEN_RECUPERACION, tkn, (int) TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
+        SessionService.setCookie(request, response, TOKEN_RECUPERACION, tkn, (int) TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
         return Map.of(KEY_ESTATUS, CODIGO_EXITO);
     }
 

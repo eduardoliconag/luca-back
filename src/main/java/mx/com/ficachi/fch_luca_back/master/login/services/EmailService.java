@@ -10,7 +10,7 @@ import java.util.Map;
 @Service
 public interface EmailService {
 
-    Map<String, Object> codigoAccesoValido (String correo, String codigoAcceso, HttpServletResponse response);
+    Map<String, Object> codigoAccesoValido (String correo, String codigoAcceso, HttpServletResponse response, HttpServletRequest request);
 
     int sendMailWithTemplate(String destinatario) throws MessagingException;
 
