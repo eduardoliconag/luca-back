@@ -243,98 +243,99 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 
-			<!-- Carga los WSDL (Stubs) del WS del SAT -->
-			<!--			<plugin>-->
-			<!--				<groupId>org.codehaus.mojo</groupId>-->
-			<!--				<artifactId>jaxws-maven-plugin</artifactId>-->
-			<!--				<version>2.6</version>-->
-			<!--				<executions>-->
-			<!--					&lt;!&ndash; Ejecución para el servicio de solicitudes &ndash;&gt;-->
-			<!--					<execution>-->
-			<!--						<id>solicitud-wsimport</id>-->
-			<!--						<goals>-->
-			<!--							<goal>wsimport</goal>-->
-			<!--						</goals>-->
-			<!--						<configuration>-->
-			<!--							<wsdlUrls>-->
-			<!--								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc?singleWsdl</wsdlUrl>-->
-			<!--							</wsdlUrls>-->
-			<!--							<packageName>com.sat.ws.request</packageName>-->
-			<!--							<encoding>UTF-8</encoding>-->
-			<!--							<keep>true</keep>-->
-			<!--							<extension>true</extension>-->
-			<!--							<xnocompile>true</xnocompile>-->
-			<!--						</configuration>-->
-			<!--					</execution>-->
+<!--			 Carga los WSDL (Stubs) del WS del SAT -->
+						<plugin>
+							<groupId>org.codehaus.mojo</groupId>
+							<artifactId>jaxws-maven-plugin</artifactId>
+							<version>2.6</version>
+							<executions>
+								<!-- Ejecución para el servicio de solicitudes -->
+								<execution>
+									<id>solicitud-wsimport</id>
+									<goals>
+										<goal>wsimport</goal>
+									</goals>
+									<configuration>
+										<wsdlUrls>
+											<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc?singleWsdl</wsdlUrl>
+										</wsdlUrls>
+										<packageName>com.sat.ws.request</packageName>
+										<encoding>UTF-8</encoding>
+										<keep>true</keep>
+										<extension>true</extension>
+										<xnocompile>true</xnocompile>
+									</configuration>
+								</execution>
 
-			<!--					&lt;!&ndash; Ejecución para el servicio de autenticación &ndash;&gt;-->
-			<!--					<execution>-->
-			<!--						<id>autenticacion-wsimport</id>-->
-			<!--						<goals>-->
-			<!--							<goal>wsimport</goal>-->
-			<!--						</goals>-->
-			<!--						<configuration>-->
-			<!--							<wsdlUrls>-->
-			<!--								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc?singleWsdl</wsdlUrl>-->
-			<!--							</wsdlUrls>-->
-			<!--							<packageName>com.sat.ws.auth</packageName>-->
-			<!--							<encoding>UTF-8</encoding>-->
-			<!--							<keep>true</keep>-->
-			<!--							<extension>true</extension>-->
-			<!--							<xnocompile>true</xnocompile>-->
-			<!--						</configuration>-->
-			<!--					</execution>-->
+								<!-- Ejecución para el servicio de autenticación -->
+								<execution>
+									<id>autenticacion-wsimport</id>
+									<goals>
+										<goal>wsimport</goal>
+									</goals>
+									<configuration>
+										<wsdlUrls>
+											<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc?singleWsdl</wsdlUrl>
+										</wsdlUrls>
+										<packageName>com.sat.ws.auth</packageName>
+										<encoding>UTF-8</encoding>
+										<keep>true</keep>
+										<extension>true</extension>
+										<xnocompile>true</xnocompile>
+									</configuration>
+								</execution>
 
-			<!--					&lt;!&ndash; Ejecución para el servicio de verifiacion &ndash;&gt;-->
-			<!--					<execution>-->
-			<!--						<id>verificacion-wsimport</id>-->
-			<!--						<goals>-->
-			<!--							<goal>wsimport</goal>-->
-			<!--						</goals>-->
-			<!--						<configuration>-->
-			<!--							<wsdlUrls>-->
-			<!--								<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc?singleWsdl</wsdlUrl>-->
-			<!--							</wsdlUrls>-->
-			<!--							<packageName>com.sat.ws.check</packageName>-->
-			<!--							<encoding>UTF-8</encoding>-->
-			<!--							<keep>true</keep>-->
-			<!--							<extension>true</extension>-->
-			<!--							<xnocompile>true</xnocompile>-->
-			<!--						</configuration>-->
-			<!--					</execution>-->
+								<!-- Ejecución para el servicio de verifiacion -->
+								<execution>
+									<id>verificacion-wsimport</id>
+									<goals>
+										<goal>wsimport</goal>
+									</goals>
+									<configuration>
+										<wsdlUrls>
+											<wsdlUrl>https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc?singleWsdl</wsdlUrl>
+										</wsdlUrls>
+										<packageName>com.sat.ws.check</packageName>
+										<encoding>UTF-8</encoding>
+										<keep>true</keep>
+										<extension>true</extension>
+										<xnocompile>true</xnocompile>
+									</configuration>
+								</execution>
 
-			<!--					&lt;!&ndash; Ejecución para el servicio de descarga &ndash;&gt;-->
+								<!-- Ejecución para el servicio de descarga -->
 
-			<!--				</executions>-->
-			<!--			</plugin>-->
+							</executions>
+						</plugin>
 
 
-			<!--			&lt;!&ndash; Reemplazar las librerias obsoletas de Javax por Jakarta &ndash;&gt;-->
-			<!--			<plugin>-->
-			<!--				<groupId>org.apache.maven.plugins</groupId>-->
-			<!--				<artifactId>maven-antrun-plugin</artifactId>-->
-			<!--				<version>3.1.0</version>-->
-			<!--				<executions>-->
-			<!--					<execution>-->
-			<!--						<phase>generate-sources</phase>-->
-			<!--						<goals>-->
-			<!--							<goal>run</goal>-->
-			<!--						</goals>-->
-			<!--						<configuration>-->
-			<!--							<target>-->
-			<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
-			<!--										 token="javax.xml.bind.annotation" value="jakarta.xml.bind.annotation"/>-->
-			<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
-			<!--										 token="javax.xml.bind" value="jakarta.xml.bind"/>-->
-			<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
-			<!--										 token="javax.xml.ws" value="jakarta.xml.ws"/>-->
-			<!--								<replace dir="target/generated-sources/wsimport" includes="**/*.java"-->
-			<!--										 token="javax.jws" value="jakarta.jws"/>-->
-			<!--							</target>-->
-			<!--						</configuration>-->
-			<!--					</execution>-->
-			<!--				</executions>-->
-			<!--			</plugin>-->
+						<!-- Reemplazar las librerias obsoletas de Javax por Jakarta -->
+						<plugin>
+							<groupId>org.apache.maven.plugins</groupId>
+							<artifactId>maven-antrun-plugin</artifactId>
+							<version>3.1.0</version>
+							<executions>
+								<execution>
+									<phase>generate-sources</phase>
+									<goals>
+										<goal>run</goal>
+									</goals>
+									<configuration>
+										<target>
+											<replace dir="target/generated-sources/wsimport" includes="**/*.java"
+													 token="javax.xml.bind.annotation" value="jakarta.xml.bind.annotation"/>
+											<replace dir="target/generated-sources/wsimport" includes="**/*.java"
+													 token="javax.xml.bind" value="jakarta.xml.bind"/>
+											<replace dir="target/generated-sources/wsimport" includes="**/*.java"
+													 token="javax.xml.ws" value="jakarta.xml.ws"/>
+											<replace dir="target/generated-sources/wsimport" includes="**/*.java"
+													 token="javax.jws" value="jakarta.jws"/>
+										</target>
+									</configuration>
+								</execution>
+							</executions>
+						</plugin>
+
 		</plugins>
 	</build>
 
