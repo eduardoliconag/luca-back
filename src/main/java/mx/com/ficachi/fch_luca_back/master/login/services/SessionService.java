@@ -545,8 +545,11 @@ public class SessionService {
 
         if (isHttpsRequest(request)) {
             cookie.setSecure(true);
+            cookie.setAttribute("SameSite", "Strict");
+
         } else {
             cookie.setSecure(false); // No usar Secure si no se usa HTTPS
+            cookie.setAttribute("SameSite", "None");
         }
 
         // Marcar como HttpOnly para evitar el acceso desde JavaScript
@@ -559,7 +562,6 @@ public class SessionService {
         cookie.setPath("/");
 
         // Establecer SameSite para protección contra CSRF
-        cookie.setAttribute("SameSite", "Strict");
 
         // Añadir la cookie a la respuesta
         response.addCookie(cookie);
