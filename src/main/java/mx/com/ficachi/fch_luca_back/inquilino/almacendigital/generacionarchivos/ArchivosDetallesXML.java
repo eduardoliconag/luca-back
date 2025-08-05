@@ -113,15 +113,15 @@ public class ArchivosDetallesXML {
                 XSSFCellStyle estiloDecimalPadre = crearEstiloDecimalPadre(workbook, estiloIndicePadre, formato);
 
                 String[] columnas = {
-                        "#", "Fecha", "Emisor - RFC", "Estatus", "Uso CFDI", "Tipo",
-                        "Método Pago", "Forma Pago", "Producto", "UUID / Serie Folio",
-                        "Serie - Folio", "Centro de Costos", "Subtotal", "Descuento",
-                        "IVA Trasladado", "IEPS Trasladado", "IVA Retenido",
-                        "ISR Retenido", "IEPS Retenido", "Total"
+                        "#", "Estatus XML", "¿Descartado?", "Con incidencias?", "Fecha Emisión",
+                        "Fecha Timbrado", "Serie-Folio", "UUID", "Emisor, RFC", "Tipo", "Uso",
+                        "Mét.Pago", "Forma P.", "Producto(s)", "Centro de Costo", "Estatus Póliza",
+                        "Moneda", "Tipo Cambio", "Subtotal", "Descuento", "Impuesto Trasladado", "Impuesto Retenido",
+                        "IVA", "IEPS", "Imp.Tras.Local", "IVA", "ISR", "IEPS", "Imp.Ret.Local", "Total"
                 };
 
                 aplicarCabecera(hoja, columnas, estiloCabecera);
-
+/*
                 int indiceFila = 1;
                 int indicePadre = 1;
                 int indiceHijo = 1;
@@ -192,7 +192,7 @@ public class ArchivosDetallesXML {
                 }
                 for (int i = 0; i < columnas.length; i++) {
                     hoja.autoSizeColumn(i);
-                }
+                }*/
             }
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
@@ -445,11 +445,28 @@ public class ArchivosDetallesXML {
 
     private static void aplicarCabecera(XSSFSheet hoja, String[] columnas, XSSFCellStyle estiloCabecera) {
         Row cabecera = hoja.createRow(0);
+        Row filasImpuestos = hoja.createRow(1);
+        List<Integer> anchoColumnas = new ArrayList<>(List.of(3, 15, 14, 13, 13, 13, 17, 33, 33, 6, 6, 8, 8, 33, 16, 13, 9, 13, 12, 13, 15, 15, 15, 15, 15 , 15, 15, 13, 13, 13));
+        Set<Integer> columnasUnaFila = Set.of(21, 22, 23, 24, 25, 26, 27);
         for (int i = 0; i < columnas.length; i++) {
             Cell cell = cabecera.createCell(i);
             cell.setCellValue(columnas[i]);
             cell.setCellStyle(estiloCabecera);
-            hoja.autoSizeColumn(i);
+            if(columnasUnaFila.contains(i)) {
+                cell = filasImpuestos.createCell(i);
+                cell.setCellValue(columnas[i]);
+                cell.setCellStyle(estiloCabecera);
+                continue;
+            }
+            if(i == 20){
+                hoja.addMergedRegion(new CellRangeAddress(0, 0, 21, 23));
+            }else if(i == 21){
+                hoja.addMergedRegion(new CellRangeAddress(0, 0, 24, 28));
+            } else {
+                hoja.addMergedRegion(new CellRangeAddress(0, 1, i, i));
+            }
+            hoja.setColumnWidth(i,anchoColumnas.get(i) * 256);
+
         }
     }
 
@@ -591,7 +608,7 @@ public class ArchivosDetallesXML {
         estiloCabecera.setBorderTop(BorderStyle.THIN);
         estiloCabecera.setBorderLeft(BorderStyle.THIN);
         estiloCabecera.setBorderRight(BorderStyle.THIN);
-        estiloCabecera.setWrapText(true);
+        estiloCabecera.setWrapText(false);
         return estiloCabecera;
     }
     @NotNull

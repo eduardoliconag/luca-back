@@ -9,8 +9,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Detall
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -82,9 +80,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
             case 1 -> estatus = 0;
             case 2 -> estatus = 1;
-            case 3 -> estatus = 2;
-            case 4 -> filtrarNulos = true; // estatus IS NULL
-            case 5 -> estatus = null; // sin filtro
+            case 3 -> estatus = null;
 
             default -> throw new IllegalStateException("Unexpected estatus: " + filtrosMap.get("estatus"));
         }
@@ -126,23 +122,45 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if(emisoresGuardados.contains(emisor)){
                 continue;
             }
-            emisorMap.put(EXPORTACIONDETALLESXML_FECHA_EMISION, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION));
-            emisorMap.put(EXPORTACIONDETALLESXML_EMISOR_RFC, emisor);
+            Byte estatusByte = (Byte) detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML);
+            int estatusXML =estatusByte.intValue() ; // Verifica null para evitar NPE
+            emisorMap.put(EXPORTACIONDETALLESXML_DESCARTADO, "No");
+
+            switch (estatusXML) {
+                case 0 -> emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, "Cancelado");
+                case 1 -> emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, "Vigente");
+                case 2 -> emisorMap.put(EXPORTACIONDETALLESXML_DESCARTADO, "Si");
+                case 3 -> emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, "Verificado");
+                case 4 -> {
+                    emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, "Cancelado");
+                    emisorMap.put(EXPORTACIONDETALLESXML_DESCARTADO, "Si");
+                }
+                default -> emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, "N/A");
+            }
+
             emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML));
-            emisorMap.put(EXPORTACIONDETALLESXML_USO, detalle.get(EXPORTACIONDETALLESXML_USO));
+            emisorMap.put(EXPORTACIONDETALLESXML_ADVERTENCIAS, detalle.get(EXPORTACIONDETALLESXML_ADVERTENCIAS));
+            emisorMap.put(EXPORTACIONDETALLESXML_FECHA_EMISION, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION));
+            emisorMap.put(EXPORTACIONDETALLESXML_FECHA_TIMBRADO, detalle.get(EXPORTACIONDETALLESXML_FECHA_TIMBRADO));
+            emisorMap.put(EXPORTACIONDETALLESXML_SERIE_FOLIO, detalle.get(EXPORTACIONDETALLESXML_SERIE_FOLIO));
+            emisorMap.put(EXPORTACIONDETALLESXML_UUID, detalle.get(EXPORTACIONDETALLESXML_UUID));
+            emisorMap.put(EXPORTACIONDETALLESXML_EMISOR_RFC, emisor);
             emisorMap.put(EXPORTACIONDETALLESXML_TIPO, detalle.get(EXPORTACIONDETALLESXML_TIPO));
+            emisorMap.put(EXPORTACIONDETALLESXML_USO, detalle.get(EXPORTACIONDETALLESXML_USO));
             emisorMap.put(EXPORTACIONDETALLESXML_METODO_PAGO, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO));
             emisorMap.put(EXPORTACIONDETALLESXML_FORMA_PAGO, detalle.get(EXPORTACIONDETALLESXML_FORMA_PAGO));
-            emisorMap.put(EXPORTACIONDETALLESXML_UUID, detalle.get(EXPORTACIONDETALLESXML_UUID));
-            emisorMap.put(EXPORTACIONDETALLESXML_SERIE_FOLIO, detalle.get(EXPORTACIONDETALLESXML_SERIE_FOLIO));
             emisorMap.put(EXPORTACIONDETALLESXML_CENTRO_COSTO, detalle.get(EXPORTACIONDETALLESXML_CENTRO_COSTO));
+            emisorMap.put(EXPORTACIONDETALLESXML_MONEDA, detalle.get(EXPORTACIONDETALLESXML_MONEDA));
+            emisorMap.put(EXPORTACIONDETALLESXML_CAMBIO, detalle.get(EXPORTACIONDETALLESXML_CAMBIO));
             emisorMap.put(EXPORTACIONDETALLESXML_SUBTOTAL, detalle.get(EXPORTACIONDETALLESXML_SUBTOTAL));
             emisorMap.put(EXPORTACIONDETALLESXML_DESCUENTO, detalle.get(EXPORTACIONDETALLESXML_DESCUENTO));
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA));
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IEPS, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IEPS));
+            emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_LOCAL, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_LOCAL));
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IVA, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IVA));
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS));
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR));
+            emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_LOCAL, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_LOCAL));
             emisorMap.put(EXPORTACIONDETALLESXML_TOTAL, detalle.get(EXPORTACIONDETALLESXML_TOTAL));
 
             List<Map<String, Object>> detallesProducto = exportacionDetallesXMLRepository.obtenerDetallesPorEmisor(emisor);

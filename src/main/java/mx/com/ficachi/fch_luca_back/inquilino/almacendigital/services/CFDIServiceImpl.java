@@ -18,6 +18,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.*;
 import java.math.BigDecimal;
 import java.nio.file.Files;
+import java.sql.Timestamp;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -86,6 +90,7 @@ public class CFDIServiceImpl implements CFDIService{
             List<String> archivosInvalidos = new ArrayList<>();
             List<String> archivosValidos = new ArrayList<>();
             List<CFDIProcesado> archivosProcesados = new ArrayList<>();
+            int totalArchivos = archivosTemporales.size();
             Long idUsuario = usuarioRepo.findIDPorCorreo(usuario);
 
             try {
@@ -108,7 +113,7 @@ public class CFDIServiceImpl implements CFDIService{
             } finally {
                 limpiezaDeArchivosTemporales(archivosTemporales, esBot, rfc);
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
-                sessionServ.registerSubidaBot(100, archivosValidos.size(), archivosValidos.size(), botId);
+                sessionServ.registerSubidaBot(100, totalArchivos, totalArchivos, botId);
 
                 //sessionServ.eliminarRegistrosBot(rfc, botId);
                 if (Thread.currentThread().isInterrupted()) {
@@ -285,7 +290,7 @@ public class CFDIServiceImpl implements CFDIService{
      * @param solicitud Contiene el mes y año seleccionados y el rfc del solicitante.
      */
     @Override
-    public CFDIProcesado validacionesDeCFDI(File suelto, File comprimido, String fileName, SolicitudCrearBotDTO solicitud)
+    public CFDIProcesado  validacionesDeCFDI(File suelto, File comprimido, String fileName, SolicitudCrearBotDTO solicitud)
             throws IOException {
         CFDIProcesado procesado = new CFDIProcesado();
 
@@ -336,7 +341,7 @@ public class CFDIServiceImpl implements CFDIService{
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
             logger.info(cfdi.toString());
-            String fecha = String.valueOf(cfdi.getFecha());
+            String fecha =ajustarFechaPorZonaHoraria(cfdi, TenantContext.getCurrentUser());
             String tipoComprobante = cfdi.getTipoDeComprobante();
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
             boolean esValido = true;
@@ -397,6 +402,22 @@ public class CFDIServiceImpl implements CFDIService{
             procesado.setMensajeError(erroresProcesado);
             return procesado;
         }
+    }
+
+    public String ajustarFechaPorZonaHoraria(CFDI cfdi, String usuario) {
+        // Obtener la zona horaria del usuario
+        String zonaHoraria = sessionServ.getZonaHorariaRedis(usuario); // Por ejemplo "America/Mexico_City"
+
+        // Leer la fecha desde el CFDI
+        Timestamp fechaOriginal = cfdi.getFecha();
+
+        // Convertir el Timestamp a ZonedDateTime en la zona horaria del usuario
+        ZonedDateTime fechaConZonaHoraria = fechaOriginal.toInstant()
+                .atZone(ZoneId.of(zonaHoraria)) // Aplica la zona horaria del usuario
+                .withZoneSameInstant(ZoneId.of("America/Mexico_City")); // Puedes definir la zona horaria destino si necesitas
+
+        // Formatear la fecha ajustada en formato ISO
+        return fechaConZonaHoraria.format(DateTimeFormatter.ISO_ZONED_DATE_TIME);
     }
 
     private boolean validarIncidencias(String tipoComprobante, List<String> erroresProcesado, String nameNegrita, CFDI cfdi,boolean esValido) {
