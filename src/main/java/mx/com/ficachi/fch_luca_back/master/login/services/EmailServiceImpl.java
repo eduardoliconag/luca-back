@@ -176,7 +176,7 @@ public class EmailServiceImpl implements EmailService {
      * <li>tkn - Se genero correctamente el tokenRecuperación.</li>
      */
     @Override
-    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso, HttpServletResponse response, HttpServletRequest request) {
+    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso, HttpServletResponse response) {
         Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
 
         if(!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
@@ -196,7 +196,7 @@ public class EmailServiceImpl implements EmailService {
         usuarioRepo.save(usuarioOptional.get());
         String tkn = TokenJwtConfig.generateRecpToken(correo);
         sessionServ.registerSessionRecp(correo, tkn);
-        SessionService.setCookie(request, response, TOKEN_RECUPERACION, tkn, (int) TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_RECUPERACION, tkn, (int) TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
         return Map.of(KEY_ESTATUS, CODIGO_EXITO);
     }
 

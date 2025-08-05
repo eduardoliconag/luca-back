@@ -35,7 +35,7 @@ public class EmailController {
      * Este método confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
      */
     @PostMapping( "/validation-code")
-    public ResponseEntity<?> compareCode(@RequestBody String request, HttpServletResponse response, HttpServletRequest request1) {
+    public ResponseEntity<?> compareCode(@RequestBody String request, HttpServletResponse response) {
         try {
             JSONObject json = new JSONObject(request);
             String correo = json.optString(CADENA_CORREO, CARACTER_VACIO);
@@ -45,7 +45,7 @@ public class EmailController {
             if(correo.isBlank() || codigoAcceso.isBlank()){
                 return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO));
             } else {
-                body = emailService.codigoAccesoValido(correo,codigoAcceso, response, request1);
+                body = emailService.codigoAccesoValido(correo,codigoAcceso, response);
             }
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {

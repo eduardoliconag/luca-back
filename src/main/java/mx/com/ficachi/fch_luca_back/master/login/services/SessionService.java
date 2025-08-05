@@ -171,10 +171,11 @@ public class SessionService {
      * @param tmp Token temporal.
      * @param dispositivo Dispositivo del usuario.
      */
-    public void registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip) {
+    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip) {
         String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
+        return fusion;
     }
 
     /**
@@ -537,40 +538,17 @@ public class SessionService {
         return null;
     }
 
-    public static void setCookie(HttpServletRequest request, HttpServletResponse response, String name, String value, int maxAge) {
-        // Asegúrate de que los datos se codifiquen correctamente para evitar problemas con caracteres especiales
-        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8);
-
+    public static void setCookie(HttpServletResponse response, String name, String value, int maxAge) {
+        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
 
-        // Verifica si la solicitud es HTTPS o HTTP
-        if (isHttpsRequest(request)) {
-            cookie.setSecure(true); // Solo en HTTPS
-            cookie.setAttribute("SameSite", "Strict"); // Más seguro en HTTPS
-        } else {
-            cookie.setSecure(false); // No usar Secure si no se usa HTTPS
-            cookie.setAttribute("SameSite", "None"); // Permitir cookies cross-origin en HTTP
-        }
-
-        // Marcar como HttpOnly para evitar el acceso desde JavaScript
         cookie.setHttpOnly(true);
-
-        // Establecer la duración de la cookie
-        cookie.setMaxAge(maxAge);
-
-        // Establecer el path para limitar el alcance de la cookie
+        cookie.setSecure(true); // sólo si estás en HTTPS
         cookie.setPath("/");
-
-        // Establecer SameSite para protección contra CSRF
-
-        // Añadir la cookie a la respuesta
+        cookie.setMaxAge(maxAge);
+        cookie.setAttribute("SameSite", "Strict");
         response.addCookie(cookie);
     }
-
-    private static boolean isHttpsRequest(HttpServletRequest request) {
-        return "https".equalsIgnoreCase(request.getScheme());
-    }
-
 
 
 }

@@ -120,17 +120,19 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         if (ip == null || ip.isBlank()) {
             ip = request.getRemoteAddr(); // IP directa si no hay proxy
         }
-        sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip);
+        String fusionToken = sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip);
         sessionServ.eliminarTknRecp(correo);
         sessionServ.actualizarUltimaConexion(correo);
-        SessionService.setCookie(request, response, TOKEN_TEMPORAL, tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-        SessionService.setCookie(request, response, TOKEN_MAIN, tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(request, response, TOKEN_FUSION, sessionServ.getFusionToken(correo), 3600); // 61 mins
+        SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemp, (int) TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_FUSION, fusionToken, 3600); // 61 mins
 
         if(sessionServ.getFusionToken(correo).equals(SessionService.getCookieValue(request,TOKEN_FUSION))) {
             logger.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
         }
         body.put(KEY_ESTATUS, CODIGO_EXITO);
+        logger.log(Level.INFO, "Sesion iniciada: " + Map.of(KEY_TOKENPRINCIPAL, tokenMn, KEY_TOKENTEMPORAL, tokenTemp, TOKEN_FUSION, fusionToken));
+
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(200);
         response.setContentType(TIPODECONTENIDO_JSON);
