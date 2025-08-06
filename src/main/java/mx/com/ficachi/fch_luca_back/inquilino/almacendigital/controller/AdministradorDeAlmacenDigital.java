@@ -70,7 +70,7 @@ public class AdministradorDeAlmacenDigital {
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(), e);
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
-                    e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
+                    e.getMessage()));
         }
     }
 
