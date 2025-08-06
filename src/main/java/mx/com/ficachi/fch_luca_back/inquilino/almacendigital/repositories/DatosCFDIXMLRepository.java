@@ -195,4 +195,17 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
            """, nativeQuery = true)
     List<Integer> obtenerCFDIsConAdvertencia(@Param("id") Integer id);
 
+    @Transactional (readOnly = true)
+    @Query(value = """
+            SELECT Coalesce(razon_social, nombre_completo) as emisor,
+            RFC_emisor as rfc, dcx.total,
+            Concat(cuc.id_catalogo_uso_cfdi, ' - ', cuc.descripcion) as uso,
+            tipo_comprobante as tipo, id_moneda 
+            from datos_cfdi_xml dcx
+            join fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+            join detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            where id_detalle_xml = :id
+           """, nativeQuery = true)
+    Map<String, Object> obtenerDatosVentanaXML(@Param("id") Integer id);
+
 }

@@ -23,4 +23,6 @@ public interface DetallesXMLService {
     Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro);
 
     String descargarXML (Integer idDetalleXML);
+
+    Map<String, Object> obtenerDatosXML(int idDetalleXML);
 }

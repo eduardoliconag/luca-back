@@ -379,7 +379,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return Collections.emptyMap();
     }
 
-
     public Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro){
         DecimalFormat formatoCantidad = new DecimalFormat("0.0000");
         int idDatosCFDI = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
@@ -428,4 +427,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String uuid = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatosCFDI);
         return archivoRepository.obtenerRutaArchivoPorNombre(uuid + ".xml");
     }
+
+    public Map<String, Object> obtenerDatosXML(int idDetalleXML){
+        Map<String, Object> datosXml = new HashMap<>(datosCFDIXMLRepository.obtenerDatosVentanaXML(idDetalleXML));
+        String tipo = String.valueOf(datosXml.get("tipo"));
+        tipo = switch (tipo) {
+            case "I" -> "Ingreso";
+            case "E" -> "Egreso";
+            case "P" -> "Pago";
+            default -> "N/A";
+        };
+        datosXml.put("tipo", tipo);
+
+        BigDecimal total = (BigDecimal) datosXml.get("total");
+        String moneda = String.valueOf(datosXml.get("id_moneda"));
+        String totalFormateado = !moneda.equals("XXX") ? "$ " + Utilities.formatoPesos.format(total) + " " + moneda : "-";
+        datosXml.put("total", totalFormateado);
+        datosXml.remove("id_moneda");
+
+        return datosXml;
+    }
+
 }

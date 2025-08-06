@@ -63,6 +63,11 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
+    @GetMapping("/obtener-datos-xml")
+    public ResponseEntity<?> obtenerDatosXml(@RequestParam int idDetalleXML) {
+        return ResponseEntity.ok().body(detallesXMLService.obtenerDatosXML(idDetalleXML));
+    }
+
     @GetMapping("/filtro-usos-cfdi")
     public ResponseEntity<?> obtenerFiltrosUsosCFDI(@RequestParam(required = false) String filtro,
                                                     @RequestParam(defaultValue = "0") int pagina) {
