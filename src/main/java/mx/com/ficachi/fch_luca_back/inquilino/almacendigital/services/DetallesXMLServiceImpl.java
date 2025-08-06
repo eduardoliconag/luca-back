@@ -255,17 +255,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
     @Transactional
     public Map<String, String> mandarAMetodos (Map<String, Object> detallesXML) {
-        List<Integer> listaVerificacion = new ArrayList<>((List<Integer>) detallesXML.get("verificacionMultiple"));
+        Map<String, List<Integer>> listaVerificacion = new HashMap<>((Map<String, List<Integer>>) detallesXML.get("verificacionMultiple"));
         List<Integer> listaCancelados = new ArrayList<>((List<Integer>) detallesXML.get("cancelados"));
         List<Integer> listaDescartados = new ArrayList<>((List<Integer>) detallesXML.get("descartados"));
         List<Integer> listaVigentes = new ArrayList<>((List<Integer>) detallesXML.get("vigentes"));
         List<Map<String, Integer>> asignacionCentroCosto = new ArrayList<>((List<Map<String, Integer>>) detallesXML.get("centroCostos"));
-        Map<String, String> respuesta = new HashMap<>(evitarDuplicadosEnListas(listaVerificacion, listaCancelados, listaDescartados));
+        Map<String, String> respuesta = new HashMap<>(evitarDuplicadosEnListas(listaVerificacion.get("verificados"), listaCancelados, listaDescartados));
         if (!respuesta.isEmpty()) return respuesta;
         try{
         asignarCentroCosto(asignacionCentroCosto);
         verificacionMultiple(listaVerificacion);
-        cancelados(listaVerificacion);
+        cancelados(listaCancelados);
         descartados(listaDescartados);
         deshacerDescarteCancelacionOVinculacion(listaVigentes);
 
@@ -288,10 +288,23 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
     @Transactional
-    public void verificacionMultiple(List<Integer> listaXML){
-        if(listaXML.isEmpty()) return;
+    public void verificacionMultiple(Map<String, List<Integer>> listaXML){
+        if(listaXML == null || listaXML.isEmpty()) return;
+        List<Integer> verificados = listaXML.get("verificados");
 
-        for (Integer idDetalleXMl : listaXML) {
+        if(verificados == null || verificados.isEmpty()) return;
+
+        if(verificados.contains(0)) {
+            List<Integer> omitidos = listaXML.get("omitidos");
+            if (omitidos != null && !omitidos.isEmpty()){
+                List<Integer> verificacionSinOmitidos = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDIConOmitidos(omitidos));
+                verificados.addAll(verificacionSinOmitidos);
+            }else{
+                verificados = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDI(verificados));
+            }
+        }
+
+        for (Integer idDetalleXMl : verificados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
             if (estatusActual != 1) {
                 continue;

@@ -208,4 +208,19 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
            """, nativeQuery = true)
     Map<String, Object> obtenerDatosVentanaXML(@Param("id") Integer id);
 
+    @Transactional (readOnly = true)
+    @Query(value = """
+            select id_detalle_xml from datos_cfdi_xml dcx
+            join detalles_xml dx ON dcx.id_dato_cfdi_xml = dx.id_dato_cfdi_xml
+            where id_detalle_xml not in :listaId
+            and estatus = 1
+            """, nativeQuery = true)
+    List<Integer> obtenerListaCFDIConOmitidos(@Param("listaId") List<Integer> listaId);
+
+    @Query(value = """
+            select id_detalle_xml from datos_cfdi_xml dcx
+            join detalles_xml dx ON dcx.id_dato_cfdi_xml = dx.id_dato_cfdi_xml
+            where estatus = 1
+            """, nativeQuery = true)
+    List<Integer> obtenerListaCFDI(@Param("listaId") List<Integer> listaId);
 }
