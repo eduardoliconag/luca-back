@@ -543,10 +543,10 @@ public class SessionService {
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
 
         cookie.setHttpOnly(true);
-        cookie.setSecure(false); // true sólo si estás en HTTPS
+        cookie.setSecure(true); // true sólo si estás en HTTPS
         cookie.setPath("/");
         cookie.setMaxAge(maxAge);
-        cookie.setAttribute("SameSite", "None"); // <-- luego lo cambiamos a "Strict"
+        cookie.setAttribute("SameSite", "Strict"); // <-- luego lo cambiamos a "Strict"
         response.addCookie(cookie);
     }
 
