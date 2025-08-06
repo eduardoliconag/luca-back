@@ -60,7 +60,7 @@ public class EmailController {
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap(KEY_MENSAJE, "Error interno del servidor."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR + e.getMessage()));
         }
     }
 
@@ -91,7 +91,7 @@ public class EmailController {
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap(KEY_MENSAJE, "Error interno del servidor."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR + e.getMessage()));
         }
     }
 
@@ -124,7 +124,7 @@ public class EmailController {
        } catch (Exception e) {
            logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                   .body(Collections.singletonMap(KEY_MENSAJE, "Error interno del servidor."));
+                   .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR + e.getMessage()));
        }
    }
 

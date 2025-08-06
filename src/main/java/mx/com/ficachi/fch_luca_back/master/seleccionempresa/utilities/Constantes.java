@@ -71,7 +71,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_AUTENTICACION = "Falló la autenticación, por favor revisa tu correo y contraseña.";
     public static final String MENSAJE_ERROR_FORMATOJSON = "Formato de JSON inválido.";
     public static final String MENSAJE_ERROR_NOCONTROLADO = "Error inesperado: ";
-    public static final String MENSAJE_ERROR_SERVIDOR =  "Error interno del servidor.";
+    public static final String MENSAJE_ERROR_SERVIDOR =  "Error interno del servidor: ";
     public static final String MENSAJE_ERROR_GENERARTOKEN = "No se logró generar el token, tienes que iniciar sesión.";
     public static final String MENSAJE_ERROR_VALIDARTOKENS = "Tokens inválidos, sesión no válida.";
     public static final String MENSAJE_ERROR_VALIDARROKENS_RECONEXION = "Valores inválidos, reconexión no válida.";
