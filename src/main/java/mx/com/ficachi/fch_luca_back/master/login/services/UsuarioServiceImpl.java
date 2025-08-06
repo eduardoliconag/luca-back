@@ -272,8 +272,12 @@ public class UsuarioServiceImpl implements UsuarioService {
         Map<String, Object> datosPermisos = new HashMap<>();
         Map<String, Object> permisosUsuario = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
 
+
         permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
 
+        if(permisosUsuario == null){
+            throw new RuntimeException("No se encontraron permisos para el usuario: " + TenantContext.getCurrentUser());
+        }
 
         if(modulo.equals("configuracion")){
             permisosUsuario = (Map<String, Object>) permisosUsuario.get("configuracion");
