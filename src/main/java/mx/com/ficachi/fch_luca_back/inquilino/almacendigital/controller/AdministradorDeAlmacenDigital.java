@@ -65,7 +65,13 @@ public class AdministradorDeAlmacenDigital {
 
     @GetMapping("/obtener-datos-xml")
     public ResponseEntity<?> obtenerDatosXml(@RequestParam int idDetalleXML) {
-        return ResponseEntity.ok().body(detallesXMLService.obtenerDatosXML(idDetalleXML));
+        try {
+            return ResponseEntity.ok().body(detallesXMLService.obtenerDatosXML(idDetalleXML));
+        }catch (Exception e){
+            logger.log(Level.SEVERE,e.getMessage(), e);
+            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
+                    e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
+        }
     }
 
     @GetMapping("/filtro-usos-cfdi")
