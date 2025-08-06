@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.configuration;
 
 import org.springframework.boot.CommandLineRunner;
+
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +30,6 @@ public class RedisConnectionChecker implements CommandLineRunner {
             logger.log(Level.INFO, String.format("✅ Conexión con redis Exitosa! Mensaje de Redis: %s", value), message);
 
             Set<String> sessionKeys = redisTemplate.keys("user_session:*");
-            cop
             if (sessionKeys != null && !sessionKeys.isEmpty()) {
                 redisTemplate.delete(sessionKeys);
                 logger.log(Level.INFO, "🧹 Se limpiaron los registros de redis correctamente.");
