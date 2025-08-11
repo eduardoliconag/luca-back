@@ -28,7 +28,8 @@ public interface PaisRepository extends JpaRepository<Pais, Long > {
     @Query(value = """
             SELECT *
                FROM fch_recursos.paises p
-               WHERE LOWER(p.nombre_pais) LIKE CONCAT('%', LOWER(:nombre), '%');    
+               WHERE LOWER(p.nombre_pais) LIKE CONCAT('%', LOWER(:nombre), '%')
+               order by p.nombre_pais
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerListaPais(@Param("nombre")String nombre, Pageable pageable);
 
