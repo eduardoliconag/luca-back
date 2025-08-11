@@ -19,7 +19,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.sql.Timestamp;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -136,40 +135,11 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
     public List<Map<String, Object>> obtenerListadoDeModificaciones(int elementos, Date filtroInicio, Date filtroFinal,
                                                                     int pagina) {
         Pageable pageable = PageRequest.of(pagina, elementos);
-        String tenantActual = TenantContext.getCurrentTenant();
+
         // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
         String zonaHoraria = sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser()) == null ?
                 FECHA_ZONA_MEXICO :   sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser());
 
-
-        /*List<Map<String, Object>> registrosOriginales = modBDRepo.obtenerRegistrosSinFormato(filtroInicio, filtroFinal, pageable);
-        List<Map<String, Object>> registrosFormateados = new ArrayList<>();
-
-        DateTimeFormatter formatterSalida = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-        for (Map<String, Object> registro : registrosOriginales) {
-            Map<String, Object> registroMutable = new HashMap<>(registro); // Copia mutable
-
-            Timestamp fechaTimestamp = (Timestamp) registroMutable.get("fecha");
-
-            if (fechaTimestamp != null) {
-                try {
-                    Instant instant = fechaTimestamp.toInstant();
-                    ZonedDateTime fechaUtc = instant.atZone(ZoneId.of("UTC"));
-                    ZonedDateTime fechaLocal = fechaUtc.withZoneSameInstant(ZoneId.of(zonaHoraria));
-                    String fechaFormateada = formatterSalida.format(fechaLocal);
-
-                    // Reemplazamos o agregamos el valor formateado
-                    registroMutable.put("fecha", fechaFormateada);
-                } catch (Exception e) {
-                    registroMutable.put("fecha", fechaTimestamp.toString());
-                }
-            }
-
-            registrosFormateados.add(registroMutable);
-        }
-
-        return registrosFormateados;*/
         return modBDRepo.obtenerRegistros(filtroInicio, filtroFinal, zonaHoraria, pageable).getContent();
     }
 

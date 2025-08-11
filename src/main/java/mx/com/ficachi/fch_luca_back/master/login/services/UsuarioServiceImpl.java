@@ -133,6 +133,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
 
         TenantContext.regresarAGeneral();
+        usuario.setNombre(usuario.getNombre().trim());
         usuarioRepository.save(usuario);
         TenantContext.regresarALastTenant();
         emailServ.sendMailNewUser(usuario.getCorreo(), password);

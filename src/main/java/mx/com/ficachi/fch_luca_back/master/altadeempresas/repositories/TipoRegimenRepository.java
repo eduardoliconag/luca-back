@@ -27,10 +27,11 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
             """,nativeQuery = true )
     public TipoRegimen findPorRegimenFiscal(String regimenFiscal);
 
+
     @Transactional( readOnly = true )
     @Query(value = """
             SELECT
-                id_tipo_regimen,nombre_tipo,regimen_fiscal
+                id_tipo_regimen, concat(regimen_fiscal, ' - ', nombre_tipo) as nombre
             FROM
                 fch_luca_general.tipos_regimenes
             WHERE
@@ -38,14 +39,14 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
                 OR tipo = 3 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
-            ORDER BY regimen_fiscal
+            ORDER BY nombre_tipo
             """, nativeQuery = true)
     Page<Map<String, Object>> buscarFisica(@Param("busqueda") String busqueda, Pageable pageable);
 
     @Transactional( readOnly = true )
     @Query(value = """
                 SELECT
-                id_tipo_regimen,nombre_tipo,regimen_fiscal
+                id_tipo_regimen, concat(regimen_fiscal, ' - ', nombre_tipo) as nombre
             FROM
                 fch_luca_general.tipos_regimenes
             WHERE
@@ -53,7 +54,7 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
                 OR tipo = 3 AND CONCAT_WS(' ', regimen_fiscal, LOWER(nombre_tipo)) COLLATE utf8_general_ci LIKE 
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
-            ORDER BY regimen_fiscal
+            ORDER BY nombre_tipo
         """,
             nativeQuery = true)
     Page<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda, Pageable pageable);
