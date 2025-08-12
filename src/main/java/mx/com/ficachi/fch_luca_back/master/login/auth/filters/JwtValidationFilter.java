@@ -54,7 +54,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
         String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
 
-
         try {
             if (fusionToken == null || fusionToken.isEmpty()) {
                 throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
@@ -108,12 +107,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 chain.doFilter(request, response);
                 return;
             }
-
-        mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401);
-    } catch (JwtException e) {
-        loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
-        mensajeDeError(response, 5, "Token inválido o expirado.", 401);
-    }
+            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401);
+        } catch (JwtException e) {
+            loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
+            mensajeDeError(response, 5, "Token inválido o expirado.", 401);
+        }
     }
 
     private static String obtenerIpActual(HttpServletRequest request) {
@@ -129,7 +127,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     /**
      * Se encarga de facilitarle a todos los métodos un mensaje de error con código de no autorizado.
      * @param response Respues a regresar.
-     * @param error Cadena de texto que contiene un error especifico.
+     * @param error Cadena de texto que contiene un error específico.
      */
     private static void mensajeDeError(HttpServletResponse response, int error, String mensaje, int clvError) throws IOException {
         Map<String, Object> body = new HashMap<>();
@@ -141,7 +139,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     }
 
     /**
-     * Funcionara solo si el token de autenticacion es de Recuperación o esta vació pero cumple con las validaciones,
+     * Funcionará solo si el token de autenticación es de Recuperación o esta vació péro cumple con las validaciones,
      *  nos permite hacer el proceso de recuperación de una cuenta cambiando la contraseña del solicitante sin
      *  forzarlo a que tenga el tokenTemporal, tokenMain y tokenFusion.
      */

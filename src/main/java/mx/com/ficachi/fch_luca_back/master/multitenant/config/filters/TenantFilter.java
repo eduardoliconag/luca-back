@@ -32,11 +32,6 @@ public class TenantFilter extends OncePerRequestFilter {
             throws  java.io.IOException {
 
         try {
-//            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autentación de la solicitud.
-//            if (header == null) {
-//                filterChain.doFilter(request, response);
-//                return;
-//            }
             String uri = request.getRequestURI();
 
             // Endpoints públicos sin autenticación
@@ -46,7 +41,7 @@ public class TenantFilter extends OncePerRequestFilter {
             }
             if(uri.contains("/reset-password")) {
                 String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
-                asignarCorreoDelUsuarioActual(request.getRequestURI(), tokenRecuperacion);
+                TenantContext.setCurrentUser(tokenRecuperacion);
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -56,11 +51,9 @@ public class TenantFilter extends OncePerRequestFilter {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 return;
             }
-            String token  = cookie.getValue();
+            asignarCorreoDelUsuarioActual(request.getRequestURI(), cookie.getValue());
 
-            asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
-
-            if(!request.getRequestURI().contains("/token/generar")){ // Validación para saber si la ultima solicitud fue hecha por una interacción del usuario.
+            if(!request.getRequestURI().contains("/token/generar")){ // Validación para saber si la Última solicitud fue hecha por una interacción del usuario.
                 TenantContext.setCurrentInteraction(true);
             }
 

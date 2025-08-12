@@ -129,8 +129,8 @@ public class EmailController {
    }
 
     /**
-     * Permite obtener el nombre en base a un correo
-     * @return Sí existe el usuario retorna su nombre, sino retorna un número de error.
+     * Permite obtener el nombre con base a un correo
+     * @return Sí existe el usuario retorna su nombre, si no retorna un número de error.
      */
    @GetMapping( "/obtenerNombre" )
     public ResponseEntity <?> obtenerNombre () {
