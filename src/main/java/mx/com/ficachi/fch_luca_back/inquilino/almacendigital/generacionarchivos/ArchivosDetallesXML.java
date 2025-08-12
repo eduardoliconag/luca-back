@@ -105,24 +105,46 @@ public class ArchivosDetallesXML {
                 XSSFFont fuenteCabecera = workbook.createFont();
                 fuenteCabecera.setBold(true);
                 fuenteCabecera.setColor(Font.COLOR_NORMAL);
+                fuenteCabecera.setFontName("Arial");
+                fuenteCabecera.setFontHeightInPoints((short) 8);
 
-                XSSFCellStyle estiloCabecera = crearEstiloCabecera(workbook, fuenteCabecera);
-                XSSFCellStyle estiloIndicePadre = crearEstiloIndicePadre(workbook, fuenteCabecera);
-                XSSFCellStyle estiloCuerpo = crearEstiloCuerpo(workbook);
+                XSSFFont fuenteCuerpo = workbook.createFont();
+                fuenteCuerpo.setBold(false);
+                fuenteCuerpo.setColor(Font.COLOR_NORMAL);
+                fuenteCuerpo.setFontName("Arial");
+                fuenteCuerpo.setFontHeightInPoints((short) 9);
+
+                XSSFFont fuentePadre= workbook.createFont();
+                fuentePadre.setBold(true);
+                fuentePadre.setColor(Font.COLOR_NORMAL);
+                fuentePadre.setFontName("Arial");
+                fuentePadre.setFontHeightInPoints((short) 9);
+
+                XSSFCellStyle estiloCabecera = crearEstiloCabecera(workbook, fuenteCabecera, false);
+                XSSFCellStyle estiloindice = crearEstiloCabecera(workbook, fuenteCabecera, true);
+                XSSFCellStyle estiloIndicePadre = crearEstiloIndicePadre(workbook, fuentePadre, 0);
+                XSSFCellStyle estiloIndicePadreAdjustText = crearEstiloIndicePadre(workbook, fuentePadre, 1);
+                XSSFCellStyle estiloIndicePadreAjusteIzquierda = crearEstiloIndicePadre(workbook, fuentePadre, 2);
+
+                XSSFCellStyle estiloCuerpo = crearEstiloCuerpo(workbook, fuenteCuerpo, false);
+                XSSFCellStyle estiloCuerpoAjusteIzquierda = crearEstiloCuerpo(workbook, fuenteCuerpo, true);
+
                 XSSFCellStyle estiloDecimal = crearEstiloDecimal(workbook, estiloCuerpo, formato);
                 XSSFCellStyle estiloDecimalPadre = crearEstiloDecimalPadre(workbook, estiloIndicePadre, formato);
 
                 String[] columnas = {
-                        "#", "Estatus XML", "¿Descartado?", "Con incidencias?", "Fecha Emisión",
+                        "#", "Estatus XML", "¿Descartado?", "¿Con incidencias?", "Fecha Emisión",
                         "Fecha Timbrado", "Serie-Folio", "UUID", "Emisor, RFC", "Tipo", "Uso",
-                        "Mét.Pago", "Forma P.", "Producto(s)", "Centro de Costo", "Estatus Póliza",
+                        "Mét. Pago", "Forma P.", "Producto(s)", "Centro de Costo", "Estatus Póliza",
                         "Moneda", "Tipo Cambio", "Subtotal", "Descuento", "Impuesto Trasladado", "Impuesto Retenido",
-                        "IVA", "IEPS", "Imp.Tras.Local", "IVA", "ISR", "IEPS", "Imp.Ret.Local", "Total"
+                        "IVA", "IEPS", "Imp. Tras. Local", "IVA", "ISR", "IEPS", "Imp. Ret. Local", "Total"
                 };
 
                 aplicarCabecera(hoja, columnas, estiloCabecera);
-/*
-                int indiceFila = 1;
+                // *** Código para inmovilizar los paneles ***
+                hoja.createFreezePane(1, 2);
+
+                int indiceFila = 2;
                 int indicePadre = 1;
                 int indiceHijo = 1;
 
@@ -146,53 +168,74 @@ public class ArchivosDetallesXML {
                         indiceMostrar = (indicePadre - 1) + "." + indiceHijo++;
                     }
 
+                    String blank = "-";
                     if (esProducto) {
-                        setCell(fila, columna++, indiceMostrar, estiloCabecera);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION), estiloCuerpo);
-                        setCell(fila, columna++, emisorRFC, estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_USO), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_TIPO), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FORMA_PAGO), estiloCuerpo);
+                        fila.setHeightInPoints(12);
+                        setCell(fila, columna++, indiceMostrar, estiloindice);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_PRODUCTO), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_UUID), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_SERIE_FOLIO), estiloCuerpo);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_CENTRO_COSTO), estiloCuerpo);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_CENTRO_COSTO), estiloCuerpoAjusteIzquierda);
+                        setCell(fila, columna++, blank, estiloCuerpo);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_MONEDA), estiloCuerpo);
+                        setCell(fila, columna++, blank, estiloCuerpo);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_SUBTOTAL), estiloDecimal);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_DESCUENTO), estiloDecimal);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA), estiloDecimal);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IEPS), estiloDecimal);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_LOCAL), estiloDecimal);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IVA), estiloDecimal);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS), estiloDecimal);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR), estiloDecimal);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_LOCAL), estiloDecimal);
                         setCell(fila, columna, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimal);
                     } else {
-                        setCell(fila, columna++, indiceMostrar, estiloCabecera);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION), estiloIndicePadre);
-                        setCell(fila, columna++, emisorRFC, estiloIndicePadre);
+                        fila.setHeightInPoints(24);
+                        setCell(fila, columna++, indiceMostrar, estiloindice);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML), estiloIndicePadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_USO), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_DESCARTADO), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ADVERTENCIAS), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FECHA_TIMBRADO), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_SERIE_FOLIO), estiloIndicePadreAdjustText);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_UUID), estiloIndicePadreAdjustText);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_EMISOR_RFC), estiloIndicePadreAjusteIzquierda);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_TIPO), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_USO), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_FORMA_PAGO), estiloIndicePadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_PRODUCTO), estiloIndicePadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_UUID), estiloIndicePadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_SERIE_FOLIO), estiloIndicePadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_CENTRO_COSTO), estiloIndicePadre);
+                        setCell(fila, columna++, blank, estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_CENTRO_COSTO), estiloIndicePadreAjusteIzquierda);
+                        setCell(fila, columna++, blank, estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_MONEDA), estiloIndicePadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_CAMBIO), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_SUBTOTAL), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_DESCUENTO), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IEPS), estiloDecimalPadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_LOCAL), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IVA), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR), estiloDecimalPadre);
-                        setCell(fila, columna, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimalPadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_LOCAL), estiloDecimalPadre);
+                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimalPadre);
                     }
                 }
-                for (int i = 0; i < columnas.length; i++) {
-                    hoja.autoSizeColumn(i);
-                }*/
+//                for (int i = 0; i < columnas.length; i++) {
+//                    if(i == 6 || i == 7 || i == 8) {
+//                        hoja.autoSizeColumn(i);
+//                    }
+//                }
             }
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
@@ -446,27 +489,58 @@ public class ArchivosDetallesXML {
     private static void aplicarCabecera(XSSFSheet hoja, String[] columnas, XSSFCellStyle estiloCabecera) {
         Row cabecera = hoja.createRow(0);
         Row filasImpuestos = hoja.createRow(1);
-        List<Integer> anchoColumnas = new ArrayList<>(List.of(3, 15, 14, 13, 13, 13, 17, 33, 33, 6, 6, 8, 8, 33, 16, 13, 9, 13, 12, 13, 15, 15, 15, 15, 15 , 15, 15, 13, 13, 13));
-        Set<Integer> columnasUnaFila = Set.of(21, 22, 23, 24, 25, 26, 27);
+
+        // Anchos de columna, ajustados para que coincidan con la estructura final
+        List<Integer> anchoColumnas = new ArrayList<>(List.of(
+                4, 13, 12, 11, 11, 11, 15, 29, 27, 5, 4, 6, 6, 31, 14, 12, 7, 9, 10, 10, 13, 13, 13, 13, 13 , 13, 13, 10, 13, 10
+        ));
+        cabecera.setHeightInPoints(13);
+        filasImpuestos.setHeightInPoints(23);
+        // Crear celdas de encabezado en la primera fila (Row 0)
         for (int i = 0; i < columnas.length; i++) {
             Cell cell = cabecera.createCell(i);
-            cell.setCellValue(columnas[i]);
             cell.setCellStyle(estiloCabecera);
-            if(columnasUnaFila.contains(i)) {
-                cell = filasImpuestos.createCell(i);
-                cell.setCellValue(columnas[i]);
-                cell.setCellStyle(estiloCabecera);
-                continue;
-            }
-            if(i == 20){
-                hoja.addMergedRegion(new CellRangeAddress(0, 0, 21, 23));
-            }else if(i == 21){
-                hoja.addMergedRegion(new CellRangeAddress(0, 0, 24, 28));
-            } else {
-                hoja.addMergedRegion(new CellRangeAddress(0, 1, i, i));
-            }
-            hoja.setColumnWidth(i,anchoColumnas.get(i) * 256);
+            hoja.setColumnWidth(i, anchoColumnas.get(i) * 256);
+        }
 
+        // Crear celdas de sub-encabezado en la segunda fila (Row 1)
+        for (int i = 0; i < columnas.length; i++) {
+            Cell cell = filasImpuestos.createCell(i);
+            cell.setCellStyle(estiloCabecera);
+        }
+
+        // Fusionar celdas y asignar valores
+        // Columnas fusionadas en A1:A2, B1:B2, etc.
+        for (int i = 0; i < 20; i++) {
+            hoja.addMergedRegion(new CellRangeAddress(0, 1, i, i));
+            cabecera.getCell(i).setCellValue(columnas[i]);
+            hoja.autoSizeColumn(i);
+
+        }
+
+        // Encabezados con sub-encabezados
+        // Impuesto Trasladado (Columna 20, 21, 22)
+        hoja.addMergedRegion(new CellRangeAddress(0, 0, 20, 22));
+        cabecera.getCell(20).setCellValue(columnas[20]);
+        filasImpuestos.getCell(20).setCellValue(columnas[22]); // IVA
+        filasImpuestos.getCell(21).setCellValue(columnas[23]); // IEPS
+        filasImpuestos.getCell(22).setCellValue(columnas[24]); // Imp.Tras.Local
+
+        // Impuesto Retenido (Columna 23, 24, 25)
+        hoja.addMergedRegion(new CellRangeAddress(0, 0, 23, 26));
+        cabecera.getCell(23).setCellValue(columnas[21]);
+        filasImpuestos.getCell(23).setCellValue(columnas[25]); // IVA
+        filasImpuestos.getCell(24).setCellValue(columnas[26]); // ISR
+        filasImpuestos.getCell(25).setCellValue(columnas[27]); // IEPS
+        filasImpuestos.getCell(26).setCellValue(columnas[28]); // Imp.Ret.Local
+
+        // Total (Columna 27) - No se fusiona
+        hoja.addMergedRegion(new CellRangeAddress(0, 1, 27, 27));
+        cabecera.getCell(27).setCellValue(columnas[29]);
+
+        // Ocultar las columnas que no se usan en este caso para evitar errores.
+        for (int i = 28; i < columnas.length; i++) {
+            hoja.setColumnWidth(i, 0);
         }
     }
 
@@ -578,13 +652,17 @@ public class ArchivosDetallesXML {
     }
 
     @NotNull
-    private static XSSFCellStyle crearEstiloCuerpo(XSSFWorkbook workbook) {
+    private static XSSFCellStyle crearEstiloCuerpo(XSSFWorkbook workbook, XSSFFont fuenteCuerpo, boolean ajusteIzquierda) {
         XSSFCellStyle estiloCuerpo = workbook.createCellStyle();
         byte[] rgb = new byte[]{(byte) 204, (byte) 255, (byte) 255}; // R, G, B
         XSSFColor colorPersonalizado = new XSSFColor(rgb, null);
+        estiloCuerpo.setFont(fuenteCuerpo);
         estiloCuerpo.setFillForegroundColor(colorPersonalizado);
         estiloCuerpo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         estiloCuerpo.setAlignment(HorizontalAlignment.CENTER);
+        if (ajusteIzquierda) {
+            estiloCuerpo.setAlignment(HorizontalAlignment.LEFT);
+        }
         estiloCuerpo.setVerticalAlignment(VerticalAlignment.CENTER);
         estiloCuerpo.setBorderBottom(BorderStyle.THIN);
         estiloCuerpo.setBorderTop(BorderStyle.THIN);
@@ -595,7 +673,7 @@ public class ArchivosDetallesXML {
     }
 
     @NotNull
-    private static XSSFCellStyle crearEstiloCabecera(XSSFWorkbook workbook, XSSFFont fuenteCabecera) {
+    private static XSSFCellStyle crearEstiloCabecera(XSSFWorkbook workbook, XSSFFont fuenteCabecera, boolean esIndice) {
         XSSFCellStyle estiloCabecera = workbook.createCellStyle();
         byte[] rgb = new byte[]{(byte) 132, (byte) 151, (byte) 176}; // R, G, B
         XSSFColor colorPersonalizado = new XSSFColor(rgb, null);
@@ -603,16 +681,19 @@ public class ArchivosDetallesXML {
         estiloCabecera.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         estiloCabecera.setFont(fuenteCabecera);
         estiloCabecera.setAlignment(HorizontalAlignment.CENTER);
+        if(esIndice) {
+            estiloCabecera.setAlignment(HorizontalAlignment.RIGHT);
+        }
         estiloCabecera.setVerticalAlignment(VerticalAlignment.CENTER);
         estiloCabecera.setBorderBottom(BorderStyle.THIN);
         estiloCabecera.setBorderTop(BorderStyle.THIN);
         estiloCabecera.setBorderLeft(BorderStyle.THIN);
         estiloCabecera.setBorderRight(BorderStyle.THIN);
-        estiloCabecera.setWrapText(false);
+        estiloCabecera.setWrapText(true);
         return estiloCabecera;
     }
     @NotNull
-    private static XSSFCellStyle crearEstiloIndicePadre(XSSFWorkbook workbook, XSSFFont fuenteCabecera) {
+    private static XSSFCellStyle crearEstiloIndicePadre(XSSFWorkbook workbook, XSSFFont fuenteCabecera, int ajuste) {
         XSSFCellStyle estilo = workbook.createCellStyle();
         byte[] rgb = new byte[]{(byte) 51, (byte) 153, (byte) 102}; // R, G, B
         XSSFColor colorPersonalizado = new XSSFColor(rgb, null);
@@ -620,11 +701,17 @@ public class ArchivosDetallesXML {
         estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         estilo.setFont(fuenteCabecera);
         estilo.setAlignment(HorizontalAlignment.CENTER);
+        if (ajuste == 2) {
+            estilo.setAlignment(HorizontalAlignment.LEFT);
+        }
         estilo.setVerticalAlignment(VerticalAlignment.CENTER);
         estilo.setBorderBottom(BorderStyle.THIN);
         estilo.setBorderTop(BorderStyle.THIN);
         estilo.setBorderLeft(BorderStyle.THIN);
         estilo.setBorderRight(BorderStyle.THIN);
+        if(ajuste == 1){
+            estilo.setWrapText(true);
+        }
         return estilo;
     }
 

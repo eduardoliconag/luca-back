@@ -271,38 +271,47 @@ public class UsuarioServiceImpl implements UsuarioService {
      */
     public Map<String, Object> obtenerPermisosPorModulo(String modulo, String submodulo) {
         Map<String, Object> datosPermisos = new HashMap<>();
-        Map<String, Object> permisosUsuario = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
+        try {
 
+            Map<String, Object> permisosUsuario = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
 
-        permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
+            permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
 
-        if(permisosUsuario == null){
-            throw new RuntimeException("No se encontraron permisos para el usuario: " + TenantContext.getCurrentUser());
-        }
-
-        if(modulo.equals("configuracion")){
-            permisosUsuario = (Map<String, Object>) permisosUsuario.get("configuracion");
-            switch (submodulo){
-                case CADENA_GRUPOS ->  datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_GRUPOS);
-
-                case CADENA_EMPRESAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_EMPRESAS);
-
-                case CADENA_USUARIOS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_USUARIOS);
-
-                case CADENA_ARCHIVOS_PLURAL -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_ARCHIVOS_PLURAL);
-
-                case CADENA_CENTRO_DE_COSTOS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_CENTRO_DE_COSTOS);
-
-                case CADENA_CUENTAS_BANCARIAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_CUENTAS_BANCARIAS);
-
-                case "bancoEmpresa" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("bancoEmpresa");
-
-                case CADENA_PARTES_RELACIONADAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_PARTES_RELACIONADAS);
-
-                case CADENA_SUCURSALES -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_SUCURSALES);
-
-                default -> datosPermisos.put(KEY_ESTATUS, CODIGO_EXISTENTE);
+            if (permisosUsuario == null) {
+                throw new RuntimeException("No se encontraron permisos para el usuario: " + TenantContext.getCurrentUser());
             }
+
+            if (modulo.equals("configuracion")) {
+                permisosUsuario = (Map<String, Object>) permisosUsuario.get("configuracion");
+                switch (submodulo) {
+                    case CADENA_GRUPOS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_GRUPOS);
+
+                    case CADENA_EMPRESAS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_EMPRESAS);
+
+                    case CADENA_USUARIOS -> datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_USUARIOS);
+
+                    case CADENA_ARCHIVOS_PLURAL ->
+                            datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_ARCHIVOS_PLURAL);
+
+                    case CADENA_CENTRO_DE_COSTOS ->
+                            datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_CENTRO_DE_COSTOS);
+
+                    case CADENA_CUENTAS_BANCARIAS ->
+                            datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_CUENTAS_BANCARIAS);
+
+                    case "bancoEmpresa" -> datosPermisos = (Map<String, Object>) permisosUsuario.get("bancoEmpresa");
+
+                    case CADENA_PARTES_RELACIONADAS ->
+                            datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_PARTES_RELACIONADAS);
+
+                    case CADENA_SUCURSALES ->
+                            datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_SUCURSALES);
+
+                    default -> datosPermisos.put(KEY_ESTATUS, CODIGO_EXISTENTE);
+                }
+            }
+        }catch (Exception e) {
+            throw new RuntimeException("Error al obtener los permisos del usario: " + TenantContext.getCurrentUser() + ":  " + e.getMessage());
         }
         return datosPermisos;
     }

@@ -423,6 +423,7 @@ public final class Constantes {
     public static final String EXPORTACIONDETALLESXML_ESTATUS_XML = "estatus";
     public static final String EXPORTACIONDETALLESXML_DESCARTADO = "descartado";
     public static final String EXPORTACIONDETALLESXML_ADVERTENCIAS = "advertencias";
+    public static final String EXPORTACIONDETALLESXML_ADVERTENCIA = "advertencia";
     public static final String EXPORTACIONDETALLESXML_FECHA_EMISION = "fecha_emision";
     public static final String EXPORTACIONDETALLESXML_FECHA_TIMBRADO = "fecha_timbrado";
     public static final String EXPORTACIONDETALLESXML_SERIE_FOLIO = "serie_folio";

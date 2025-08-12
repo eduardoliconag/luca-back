@@ -138,8 +138,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 default -> emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, "N/A");
             }
 
-            emisorMap.put(EXPORTACIONDETALLESXML_ESTATUS_XML, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML));
-            emisorMap.put(EXPORTACIONDETALLESXML_ADVERTENCIAS, detalle.get(EXPORTACIONDETALLESXML_ADVERTENCIAS));
+            emisorMap.put(EXPORTACIONDETALLESXML_ADVERTENCIAS, detalle.get(EXPORTACIONDETALLESXML_ADVERTENCIA));
             emisorMap.put(EXPORTACIONDETALLESXML_FECHA_EMISION, detalle.get(EXPORTACIONDETALLESXML_FECHA_EMISION));
             emisorMap.put(EXPORTACIONDETALLESXML_FECHA_TIMBRADO, detalle.get(EXPORTACIONDETALLESXML_FECHA_TIMBRADO));
             emisorMap.put(EXPORTACIONDETALLESXML_SERIE_FOLIO, detalle.get(EXPORTACIONDETALLESXML_SERIE_FOLIO));
@@ -150,7 +149,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             emisorMap.put(EXPORTACIONDETALLESXML_METODO_PAGO, detalle.get(EXPORTACIONDETALLESXML_METODO_PAGO));
             emisorMap.put(EXPORTACIONDETALLESXML_FORMA_PAGO, detalle.get(EXPORTACIONDETALLESXML_FORMA_PAGO));
             emisorMap.put(EXPORTACIONDETALLESXML_CENTRO_COSTO, detalle.get(EXPORTACIONDETALLESXML_CENTRO_COSTO));
-            emisorMap.put(EXPORTACIONDETALLESXML_MONEDA, detalle.get(EXPORTACIONDETALLESXML_MONEDA));
+            emisorMap.put(EXPORTACIONDETALLESXML_MONEDA, detalle.get(MONEDA_ID));
             emisorMap.put(EXPORTACIONDETALLESXML_CAMBIO, detalle.get(EXPORTACIONDETALLESXML_CAMBIO));
             emisorMap.put(EXPORTACIONDETALLESXML_SUBTOTAL, detalle.get(EXPORTACIONDETALLESXML_SUBTOTAL));
             emisorMap.put(EXPORTACIONDETALLESXML_DESCUENTO, detalle.get(EXPORTACIONDETALLESXML_DESCUENTO));
@@ -171,6 +170,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                     Map<String, Object> detalleProductoMap = new HashMap<>();
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_PRODUCTO, detalleProducto.get(EXPORTACIONDETALLESXML_PRODUCTO));
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_CENTRO_COSTO, detalleProducto.get(EXPORTACIONDETALLESXML_CENTRO_COSTO));
+                    detalleProductoMap.put(EXPORTACIONDETALLESXML_MONEDA, detalleProducto.get(MONEDA_ID));
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_SUBTOTAL, detalleProducto.get(EXPORTACIONDETALLESXML_SUBTOTAL));
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_DESCUENTO, detalleProducto.get(EXPORTACIONDETALLESXML_DESCUENTO));
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA, detalleProducto.get(EXPORTACIONDETALLESXML_IMPUESTO_TRASLADADO_IVA));
