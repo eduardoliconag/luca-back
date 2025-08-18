@@ -39,6 +39,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
+        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
         String reqUri = request.getRequestURI(); // Dirección del EndPoint al que se dirige la solicitud.
 
         if (reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/swagger")) {
@@ -50,8 +51,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             sinBearer(request, response, chain);
             return;
         }
+        if (reqUri.contains("reconexion")) { // Si la solicitud es una reconexión y paso los filtros.
+            reconexionMain(request, response, chain, header);
+            return;
+        }
 
-        String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
+
+        //String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
         String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
 
         try {
@@ -90,7 +97,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 Claims claims = TokenJwtConfig.parseToken(tokenMain);
                 String correo = claims.getSubject();
 
-                Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent, ip);
+                Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent, ip, false);
                 if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
                     throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 }
@@ -113,6 +120,62 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             mensajeDeError(response, 5, "Token inválido o expirado.", 401);
         }
     }
+
+    /**
+     * Funcionara solo si el token de autenticacion es main y no un temporal, nos permite recuperar nuevos token main y
+     *  temporal despues de validar varios datos.
+     */
+    private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
+        if (request == null) { // Si la cabecera recibida no es valida.
+            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
+            return;
+        }
+        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
+
+        if(token.isEmpty()){
+            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
+            return;
+        }
+
+        int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
+        int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
+
+
+        if (firstAt == -1 || secondAt == -1) { // Si el token recibido no tiene 2 @.
+            mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
+            return;
+        }
+        String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
+        String tokenValido = SessionService.getCookieValue(request, TOKEN_MAIN); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
+
+        if (esValidoTokenTemporal(usuario)) { // Si el usuario tiene un Token Temporal activo en Redis.
+            mensajeDeError(response, 3, TOKEN_TEMPORAL + ": " + tokenValido, 200);
+            return;
+        }
+
+        String fusionTokenStored = sessionServ.getFusionToken(usuario); // Obtención del Token Fusion proveniente de Redis.
+
+        if (fusionTokenStored != null && tokenValido.equals(fusionTokenStored.substring(0, fusionTokenStored.indexOf("|")))) { // Si existe el Token Fusion en Redis y la parte del mismo que tiene el ultimo Token Main registrado coincide con el recibido por medio de la solicitud.
+
+            UsernamePasswordAuthenticationToken authToken =
+                    new UsernamePasswordAuthenticationToken(tokenValido, null, Collections.emptyList()); // Indicamos que las solicitudes de este usuario son validas.
+
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+            chain.doFilter(request, response);
+            return;
+        }
+
+        mensajeDeError(response, 4, MENSAJE_ERROR_TOKENAUTENTICACION, 401);
+    }
+
+    /**
+     * Verifica si hay un token temporal activo para el usuario recibido.
+     * @param correo Dirección de correo del solicitante.
+     */
+    private boolean esValidoTokenTemporal(String correo){
+        return sessionServ.isUserLoggedIn(correo, false);
+    }
+
 
     private static String obtenerIpActual(HttpServletRequest request) {
         String ipActual = request.getHeader("X-Forwarded-For");

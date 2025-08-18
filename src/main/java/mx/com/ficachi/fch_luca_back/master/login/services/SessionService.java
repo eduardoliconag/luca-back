@@ -38,6 +38,7 @@ public class SessionService {
     private static final String USER_SESSION_PREFIX = "user_session:";
     private static final String MAIN = ":main";
     private static final String TEMPORAL = ":temporal";
+    private static final String ULTIMO_TEMPORAL = ":ultimo_temporal";
     private static final String FUSION = ":fusion";
     private static final String RECUPERACION = ":recuperacion";
     private static final String BOT = ":bot";
@@ -153,6 +154,11 @@ public class SessionService {
     public void registerSessionTemp(String email, String tempToken) {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + TEMPORAL, tempToken,
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    public void registerLastTemp(String email, String lastTempToken) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + ULTIMO_TEMPORAL, lastTempToken,
+                TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
     /**
@@ -422,14 +428,14 @@ public class SessionService {
 
     /**
      * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
-     *  valido retornar los nuevos tokens.
+     *  válido retornar los nuevos tokens.
      */
-    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip) {
+    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip, boolean reconexion) {
         Map<String, Object> body = new HashMap<>();
         String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
         String fusionRedis = getFusionToken(correo);
         if (Objects.equals(fusionRedis, fusionActual )) {
-            crearTokens(correo, body, tmp);
+            crearTokens(correo, body, tmp, reconexion);
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
                 body.put(KEY_TOKENPRINCIPAL, mn);
             }
@@ -443,18 +449,18 @@ public class SessionService {
     }
 
     /**
-     * Encargado de crear los tokens validos y regitrarlos en el sistema y Redis.
+     * Encargado de crear los tokens válidos y regitrarlos en el sistema y Redis.
      * @param correo Correo del usuario que quiere generar Tokens.
      * @param body Mapeo de valores que se le regresaran.
      * @param tmp Token temporal actual.
      */
-    private void crearTokens(String correo, Map<String, Object> body, String tmp) {
+    private void crearTokens(String correo, Map<String, Object> body, String tmp, boolean reconexion) {
         Long ttlMain = getSessionTTL(correo, true);
         Long ttlTemp = getSessionTTL(correo, false);
         Long ttlZona = getZonaHorariaTTL(correo);
         Long ttlPermisos = getPermisosTTL(correo);
         String newTokenMn;
-        String newTokenTmp;
+        String newTokenTmp = "";
 
 
         if(ttlZona < TIME_FOR_NEW_ZH && ttlZona != -2) {
@@ -471,9 +477,16 @@ public class SessionService {
         } else { // Devolvemos el tiempo de vida del token Main actual.
             body.put(KEY_TOKENPRINCIPAL_TIME, ttlMain);
         }
-        if(ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
-            newTokenTmp = TokenJwtConfig.generateTemporalToken(correo);
-            registerSessionTemp(correo, newTokenTmp);
+        if(reconexion && ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
+            registerLastTemp(correo, tmp);
+            String fusion = getFusionToken(correo);
+
+            String [] fusionArray = fusion.split("\\|");
+            String temporalFusion = fusionArray[2];
+            if(tmp.equals(temporalFusion)) {
+                newTokenTmp = TokenJwtConfig.generateTemporalToken(correo);
+                registerSessionTemp(correo, newTokenTmp);
+            }
         } else { // Devolvemos el mismo token que recibimos.
             newTokenTmp = tmp;
         }

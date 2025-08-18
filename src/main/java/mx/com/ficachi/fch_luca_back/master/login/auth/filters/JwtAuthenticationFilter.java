@@ -131,9 +131,9 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         if(sessionServ.getFusionToken(correo).equals(SessionService.getCookieValue(request,TOKEN_FUSION))) {
             logger.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
         }
-        body.put(KEY_ESTATUS, CODIGO_EXITO);
+        body.put(TOKEN_TEMPORAL, tokenTemp);
+        body.put(CADENA_CORREO, correo);
         logger.log(Level.INFO, "Sesion iniciada: " + Map.of(KEY_TOKENPRINCIPAL, tokenMn, KEY_TOKENTEMPORAL, tokenTemp, TOKEN_FUSION, fusionToken));
-
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(200);
         response.setContentType(TIPODECONTENIDO_JSON);

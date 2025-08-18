@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONException;
@@ -72,16 +73,26 @@ public class ControlDeTokens {
      *  una falla en su internet.
      * @param request Cadena que contiene los tokens a validar.
      */
-    /*@PostMapping("/reconexion")
-    public ResponseEntity<Map<String, Object> > aplicarReconexion(@RequestBody String request, @RequestHeader(CADENA_USERAGENT) String userAgent) {
+    @PostMapping("/reconexion")
+    public ResponseEntity<Map<String, Object> > aplicarReconexion(HttpServletRequest request) {
         try {
 
-            JSONObject json = new JSONObject(request);
-            String mn = json.optString(KEY_TOKENPRINCIPAL, CARACTER_VACIO);
-            String tmp = json.optString(KEY_TOKENTEMPORAL, CARACTER_VACIO);
+            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
+            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
+            int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
+            int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
+
+            String tmp = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
+            String mn = SessionService.getCookieValue(request, TOKEN_MAIN);
+            String userAgent = request.getHeader("User-Agent");
+            String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
+            if (ip == null || ip.isBlank()) {
+                ip = request.getRemoteAddr(); // IP directa si no hay proxy
+            }
+
             String correo = TenantContext.getCurrentUser();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent);
+            Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent, ip, true);
 
             if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 return ResponseEntity.ok(body);
@@ -97,7 +108,7 @@ public class ControlDeTokens {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR));
         }
-    }*/
+    }
 
     @GetMapping("/sesion-activa")
     public ResponseEntity<Map<String, Object> > sesionActiva(HttpServletRequest request) {

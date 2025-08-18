@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,8 @@ public class TenantFilter extends OncePerRequestFilter {
             throws  java.io.IOException {
 
         try {
+            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autentación de la solicitud.
+
             String uri = request.getRequestURI();
 
             // Endpoints públicos sin autenticación
@@ -51,7 +54,9 @@ public class TenantFilter extends OncePerRequestFilter {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 return;
             }
-            asignarCorreoDelUsuarioActual(request.getRequestURI(), cookie.getValue());
+            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
+//            asignarCorreoDelUsuarioActual(request.getRequestURI(), cookie.getValue());
+            asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
 
             if(!request.getRequestURI().contains("/token/generar")){ // Validación para saber si la Última solicitud fue hecha por una interacción del usuario.
                 TenantContext.setCurrentInteraction(true);
