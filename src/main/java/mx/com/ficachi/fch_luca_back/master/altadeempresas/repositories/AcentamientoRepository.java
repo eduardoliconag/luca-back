@@ -24,7 +24,7 @@ public interface AcentamientoRepository extends JpaRepository<Acentamiento, Long
     @Transactional(readOnly = true)
     @Query(value = """
             
-            SELECT a.id_acentamiento, a.nombre_acentamiento, a.tipo_acentamiento, cp.codigo_postal, c.nombre_ciudad
+            SELECT a.id_acentamiento, a.nombre_acentamiento, a.tipo_acentamiento, cp.codigo_postal, c.id_ciudad, c.nombre_ciudad
             FROM fch_recursos.acentamientos a
             LEFT JOIN fch_recursos.codigos_postales cp ON a.id_codigo_postal = cp.id_codigo_postal
             LEFT JOIN fch_recursos.ciudades c On c.id_ciudad = a.id_ciudad
