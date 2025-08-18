@@ -8,6 +8,6 @@ import java.util.Map;
 @Service
 public interface AcentamientoService {
 
-    List<Map<String,Object>> obtenerListAcentamiento (Long idEst, Long idMun, Long idCiu, String nombre, int pagina);
+    List<Map<String,Object>> obtenerListAcentamiento (Integer idEst, Integer idMun, Integer idCiu, String nombre, int pagina);
 
 }

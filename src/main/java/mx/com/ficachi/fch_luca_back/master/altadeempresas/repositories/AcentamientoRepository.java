@@ -28,14 +28,14 @@ public interface AcentamientoRepository extends JpaRepository<Acentamiento, Long
             FROM fch_recursos.acentamientos a
             LEFT JOIN fch_recursos.codigos_postales cp ON a.id_codigo_postal = cp.id_codigo_postal
             LEFT JOIN fch_recursos.ciudades c On c.id_ciudad = a.id_ciudad
-            WHERE a.id_estado = :idEst
-            AND a.id_municipio = :idMun
-            AND a.id_ciudad = :idCiu
+            WHERE (:idEst is null or a.id_estado = :idEst)
+            AND (:idMun is null or a.id_municipio = :idMun)
+            AND (:idCiu is null or a.id_ciudad = :idCiu)
             AND LOWER(a.nombre_acentamiento) LIKE CONCAT('%', LOWER(:nombre), '%')
             ORDER BY a.nombre_acentamiento
             """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerListaAcentamiento(@Param("idEst")Long idEst, @Param("idMun")Long idMun,
-                                                       @Param("idCiu")Long idCiu, @Param("nombre")String nombre,
+    Page<Map<String, Object>> obtenerListaAcentamiento(@Param("idEst")Integer idEst, @Param("idMun")Integer idMun,
+                                                       @Param("idCiu")Integer idCiu, @Param("nombre")String nombre,
                                                        Pageable pageable);
 
 }

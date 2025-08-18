@@ -25,9 +25,12 @@ public class AcentamientoServiceImpl implements AcentamientoService{
      * @return Lista de acentamientos.
      */
     @Override
-    public List<Map<String, Object>> obtenerListAcentamiento(Long idEst, Long idMun, Long idCiu, String nombre,
+    public List<Map<String, Object>> obtenerListAcentamiento(Integer idEst, Integer idMun, Integer idCiu, String nombre,
                                                              int pagina) {
         Pageable pageable = PageRequest.of(pagina,15);
+        if(idEst!= null && idEst == 0) idEst = null;
+        if(idMun != null && idMun == 0) idMun = null;
+        if(idCiu != null && idCiu == 0) idCiu = null;
         return acentamientoRepo.obtenerListaAcentamiento(idEst, idMun, idCiu, nombre, pageable).getContent();
     }
 }

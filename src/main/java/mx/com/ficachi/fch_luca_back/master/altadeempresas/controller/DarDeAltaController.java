@@ -627,9 +627,9 @@ public class DarDeAltaController {
      * @return retorna una lista de acentamientos.
      */
     @GetMapping ("/obtener-acentamientos")
-    public ResponseEntity <?> obtenerListaAcentamientos(@RequestParam Long idEst,
-                                                   @RequestParam Long idMun,
-                                                   @RequestParam Long idCiu,
+    public ResponseEntity <?> obtenerListaAcentamientos(@RequestParam Integer idEst,
+                                                   @RequestParam Integer idMun,
+                                                   @RequestParam Integer idCiu,
                                                    @RequestParam String nombre,
                                                    @RequestParam int pagina) {
         return ResponseEntity.ok().body(acentamientoServ.obtenerListAcentamiento(idEst, idMun, idCiu, nombre, pagina));
