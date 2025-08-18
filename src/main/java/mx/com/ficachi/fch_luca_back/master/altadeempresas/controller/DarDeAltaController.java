@@ -597,7 +597,7 @@ public class DarDeAltaController {
      * @return retorna una lista de estados.
      */
     @GetMapping ("/obtener-municipios")
-    public ResponseEntity <?> obtenerListaMunicipios(@RequestParam Long id,
+    public ResponseEntity <?> obtenerListaMunicipios(@RequestParam Integer id,
                                                      @RequestParam String nombre,
                                                   @RequestParam int pagina) {
         return ResponseEntity.ok().body(municipioServ.obtenerListMunicipio(id, nombre, pagina));
@@ -611,9 +611,9 @@ public class DarDeAltaController {
      * @return retorna una lista de ciudades.
      */
     @GetMapping ("/obtener-ciudades")
-    public ResponseEntity <?> obtenerListaCiudades(@RequestParam Long idEst,
-                                                     @RequestParam Long idMun,
-                                                     @RequestParam String nombre,
+    public ResponseEntity <?> obtenerListaCiudades(@RequestParam (required = false) Integer idEst,
+                                                     @RequestParam (required = false) Integer idMun,
+                                                     @RequestParam (required = false) String nombre,
                                                      @RequestParam int pagina) {
         return ResponseEntity.ok().body(ciudadServ.obtenerListCiudad(idEst, idMun, nombre, pagina));
     }

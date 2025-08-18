@@ -63,15 +63,32 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
      * @param estatus Valor que sirve de filtro para los estatus de los grupos.
      */
     @Transactional (readOnly = true)
-    @Query(value = """
-            SELECT *
-               FROM fch_luca_general.grupos
-               WHERE LOWER(nombre_grupo) COLLATE utf8mb4_general_ci LIKE CONCAT('%', LOWER(:busqueda), '%')
-                AND estatus = :estatus
-               ORDER BY nombre_grupo;
-            """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerGrupo(@Param ("busqueda")String busqueda, @Param("estatus") int estatus,
-                                           Pageable pageable);
+    @Query(
+            value = """
+    SELECT g.id_grupo,
+           g.nombre_grupo,
+           g.estatus,
+           IF(EXISTS(
+                SELECT 1 
+                FROM fch_luca_general.grupos_empresas ge 
+                WHERE ge.id_grupo = g.id_grupo
+           ), 1, 0) AS en_uso
+    FROM fch_luca_general.grupos g
+    WHERE LOWER(g.nombre_grupo) LIKE CONCAT('%', LOWER(:busqueda), '%')
+      AND g.estatus = :estatus
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM fch_luca_general.grupos g
+    WHERE LOWER(g.nombre_grupo) LIKE CONCAT('%', LOWER(:busqueda), '%')
+      AND g.estatus = :estatus
+    """,
+            nativeQuery = true
+    )
+    Page<Map<String,Object>> obtenerGrupo(@Param("busqueda") String busqueda,
+                                          @Param("estatus") int estatus,
+                                          Pageable pageable);
+
 
     /**
      * Permite asignarle a una empresa un grupo.

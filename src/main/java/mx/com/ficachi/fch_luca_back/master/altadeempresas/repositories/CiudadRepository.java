@@ -27,11 +27,13 @@ public interface CiudadRepository extends JpaRepository<Ciudad, Long>{
             FROM fch_recursos.municipios m
             LEFT JOIN fch_recursos.acentamientos a ON m.id_municipio = a.id_municipio
             LEFT JOIN fch_recursos.ciudades c ON a.id_ciudad = c.id_ciudad
-            WHERE a.id_estado = :idEst AND LENGTH(c.nombre_ciudad) > 0 AND a.id_municipio = :idMun AND 
-                LOWER(c.nombre_ciudad) LIKE CONCAT('%', LOWER(:nombre), '%')
-            GROUP BY a.id_municipio, a.id_ciudad, c.nombre_ciudad, a.id_estado
+            where :idEst is null or a.id_estado = :idEst
+            and :idMun is null or a.id_municipio = :idMun
+            AND LENGTH(c.nombre_ciudad) > 0
+            and :nombre is null or LOWER(c.nombre_ciudad) LIKE CONCAT('%', LOWER(:nombre), '%')
+            GROUP BY a.id_ciudad, c.nombre_ciudad
             """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerListaCiudad(@Param("idEst")Long idEst, @Param("idMun")Long idMun,
+    Page<Map<String, Object>> obtenerListaCiudad(@Param("idEst") Integer idEst, @Param("idMun") Integer idMun,
                                                  @Param("nombre")String nombre, Pageable pageable);
 
 

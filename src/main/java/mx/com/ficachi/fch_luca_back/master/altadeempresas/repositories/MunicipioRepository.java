@@ -25,10 +25,11 @@ public interface MunicipioRepository extends JpaRepository<Municipio, Long> {
             SELECT DISTINCT m.id_municipio, m.nombre_municipio
             FROM fch_recursos.municipios m
             LEFT JOIN fch_recursos.acentamientos a ON m.id_municipio = a.id_municipio
-            WHERE a.id_estado = :id AND LOWER(m.nombre_municipio) LIKE CONCAT('%', LOWER(:nombre), '%')
+            WHERE :id is null or a.id_estado = :id 
+            AND :nombre is null or LOWER(m.nombre_municipio) LIKE CONCAT('%', LOWER(:nombre), '%')
             GROUP BY m.id_municipio, m.nombre_municipio, a.id_estado
             ORDER BY m.nombre_municipio;  
             """, nativeQuery = true)
-    Page<Map<String, Object>> obtenerListaMunicipio(@Param("id")Long id, @Param("nombre")String nombre, Pageable pageable);
+    Page<Map<String, Object>> obtenerListaMunicipio(@Param("id")Integer id, @Param("nombre")String nombre, Pageable pageable);
 
 }

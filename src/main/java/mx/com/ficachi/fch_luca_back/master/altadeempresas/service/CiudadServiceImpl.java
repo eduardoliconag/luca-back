@@ -25,8 +25,10 @@ public class CiudadServiceImpl implements CiudadService{
      * @return
      */
     @Override
-    public List<Map<String, Object>> obtenerListCiudad(Long idEst, Long idMun, String nombre, int pagina) {
+    public List<Map<String, Object>> obtenerListCiudad(Integer idEst, Integer idMun, String nombre, int pagina) {
         Pageable pageable = PageRequest.of(pagina,15);
+        if(idEst!= null && idEst == 0) idEst = null;
+        if(idMun != null && idMun == 0) idMun = null;
         return ciudadRepo.obtenerListaCiudad(idEst, idMun, nombre, pageable).getContent();
     }
 }

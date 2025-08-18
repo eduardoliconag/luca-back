@@ -8,6 +8,6 @@ import java.util.Map;
 @Service
 public interface CiudadService {
 
-    List<Map<String,Object>> obtenerListCiudad (Long idEst, Long idMun, String nombre, int pagina);
+    List<Map<String,Object>> obtenerListCiudad (Integer idEst, Integer idMun, String nombre, int pagina);
 
 }
