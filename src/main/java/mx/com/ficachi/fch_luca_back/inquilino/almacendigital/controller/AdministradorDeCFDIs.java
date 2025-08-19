@@ -409,7 +409,7 @@ public class AdministradorDeCFDIs {
 
         // Si no hay coincidencias (ni bot ni mensaje), devolver error 500
         if (respuesta.get(KEY_ESTATUS).equals(CODIGO_SNCOINCIDENCIAS)) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            return ResponseEntity.status(HttpStatus.OK).body(respuesta);
         }
 
         // Si hay mensaje de error o un bot activo, devolver 200 OK
@@ -454,7 +454,7 @@ public class AdministradorDeCFDIs {
         Map<String, Object> respuesta = conexionSATServ.existeResultado();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            return ResponseEntity.status(HttpStatus.OK).body(respuesta);
         }
 
         return ResponseEntity.ok(respuesta);
