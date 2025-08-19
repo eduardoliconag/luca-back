@@ -42,7 +42,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
         String reqUri = request.getRequestURI(); // Dirección del EndPoint al que se dirige la solicitud.
 
-        if (reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/swagger")) {
+        if (reqUri.contains("/ws") || reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/swagger")) {
             chain.doFilter(request, response);
             return;
         }
@@ -97,7 +97,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 Claims claims = TokenJwtConfig.parseToken(tokenMain);
                 String correo = claims.getSubject();
 
-                Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent, ip, false);
+                Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent, ip, false, response);
                 if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
                     throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 }

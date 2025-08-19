@@ -120,7 +120,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         if (ip == null || ip.isBlank()) {
             ip = request.getRemoteAddr(); // IP directa si no hay proxy
         }
-        String fusionToken = sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip);
+        String fusionToken = sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip, null);
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);
         sessionServ.actualizarUltimaConexion(correo);

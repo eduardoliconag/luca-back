@@ -177,9 +177,12 @@ public class SessionService {
      * @param tmp Token temporal.
      * @param dispositivo Dispositivo del usuario.
      */
-    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip) {
+    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip, HttpServletResponse response) {
         String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
 
+        if(response != null) {
+            SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
+        }
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
         return fusion;
     }
@@ -430,7 +433,7 @@ public class SessionService {
      * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
      *  válido retornar los nuevos tokens.
      */
-    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip, boolean reconexion) {
+    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip, boolean reconexion ,HttpServletResponse response) {
         Map<String, Object> body = new HashMap<>();
         String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
         String fusionRedis = getFusionToken(correo);
@@ -439,7 +442,7 @@ public class SessionService {
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
                 body.put(KEY_TOKENPRINCIPAL, mn);
             }
-            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip);
+            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response);
         } else {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
             return body;
@@ -461,7 +464,6 @@ public class SessionService {
         Long ttlPermisos = getPermisosTTL(correo);
         String newTokenMn;
         String newTokenTmp = "";
-
 
         if(ttlZona < TIME_FOR_NEW_ZH && ttlZona != -2) {
                 registerZonaHoraria(correo, getZonaHorariaRedis(TenantContext.getCurrentUser()));
