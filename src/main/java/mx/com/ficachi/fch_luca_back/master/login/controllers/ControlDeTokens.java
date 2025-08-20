@@ -1,18 +1,17 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import mx.com.ficachi.fch_luca_back.configuration.SessionWebSocketService;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONException;
-import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -24,11 +23,14 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class ControlDeTokens {
 
     private final SessionService sessionServ;
+    private final SessionWebSocketService ws;
+
 
     Logger logger = Logger.getLogger(ControlDeTokens.class.getName());
 
-    public ControlDeTokens(SessionService sessionServ) {
+    public ControlDeTokens(SessionService sessionServ, SessionWebSocketService ws) {
         this.sessionServ = sessionServ;
+        this.ws = ws;
     }
 
 
@@ -74,7 +76,7 @@ public class ControlDeTokens {
      * @param request Cadena que contiene los tokens a validar.
      */
     @PostMapping("/reconexion")
-    public ResponseEntity<Map<String, Object> > aplicarReconexion(HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object> > aplicarReconexion(HttpServletRequest request, HttpServletResponse response) {
         try {
 
             String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
@@ -92,7 +94,7 @@ public class ControlDeTokens {
 
             String correo = TenantContext.getCurrentUser();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent, ip, true);
+            Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent, ip, true, response);
 
             if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 return ResponseEntity.ok(body);
@@ -122,4 +124,10 @@ public class ControlDeTokens {
         }
     }
 
+    @PostMapping("/inactivity")
+    public ResponseEntity<?> send(@RequestParam String email, @RequestParam String msg) {
+        String response  = ws.sendInactivityAlert(email, msg);
+
+        return ResponseEntity.ok(response);
+    }
 }

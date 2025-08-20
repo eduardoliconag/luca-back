@@ -38,7 +38,7 @@ public class TenantFilter extends OncePerRequestFilter {
             String uri = request.getRequestURI();
 
             // Endpoints públicos sin autenticación
-            if (uri.contains("/forgot-password") || uri.contains("/validation-code")) {
+            if (uri.contains("/ws")  || uri.contains("/forgot-password") || uri.contains("/validation-code")) {
                 filterChain.doFilter(request, response);
                 return;
             }
