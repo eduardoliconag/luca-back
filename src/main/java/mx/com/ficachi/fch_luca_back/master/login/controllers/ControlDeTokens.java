@@ -83,7 +83,7 @@ public class ControlDeTokens {
             String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
             int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
             int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
-
+            String uuid = SessionService.getCookieValue(request, CADENA_UUID);
             String tmp = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
             String mn = SessionService.getCookieValue(request, TOKEN_MAIN);
             String userAgent = request.getHeader("User-Agent");
@@ -94,7 +94,7 @@ public class ControlDeTokens {
 
             String correo = TenantContext.getCurrentUser();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent, ip, true, response);
+            Map<String, Object> body = sessionServ.comprobarFusion(correo, mn, tmp, userAgent, ip, true, response, uuid);
 
             if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 return ResponseEntity.ok(body);
@@ -102,11 +102,11 @@ public class ControlDeTokens {
             return ResponseEntity.status(401).body(body);
 
         } catch (JSONException e) {
-            logger.log(Level.SEVERE, LOGGER_ERROR_SNFORMATOJSON + e.getMessage(), e);
+            logger.log(Level.SEVERE, LOGGER_ERROR_SNFORMATOJSON, e.getMessage());
             return ResponseEntity.badRequest()
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_FORMATOJSON));
         } catch (Exception e) {
-            logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR));
         }

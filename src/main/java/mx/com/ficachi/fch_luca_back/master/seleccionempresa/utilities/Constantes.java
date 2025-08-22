@@ -52,7 +52,7 @@ public final class Constantes {
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en ";
     public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: ";
     public static final String LOGGER_ERROR_GUARDADODETEMPORAL = "Error al guardar el archivo remporal: %s";
-    public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: ";
+    public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: %s";
     public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
     public static final String LOGGER_ERROR_INTERRUPCIONBOT = "El bot (%s) se detuvo: %s";
     public static final String LOGGER_ERROR_NOCONTROLADOBOT = "Error no controlado en el bot (%s): %s";
@@ -70,7 +70,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_PROCESADODEARCHIVO = "Error al procesar el archivo: ";
     public static final String MENSAJE_ERROR_AUTENTICACION = "Falló la autenticación, por favor revisa tu correo y contraseña.";
     public static final String MENSAJE_ERROR_FORMATOJSON = "Formato de JSON inválido.";
-    public static final String MENSAJE_ERROR_NOCONTROLADO = "Error inesperado: ";
+    public static final String MENSAJE_ERROR_NOCONTROLADO = "Error inesperado: %s";
     public static final String MENSAJE_ERROR_SERVIDOR =  "Error interno del servidor: ";
     public static final String MENSAJE_ERROR_GENERARTOKEN = "No se logró generar el token, tienes que iniciar sesión.";
     public static final String MENSAJE_ERROR_VALIDARTOKENS = "Tokens inválidos, sesión no válida.";
@@ -90,6 +90,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_SUBIDACFDIS = "Ocurrió un error al subir los CFDIs.";
     public static final String MENSAJE_ERROR_ARCHIVOVACIO = "El archivo no se recibió correctamente.";
     public static final String MENSAJE_ERROR_PERMISOS = "El usuario no cuenta con los permisos para realizar esta acción.";
+    public static final String MENSAJE_ERROR_LIMITE_SESIONES= "Se ha alcanzado el límite de sesiones activas.";
 
     // Mensajes concatenados
     public static final String MENSAJE_ERROR_CONCATENADO_ARCHIVO = "El archivo %s";

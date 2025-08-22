@@ -46,6 +46,8 @@ public class SessionService {
     private static final String SUBIDA = ":subida";
     private static final String ZONA_HORARIA = ":zona_horaria";
     private static final String PERMISOS = ":permisos";
+    private static final String PRINCIPAL = ":principal";
+    private static final String SESIONES = ":sessions";
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -106,6 +108,10 @@ public class SessionService {
     public boolean isFusionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
     }
+    public boolean isSessionLoggedIn(String key) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + PRINCIPAL);
+    }
+
 
     /**
      * Revisa en redis si el token Recuperacion existe.
@@ -177,13 +183,13 @@ public class SessionService {
      * @param tmp Token temporal.
      * @param dispositivo Dispositivo del usuario.
      */
-    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip, HttpServletResponse response) {
+    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip, HttpServletResponse response, String newSessionId) {
         String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
 
         if(response != null) {
             SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
         }
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + newSessionId + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
         return fusion;
     }
 
@@ -243,6 +249,20 @@ public class SessionService {
                 TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
+    public void registerPrimarySession(String email, String uuid) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PRINCIPAL, uuid,
+                FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
+    }
+
+    public void registerSessionsSet(String email, List<String> uuids) {
+        redisTemplate.opsForValue().set(
+                USER_SESSION_PREFIX + email + SESIONES,
+                new ArrayList<>(uuids),
+                TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION,
+                TimeUnit.SECONDS
+        );
+    }
+
     public void registerPermisosTTLRestante(String email, Map<String, Object> permisos, long ttlRestante) {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PERMISOS, permisos,
                 ttlRestante, TimeUnit.SECONDS);
@@ -259,6 +279,16 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + FUSION);
         redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
         redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
+        eliminarTknRecp(email);
+    }
+
+    public void logoutPorSesion(String email, String uuid) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + TEMPORAL);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + MAIN);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + FUSION);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + SESIONES);
         eliminarTknRecp(email);
     }
 
@@ -293,6 +323,13 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
     }
 
+    public void deleteSessionSet(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + SESIONES);
+    }
+    public void deletePrimarySession(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + PRINCIPAL);
+    }
+
     public String getTempToken(String email) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
     }
@@ -321,6 +358,16 @@ public class SessionService {
 
         // Convertimos el ObjectNode a Map
         return objectMapper.convertValue(permisosRaw, new TypeReference<>() {});
+    }
+
+    public String getPrimarySession(String usuario) {
+
+        return String.valueOf(redisTemplate.opsForValue()
+                .get(USER_SESSION_PREFIX + usuario + PRINCIPAL));
+    }
+    public List<String> getSessionsSet(String usuario) {
+        return (List<String>) redisTemplate.opsForValue()
+                .get(USER_SESSION_PREFIX + usuario + SESIONES);
     }
 
     public Map<String, Object> getInfoBot(String rfc) {
@@ -433,16 +480,16 @@ public class SessionService {
      * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
      *  válido retornar los nuevos tokens.
      */
-    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip, boolean reconexion ,HttpServletResponse response) {
+    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip, boolean reconexion ,HttpServletResponse response, String sessionId) {
         Map<String, Object> body = new HashMap<>();
         String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
-        String fusionRedis = getFusionToken(correo);
+        String fusionRedis = getFusionToken(correo +sessionId);
         if (Objects.equals(fusionRedis, fusionActual )) {
-            crearTokens(correo, body, tmp, reconexion);
+            crearTokens(correo, body, tmp, reconexion, sessionId);
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
                 body.put(KEY_TOKENPRINCIPAL, mn);
             }
-            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response);
+            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response, sessionId);
         } else {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
             return body;
@@ -457,7 +504,7 @@ public class SessionService {
      * @param body Mapeo de valores que se le regresaran.
      * @param tmp Token temporal actual.
      */
-    private void crearTokens(String correo, Map<String, Object> body, String tmp, boolean reconexion) {
+    private void crearTokens(String correo, Map<String, Object> body, String tmp, boolean reconexion, String sessionId) {
         Long ttlMain = getSessionTTL(correo, true);
         Long ttlTemp = getSessionTTL(correo, false);
         Long ttlZona = getZonaHorariaTTL(correo);
@@ -481,7 +528,7 @@ public class SessionService {
         }
         if(reconexion && ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
             registerLastTemp(correo, tmp);
-            String fusion = getFusionToken(correo);
+            String fusion = getFusionToken(correo + sessionId);
 
             String [] fusionArray = fusion.split("\\|");
             String temporalFusion = fusionArray[2];
@@ -507,8 +554,9 @@ public class SessionService {
         String correo = TenantContext.getCurrentUser();
         String mn = getCookieValue(request, TOKEN_MAIN);
         String fusion = getCookieValue(request, TOKEN_FUSION);
-        String mnRedis = getMainToken(correo);
-        String fusionRedis = getFusionToken(correo);
+        String sessionId = getCookieValue(request, CADENA_UUID);
+        String mnRedis = getMainToken(correo+sessionId);
+        String fusionRedis = getFusionToken(correo+sessionId);
 
         if (mn == null || fusion == null || mnRedis == null || fusionRedis == null) {
             body.put(CADENA_SESION_ACTIVA, false);
@@ -522,7 +570,7 @@ public class SessionService {
 
     public static void eliminarCookies(HttpServletResponse response) {
         eliminarCookie(TOKEN_MAIN, response);
-        eliminarCookie(TOKEN_TEMPORAL, response);
+        eliminarCookie(CADENA_UUID, response);
         eliminarCookie(TOKEN_FUSION, response);
     }
 

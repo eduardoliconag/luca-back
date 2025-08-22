@@ -21,7 +21,7 @@ public class TokenJwtConfig {
     /**
      * Tiempo de vida que tendrán los tokens temporal en segundos.
      */
-    public static final long TEMPORAL_TOKEN_EXPIRATION = 30;
+    public static final long TEMPORAL_TOKEN_EXPIRATION = 900;
     /**
      * Tiempo de vida que tendrán los tokens main en segundos.
      */
@@ -30,6 +30,7 @@ public class TokenJwtConfig {
      * Tiempo de vida que tendrán los tokens recuperacion en segundos.
      */
     public static final long RECUPERACION_TOKEN_EXPIRATION = 300;
+
 
     public static final String PREFIX_TOKEN = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
@@ -94,5 +95,16 @@ public class TokenJwtConfig {
             return false; // El token es inválido
         }
     }
+
+    public static String getUsernameFromToken(String token) {
+        if (token == null || token.isBlank()) return null;
+        if (token.startsWith(PREFIX_TOKEN)) token = token.substring(PREFIX_TOKEN.length()).trim();
+        try {
+            return parseToken(token).getSubject();
+        } catch (JwtException e) {
+            return null;
+        }
+    }
+
 
 }

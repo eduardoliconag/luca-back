@@ -85,6 +85,7 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/fch-luca/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/fch-luca/**").permitAll()
+                .requestMatchers("/login", "/fch-luca/login").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/ws/**", "/ws-sockjs/**", "/app/**", "/topic/**").permitAll()
                 .anyRequest().authenticated()

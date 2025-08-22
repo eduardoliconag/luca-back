@@ -1,6 +1,9 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import mx.com.ficachi.fch_luca_back.configuration.SessionNotifier;
+import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtAuthenticationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -8,8 +11,7 @@ import org.json.JSONObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -21,12 +23,15 @@ public class AdministradorDeMiPerfil {
 
     private final EmailService emailServ;
     private final SessionService sessionServ;
+    private SessionNotifier sessionNotifier;
+
 
     Logger logger = Logger.getLogger(AdministradorDeMiPerfil.class.getName());
 
-    public AdministradorDeMiPerfil(EmailService emailServ, SessionService sessionServ) {
+    public AdministradorDeMiPerfil(EmailService emailServ, SessionService sessionServ, SessionNotifier sessionNotifier) {
         this.emailServ = emailServ;
         this.sessionServ = sessionServ;
+        this.sessionNotifier = sessionNotifier;
     }
 
     /**
@@ -62,19 +67,69 @@ public class AdministradorDeMiPerfil {
      * Permite cerrar la sesión del usuario que mando la solicitud.
      */
     @GetMapping("/cerrarSesion")
-    public ResponseEntity<?> cerrarSesionDelUsuario(HttpServletResponse response){
+    public ResponseEntity<?> cerrarSesionDelUsuario(HttpServletResponse response, HttpServletRequest request){
         Map<String, Object> body = new HashMap<>();
         try {
             String correo = TenantContext.getCurrentUser();
-
+            String session = SessionService.getCookieValue(request, CADENA_UUID);
             if(!sessionServ.isFusionLoggedIn(correo)){
                 body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
                 body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
                 return ResponseEntity.badRequest().body(body);
             }
-            sessionServ.logoutUser(correo);
+            sessionServ.logoutUser(correo + session);
             TenantContext.limpiarListasPorLogOut();
             SessionService.eliminarCookies(response);
+
+            sessionServ.deleteSessionSet(correo);
+            body.put(KEY_ESTATUS, CODIGO_EXITO);
+            body.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+            body.put(KEY_MENSAJE, e.getMessage());
+            return ResponseEntity.badRequest().body(body);
+        }
+    }
+
+
+    //La sesion 0 es la principal la 1 es la nueva
+    @PostMapping("/cerrar-sesion-duplicada")
+    public ResponseEntity<?> seleccionCerrarSesion(HttpServletResponse response, HttpServletRequest request, @RequestParam boolean cerrarActual){
+        Map<String, Object> body = new HashMap<>();
+        try {
+            String correo = TenantContext.getCurrentUser();
+
+        if (!sessionServ.isSessionLoggedIn(correo)) {
+                body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
+                return ResponseEntity.badRequest().body(body);
+            }
+
+            String sessionA = SessionService.getCookieValue(request, CADENA_UUID);
+            List<String> sesiones = sessionServ.getSessionsSet(correo);
+            String sessionB = sesiones.stream()
+                    .filter(u -> !Objects.equals(u, sessionA))
+                    .findFirst()
+                    .orElse(null);
+            if (cerrarActual){
+                sessionServ.logoutPorSesion(correo, sessionA);
+                sesiones.removeIf(u -> Objects.equals(u, sessionA));
+                sessionServ.registerPrimarySession(correo, sessionB);
+                sessionServ.registerSessionsSet(correo, sesiones);
+                SessionService.eliminarCookies(response);
+            }else{
+                sessionNotifier.notificarCierreSesionEspecifica(correo, sessionB);
+            }
+
+            if(!sesiones.isEmpty()) {
+                sessionServ.registerSessionsSet(correo, sesiones);
+            }else{
+                sessionServ.deleteSessionSet(correo);
+                sessionServ.deletePrimarySession(correo);
+
+            }
             body.put(KEY_ESTATUS, CODIGO_EXITO);
             body.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
             return ResponseEntity.ok(body);
