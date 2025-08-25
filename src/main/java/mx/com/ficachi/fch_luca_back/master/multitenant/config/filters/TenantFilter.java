@@ -24,7 +24,7 @@ import static org.springframework.web.util.WebUtils.getCookie;
 @Component
 public class TenantFilter extends OncePerRequestFilter {
 
-    static Logger logger = Logger.getLogger(TenantFilter.class.getName());
+    static Logger log = Logger.getLogger(TenantFilter.class.getName());
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -55,7 +55,6 @@ public class TenantFilter extends OncePerRequestFilter {
                 return;
             }
             String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
-//            asignarCorreoDelUsuarioActual(request.getRequestURI(), cookie.getValue());
             asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
 
             if(!request.getRequestURI().contains("/token/generar")){ // Validación para saber si la Última solicitud fue hecha por una interacción del usuario.
@@ -66,7 +65,7 @@ public class TenantFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage(), e);
+            log.log(Level.SEVERE, e.getMessage(), e);
             sendErrorResponse(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Ocurrió un error al " +
                     "validar la solicitud." + e.getMessage());
         } finally {
@@ -80,13 +79,13 @@ public class TenantFilter extends OncePerRequestFilter {
     private static void asignarTenantDelUsuarioActual() {
         if (TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()) == null) {
 
-            logger.log(Level.INFO, TENANTCONTEXT_DEFAULT);
+            log.log(Level.INFO, TENANTCONTEXT_DEFAULT);
             TenantContext.setCurrentInteraction(true);
             TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         } else {
-            logger.log(Level.INFO, TENANTCONTEXT_LISTADO);
+            log.log(Level.INFO, TENANTCONTEXT_LISTADO);
             TenantContext.setCurrentTenant(TenantContext.getListaDeConexiones().get(
-                    TenantContext.getCurrentUser()).toString());
+                    TenantContext.getCurrentUser()));
         }
     }
 
@@ -97,16 +96,16 @@ public class TenantFilter extends OncePerRequestFilter {
      */
     private static void asignarCorreoDelUsuarioActual(String url, String token) {
         if(url.contains("reconexion")){
-            logger.log(Level.INFO, TENANTCONTEXT_RECONEXION);
+            log.log(Level.INFO, TENANTCONTEXT_RECONEXION);
             int firstAt = token.indexOf(CARACTER_ARROBA);
             int secondAt = token.indexOf(CARACTER_ARROBA, firstAt + 1);
 
             TenantContext.setCurrentUserByCorreo(token.substring(0, secondAt));
         } else {
             if(url.contains("/token/generar")){
-                logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA);
+                log.log(Level.INFO, TENANTCONTEXT_AUTOMATICA);
             } else {
-                logger.log(Level.INFO, TENANTCONTEXT_USUARIO);
+                log.log(Level.INFO, TENANTCONTEXT_USUARIO);
             }
             TenantContext.setCurrentUser(token);
         }

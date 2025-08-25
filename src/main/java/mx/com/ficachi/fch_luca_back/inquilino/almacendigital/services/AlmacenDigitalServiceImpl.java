@@ -3,14 +3,12 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.SucursalRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.NodeTree;
 import org.json.JSONObject;
 
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -20,15 +18,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
 
-    private final CentroDeCostoRepository centroDeCostoRepo;
-    private final SucursalRepository sucursalRepo;
-
     Logger logger = Logger.getLogger(AlmacenDigitalServiceImpl.class.getName());
-
-    public AlmacenDigitalServiceImpl(CentroDeCostoRepository centroDeCostoRepo, SucursalRepository sucursalRepo) {
-        this.centroDeCostoRepo = centroDeCostoRepo;
-        this.sucursalRepo = sucursalRepo;
-    }
 
     @Override
     public Map<String, Object> validarFiltrosCFDIs(JSONObject jsonFiltros) {
@@ -63,7 +53,6 @@ public class AlmacenDigitalServiceImpl implements AlmacenDigitalService{
             resultado.put(KEY_RESULTADO, Collections.emptyList());
         } else {
             resultado.put(KEY_ESTATUS, CODIGO_EXITO);
-            // datosCFDIXMLRepo.obtenerCFDIsFiltrados(zonaHoraria, );
         }
         return resultado;
     }

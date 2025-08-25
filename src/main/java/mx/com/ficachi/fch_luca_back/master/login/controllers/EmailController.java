@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
 import jakarta.mail.MessagingException;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -54,11 +53,11 @@ public class EmailController {
                 return ResponseEntity.badRequest().body(body);
             }
         } catch (JSONException e) {
-            logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_JSON_PETICION, e.getMessage());
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap(KEY_MENSAJE, "Formato de JSON inválido."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_JSON_INVALIDO));
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR + e.getMessage()));
         }
@@ -83,13 +82,13 @@ public class EmailController {
                 return ResponseEntity.ok().body(body);
             }
             body.put(KEY_ESTATUS, status);
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         } catch (JSONException e) {
-            logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_JSON_PETICION, e.getMessage());
             return ResponseEntity.badRequest()
-                    .body(Collections.singletonMap(KEY_MENSAJE, "Formato de JSON inválido."));
+                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_JSON_INVALIDO));
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR + e.getMessage()));
         }
@@ -116,13 +115,13 @@ public class EmailController {
                return ResponseEntity.ok().body(body);
             }
 
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
        } catch (JSONException e) {
-           logger.log(Level.SEVERE, "Error de JSON en la petición: " + e.getMessage(), e);
-           return ResponseEntity.badRequest()
-                   .body(Collections.singletonMap(KEY_MENSAJE, "Formato de JSON inválido."));
+           logger.log(Level.SEVERE, MENSAJE_ERROR_JSON_PETICION, e.getMessage());
+           return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                   .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_JSON_INVALIDO));
        } catch (Exception e) {
-           logger.log(Level.SEVERE, "Error inesperado: " + e.getMessage(), e);
+           logger.log(Level.SEVERE, MENSAJE_ERROR_NOCONTROLADO, e.getMessage());
            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                    .body(Collections.singletonMap(KEY_MENSAJE, MENSAJE_ERROR_SERVIDOR + e.getMessage()));
        }
@@ -144,7 +143,7 @@ public class EmailController {
                return ResponseEntity.ok().body(body);
            }
 
-           return ResponseEntity.badRequest().body(body);
+           return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
        }catch (Exception e) {
            body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
            body.put(KEY_MENSAJE, e.getMessage());

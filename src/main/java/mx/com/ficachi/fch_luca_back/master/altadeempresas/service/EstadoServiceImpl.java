@@ -12,8 +12,11 @@ import java.util.Map;
 @Service
 public class EstadoServiceImpl implements EstadoService {
 
-    @Autowired
-    EstadoRepository estadoRepo;
+    private final EstadoRepository estadoRepo;
+
+    public EstadoServiceImpl(EstadoRepository estadoRepo) {
+        this.estadoRepo = estadoRepo;
+    }
 
     /**
      * Extraemos todos los estados que contengan la cadena de la variable nombre

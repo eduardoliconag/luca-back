@@ -51,11 +51,11 @@ public class AdministradorDePartesRelacionadas {
 
             if (tip.equals("f")) {
                 String nombre = json.getString("nombre").trim();
-                String nombres = json.isNull("nombres") || json.getString("nombres").isBlank() ? null :
-                        json.getString("nombres").trim();
+                String nombres = json.isNull(CADENA_NOMBRES) || json.getString(CADENA_NOMBRES).isBlank() ? null :
+                        json.getString(CADENA_NOMBRES).trim();
                 String primerA = json.getString("primerA").trim();
-                String segundoA = json.isNull("segundoA") || json.getString("segundoA").isBlank() ? null :
-                        json.getString("segundoA").trim();
+                String segundoA = json.isNull(CADENA_SEGUNDO_A) || json.getString(CADENA_SEGUNDO_A).isBlank() ? null :
+                        json.getString(CADENA_SEGUNDO_A).trim();
                 body = parteRelacionadaServ.darDeAltaParteRelacionadaFisica(nombre, nombres, primerA, segundoA, rfc);
             } else {
                 Long idRS = json.getLong("idRS");
@@ -63,10 +63,10 @@ public class AdministradorDePartesRelacionadas {
                 body = parteRelacionadaServ.darDeAltaParteRelacionadaMoral(idRS, razonS, rfc);
             }
         } catch (JSONException e){
-            body.put("Estado", 5);
+            body.put(CADENA_ESTADO, 5);
             return ResponseEntity.badRequest().body(body);
         }
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -96,10 +96,10 @@ public class AdministradorDePartesRelacionadas {
             if(!parteR.isEmpty()) {
                 return ResponseEntity.ok().body(parteR);
             }
-            Map<String,Object> body = new HashMap<String,Object>();
+            Map<String,Object> body = new HashMap<>();
 
-            body.put("Estado",4);
-            return ResponseEntity.badRequest().body(body);
+            body.put(CADENA_ESTADO,4);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -122,7 +122,7 @@ public class AdministradorDePartesRelacionadas {
         JSONObject json = new JSONObject(datos);
 
         Map<String, Object> body = parteRelacionadaServ.actualizarParteRelacionada(json);
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -144,7 +144,7 @@ public class AdministradorDePartesRelacionadas {
         JSONObject json = new JSONObject(request);
         Long id = json.getLong("id");
         Map<String, Object> body = parteRelacionadaServ.eliminarParteRelacionada(id);
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);

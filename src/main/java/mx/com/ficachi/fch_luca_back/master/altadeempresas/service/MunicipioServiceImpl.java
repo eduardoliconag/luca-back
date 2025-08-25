@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.MunicipioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -12,8 +11,11 @@ import java.util.Map;
 @Service
 public class MunicipioServiceImpl implements MunicipioService{
 
-    @Autowired
-    MunicipioRepository municipioRepo;
+    private final MunicipioRepository municipioRepo;
+
+    public MunicipioServiceImpl(MunicipioRepository municipioRepo) {
+        this.municipioRepo = municipioRepo;
+    }
 
     /**
      * Extraemos todos los municipios que pertenezcan al estado dado y

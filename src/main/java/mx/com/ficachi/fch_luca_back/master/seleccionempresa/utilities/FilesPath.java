@@ -7,6 +7,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -14,6 +16,7 @@ public enum FilesPath {
     ABSOLUTE_PATH(File.separator.concat(CADENA_CARPETARAIZ).concat(File.separator.concat(CADENA_CARPETASISTEMA).concat(File.separator)));
 
     private String text;
+    private static Logger logger = Logger.getLogger(FilesPath.class.getName());
 
     FilesPath(String text) {
         this.text = text;
@@ -165,7 +168,10 @@ public enum FilesPath {
                 }
             }
         }
-        carpeta.delete();
+        boolean deleted = carpeta.delete();
+        if (!deleted) {
+            logger.log(Level.WARNING, "Error al eliminar la carpeta {}", carpeta.getName());
+        }
     }
 
 }

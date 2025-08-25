@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CuentaBancaria;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -18,7 +17,7 @@ import java.util.Optional;
 public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, Long> {
 
     /**
-     * Compara el alias dado con los alias de cada uno de las cuentas bancarias existentes en la tabla
+     * Compara el alias dado con los alias de cada una de las cuentas bancarias existentes en la tabla
      *  cuentas_bancarias y busca coincidencias.
      * @param alias Cadena que se valida para encontrar coincidencias.
      */
@@ -50,34 +49,34 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
     @Transactional(readOnly = true)
     @Query(value = """
             WITH bancosG AS (
-            	SELECT
-            		b.id_banco AS id,
-            		b.nombre_banco AS nombre
-            	FROM fch_luca_general.bancos b
+            SELECT
+            b.id_banco AS id,
+            b.nombre_banco AS nombre
+            FROM fch_luca_general.bancos b
             ),
             bancosEmp AS (
-            	SELECT
-            		be.id_banco_empresa AS id,
-                    be.nombre
-            	FROM bancos_empresa be
+            SELECT
+            be.id_banco_empresa AS id,
+            be.nombre
+            FROM bancos_empresa be
             )
             SELECT
-            	c.id_cuenta_bancaria AS id,
-                c.alias,
-            	CASE WHEN c.id_banco IS NOT NULL
-            		THEN bG.nombre
-                    ELSE bE.nombre
-                    END AS banco,
-            	c.cuenta_bancaria
+            c.id_cuenta_bancaria AS id,
+            c.alias,
+            CASE WHEN c.id_banco IS NOT NULL
+            THEN bG.nombre
+            ELSE bE.nombre
+            END AS banco,
+            c.cuenta_bancaria
             FROM cuentas_bancarias c
-            	LEFT JOIN bancosG bG ON id_banco = bG.id
-                LEFT JOIN bancosEmp bE ON id_banco_empresa = bE.id
+            LEFT JOIN bancosG bG ON id_banco = bG.id
+            LEFT JOIN bancosEmp bE ON id_banco_empresa = bE.id
             WHERE c.alias LIKE CONCAT('%', :fAlias, '%') AND
-            	CASE WHEN c.id_banco IS NOT NULL
-            		THEN bG.nombre LIKE CONCAT('%', :fBanco, '%')
-                    ELSE bE.nombre LIKE CONCAT('%', :fBanco, '%')
-                    END AND
-            	c.cuenta_bancaria LIKE CONCAT('%', :fCuenta, '%')
+            CASE WHEN c.id_banco IS NOT NULL
+            THEN bG.nombre LIKE CONCAT('%', :fBanco, '%')
+            ELSE bE.nombre LIKE CONCAT('%', :fBanco, '%')
+            END AND
+            c.cuenta_bancaria LIKE CONCAT('%', :fCuenta, '%')
             ORDER BY c.alias
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerCuentasBan(String fAlias, String fBanco, String fCuenta, Pageable pageable);

@@ -12,13 +12,18 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class CuentaBancariaServiceImpl implements CuentaBancariaService {
 
-    @Autowired
-    CuentaBancariaRepository cuentaBancariaRepo;
-    @Autowired
-    BancoEmpresaRepository bancoEmpresaRepo;
+    private final CuentaBancariaRepository cuentaBancariaRepo;
+    private final BancoEmpresaRepository bancoEmpresaRepo;
+
+    public CuentaBancariaServiceImpl(@Autowired CuentaBancariaRepository cuentaBancariaRepo, @Autowired BancoEmpresaRepository bancoEmpresaRepo) {
+        this.cuentaBancariaRepo = cuentaBancariaRepo;
+        this.bancoEmpresaRepo = bancoEmpresaRepo;
+    }
 
     /**
      * Primero valida todos los datos recibidos, en caso que ninguno falle se crea y sube a la BD actual una cuenta
@@ -31,10 +36,10 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
     @Override
     public Map<String, Object> darDeAltaCuentaBancaria(String alias, String cuenta, Long id, boolean isEmpresa) {
         Map<String, Object> resultado = new HashMap<>();
-        resultado.put("Estado", 5);
+        resultado.put(CADENA_ESTADO, 5);
 
-        resultado.put("Alias", cuentaBancariaRepo.existPorAlias(alias));
-        resultado.put("Cuenta", cuentaBancariaRepo.existPorNCuenta(cuenta));
+        resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, cuentaBancariaRepo.existPorAlias(alias));
+        resultado.put(CUENTABANCARIA_CUENTA_CAPITAL, cuentaBancariaRepo.existPorNCuenta(cuenta));
         altaCuentaBancaria(alias, cuenta, id, isEmpresa, resultado, null);
         return resultado;
     }
@@ -52,13 +57,13 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
                                     Map<String, Object> resultado, Long idCuenta) {
         resultado.put("ID", isEmpresa ? bancoEmpresaRepo.existPorIDBancoEmpresa(idBanco) :
                 bancoEmpresaRepo.existPorIDBanco(idBanco));
-        if(resultado.get("Alias").equals(0)){
-            resultado.put("Alias", ComDatosGen.comprobarCadenasAlfY8Simb(alias));
+        if(resultado.get(CUENTABANCARIA_ALIAS_CAPITAL).equals(0)){
+            resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, ComDatosGen.comprobarCadenasAlfY8Simb(alias));
         }
-        if(resultado.get("Cuenta").equals(0)){
-            resultado.put("Cuenta", ComDatosGen.comprobarCuentaBancaria(cuenta));
+        if(resultado.get(CUENTABANCARIA_CUENTA_CAPITAL).equals(0)){
+            resultado.put(CUENTABANCARIA_CUENTA_CAPITAL, ComDatosGen.comprobarCuentaBancaria(cuenta));
         }
-        if(resultado.get("Alias").equals(0) && resultado.get("Cuenta").equals(0) && resultado.get("ID").equals(0)){
+        if(resultado.get(CUENTABANCARIA_ALIAS_CAPITAL).equals(0) && resultado.get(CUENTABANCARIA_CUENTA_CAPITAL).equals(0) && resultado.get("ID").equals(0)){
             CuentaBancaria nueva = new CuentaBancaria();
             if(idCuenta != null){
                 nueva = cuentaBancariaRepo.findPorIdCuenta(idCuenta).get();
@@ -73,7 +78,7 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
             nueva.setAlias(alias);
             nueva.setCuenta(cuenta);
             cuentaBancariaRepo.save(nueva);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
     }
 
@@ -104,9 +109,9 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         }
 
         CuentaBancaria original = cuentaBOptional.get();
-        Map<String,Object> resultado = new HashMap<String,Object>();
+        Map<String,Object> resultado = new HashMap<>();
 
-        resultado.put("Alias", original.getAlias());
+        resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, original.getAlias());
         resultado.put("CuentaBancaria", original.getCuenta());
         if(original.getIdBanco() != null){
             resultado.put("Banco", bancoEmpresaRepo.getNombreBanco(original.getIdBanco()));
@@ -135,13 +140,13 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         Optional<CuentaBancaria> cuentaBOptional = cuentaBancariaRepo.findPorIdCuenta(id);
 
         if(!cuentaBOptional.isPresent()){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
-        resultado.put("Estado", 5);
-        resultado.put("Alias", cuentaBOptional.get().getAlias().equals(alias) ? 0 :
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, cuentaBOptional.get().getAlias().equals(alias) ? 0 :
                 cuentaBancariaRepo.existPorAlias(alias));
-        resultado.put("Cuenta", cuentaBOptional.get().getCuenta().equals(cuenta) ? 0 :
+        resultado.put(CUENTABANCARIA_CUENTA_CAPITAL, cuentaBOptional.get().getCuenta().equals(cuenta) ? 0 :
                 cuentaBancariaRepo.existPorNCuenta(cuenta));
         altaCuentaBancaria(alias, cuenta, idBanco, isEmpresa, resultado, id);
         return resultado;
@@ -157,12 +162,12 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         Optional<CuentaBancaria> cuentaBOptional = cuentaBancariaRepo.findPorIdCuenta(id);
 
         if(!cuentaBOptional.isPresent()){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
 
         cuentaBancariaRepo.eliminarCuentaBancariaPorId(id);
-        resultado.put("Estado", 0);
+        resultado.put(CADENA_ESTADO, 0);
         return resultado;
     }
 

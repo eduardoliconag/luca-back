@@ -17,8 +17,6 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 @Service
 public class GrupoServiceImpl implements GrupoService {
-
-    // Implementación de métodos para la gestión de grupos de empresas
     private final GrupoRepository grupoRepository;
 
     public GrupoServiceImpl(GrupoRepository grupoRepository) {

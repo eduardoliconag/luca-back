@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CustomBancoRepositoryImpl;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -13,8 +12,11 @@ import java.util.Map;
 @Service
 public class BancoServiceImpl implements BancoService{
 
-    @Autowired
-    CustomBancoRepositoryImpl bancoRepo;
+    private final CustomBancoRepositoryImpl bancoRepo;
+
+    public BancoServiceImpl(CustomBancoRepositoryImpl bancoRepo) {
+        this.bancoRepo = bancoRepo;
+    }
 
     /**
      * Mezclamos los resultados de la tabla general.Bancos y empresaActual.Bancos_Empresa las cuales son afectadas por

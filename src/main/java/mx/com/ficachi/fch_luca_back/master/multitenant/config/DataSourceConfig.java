@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.multitenant.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
@@ -35,13 +34,12 @@ public class DataSourceConfig {
     }
 
     public DataSource createAndAddDataSource(String url){
-        DataSource dataSource = DataSourceBuilder.create()
+        return DataSourceBuilder.create()
                 .url("jdbc:mysql://localhost:3306/"+url+"?allowPublicKeyRetrieval=true&useSSL=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC")
                 .username("fch_luca")
                 .password("fchsolu")
                 .driverClassName("com.mysql.cj.jdbc.Driver")
                 .build();
-        return dataSource;
     }
 
     public TenantRoutingDataSource getRoutingDataSource() {

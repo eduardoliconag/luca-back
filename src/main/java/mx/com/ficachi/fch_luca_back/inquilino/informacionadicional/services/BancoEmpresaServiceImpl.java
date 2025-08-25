@@ -9,11 +9,16 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.Map;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_CAPITAL_NOMBRE;
+
 @Service
 public class BancoEmpresaServiceImpl implements BancoEmpresaService{
 
-    @Autowired
-    BancoEmpresaRepository bancoEmpresaRepo;
+    private final BancoEmpresaRepository bancoEmpresaRepo;
+
+    public BancoEmpresaServiceImpl(@Autowired BancoEmpresaRepository bancoEmpresaRepo) {
+        this.bancoEmpresaRepo = bancoEmpresaRepo;
+    }
 
     /**
      * Comprobamos que los datos recibidos sean consistentes con el formato de la BD y luego se suben a la misma.
@@ -25,17 +30,17 @@ public class BancoEmpresaServiceImpl implements BancoEmpresaService{
         Map<String, Object> resultado = new HashMap<>();
         resultado.put("Estado", 5);
 
-        resultado.put("Nombre", ComDatosGen.comprobarCadenasAlfY20Simb(nom));
+        resultado.put(CADENA_CAPITAL_NOMBRE, ComDatosGen.comprobarCadenasAlfY20Simb(nom));
         int validacionRS = ComDatosGen.comprobarCadenasAlfY20Simb(rSocial);
 
         resultado.put("RazonSocial", validacionRS == 2 ? validacionRS : 0);
-        if(resultado.get("Nombre").equals(0)){
-            if(bancoEmpresaRepo.existPorNombreBancoGeneral(nom) > 0 ||
-                    bancoEmpresaRepo.existPorNombreBancoEmpresa(nom) > 0){
-                resultado.put("Nombre", 3);
-            }
+        if(resultado.get(CADENA_CAPITAL_NOMBRE).equals(0) &&
+                (bancoEmpresaRepo.existPorNombreBancoGeneral(nom) > 0 ||
+                    bancoEmpresaRepo.existPorNombreBancoEmpresa(nom) > 0)){
+                resultado.put(CADENA_CAPITAL_NOMBRE, 3);
         }
-        if(resultado.get("Nombre").equals(0) && resultado.get("RazonSocial").equals(0)){
+        
+        if(resultado.get(CADENA_CAPITAL_NOMBRE).equals(0) && resultado.get("RazonSocial").equals(0)){
             BancoEmpresa nuevo = new BancoEmpresa();
 
             nuevo.setNombre(nom);

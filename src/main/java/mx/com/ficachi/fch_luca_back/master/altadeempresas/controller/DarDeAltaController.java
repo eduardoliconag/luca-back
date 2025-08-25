@@ -95,7 +95,6 @@ public class DarDeAltaController {
      * 1 esta vacio
      * 2 no es un patron valido
      * 3 el valor no existe
-     *
      * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
      * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
@@ -136,12 +135,12 @@ public class DarDeAltaController {
             }
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             //Se hace el cambio a fch luca general y asegurar que no haya error en el mismo
-            return ResponseEntity.badRequest().body(body.toMap());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body.toMap());
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             body.put(KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.badRequest().body(body.toMap());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body.toMap());
         }
     }
 
@@ -196,12 +195,12 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(body.toMap());
             }
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-            return ResponseEntity.badRequest().body(body.toMap());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body.toMap());
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             body.put(KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.badRequest().body(body.toMap());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body.toMap());
         }
 
     }
@@ -361,7 +360,7 @@ public class DarDeAltaController {
         JSONObject jsonObject = new JSONObject(request);
         String nombre = jsonObject.get("nombre").toString().trim();
         Grupo grupo = new Grupo();
-        Map<String, Object> body = new HashMap<String, Object>();
+        Map<String, Object> body = new HashMap<>();
         int res = grupoService.comprobarCreacionGrupo(nombre);
         if( res == 0) {
             grupo.setNombreGrupo(nombre);
@@ -453,7 +452,7 @@ public class DarDeAltaController {
                     respuesta = usuarioEmpresaService.asignarEmpresas(asignacionEmpresas, usuario.getIdUsuario());
 
                 }else {
-                    logger.log(Level.INFO, "Actualizacion de Usuario con id: " + idUsuario);
+                    logger.log(Level.INFO, "Actualizacion de Usuario con id: {}", idUsuario);
                     respuesta = usuarioEmpresaService.actualizarAsignacionEmpresas((long) idUsuario, asignacionEmpresas);
                 }
 
@@ -494,9 +493,9 @@ public class DarDeAltaController {
             Map<String,Object> respuesta = clienteService.darDeAltaCliente(nombre, null);
 
             return (respuesta.get(KEY_ESTATUS) instanceof Integer && (Integer) respuesta.get(KEY_ESTATUS) == CODIGO_EXITO) ?
-                 ResponseEntity.ok().body(respuesta) : ResponseEntity.badRequest().body(respuesta);
+                 ResponseEntity.ok().body(respuesta) : ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuesta);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new IllegalArgumentException(e);
         }
     }
 
@@ -527,12 +526,12 @@ public class DarDeAltaController {
                 return ResponseEntity.ok().body(empresa);
             }
             body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE, e.getMessage(), e);
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             body.put(KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 

@@ -3,11 +3,11 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.configuration.SessionNotifier;
-import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtAuthenticationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.services.EmailService;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -54,7 +54,7 @@ public class AdministradorDeMiPerfil {
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 return ResponseEntity.ok().body(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO,

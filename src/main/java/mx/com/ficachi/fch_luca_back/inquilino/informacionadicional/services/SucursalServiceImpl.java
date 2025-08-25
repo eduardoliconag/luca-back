@@ -11,36 +11,40 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class SucursalServiceImpl implements SucursalService{
 
-    @Autowired
-    SucursalRepository sucursalRepo;
+    private final SucursalRepository sucursalRepo;
+
+    public SucursalServiceImpl(SucursalRepository sucursalRepo) {
+        this.sucursalRepo = sucursalRepo;
+    }
 
     /**
      * Se valida que ambas cadenas cumplan con su respectivo formato y validaciones, en caso que sean validas será dada
      *  de alta la sucursal.
      * @param nombre Cadena para el nombre de la sucursal.
      * @param codigo Cadena para el código postal de la sucursal.
-     * @return
      */
     @Override
     public Map<String, Object> darDeAltaSucursal(String nombre, String codigo) {
         Map<String, Object> resultado = new HashMap<>();
 
-        resultado.put("Estado", 5);
-        resultado.put("Nombre", ComDatosGen.comprobarCadenasAlfY7Simb(nombre));
-        resultado.put("CodigoPostal", ComDatosGen.comprobarCadenasNum10Dig(codigo));
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(CADENA_CAPITAL_NOMBRE, ComDatosGen.comprobarCadenasAlfY7Simb(nombre));
+        resultado.put(CODIGOPOSTAL_CODIGOPOSTAL, ComDatosGen.comprobarCadenasNum10Dig(codigo));
 
-        if(resultado.get("Nombre").equals(0)){
-            resultado.put("Nombre", sucursalRepo.existsPorNombre(nombre));
+        if(resultado.get(CADENA_CAPITAL_NOMBRE).equals(0)){
+            resultado.put(CADENA_CAPITAL_NOMBRE, sucursalRepo.existsPorNombre(nombre));
         }
         if(!resultado.containsValue(1) && !resultado.containsValue(2) && !resultado.containsValue(3)){
             Sucursal nuevo = new Sucursal();
             nuevo.setNombreSucursal(nombre);
             nuevo.setCodigoPostal(Long.parseLong(codigo));
             sucursalRepo.save(nuevo);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
         return resultado;
     }
@@ -71,10 +75,10 @@ public class SucursalServiceImpl implements SucursalService{
         }
 
         Sucursal original = sucursalOptional.get();
-        Map<String,Object> resultado = new HashMap<String,Object>();
+        Map<String,Object> resultado = new HashMap<>();
 
-        resultado.put("Nombre", original.getNombreSucursal());
-        resultado.put("CodigoPostal", original.getCodigoPostal());
+        resultado.put(CADENA_CAPITAL_NOMBRE, original.getNombreSucursal());
+        resultado.put(CODIGOPOSTAL_CODIGOPOSTAL, original.getCodigoPostal());
 
         return resultado;
     }
@@ -92,22 +96,22 @@ public class SucursalServiceImpl implements SucursalService{
         Optional<Sucursal> sucursalOptional = sucursalRepo.findPorIdSucursal(id);
 
         if(!sucursalOptional.isPresent()){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
-        resultado.put("Estado", 5);
-        resultado.put("Nombre", ComDatosGen.comprobarCadenasAlfY7Simb(nombre));
-        resultado.put("CodigoPostal", ComDatosGen.comprobarCadenasNum10Dig(codigo));
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(CADENA_CAPITAL_NOMBRE, ComDatosGen.comprobarCadenasAlfY7Simb(nombre));
+        resultado.put(CODIGOPOSTAL_CODIGOPOSTAL, ComDatosGen.comprobarCadenasNum10Dig(codigo));
 
-        if(!sucursalOptional.get().getNombreSucursal().equals(nombre) && resultado.get("Nombre").equals(0)){
-            resultado.put("Nombre", sucursalRepo.existsPorNombre(nombre));
+        if(!sucursalOptional.get().getNombreSucursal().equals(nombre) && resultado.get(CADENA_CAPITAL_NOMBRE).equals(0)){
+            resultado.put(CADENA_CAPITAL_NOMBRE, sucursalRepo.existsPorNombre(nombre));
         }
         if(!resultado.containsValue(1) && !resultado.containsValue(2) && !resultado.containsValue(3)){
             Sucursal actualizar = sucursalOptional.get();
             actualizar.setNombreSucursal(nombre);
             actualizar.setCodigoPostal(Long.parseLong(codigo));
             sucursalRepo.save(actualizar);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
         return resultado;
     }
@@ -122,12 +126,12 @@ public class SucursalServiceImpl implements SucursalService{
         Optional<Sucursal> sucursalOptional = sucursalRepo.findPorIdSucursal(id);
 
         if(!sucursalOptional.isPresent()){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
 
         sucursalRepo.eliminarSucursalPorId(id);
-        resultado.put("Estado", 0);
+        resultado.put(CADENA_ESTADO, 0);
         return resultado;
     }
 

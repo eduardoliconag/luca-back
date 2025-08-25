@@ -27,7 +27,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 /**
  * Clase que contiene todos los métodos para la comunicación con el servidor de Redis, los tiempos para el token fusion y
- *  tiempos limite para los tokens de Luca.
+ *  tiempos límite para los tokens de Luca.
  */
 @Service
 public class SessionService {
@@ -95,7 +95,7 @@ public class SessionService {
      * @param email Correo del usuario a validar.
      * @param isMn Indica que tipo de token quieres revisar.
      */
-    public boolean isUserLoggedIn(String email, boolean isMn) {
+    public Boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
 
         return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
@@ -105,10 +105,10 @@ public class SessionService {
      * Revisa en redis si el token Fusion existe.
      * @param key Fracción del token Fusion a validar.
      */
-    public boolean isFusionLoggedIn(String key) {
+    public Boolean isFusionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
     }
-    public boolean isSessionLoggedIn(String key) {
+    public Boolean isSessionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + PRINCIPAL);
     }
 
@@ -117,7 +117,7 @@ public class SessionService {
      * Revisa en redis si el token Recuperacion existe.
      * @param correo Correo a validar.
      */
-    public boolean isRecuperacionLoggedIn(String correo) {
+    public Boolean isRecuperacionLoggedIn(String correo) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION);
     }
 
@@ -125,7 +125,7 @@ public class SessionService {
      * Revisa en redis si el RFC ingresado tiene un bot vivo.
      * @param rfc RFC del propietario del bot a validar.
      */
-    public boolean isBotLoggedIn(String rfc) {
+    public Boolean isBotLoggedIn(String rfc) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
     }
 
@@ -480,7 +480,8 @@ public class SessionService {
      * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
      *  válido retornar los nuevos tokens.
      */
-    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo, String ip, boolean reconexion ,HttpServletResponse response, String sessionId) {
+    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
+                                               String ip, boolean reconexion,HttpServletResponse response, String sessionId) {
         Map<String, Object> body = new HashMap<>();
         String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
         String fusionRedis = getFusionToken(correo +sessionId);
@@ -519,7 +520,7 @@ public class SessionService {
         if(ttlPermisos < TIME_FOR_NEW_PERMISOS) { // Validamos con el tiempo de vida del token Permisos actual si es necesario actualizarlo.
             registerPermisos(correo, getPermisosRedis(TenantContext.getCurrentUser()));
         }
-        if (ttlMain < TIME_FOR_NEW_MNTKN && TenantContext.getCurrentInteraction()) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
+        if (ttlMain < TIME_FOR_NEW_MNTKN && Boolean.TRUE.equals(TenantContext.getCurrentInteraction())) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
             newTokenMn = TokenJwtConfig.generateMainToken(correo);
             registerSessionMain(correo, newTokenMn);
             body.put(KEY_TOKENPRINCIPAL, newTokenMn);

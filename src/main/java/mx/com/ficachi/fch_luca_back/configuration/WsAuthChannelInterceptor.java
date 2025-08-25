@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.configuration;
 
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -16,15 +15,45 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
-
-
-// WsAuthChannelInterceptor.java
 @Component
 public class WsAuthChannelInterceptor implements ChannelInterceptor {
 
-    @Autowired private SessionService sessionServ;
+    private final SessionService sessionServ;
 
+    public WsAuthChannelInterceptor(SessionService sessionServ) {
+        this.sessionServ = sessionServ;
+    }
+
+    /**
+     * Intercepta y valida los mensajes WebSocket antes de que sean enviados.
+     * Se ejecuta para cada mensaje WebSocket, pero principalmente maneja la conexión inicial (CONNECT).
+     *
+     * @param message El mensaje WebSocket que está siendo procesado
+     * @param channel El canal por donde se envía el mensaje
+     * @return El mensaje original o modificado
+     * @throws IllegalArgumentException Si la validación de autenticación falla
+     * Flujo de ejecución:
+     * 1. Obtiene los encabezados STOMP del mensaje
+     * 2. Si es un comando CONNECT:
+     *    a. Valída que existan los atributos de sesión necesarios
+     *    b. Extrae tokens y UUID de los atributos de sesión
+     *    c. Valída que los tokens requeridos no sean nulos
+     *    d. Si el correo no está en los atributos, intenta extraerlo del token JWT
+     *    e. Verifica en Redis si la sesión es válida comparando el token de fusión
+     *    f. Si los datos son válidos, establece la autenticación del usuario con el formato "correo|uuid"
+     * 3. Retorna el mensaje para continuar el flujo
+     * Atributos de sesión esperados:
+     * - TOKEN_MAIN: Token JWT principal
+     * - TOKEN_FUSION: Token de sesión de fusión
+     * - UUID: Identificador único de sesión
+     * - CORREO: (Opcional) Correo del usuario, se puede derivar del TOKEN_MAIN
+     *
+     * @throws IllegalArgumentException Se lanza cuando:
+     *    - No hay atributos de sesión
+     *    - Faltan cookies requeridas
+     *    - No se puede derivar el correo del token
+     *    - La validación contra Redis falla
+     */
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor acc = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);

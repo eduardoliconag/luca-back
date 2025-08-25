@@ -48,9 +48,13 @@ public final class Constantes {
     public static final String TOKEN_FUSION = "FUSION_TOKEN";
     public static final String TOKEN_RECUPERACION = "RECUPERACION_TOKEN";
 
+    //Etiquetas para los Headers.
+    public static final String HEADER_ATTACHMENT_FILENAME = "\"attachment; filename=\\\"\"";
+    public static final String HEADER_ATTACHMENT = "attachment";
+
     // Mensajes de loggers.
-    public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en ";
-    public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: ";
+    public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en {}";
+    public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: {}";
     public static final String LOGGER_ERROR_GUARDADODETEMPORAL = "Error al guardar el archivo remporal: %s";
     public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: %s";
     public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
@@ -65,6 +69,7 @@ public final class Constantes {
     // Mensajes de error.
     public static final String MENSAJE_ERROR_RUTACONTENEDOR = "Falló al crear la ruta contenedora.";
     public static final String MENSAJE_ERROR_SUBIDADEARCHIVO = "Falló en la subida del archivo: ";
+    public static final String MENSAJE_ERROR_SUBIDACFDI = "Error en el guardado de CFDI (%s) : %s";
     public static final String MENSAJE_ERROR_IDFECHA = "El número del mes debe estar entre 1 y 12.";
     public static final String MENSAJE_ERROR_NOEXISTEHOJAPLANTILLA = "La hoja 'Empresas' no existe en el archivo.";
     public static final String MENSAJE_ERROR_PROCESADODEARCHIVO = "Error al procesar el archivo: ";
@@ -81,6 +86,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
     public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso";
     public static final String MENSAJE_ERROR_ERRORGENERAL = "Error inesperado. Inténtelo nuevamente.";
+    public static final String MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO = "Error al generar el Archivo: %s. Inténtelo nuevamente.";
     public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
     public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
     public static final String MENSAJE_ERROR_EJERCICIO = "Error en el ejercicio.";
@@ -91,6 +97,10 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_ARCHIVOVACIO = "El archivo no se recibió correctamente.";
     public static final String MENSAJE_ERROR_PERMISOS = "El usuario no cuenta con los permisos para realizar esta acción.";
     public static final String MENSAJE_ERROR_LIMITE_SESIONES= "Se ha alcanzado el límite de sesiones activas.";
+    public static final String MENSAJE_ERROR_SIN_INCIDENCIAS= "No se encontraron incidencias.";
+    public static final String MENSAJE_ERROR_LEER_INPUT_STREAM= "No se pudieron leer todos los bytes del InputStream.";
+    public static final String MENSAJE_ERROR_JSON_INVALIDO= "Formato de JSON inválido.";
+    public static final String MENSAJE_ERROR_JSON_PETICION= "Error de JSON en la petición: {}";
 
     // Mensajes concatenados
     public static final String MENSAJE_ERROR_CONCATENADO_ARCHIVO = "El archivo %s";
@@ -104,8 +114,6 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE = " ya se encuentra cargado en la Empresa";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF = "Error al generar el PDF de CFDI: ";
     public static final String MENSAJE_ERROR_CONCATENADO_VERIFICACION_MULTIPLE = "Error inesperado en el guardado de los datos del Almacen Digital: %s";
-
-
 
     // Mensajes concatenados para las validaciones de los CFDI.
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_COMPROBANTE_METODO_PAGO = ", el comprobante contiene el método de pago <Strong>%s</Strong>, ";
@@ -134,7 +142,6 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_03 = "<Strong>03 - Sí objeto de impuesto y no obligado al desglose</Strong>, por lo que " +
             "<Strong>no</Strong> se deben desglosar <Strong>impuestos</Strong> a nivel de concepto.";
 
-
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION = ", el comprobante contiene una relación con clave <Strong>%s</Strong>, ";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_1_2 = "por lo que el CFDI relacionado debe ser de tipo <Strong>Ingreso o Egreso</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3 = "por lo que el CFDI relacionado debe ser de tipo <Strong>Ingreso o Egreso</Strong>.";
@@ -146,7 +153,6 @@ public final class Constantes {
             " y los comprobantes relacionados deben ser de tipo <Strong>Traslado</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_7 = "por lo que este y los relacionados deben ser de tipo <Strong>Ingreso</Strong> o <Strong>Egreso</Strong>.";
 
-
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_COMERCIO_EXTERIOR = ", el comprobante indica operación de exportación " +
             "con clave <Strong>02</Strong>, por lo que es obligatorio incluir el <Strong>Complemento para Comercio Exterior</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_SUBTOTAL = ", el comprobante contiene un <Strong>descuento</Strong> " +
@@ -155,7 +161,6 @@ public final class Constantes {
             "a <Strong>MXN</Strong>, por lo que es obligatorio registrar el <Strong>Tipo de Cambio</Strong>.";
     public static final String MENSAJE_ERROR_CONCATENADO_CFDI_TIPO_CAMBIO_INCORRECTO = ", el comprobante contiene la moneda <Strong>MXN</Strong> y un " +
             "<Strong>Tipo de Cambio</Strong> registrado, por lo que su valor debe ser <Strong>$1.00</Strong>.";
-
 
     // Llaves usadas para la entidad 'ACENTAMIENTO'
     public static final String ACENTAMIENTO_ID = "id_acentamiento";
@@ -239,12 +244,15 @@ public final class Constantes {
 
     // Llaves usadas para la entidad 'CODIGOPOSTAL'
     public static final String CODIGOPOSTAL_CODIGO = "codigo_postal";
+    public static final String CODIGOPOSTAL_CODIGOPOSTAL = "CodigoPostal";
     public static final String CODIGOPOSTAL_ID = "id_codigo_postal";
 
     // Llaves usadas para la entidad 'CUENTABANCARIA'
     public static final String CUENTABANCARIA_ALIAS = "alias";
+    public static final String CUENTABANCARIA_ALIAS_CAPITAL = "Alias";
     public static final String CUENTABANCARIA_CUENTA = "cuenta_bancaria";
     public static final String CUENTABANCARIA_ID = "id_cuenta_bancaria";
+    public static final String CUENTABANCARIA_CUENTA_CAPITAL = "Cuenta";
 
     // Llaves usadas para la entidad 'DATOSCFDIXML'
     public static final String DATOSCFDIXML_DESCUENTO = "descuento";
@@ -369,6 +377,7 @@ public final class Constantes {
 
     // Llaves usadas para el objeto 'REGIMENSOCIETARIO'.
     public static final String REGIMENSOCIETARIO_ID = "id_regimen_societario";
+    public static final String REGIMENSOCIETARIO_IDREGIMENSOCIETARIO = "IdRegimenSocietario";
     public static final String REGIMENSOCIETARIO_NOMBRE = "nombre_regimen_societario";
     public static final String REGIMENSOCIETARIO_TIPOREGIMEN_ID = "id_tipo_regimen_societario";
 
@@ -497,6 +506,7 @@ public final class Constantes {
     public static final String CADENA_EMISION = "emision";
     public static final String CADENA_FIN = "fin";
     public static final String CADENA_FISICA = "fisica";
+    public static final String CADENA_FISICA_CAPITAL = "Física";
     public static final String CADENA_FORMA = "forma";
     public static final String CADENA_GENERAL = "GENERAL";
     public static final String CADENA_GRUPO = "grupo";
@@ -515,6 +525,7 @@ public final class Constantes {
     public static final String CADENA_CAPITAL_NOMBRE = "Nombre";
     public static final String CADENA_NOMBRE_CARPETACFDI = "DescargaMasivaTemp";
     public static final String CADENA_NOMBRES = "nombres";
+    public static final String CADENA_NOMBRES_CAPITAL = "Nombres";
     public static final String CADENA_NOMBRE_COMPLETO = "nombre_completo";
     public static final String CADENA_NUEVA = "nueva";
     public static final String CADENA_NULL = "null";
@@ -553,6 +564,8 @@ public final class Constantes {
     public static final String CADENA_CENTRO_DE_COSTOS = "centroDeCostos";
     public static final String CADENA_CUENTAS_BANCARIAS = "cuentasBancarias";
     public static final String CADENA_PARTES_RELACIONADAS = "partesRelacionadas";
+    public static final String CADENA_SEGUNDO_A= "segundoA";
+    public static final String CADENA_SEGUNDO_A_CAPITAL= "SegundoA";
     public static final String CADENA_SUCURSALES = "sucursales";
     public static final String CADENA_CANCELADO = "cancelado";
     public static final String CADENA_DESCARTADO = "descartado";
@@ -561,6 +574,7 @@ public final class Constantes {
     public static final String CADENA_INCIDENCIA= "Incidencia";
     public static final String CADENA_EL_ARCHIVO= "El archivo ";
     public static final String CADENA_SESION_ACTIVA= "sesionActiva";
+    public static final String CADENA_ESTADO= "Estado";
 
 
     // Formatos para concatenacion de cadenas.
@@ -607,6 +621,7 @@ public final class Constantes {
     public static final String EXTENSION_TXT = ".txt";
     public static final String EXTENSION_XML = ".xml";
     public static final String EXTENSION_ZIP = ".zip";
+    public static final String EXTENSION_XLSX = ".xlsx";
 
     // Tipos de contenido.
     public static final String TIPODECONTENIDO_BINARIO = "application/octet-stream";
@@ -638,6 +653,12 @@ public final class Constantes {
     public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla\\Empresas_Luca_(plantilla).xlsx";
     public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
     public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
+
+    //Nombres Archivos
+    public static final String NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS = "ReporteXML_Incidencias";
+
+    //Nombres Fuentes
+    public static final String FUENTE_ARIAL = "Arial";
 
     // Plantilla de extracción de empresas
     public static final String PLANTILLA_NOMBREARCHIVOEXCELEMPRESA = "Formato_importar_Empresas_modificado.xlsx";

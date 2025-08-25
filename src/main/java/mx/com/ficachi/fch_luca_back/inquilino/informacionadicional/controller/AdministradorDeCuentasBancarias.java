@@ -66,7 +66,7 @@ public class AdministradorDeCuentasBancarias {
         String nombre = json.getString("nombre");
         String razon = json.getString("razon");
         Map<String, Object> body = bancoEmpresaServ.darDeAltaBancoEmpresa(nombre.trim(), razon.trim());
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -92,7 +92,7 @@ public class AdministradorDeCuentasBancarias {
         boolean isEmpresa = json.getInt("custom") == 1;
         Map<String, Object> body = cuentaBancariaServ.darDeAltaCuentaBancaria(alias.trim(), cuenta.trim(), id, isEmpresa);
 
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -126,10 +126,10 @@ public class AdministradorDeCuentasBancarias {
             if(!cuentaB.isEmpty()) {
                 return ResponseEntity.ok().body(cuentaB);
             }
-            Map<String,Object> body = new HashMap<String,Object>();
+            Map<String,Object> body = new HashMap<>();
 
-            body.put("Estado",4);
-            return ResponseEntity.badRequest().body(body);
+            body.put(CADENA_ESTADO, CODIGO_SNCOINCIDENCIAS);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -157,7 +157,7 @@ public class AdministradorDeCuentasBancarias {
         String cuenta = json.getString("cuenta");
         Map<String, Object> body = cuentaBancariaServ.actualizarCuentaBancaria(id, alias.trim(),
                 cuenta.trim(), idBanco, isEmpresa);
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -179,7 +179,7 @@ public class AdministradorDeCuentasBancarias {
         JSONObject json = new JSONObject(request);
         Long id = json.getLong("id");
         Map<String, Object> body = cuentaBancariaServ.eliminarCuentaBancaria(id);
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);

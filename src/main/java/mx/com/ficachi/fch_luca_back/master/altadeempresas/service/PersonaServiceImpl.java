@@ -19,7 +19,6 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class PersonaServiceImpl implements PersonaService{
 
     private final PersonaRepository personaRepository;
-
     Logger logger = Logger.getLogger(PersonaServiceImpl.class.getName());
 
     public PersonaServiceImpl(PersonaRepository personaRepository) {
@@ -27,14 +26,14 @@ public class PersonaServiceImpl implements PersonaService{
     }
 
 
-    //Comprueba que el rfc sea valido y devuelve el mensaje correspondiente
+    //Comprueba que el rfc sea válido y devuelve el mensaje correspondiente
     @Override
     public Object comprobarPersona(Persona persona, boolean isFisica) {
         Map<String, Object> body = new HashMap<>();
 
         int largo = isFisica ? 13 : 12;
         try {
-            if(persona.getRfc() == null && (persona.getRfc().isEmpty())) {
+            if(persona.getRfc() == null || persona.getRfc().isEmpty()) {
                 body.put(PERSONA_RFC, CODIGO_VACIO);
                 return body;
             }
@@ -51,16 +50,15 @@ public class PersonaServiceImpl implements PersonaService{
             return body;
         }
     }
-    //Guarda una persona obteniendo asi tambien el tipo de persona que se esta guardando
+    //Guarda una persona obteniendo asi también el tipo de persona que se está guardando
     @Override
     public void guardarPersona(Persona persona, String tipo){
-
         persona.setTipo(tipo);
         persona.setRfc(persona.getRfc().toUpperCase());
-
         TenantContext.regresarAGeneral();
         personaRepository.save(persona);
         TenantContext.regresarALastTenant();
+
     }
 
     //Guarda una persona

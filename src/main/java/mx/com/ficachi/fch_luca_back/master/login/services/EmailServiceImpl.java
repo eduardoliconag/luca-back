@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
@@ -111,16 +110,14 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Se encarga de generar un correo que le indique al nuevo usuario que puede hacer uso del sistema Luca.
+     *
      * @param destinatario Correo del nuevo usuario.
-     * @return <li>0 - Se envio correctamente el codigo de verificación al destinatario.</li>
-     * <li>1 - El parametro 'destinatario' esta vacío.</li>
-     * <li>5 - Ocurrio un error al generar el código y correo.</li>
      */
     @SuppressWarnings("null")
     @Override
-    public String sendMailNewUser(String destinatario, String psw) throws MessagingException {
+    public void sendMailNewUser(String destinatario, String psw) throws MessagingException {
         if(destinatario.isBlank()){
-            return "1";
+            return;
         }
         Context context = new Context();
 
@@ -140,11 +137,9 @@ public class EmailServiceImpl implements EmailService {
 
             attachInlineImages(helper, true);
             javaMailSender.send( mailMessage ); // Envío de email
-            return "0";
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al enviar la 'Activación de cuenta en Luca' a " + destinatario + ": " + e.getMessage(), e);
-            return "5";
         }
     }
 
@@ -152,7 +147,7 @@ public class EmailServiceImpl implements EmailService {
      * Se encarga de cargar las imagenes en el email.
      * @param helper Email al que se le implementaran las imagenes.
      */
-    private void attachInlineImages(MimeMessageHelper helper, Boolean changeFromLuca) throws MessagingException {
+    private void attachInlineImages(MimeMessageHelper helper, boolean changeFromLuca) throws MessagingException {
         Map<String, String> images = new HashMap<>();
         images.put("logo_id", "images/logo_fch_soluciones_WBG.png");
         images.put("fch_id", "images/logo_fch_soluciones.png");

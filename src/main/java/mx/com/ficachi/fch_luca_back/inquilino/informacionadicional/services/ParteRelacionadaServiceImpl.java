@@ -7,23 +7,28 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenSociet
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
 
-    @Autowired
-    ParteRelacionadaRepository parteRelacionadaRepo;
-    @Autowired
-    RegimenSocietarioRepository regimenSocietarioRepo;
+    private final ParteRelacionadaRepository parteRelacionadaRepo;
+
+    private final RegimenSocietarioRepository regimenSocietarioRepo;
+    
+    public ParteRelacionadaServiceImpl(ParteRelacionadaRepository parteRelacionadaRepo, RegimenSocietarioRepository regimenSocietarioRepo) {
+        this.parteRelacionadaRepo = parteRelacionadaRepo;
+        this.regimenSocietarioRepo = regimenSocietarioRepo; 
+    }
 
     /**
-     *  Permite dar de alta una parte relacionada del tipo Física despues de que se validen sus datos.
+     *  Permite dar de alta una parte relacionada del tipo Física después de que se validen sus datos.
      * @param nombre Nombre de la parte relacionada.
      * @param nombres Nombres de la parte relacionada.
      * @param primerA Primer apellido de la parte relacionada.
@@ -35,28 +40,28 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
                                                                String segundoA, String rfc) {
         Map<String, Object> resultado = new HashMap<>();
 
-        resultado.put("Nombres", 0);
-        resultado.put("SegundoA", 0);
-        resultado.put("Estado", 5);
-        resultado.put("Nombre", ComDatosGen.comprobarCadenas(nombre));
+        resultado.put(CADENA_NOMBRES_CAPITAL, 0);
+        resultado.put(CADENA_SEGUNDO_A_CAPITAL, 0);
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(CADENA_CAPITAL_NOMBRE, ComDatosGen.comprobarCadenas(nombre));
         resultado.put("PrimerA",ComDatosGen.comprobarCadenas(primerA));
         validarRFCFisica(rfc, resultado, false);
         if (nombres != null) {
-            resultado.put("Nombres", ComDatosGen.comprobarCadenas(nombres));
+            resultado.put(CADENA_NOMBRES_CAPITAL, ComDatosGen.comprobarCadenas(nombres));
         }
         if (segundoA != null) {
-            resultado.put("SegundoA", ComDatosGen.comprobarCadenas(segundoA));
+            resultado.put(CADENA_SEGUNDO_A_CAPITAL, ComDatosGen.comprobarCadenas(segundoA));
         }
         if(!resultado.containsValue(1) && !resultado.containsValue(2) && !resultado.containsValue(3)){
             ParteRelacionada nuevo = new ParteRelacionada();
-            nuevo.setTipoPersona("Física");
+            nuevo.setTipoPersona(CADENA_FISICA_CAPITAL);
             nuevo.setNombre(ComDatosGen.capitalizeWords(nombre));
             nuevo.setNombres(ComDatosGen.capitalizeWords(nombres));
             nuevo.setPrimerApellido(ComDatosGen.capitalizeWords(primerA));
             nuevo.setSegundoApellido(ComDatosGen.capitalizeWords(segundoA));
             nuevo.setRfc(rfc);
             parteRelacionadaRepo.save(nuevo);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
         return resultado;
     }
@@ -90,15 +95,15 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
         Map<String, Object> resultado = new HashMap<>();
         String rSocial = ComDatosGen.capitalizeWords(razonS);
 
-        resultado.put("IdRegimenSocietario", 0);
-        resultado.put("Estado", 5);
-        resultado.put("RazonSocial", ComDatosGen.comprobarRazonSocial(rSocial));
-        if(resultado.get("RazonSocial").equals(0)){
-            resultado.put("RazonSocial", parteRelacionadaRepo.existsPorRS(rSocial) > 0 ? 3 : 0);
+        resultado.put(REGIMENSOCIETARIO_IDREGIMENSOCIETARIO, 0);
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(CADENA_RAZONSOCIAL, ComDatosGen.comprobarRazonSocial(rSocial));
+        if(resultado.get(CADENA_RAZONSOCIAL).equals(0)){
+            resultado.put(CADENA_RAZONSOCIAL, parteRelacionadaRepo.existsPorRS(rSocial) > 0 ? 3 : 0);
         }
         validarRFCMoral(rfc, resultado, false);
         if(idRS == null){
-            resultado.put("IdRegimenSocietario", 1);
+            resultado.put(REGIMENSOCIETARIO_IDREGIMENSOCIETARIO, 1);
         }
         if(!resultado.containsValue(1) && !resultado.containsValue(2) && !resultado.containsValue(3)){
             ParteRelacionada nuevo = new ParteRelacionada();
@@ -107,7 +112,7 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
             nuevo.setIdRegimenSocietario(idRS);
             nuevo.setRfc(rfc);
             parteRelacionadaRepo.save(nuevo);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
         return resultado;
     }
@@ -119,7 +124,7 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
      * @param actualizar Indicador si se debe o no comprobar su duplicidad.
      */
     private void validarRFCMoral(String rfc, Map<String, Object> resultado, boolean actualizar) {
-        if(rfc == null && rfc.isEmpty()) {
+        if(rfc == null || rfc.isEmpty()) {
             resultado.put("RFC", 1);
         } else if (rfc.length() != 12 || !ComDatosGen.comprobarRfc(rfc)) {
             resultado.put("RFC", 2);
@@ -155,18 +160,18 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
         }
 
         ParteRelacionada original = parteROptional.get();
-        Map<String,Object> resultado = new HashMap<String,Object>();
+        Map<String,Object> resultado = new HashMap<>();
 
         resultado.put("Tipo", original.getTipoPersona());
         resultado.put("RFC", original.getRfc());
         if(original.getRazonSocial() != null){
-            resultado.put("RazonSocial", original.getRazonSocial());
+            resultado.put(CADENA_RAZONSOCIAL, original.getRazonSocial());
             resultado.put("IdRegimenS", original.getIdRegimenSocietario());
             RegimenSocietario extraccion = regimenSocietarioRepo.findPorId(original.getIdRegimenSocietario());
             resultado.put("RegimenSocietario", extraccion.getNombreRegimenSocietario());
             resultado.put("ClaveRegimenS", extraccion.getClave());
         } else {
-            resultado.put("Nombre", original.getNombre());
+            resultado.put(CADENA_CAPITAL_NOMBRE, original.getNombre());
             resultado.put("Nombre(s)", original.getNombres());
             resultado.put("PrimerApellido", original.getPrimerApellido());
             resultado.put("SegundoApellido", original.getSegundoApellido());
@@ -181,24 +186,24 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
      */
     @Override
     public Map<String, Object> actualizarParteRelacionada(JSONObject json) {
-        Map<String,Object> resultado = new HashMap<String,Object>();
+        Map<String,Object> resultado = new HashMap<>();
         Optional<ParteRelacionada> parteROptional = parteRelacionadaRepo.findPorId(json.getLong("id"));
 
         if(!parteROptional.isPresent()){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
 
         String rfc = json.getString("rfc").trim().toUpperCase();
 
-        if(parteROptional.get().getTipoPersona().equals("Física")){
-            resultado.put("Tipo", "Física");
+        if(parteROptional.get().getTipoPersona().equals(CADENA_FISICA_CAPITAL)){
+            resultado.put("Tipo", CADENA_FISICA_CAPITAL);
             String primerA = json.getString("primerA").trim();
-            String segundoA = json.isNull("segundoA") || json.getString("segundoA").isBlank() ? null :
-                    json.getString("segundoA").trim();
-            String nombre = json.getString("nombre").trim();
-            String nombres = json.isNull("nombres") || json.getString("nombres").isBlank() ? null :
-                    json.getString("nombres").trim();
+            String segundoA = json.isNull(CADENA_SEGUNDO_A) || json.getString(CADENA_SEGUNDO_A).isBlank() ? null :
+                    json.getString(CADENA_SEGUNDO_A).trim();
+            String nombre = json.getString(CADENA_NOMBRE).trim();
+            String nombres = json.isNull(CADENA_NOMBRES) || json.getString(CADENA_NOMBRES).isBlank() ? null :
+                    json.getString(CADENA_NOMBRES).trim();
             modificarFisica(rfc, nombre, nombres, primerA, segundoA, parteROptional.get(), resultado);
         } else {
             resultado.put("Tipo", "Moral");
@@ -221,22 +226,22 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
                                 Map<String, Object> resultado) {
         String rSocial = ComDatosGen.capitalizeWords(razonS);
 
-        resultado.put("Estado", 5);
-        resultado.put("IdRegimenSocietario", 0);
-        resultado.put("RazonSocial", ComDatosGen.comprobarRazonSocial(rSocial));
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(REGIMENSOCIETARIO_IDREGIMENSOCIETARIO, 0);
+        resultado.put(CADENA_RAZONSOCIAL, ComDatosGen.comprobarRazonSocial(rSocial));
         validarRFCMoral(rfc, resultado, parteRelacionada.getRfc().equals(rfc));
         if(idRS == null){
-            resultado.put("IdRegimenSocietario", 1);
+            resultado.put(REGIMENSOCIETARIO_IDREGIMENSOCIETARIO, 1);
         }
-        if(resultado.get("RazonSocial").equals(0)){
-            resultado.put("RazonSocial", parteRelacionadaRepo.existsPorRS(rSocial) > 0 ? 3 : 0);
+        if(resultado.get(CADENA_RAZONSOCIAL).equals(0)){
+            resultado.put(CADENA_RAZONSOCIAL, parteRelacionadaRepo.existsPorRS(rSocial) > 0 ? 3 : 0);
         }
         if(!resultado.containsValue(1) && !resultado.containsValue(2) && !resultado.containsValue(3)){
             parteRelacionada.setRazonSocial(rSocial);
             parteRelacionada.setIdRegimenSocietario(idRS);
             parteRelacionada.setRfc(rfc);
             parteRelacionadaRepo.save(parteRelacionada);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
     }
 
@@ -252,17 +257,17 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
      */
     private void modificarFisica(String rfc, String nombre, String nombres, String primerA, String segundoA,
                                  ParteRelacionada parteRelacionada, Map<String, Object> resultado) {
-        resultado.put("Estado", 5);
-        resultado.put("Nombre", ComDatosGen.comprobarCadenas(nombre));
-        resultado.put("Nombres", 0);
+        resultado.put(CADENA_ESTADO, 5);
+        resultado.put(CADENA_CAPITAL_NOMBRE, ComDatosGen.comprobarCadenas(nombre));
+        resultado.put(CADENA_NOMBRES_CAPITAL, 0);
         resultado.put("PrimerA",ComDatosGen.comprobarCadenas(primerA));
-        resultado.put("SegundoA", 0);
+        resultado.put(CADENA_SEGUNDO_A_CAPITAL, 0);
         if (nombres != null) {
-            resultado.put("Nombres", ComDatosGen.comprobarCadenas(nombres));
+            resultado.put(CADENA_NOMBRES_CAPITAL, ComDatosGen.comprobarCadenas(nombres));
         }
         validarRFCFisica(rfc, resultado, parteRelacionada.getRfc().equals(rfc));
         if (segundoA != null) {
-            resultado.put("SegundoA", ComDatosGen.comprobarCadenas(segundoA));
+            resultado.put(CADENA_SEGUNDO_A_CAPITAL, ComDatosGen.comprobarCadenas(segundoA));
         }
         if(!resultado.containsValue(1) && !resultado.containsValue(2) && !resultado.containsValue(3)){
             parteRelacionada.setNombre(ComDatosGen.capitalizeWords(nombre));
@@ -271,7 +276,7 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
             parteRelacionada.setSegundoApellido(ComDatosGen.capitalizeWords(segundoA));
             parteRelacionada.setRfc(rfc);
             parteRelacionadaRepo.save(parteRelacionada);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
     }
 
@@ -285,12 +290,12 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
         Optional<ParteRelacionada> parteROptional = parteRelacionadaRepo.findPorId(id);
 
         if(!parteROptional.isPresent()){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
 
         parteRelacionadaRepo.eliminarParteRelacionadaPorId(id);
-        resultado.put("Estado", 0);
+        resultado.put(CADENA_ESTADO, 0);
         return resultado;
     }
 }

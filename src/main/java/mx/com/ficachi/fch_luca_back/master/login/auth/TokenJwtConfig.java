@@ -25,7 +25,7 @@ public class TokenJwtConfig {
     /**
      * Tiempo de vida que tendrán los tokens main en segundos.
      */
-    public static final long MAIN_TOKEN_EXPIRATION = 3600;//3600;
+    public static final long MAIN_TOKEN_EXPIRATION = 3600;
     /**
      * Tiempo de vida que tendrán los tokens recuperacion en segundos.
      */
@@ -89,10 +89,8 @@ public class TokenJwtConfig {
         try {
             parseToken(token);
             return true;
-        } catch (ExpiredJwtException e) {
-            return false; // El token ha expirado
         } catch (JwtException e) {
-            return false; // El token es inválido
+            return false; // El token ha expirado
         }
     }
 

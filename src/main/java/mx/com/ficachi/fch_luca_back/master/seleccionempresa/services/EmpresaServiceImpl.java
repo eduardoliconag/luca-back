@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.DomicilioRepository;
@@ -180,7 +179,6 @@ public class EmpresaServiceImpl implements EmpresaService{
      */
     private int comprobarZonaHoraria(String zonaHoraria) {
         if(zonaHoraria == null || zonaHoraria.isEmpty()){
-            //return CODIGO_VACIO;
             return CODIGO_EXITO;
         }
 
@@ -856,7 +854,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         List<Map<String, Object>> empresas = empresaRepository.formatoExportar();
 
         // Ruta del archivo de plantilla
-        String archivo =  FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla).xlsx";
+        String archivo =  FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla)" + EXTENSION_XLSX;
 
         try (FileInputStream fis = new FileInputStream(archivo);
              Workbook workbook = new XSSFWorkbook(fis)) {
@@ -866,7 +864,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
             // Verificar que la hoja "Empresas" existe
             if (empresasSheet == null) {
-                throw new RuntimeException(MENSAJE_ERROR_NOEXISTEHOJAPLANTILLA);
+                throw new IllegalArgumentException(MENSAJE_ERROR_NOEXISTEHOJAPLANTILLA);
             }
 
             // Encontrar las columnas según los nombres de las cabeceras
@@ -892,9 +890,9 @@ public class EmpresaServiceImpl implements EmpresaService{
             // Guardar el archivo modificado con los datos insertados
             try (FileOutputStream fos = new FileOutputStream(newFilePath)) {
                 workbook.write(fos);
-                logger.log(Level.SEVERE, LOGGER_EXPORTACIONCORRECTA + newFilePath);
+                logger.log(Level.SEVERE, LOGGER_EXPORTACIONCORRECTA, newFilePath);
             } catch (IOException e) {
-                logger.log(Level.SEVERE,LOGGER_ERROR_GUARDADODEEXPORTACION + e.getMessage(), e);
+                logger.log(Level.SEVERE,LOGGER_ERROR_GUARDADODEEXPORTACION, e.getMessage());
             }
 
         } catch (IOException e) {
@@ -931,11 +929,6 @@ public class EmpresaServiceImpl implements EmpresaService{
         String segundoApellido = empresa.get(CADENA_SEGUNDOAPELLIDO) == null ? CARACTER_VACIO :
                 " "+ empresa.get(CADENA_SEGUNDOAPELLIDO).toString();
         setCellValueAndStyle(row, columnIndexes.get(CADENA_SEGUNDOAPELLIDO),segundoApellido, columnStyles.get(CADENA_SEGUNDOAPELLIDO));
-
-
-//        setCellValueAndStyle(row, columnIndexes.get(CADENA_NOMBRE_COMPLETO),nombre + nombres +
-//                        primerApellido+ segundoApellido, columnStyles.get(CADENA_NOMBRE_COMPLETO));
-
         setCellValueAndStyle(row, columnIndexes.get(CADENA_RAZON_SOCIAL),
                 String.valueOf((empresa.get(CADENA_RAZON_SOCIAL) == null ) ? "" : empresa.get(CADENA_RAZON_SOCIAL)),
                 columnStyles.get(CADENA_RAZON_SOCIAL));
@@ -1420,9 +1413,6 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(fila.getCell(27).getStringCellValue().isBlank()){
             celdasInvalidas.add("AB" + n );
         }
-//        if(fila.getCell(28).getStringCellValue().isBlank()){ Creó que la columna 28 contendrá la zona horaria, en caso de que no solo ponerle la ubicación real y descomentar.
-//            celdasInvalidas.add("AC" + n );
-//        }
         return celdasInvalidas;
     }
 

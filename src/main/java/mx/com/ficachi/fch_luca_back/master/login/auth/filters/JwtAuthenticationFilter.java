@@ -36,14 +36,14 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Autowired
     private UsuarioService userService;
 
-    Logger logger = Logger.getLogger(JwtAuthenticationFilter.class.getName());
+    Logger log = Logger.getLogger(JwtAuthenticationFilter.class.getName());
 
     public JwtAuthenticationFilter(AuthenticationManager authenticationManager, SessionService sessionServ) {
         this.sessionServ = sessionServ;
         setAuthenticationManager(authenticationManager);
     }
 
-    public static Map<String, Integer> mapaDeSesiones = new HashMap<>();
+    public static final Map<String, Integer> mapaDeSesiones = new HashMap<>();
     /**
      * Recibe la solicitud para luego extraer los datos y crear un objeto de tipo Usuario y finalizar autenticando
      *  estos datos.
@@ -64,7 +64,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         } catch (IOException e) {
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ERROR, e);
-            logger.log(Level.SEVERE, e.getMessage(), e);
+            log.log(Level.SEVERE, e.getMessage(), e);
         }
 
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(correo, password);
@@ -133,7 +133,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         SessionService.setCookie(response, CADENA_UUID, newSessionId, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
 
         if(sessionServ.getFusionToken(correo + newSessionId).equals(SessionService.getCookieValue(request,TOKEN_FUSION))) {
-            logger.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
+            log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
         }
         body.put(TOKEN_TEMPORAL, tokenTemp);
         body.put(CADENA_CORREO, correo);

@@ -115,7 +115,6 @@ public class CFDIServiceImpl implements CFDIService{
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
                 sessionServ.registerSubidaBot(100, totalArchivos, totalArchivos, botId);
 
-                //sessionServ.eliminarRegistrosBot(rfc, botId);
                 if (Thread.currentThread().isInterrupted()) {
                     ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                             botId, MENSAJE_ERROR_BOT));
@@ -250,7 +249,12 @@ public class CFDIServiceImpl implements CFDIService{
             FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
         } else {
             for (File temp : archivosTemporales) {
-                if (temp.exists()) temp.delete();
+                if (temp.exists()){
+                    boolean deleted = temp.delete();
+                    if (!deleted) {
+                        logger.log(Level.WARNING, "Error al eliminar el archivo temporal {}", temp.getName());
+                    }
+                }
             }
         }
     }
@@ -339,7 +343,6 @@ public class CFDIServiceImpl implements CFDIService{
 
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
-
             logger.info(cfdi.toString());
             String fecha =ajustarFechaPorZonaHoraria(cfdi, TenantContext.getCurrentUser());
             String tipoComprobante = cfdi.getTipoDeComprobante();

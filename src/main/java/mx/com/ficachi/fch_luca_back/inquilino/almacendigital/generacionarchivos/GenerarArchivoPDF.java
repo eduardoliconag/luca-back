@@ -1093,7 +1093,7 @@ public class GenerarArchivoPDF {
     }
 
     public Map<String, Object> obtenerIncidenciasArchivosGuardados(Integer idDetalleXML,String periodo, String ejercicio, int tipoReporte) throws IOException {
-        List<Map<String, String>>incidencias = new ArrayList<>();
+        List<Map<String, String>>listaIncidencias = new ArrayList<>();
         List<File> listaArchivosIncidencias = new ArrayList<>();
         List<String> nombreArchivos = new ArrayList<>();
         List<String> listaDeIncidencias = new ArrayList<>();
@@ -1103,13 +1103,13 @@ public class GenerarArchivoPDF {
         List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertencia(idDetalleXML);
 
         for(Integer id : idIncidencias){
-            String nombreArchivo = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
+            String nombreArchivoXML = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
 
-            if(nombreArchivo == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
+            if(nombreArchivoXML == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
 
             archivo = new File(FilesPath.pathGenerator(nombreArchivo.replace("\\", "/")));
             listaArchivosIncidencias.add(archivo);
-            nombreArchivos.add(nombreArchivo);
+            nombreArchivos.add(nombreArchivoXML);
         }
 
         for(int i = 0; i < listaArchivosIncidencias.size(); i++) {
@@ -1128,7 +1128,7 @@ public class GenerarArchivoPDF {
             int startIndexArchivo = mensaje.toLowerCase().indexOf("<strong>") + 1;
             int endIndexArchivo = mensaje.toLowerCase().indexOf("</strong>");
 
-            String nombreArchivo = "N/A";
+            nombreArchivo = "N/A";
             if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
                 nombreArchivo = mensaje.substring(startIndexArchivo + 7, endIndexArchivo);
             }
@@ -1155,7 +1155,7 @@ public class GenerarArchivoPDF {
         }
         this.ejercicio = ejercicio;
         this.periodo = periodo;
-        this.incidencias = incidencias;
+        this.incidencias = listaIncidencias;
         if(archivosUnicos.size() == 1) {
             this.nombreArchivo = archivosUnicos.iterator().next();
         }

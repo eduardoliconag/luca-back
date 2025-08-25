@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -18,8 +17,11 @@ import java.util.Optional;
 @Service
 public class JpaUsuarioDetailsService implements UserDetailsService { // UserDetailsService hereda método loadUserByUsername
 
-	@Autowired
-	private UsuarioRepository repository;
+	private final UsuarioRepository repository;
+
+    public JpaUsuarioDetailsService(UsuarioRepository repository) {
+        this.repository = repository;
+    }
     
     @Override
     @Transactional(readOnly = true)

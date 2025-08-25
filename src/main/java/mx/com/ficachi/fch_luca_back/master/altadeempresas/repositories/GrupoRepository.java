@@ -10,7 +10,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -28,13 +27,13 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
     int existsPorNombreGrupo(String nombreGrupo);
 
     /**
-     * Verificamos por medio del id del gurpo si ya existe.
+     * Verificamos por medio del ID del grupo si ya existe.
      * @param idGrupo Identificador que se usara como filtro.
      */
     @Transactional ( readOnly = true )
     @Query(value = """
            SELECT COUNT(*) > 0 FROM fch_luca_general.grupos WHERE id_grupo = :idGrupo
-            """,nativeQuery = true )
+           """,nativeQuery = true )
     int existsPorIdGrupo(Long idGrupo);
 
     /**
@@ -69,8 +68,8 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
            g.nombre_grupo,
            g.estatus,
            IF(EXISTS(
-                SELECT 1 
-                FROM fch_luca_general.grupos_empresas ge 
+                SELECT 1
+                FROM fch_luca_general.grupos_empresas ge
                 WHERE ge.id_grupo = g.id_grupo
            ), 1, 0) AS en_uso
     FROM fch_luca_general.grupos g

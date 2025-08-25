@@ -7,14 +7,12 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.DateServer;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -30,7 +28,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final TipoRegimenServiceImpl tipoRegimenServ;
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
     private final DateServer dateServer;
-;
+
 
 
     Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
@@ -53,8 +51,8 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     /**
      * Se encarga de hacer por completo lo que respecta a la subida de los CFDIs y su información a la BD pero con la
      *  adición de la implementación del rollback donde si hay un error se cancela en su totalidad la subida.
-     * @param archivosProcesados Listado de archivos que se subiran a la BD.
-     * @param archivosValidos Registro de archivos que son validos.
+     * @param archivosProcesados Listado de archivos que se subirán a la BD.
+     * @param archivosValidos Registro de archivos que son válidos.
      * @param botId Identificador del bot.
      * @param idUsuario Identificador del usuario del solicitante.
      * @param totalAux Cantidad total de archivos recibidos usado en caso de que ningún archivo sea valido.
@@ -68,8 +66,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         }
 
         int total = archivosProcesados.size();
-        for (int i = 0; i < total; i++) {
-            CFDIProcesado procesado = archivosProcesados.get(i);
+        for (CFDIProcesado procesado : archivosProcesados) {
             String uuidOriginal = procesado.getUuid();
             try {
                 CFDI cfdi = procesado.getCfdi();
@@ -80,20 +77,22 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 guardarDatosCFDI(cfdi, procesado.getAdvertencias());
                 guardarRelaciones(cfdi, uuidOriginal);
 
-                if(procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
+                if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
                     archivosInvalidos.addAll(procesado.getMensajeError());
-                }else {
+                } else {
                     archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
                 }
 
-                // Avance por archivo guardado
 
             } catch (RedisSystemException errorRedis) { // Este catch atrapa la exepción de detención manual.
-                throw new RedisSystemException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, errorRedis.getMessage()), errorRedis.getCause());
+                throw new RedisSystemException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal,
+                        errorRedis.getMessage()), errorRedis.getCause());
+
             } catch (Exception e) { // Aqui se atrapa cualquier otra excepción ocurrida por la lectura de los CFDIs.
                 sessionServ.registerSubidaBot(-1, 0, 0, botId);
-                throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, e.getMessage()));
-            }finally{
+                throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal,
+                        e.getMessage()));
+            } finally {
                 sessionServ.registerSubidaBot(99, total, totalAux, botId);
             }
         }
@@ -129,10 +128,8 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             archivoRepo.save(nuevo);
 
             return nuevo.getIdArchivo();
-        }catch (Exception e) {
-            String mensaje = "No se pudo guardar el archivo en la BD";
-            logger.log(Level.SEVERE, String.format(LOGGER_ERROR_SUBIDACFDI, nombreArchivo, mensaje) +  e.getMessage());
-            throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, nombreArchivo, mensaje) +  e.getMessage());
+        }catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(String.format(MENSAJE_ERROR_SUBIDACFDI, nombreArchivo,  e.getMessage()));
         }
     }
 

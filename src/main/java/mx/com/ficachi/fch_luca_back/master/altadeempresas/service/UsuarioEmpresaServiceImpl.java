@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -26,6 +28,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     private final UsuarioEmpresaRepository usuarioEmpresaRepository;
     private final UsuarioRepository usuarioRepository;
     private final EmpresaRepository empresaRepository;
+    private Logger logger = Logger.getLogger(UsuarioEmpresaServiceImpl.class.getName());
 
     public UsuarioEmpresaServiceImpl(UsuarioEmpresaRepository usuarioEmpresaRepository, UsuarioRepository usuarioRepository, EmpresaRepository empresaRepository) {
         this.usuarioEmpresaRepository = usuarioEmpresaRepository;
@@ -206,7 +209,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             }
             return CODIGO_EXITO;
         }catch (Exception e) {
-            System.out.println(e.getMessage());
+            logger.log(Level.SEVERE, e.getMessage());
             return CODIGO_ERRORINESPERADO;
         }
     }

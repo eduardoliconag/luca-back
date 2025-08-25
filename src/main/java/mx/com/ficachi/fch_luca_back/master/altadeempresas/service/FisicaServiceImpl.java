@@ -17,10 +17,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 @Service
 public class FisicaServiceImpl implements FisicaService {
-
-
     private final FisicaRepository fisicaRepository;
-
     Logger logger = Logger.getLogger(FisicaServiceImpl.class.getName());
 
     public FisicaServiceImpl(FisicaRepository fisicaRepository) {

@@ -119,7 +119,7 @@ public class ClienteServiceImpl implements ClienteService{
     }
 
     /**
-     * Con ayuda de una cadena que contiene el nombre del cliente vamos a revisar si existe y en caso que sea así,
+     * Con ayuda de una cadena que contiene el nombre del cliente vamos a revisar si existe y en caso de que sea así,
      *  extraemos a este mismo.
      * @param nombre Cadena que contiene el nombre del cliente.
      */

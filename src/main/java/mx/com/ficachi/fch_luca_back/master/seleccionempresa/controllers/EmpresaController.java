@@ -1,8 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
-import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
-import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
@@ -24,22 +22,16 @@ public class EmpresaController {
 
     private final EmpresaService empresaService;
 
-    private final UsuarioService usuarioServ;
-
     private final TenantService tenantService;
 
-    private final UsuarioRepository consultaUsuario;
 
     private final SessionService sessionService;
 
     Logger logger = Logger.getLogger(EmpresaController.class.getName());
 
-    public EmpresaController(EmpresaService empresaService, UsuarioService usuarioServ, TenantService tenantService,
-                             UsuarioRepository consultaUsuario, SessionService sessionService) {
+    public EmpresaController(EmpresaService empresaService, TenantService tenantService, SessionService sessionService) {
         this.empresaService = empresaService;
-        this.usuarioServ = usuarioServ;
         this.tenantService = tenantService;
-        this.consultaUsuario = consultaUsuario;
         this.sessionService = sessionService;
     }
 
@@ -99,7 +91,7 @@ public class EmpresaController {
                         empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
                 return ResponseEntity.ok(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             return ResponseEntity.badRequest().body(CODIGO_ERRORINESPERADO);
         }
@@ -116,10 +108,10 @@ public class EmpresaController {
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
                 return ResponseEntity.ok().body(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 

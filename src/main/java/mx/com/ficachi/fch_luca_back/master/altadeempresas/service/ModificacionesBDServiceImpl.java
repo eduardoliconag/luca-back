@@ -51,14 +51,8 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         if(modBDRepo.cantidadDeModificacinoesTotales() == 0){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, CADENA_ARCHIVO, CARACTER_VACIO);
         } else {
-            String tenantActual = TenantContext.getCurrentTenant();
-            // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
-            String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
-                    empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
 
             File folder = new File(ABSOLUTE_PATH + CADENA_GENERAL + "\\");
-
-//            File folder = new File("C:\\Users\\residente1\\Desktop\\carpetaPruebas\\");
 
             File[] archivos = folder.listFiles((dir, name) -> name.startsWith("Actualizacion_") && name.endsWith(".sql"));
 
@@ -67,8 +61,6 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
             response.put(CADENA_ARCHIVO, archivos[0].getName());
             return response;
 
-//            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_ARCHIVO, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria)
-//                    + EXTENSION_SQL);
         }
     }
 
@@ -90,10 +82,6 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
                 String.valueOf(ABSOLUTE_PATH), CADENA_GENERAL, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria) +
                         EXTENSION_SQL));
 
-//        Path filePath = Paths.get(FilesPath.pathGenerator(
-//                String.valueOf("C:\\Users\\residente1\\Desktop\\carpetaPruebas\\"), CADENA_GENERAL, modBDRepo.nombreDelArchivoSQLActual(zonaHoraria) +
-//                        EXTENSION_SQL));
-
         Files.deleteIfExists(filePath);
 
         // Obtener y formatear la fecha actual en "ddMMyyyy"
@@ -103,8 +91,6 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         // Guardar el archivo en la ruta generada
         JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator(CADENA_GENERAL, "Actualizacion_" +
                 fechaFormateada + EXTENSION_SQL), false);
-//        JSONObject bodyKey = FilesPath.saveFile(archivo, FilesPath.pathGenerator("C:\\Users\\residente1\\Desktop\\carpetaPruebas\\", "Actualizacion_" +
-//                fechaFormateada + EXTENSION_SQL), false);
 
         // Crear y guardar el registro en la base de datos
         ModificacionesBD nuevoRegistro = new ModificacionesBD();

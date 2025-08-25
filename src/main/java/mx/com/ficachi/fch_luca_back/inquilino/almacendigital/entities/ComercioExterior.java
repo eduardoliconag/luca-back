@@ -9,5 +9,5 @@ import lombok.Getter;
 public class ComercioExterior {
 
     @JacksonXmlProperty(isAttribute = true, localName = "Version")
-    private String Version;
+    private String version;
 }

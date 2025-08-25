@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.AcentamientoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -12,8 +11,11 @@ import java.util.Map;
 @Service
 public class AcentamientoServiceImpl implements AcentamientoService{
 
-    @Autowired
-    AcentamientoRepository acentamientoRepo;
+    private final AcentamientoRepository acentamientoRepo;
+
+    public AcentamientoServiceImpl(AcentamientoRepository acentamientoRepo) {
+        this.acentamientoRepo = acentamientoRepo;
+    }
 
     /**
      * Extraemos todos los acentamientos que pertenezcan al estado dado, al municipio dado,

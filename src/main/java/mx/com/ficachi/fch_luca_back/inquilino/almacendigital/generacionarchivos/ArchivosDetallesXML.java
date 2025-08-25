@@ -67,26 +67,38 @@ public class ArchivosDetallesXML {
         this.templateEngine = templateEngine;
     }
 
+    /**
+     * Metodo el cual se manda a llamar la generación de archivos de detalles XML para exportarlos en uno o varios archivos .xlsx
+     * Establece límites por filas y hojas para generar uno o más archivos de manera ordenada y eficiente
+     * @param detallesXML Lista de Maps con los detalles de los XML que se desean exportar
+     * @return retorna una lista de ByteArrayInputStream con los archivos generados, siendo uno o más para posteriormente ser descargados
+     * de manera individual o en un zip
+     */
     public List<ByteArrayInputStream> exportarDetallesXMLPorLotes(List<Map<String, Object>> detallesXML) {
+        List<ByteArrayInputStream> archivos = new ArrayList<>();
         int filasPorHoja = 500;
         int hojasPorArchivo = 10;
         int filasPorArchivo = filasPorHoja * hojasPorArchivo;
-
-        List<ByteArrayInputStream> archivos = new ArrayList<>();
         int totalRegistros = detallesXML.size();
         int totalArchivos = (int) Math.ceil((double) totalRegistros / filasPorArchivo);
 
         for (int archivoIndex = 0; archivoIndex < totalArchivos; archivoIndex++) {
             int inicioArchivo = archivoIndex * filasPorArchivo;
             int finArchivo = Math.min(inicioArchivo + filasPorArchivo, totalRegistros);
-
             List<Map<String, Object>> registrosArchivo = detallesXML.subList(inicioArchivo, finArchivo);
-
             archivos.add(exportarDetallesXML(registrosArchivo, filasPorHoja));
+
         }
         return archivos;
     }
 
+    /**
+     * Metodo encargado de generar un archivo de excel con los detalles de los XML para su exportacion.
+     * Recibe la lista de detalles de los XML y la cantidad de filas por hoja para generar los archivos
+     * @param detallesXML Lista de Maps con los detalles de los XML que se desean exportar
+     * @param filasPorHoja Cantidad de filas por hoja con los que se va a generar el archivo
+     * @return retorna un ByteArrayInputStream con el archivo generado
+     */
     public ByteArrayInputStream exportarDetallesXML(List<Map<String, Object>> detallesXML, int filasPorHoja) {
 
         try{
@@ -105,32 +117,30 @@ public class ArchivosDetallesXML {
                 XSSFFont fuenteCabecera = workbook.createFont();
                 fuenteCabecera.setBold(true);
                 fuenteCabecera.setColor(Font.COLOR_NORMAL);
-                fuenteCabecera.setFontName("Arial");
+                fuenteCabecera.setFontName(FUENTE_ARIAL);
                 fuenteCabecera.setFontHeightInPoints((short) 8);
 
                 XSSFFont fuenteCuerpo = workbook.createFont();
                 fuenteCuerpo.setBold(false);
                 fuenteCuerpo.setColor(Font.COLOR_NORMAL);
-                fuenteCuerpo.setFontName("Arial");
+                fuenteCuerpo.setFontName(FUENTE_ARIAL);
                 fuenteCuerpo.setFontHeightInPoints((short) 9);
 
                 XSSFFont fuentePadre= workbook.createFont();
                 fuentePadre.setBold(true);
                 fuentePadre.setColor(Font.COLOR_NORMAL);
-                fuentePadre.setFontName("Arial");
+                fuentePadre.setFontName(FUENTE_ARIAL);
                 fuentePadre.setFontHeightInPoints((short) 9);
 
                 XSSFCellStyle estiloCabecera = crearEstiloCabecera(workbook, fuenteCabecera, false);
-                XSSFCellStyle estiloindice = crearEstiloCabecera(workbook, fuenteCabecera, true);
+                XSSFCellStyle estiloIndice = crearEstiloCabecera(workbook, fuenteCabecera, true);
                 XSSFCellStyle estiloIndicePadre = crearEstiloIndicePadre(workbook, fuentePadre, 0);
                 XSSFCellStyle estiloIndicePadreAdjustText = crearEstiloIndicePadre(workbook, fuentePadre, 1);
                 XSSFCellStyle estiloIndicePadreAjusteIzquierda = crearEstiloIndicePadre(workbook, fuentePadre, 2);
-
                 XSSFCellStyle estiloCuerpo = crearEstiloCuerpo(workbook, fuenteCuerpo, false);
                 XSSFCellStyle estiloCuerpoAjusteIzquierda = crearEstiloCuerpo(workbook, fuenteCuerpo, true);
-
                 XSSFCellStyle estiloDecimal = crearEstiloDecimal(workbook, estiloCuerpo, formato);
-                XSSFCellStyle estiloDecimalPadre = crearEstiloDecimalPadre(workbook, estiloIndicePadre, formato);
+                XSSFCellStyle estiloDecimalPadre = crearEstiloDecimal(workbook, estiloIndicePadre, formato);
 
                 String[] columnas = {
                         "#", "Estatus XML", "¿Descartado?", "¿Con incidencias?", "Fecha Emisión",
@@ -141,7 +151,6 @@ public class ArchivosDetallesXML {
                 };
 
                 aplicarCabecera(hoja, columnas, estiloCabecera);
-                // *** Código para inmovilizar los paneles ***
                 hoja.createFreezePane(1, 2);
 
                 int indiceFila = 2;
@@ -171,7 +180,7 @@ public class ArchivosDetallesXML {
                     String blank = "-";
                     if (esProducto) {
                         fila.setHeightInPoints(12);
-                        setCell(fila, columna++, indiceMostrar, estiloindice);
+                        setCell(fila, columna++, indiceMostrar, estiloIndice);
                         setCell(fila, columna++, blank, estiloCuerpo);
                         setCell(fila, columna++, blank, estiloCuerpo);
                         setCell(fila, columna++, blank, estiloCuerpo);
@@ -201,7 +210,7 @@ public class ArchivosDetallesXML {
                         setCell(fila, columna, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimal);
                     } else {
                         fila.setHeightInPoints(24);
-                        setCell(fila, columna++, indiceMostrar, estiloindice);
+                        setCell(fila, columna++, indiceMostrar, estiloIndice);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_DESCARTADO), estiloIndicePadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_ADVERTENCIAS), estiloIndicePadre);
@@ -228,30 +237,29 @@ public class ArchivosDetallesXML {
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_IEPS), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR), estiloDecimalPadre);
                         setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_LOCAL), estiloDecimalPadre);
-                        setCell(fila, columna++, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimalPadre);
+                        setCell(fila, columna, detalle.get(EXPORTACIONDETALLESXML_TOTAL), estiloDecimalPadre);
                     }
                 }
-//                for (int i = 0; i < columnas.length; i++) {
-//                    if(i == 6 || i == 7 || i == 8) {
-//                        hoja.autoSizeColumn(i);
-//                    }
-//                }
             }
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
         }
         catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage());
+            logger.log(Level.SEVERE,MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO, e.getMessage());
             return null;
         }
     }
 
+    /**
+     *
+     * @param incidenciasData
+     * @return
+     */
     public ByteArrayInputStream generarReporteIncidenciasExcel(Map<String, Object> incidenciasData) {
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             XSSFSheet sheet = workbook.createSheet("DETALLES XML");
-
             XSSFFont fontNormal = workbook.createFont();
             fontNormal.setBold(false);
 
@@ -263,11 +271,8 @@ public class ArchivosDetallesXML {
             styleHeader.setAlignment(HorizontalAlignment.LEFT);
 
             XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
-
             XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
-
             XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
-
             XSSFCellStyle styleContent = workbook.createCellStyle();
             styleContent.setAlignment(HorizontalAlignment.LEFT);
 
@@ -276,10 +281,8 @@ public class ArchivosDetallesXML {
 
             String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
             String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
-
             boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
             String fileNameForReport = unArchivo ? archivosUnicos.iterator().next() : null;
-
             int rowNum = 0;
 
             // Header information - merged across columns 0-7
@@ -344,7 +347,6 @@ public class ArchivosDetallesXML {
                 setCell(headerRow, 2, "Tipo de Error", styleHeaderTable);
             }
 
-            // Populate data
             if (incidencias != null && !incidencias.isEmpty()) {
                 llenarCeldasIncidencias(incidencias, sheet, fontNormal, fontBold, unArchivo, workbook);
             }
@@ -643,13 +645,7 @@ public class ArchivosDetallesXML {
         estiloDecimal.setDataFormat(formato.getFormat("\"$\"#,##0.00"));
         return estiloDecimal;
     }
-    @NotNull
-    private static XSSFCellStyle crearEstiloDecimalPadre(XSSFWorkbook workbook, XSSFCellStyle estiloCuerpo, DataFormat formato) {
-        XSSFCellStyle estiloDecimal = workbook.createCellStyle();
-        estiloDecimal.cloneStyleFrom(estiloCuerpo);
-        estiloDecimal.setDataFormat(formato.getFormat("\"$\"#,##0.00"));
-        return estiloDecimal;
-    }
+
 
     @NotNull
     private static XSSFCellStyle crearEstiloCuerpo(XSSFWorkbook workbook, XSSFFont fuenteCuerpo, boolean ajusteIzquierda) {

@@ -32,12 +32,15 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Controller
 @RequestMapping ("/fch-luca/gestion-empresas")
 public class GestionEmpresa {
-    @Autowired
-    EmpresaService empresaService;
-    @Autowired
-    ModificacionesBDService modificacionesBDServ;
-    @Autowired
-    ConsultaDePermisos consultaDePermisos;
+    private final EmpresaService empresaService;
+    private final ModificacionesBDService modificacionesBDServ;
+    private final ConsultaDePermisos consultaDePermisos;
+
+    public GestionEmpresa(EmpresaService empresaService, ModificacionesBDService modificacionesBDServ, ConsultaDePermisos consultaDePermisos) {
+        this.empresaService = empresaService;
+        this.modificacionesBDServ = modificacionesBDServ;
+        this.consultaDePermisos = consultaDePermisos;
+    }
 
     Logger logger = Logger.getLogger(GestionEmpresa.class.getName());
 
@@ -88,11 +91,11 @@ public class GestionEmpresa {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
-        String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla).xlsx";
+        String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla)" + EXTENSION_XLSX;
         File plantilla = new File(rute);
 
         // Depuración: Verificar la ruta del archivo
-        System.out.println("Ruta del archivo: " + rute);
+        logger.log(Level.INFO, "Ruta del archivo: {}", rute);
 
         if (!plantilla.exists()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("4"+ plantilla);
@@ -161,7 +164,7 @@ public class GestionEmpresa {
         }
         try {
             String fileName = file.getOriginalFilename();
-            if (fileName == null || !fileName.endsWith(".xlsx")) {
+            if (fileName == null || !fileName.endsWith(EXTENSION_XLSX)) {
                 return ResponseEntity.badRequest().body("2");
             }
             return ResponseEntity.ok().body(empresaService.leerDeExcel(file.getInputStream()).toMap());
@@ -227,9 +230,15 @@ public class GestionEmpresa {
             // Obtener la IP del cliente
             String clientIp = request.getRemoteAddr();
 
-            if (sql == null || sql.getOriginalFilename().isEmpty()){
-                response = Map.of(KEY_ESTATUS, CODIGO_VACIO);
-            } else if(!sql.getOriginalFilename().endsWith(EXTENSION_SQL)) {
+            if (sql == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body( Map.of(KEY_ESTATUS, CODIGO_VACIO));
+            }
+            String fileName = sql.getOriginalFilename();
+            if(fileName == null || fileName.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body( Map.of(KEY_ESTATUS, CODIGO_VACIO));
+            }
+
+            if(!fileName.endsWith(EXTENSION_SQL)) {
                 response = Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
             } else {
                 response = modificacionesBDServ.subirNuevoArchivoSQL(sql.getInputStream(), clientIp);
@@ -239,11 +248,11 @@ public class GestionEmpresa {
                 return ResponseEntity.ok(response);
             }
 
-            return ResponseEntity.badRequest().body(response);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             response = Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
     }
 

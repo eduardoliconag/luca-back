@@ -5,7 +5,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Arch
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,8 +19,11 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class ArchivoServiceImpl implements ArchivoService{
 
-    @Autowired
-    ArchivoRepository archivoRepo;
+    private final ArchivoRepository archivoRepo;
+
+    public ArchivoServiceImpl(ArchivoRepository archivoRepo) {
+        this.archivoRepo = archivoRepo;
+    }
 
     /**
      * Obtenemos todos los archivos paginados en el número de elementos dados.

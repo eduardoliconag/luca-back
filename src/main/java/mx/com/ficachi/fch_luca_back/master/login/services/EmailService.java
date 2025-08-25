@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Service;
 
@@ -14,7 +13,7 @@ public interface EmailService {
 
     int sendMailWithTemplate(String destinatario) throws MessagingException;
 
-    String sendMailNewUser(String destinatario, String psw) throws MessagingException;
+    void sendMailNewUser(String destinatario, String psw) throws MessagingException;
 
     Integer resetPassword(String password, HttpServletResponse response);
 

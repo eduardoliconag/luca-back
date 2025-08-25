@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_ESTADO;
+
 @Service
 public class CentroDeCostoServiceImpl implements CentroDeCostoService{
 
@@ -38,9 +40,9 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         Map<String, Object> resultado = new HashMap<>();
         CentroDeCosto padre = centroDeCostoRepo.findPorId(sup);
         if(sup != 0 && padre == null){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
         } else if(!nom.matches("^.{1,45}$")){
-            resultado.put("Estado", 2);
+            resultado.put(CADENA_ESTADO, 2);
         } else {
             CentroDeCosto nuevo = new CentroDeCosto();
             if (sup != 0) {
@@ -52,7 +54,7 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
             }
             nuevo.setNombre(nom);
             centroDeCostoRepo.save(nuevo);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
         return resultado;
     }
@@ -68,13 +70,13 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         Map<String, Object> resultado = new HashMap<>();
         CentroDeCosto current = centroDeCostoRepo.findPorId(id);
         if(current == null){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
         } else if(!nom.matches("^.{1,45}$")){
-            resultado.put("Estado", 2);
+            resultado.put(CADENA_ESTADO, 2);
         } else {
             current.setNombre(nom);
             centroDeCostoRepo.save(current);
-            resultado.put("Estado", 0);
+            resultado.put(CADENA_ESTADO, 0);
         }
         return resultado;
     }
@@ -90,14 +92,14 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         CentroDeCosto centro = centroDeCostoRepo.findPorId(id);
 
         if(centro == null){
-            resultado.put("Estado", 4);
+            resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
 
         List<Map<String, Object>> nodosBD = NodeTree.buildTree(centroDeCostoRepo.obtenerCentrosDeCostos(), id);
         List<Integer> eliminados = buscadorDeDescendencia(nodosBD);
         eliminados.forEach(current -> centroDeCostoRepo.deleteById((long) current));
-        resultado.put("Estado", 0);
+        resultado.put(CADENA_ESTADO, 0);
         return resultado;
     }
 

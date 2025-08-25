@@ -36,9 +36,10 @@ public class Traslado {
 
         for (Impuesto imp : trasladados) {
             switch (imp.getImpuesto()) {
-                // Revisar el porque no usamos el if/else.
+                // Revisar el porqué no usamos el if/else.
                 case "002": iva = iva.add(imp.getImporteSeguro()); break;
                 case "003": ieps = ieps.add(imp.getImporteSeguro()); break;
+                default: break;
             }
         }
 

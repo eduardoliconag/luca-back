@@ -1,8 +1,5 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -10,7 +7,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,16 +24,19 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class GestionUsuarios {
     Logger logger = Logger.getLogger(GestionUsuarios.class.getName());
 
-    @Autowired
-    private UsuarioService usuarioService;
-    @Autowired
-    private ConsultaDePermisos consultaDePermisos;
-    @Autowired
-    private EmpresaService empresaService;
+    private final UsuarioService usuarioService;
+    private final ConsultaDePermisos consultaDePermisos;
+    private final EmpresaService empresaService;
+
+    public GestionUsuarios(UsuarioService usuarioService, ConsultaDePermisos consultaDePermisos, EmpresaService empresaService) {
+        this.usuarioService = usuarioService;
+        this.consultaDePermisos = consultaDePermisos;
+        this.empresaService = empresaService;
+    }
 
     /**
      * Endpoint que permite obtener la lista de usuarios.
-     * @param page la pagina que el usuario desea consultar
+     * @param page la página que el usuario desea consultar
      * @param nombre filtro por nombre
      * @param correo filtro por correo
      * @param tipo filtro por tipo de usuario

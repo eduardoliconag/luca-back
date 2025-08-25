@@ -4,7 +4,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.Arch
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -29,15 +28,13 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @RequestMapping( "/fch-luca/archivos" )
 public class AdministradorDeArchivos {
 
-    @Autowired
     private final ArchivoService archivoServ;
-
-    @Autowired
-    private ConsultaDePermisos consultaDePermisos;
+    private final ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(AdministradorDeArchivos.class.getName());
 
-    public AdministradorDeArchivos(ArchivoService archivoServ) {
+    public AdministradorDeArchivos(ArchivoService archivoServ, ConsultaDePermisos consultaDePermisos) {
+        this.consultaDePermisos = consultaDePermisos;
         this.archivoServ = archivoServ;
     }
 
@@ -69,7 +66,7 @@ public class AdministradorDeArchivos {
             String fileName = file.getOriginalFilename();
             if (fileName == null){
                 return ResponseEntity.badRequest().body("1");
-            } else if (!(fileName.endsWith(".pdf") || fileName.endsWith(".xls") || fileName.endsWith(".xlsx"))) {
+            } else if (!(fileName.endsWith(".pdf") || fileName.endsWith(".xls") || fileName.endsWith(EXTENSION_XLSX))) {
                 return ResponseEntity.badRequest().body("2");
             }
             return ResponseEntity.ok().body(archivoServ.subirArchivo(file.getInputStream(), fileName).toMap());

@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
-import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

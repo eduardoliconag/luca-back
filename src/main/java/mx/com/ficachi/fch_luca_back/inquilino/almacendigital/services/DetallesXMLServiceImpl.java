@@ -37,6 +37,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
     private final ArchivoRepository archivoRepository;
+    private DetallesXMLServiceImpl detallesXMLServiceImplProxy;
+
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
     @Autowired
@@ -50,8 +52,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
         this.archivoRepository = archivoRepository;
+        this.detallesXMLServiceImplProxy = this;
     }
 
+    /**
+     * Metodo que procesa los filtros para la búsqueda de detalles de xml para que se pueda hacer la consulta a la base de datos
+     * @param filtros el map con los filtros los cuales se deben validar
+     * @return la lista de detalles de xml
+     */
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
@@ -74,7 +82,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         boolean esEmision = diaEmision != null;
 
-        Integer estatus = null;
+        Integer estatus;
         boolean filtrarNulos = false;
 
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
@@ -231,7 +239,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
             int contador = 1;
             for (ByteArrayInputStream archivo : archivos) {
-                String nombreArchivo = nombreBase + "_" + contador + ".xlsx";
+                String nombreArchivo = nombreBase + "_" + contador + EXTENSION_XLSX;
                 ZipEntry zipEntry = new ZipEntry(nombreArchivo);
                 zipOutputStream.putNextEntry(zipEntry);
 
@@ -264,10 +272,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         if (!respuesta.isEmpty()) return respuesta;
         try{
         asignarCentroCosto(asignacionCentroCosto);
-        verificacionMultiple(listaVerificacion);
-        cancelados(listaCancelados);
-        descartados(listaDescartados);
-        deshacerDescarteCancelacionOVinculacion(listaVigentes);
+        detallesXMLServiceImplProxy.verificacionMultiple(listaVerificacion);
+        detallesXMLServiceImplProxy.cancelados(listaCancelados);
+        detallesXMLServiceImplProxy.descartados(listaDescartados);
+        detallesXMLServiceImplProxy.deshacerDescarteCancelacionOVinculacion(listaVigentes);
 
         respuesta.put(KEY_ESTATUS, String.valueOf(CODIGO_EXITO));
         }catch (Exception e){
@@ -303,7 +311,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 verificados = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDI(verificados));
             }
         }
-
         for (Integer idDetalleXMl : verificados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
             if (estatusActual != 1) {
@@ -316,7 +323,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     @Transactional
     public void cancelados(List<Integer> listaCancelados){
-
         if(listaCancelados.isEmpty()) return;
 
         for (Integer idDetalleXMl : listaCancelados) {
@@ -405,24 +411,24 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         consulta.put("tipo", cfdi.get("tipo_comprobante"));
         consulta.put("metodoPago", cfdi.get("metodo_pago"));
         consulta.put("formaPago", cfdi.get("id_forma_pago"));
-        consulta.put("total", cfdi.get("total"));
-        consulta.put("centroCosto", cfdi.get("total"));
+        consulta.put(DATOSCFDIXML_TOTAL, cfdi.get(DATOSCFDIXML_TOTAL));
+        consulta.put("centroCosto", cfdi.get(DATOSCFDIXML_TOTAL));
 
         List<Map<String, Object>> productos = new ArrayList<>();
         for (int i = 0; i < detallesXML.size(); i++) {
             Map<String, Object> detalle = new HashMap<>(detallesXML.get(i));
-            if (filtro != null && !detalle.get("producto").toString().toLowerCase().contains(filtro.toLowerCase())) {
+            if (filtro != null && !detalle.get(DETALLESXML_PRODUCTO).toString().toLowerCase().contains(filtro.toLowerCase())) {
                 continue; // No coincide, lo ignoro
             }
             Map<String, Object> producto = new HashMap<>();
             String cantidad = formatoCantidad.format(new BigDecimal(String.valueOf(detalle.get("cantidad"))));
             BigDecimal precioUnitario = new BigDecimal(String.valueOf(detalle.get("precio_unitario")));
-            BigDecimal total = new BigDecimal(String.valueOf(detalle.get("total")));
+            BigDecimal total = new BigDecimal(String.valueOf(detalle.get(DATOSCFDIXML_TOTAL)));
 
             String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle.get("id_clave_producto_servicio").toString());
             producto.put("#", i + 1);
             producto.put("idDetalleXML", detalle.get("id_detalle_xml"));
-            producto.put("producto", detalle.get("producto"));
+            producto.put(DETALLESXML_PRODUCTO, detalle.get(DETALLESXML_PRODUCTO));
             producto.put("claveDescripcion", claveDescripcion);
             producto.put("cantidad", cantidad);
             producto.put("precioU", "$ " + Utilities.formatoPesos.format(precioUnitario));
@@ -452,10 +458,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         };
         datosXml.put("tipo", tipo);
 
-        BigDecimal total = (BigDecimal) datosXml.get("total");
+        BigDecimal total = (BigDecimal) datosXml.get(DATOSCFDIXML_TOTAL);
         String moneda = String.valueOf(datosXml.get("id_moneda"));
         String totalFormateado = !moneda.equals("XXX") ? "$ " + Utilities.formatoPesos.format(total) + " " + moneda : "-";
-        datosXml.put("total", totalFormateado);
+        datosXml.put(DATOSCFDIXML_TOTAL, totalFormateado);
         datosXml.remove("id_moneda");
 
         return datosXml;

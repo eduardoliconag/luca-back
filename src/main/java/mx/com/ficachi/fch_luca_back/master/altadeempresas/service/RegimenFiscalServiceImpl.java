@@ -1,18 +1,16 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.Persona;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.RegimenFiscal;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenFiscalRepository;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.TipoRegimenRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONObject;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,10 +19,11 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class RegimenFiscalServiceImpl implements RegimenFiscalService {
 
-    @Autowired
-    RegimenFiscalRepository regimenFiscalRepository;
-    @Autowired
-    TipoRegimenRepository tipoRegimenRepository;
+    private final RegimenFiscalRepository regimenFiscalRepository;
+
+    public RegimenFiscalServiceImpl(RegimenFiscalRepository regimenFiscalRepository) {
+        this.regimenFiscalRepository = regimenFiscalRepository;
+    }
 
     //Hace la relacion de una persona y el regimen fiscal
     @Override
@@ -50,7 +49,7 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         regimenFiscalRepository.saveAll(listaRegimenFiscal);
         TenantContext.regresarALastTenant();
     }
-    //guarda regimen fiscal, obteniendo tambien una persona para poder hacer la relación correctamente
+    //guarda regimen fiscal, obteniendo también una persona para poder hacer la relación correctamente
     @Override
     public void guardarListaRegimenFiscal(String busqueda, Persona persona){
         try {
@@ -70,7 +69,8 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
                 regimenFiscalRepository.save(regimenFiscal);
                 TenantContext.regresarALastTenant();
             });
-        }catch ( Exception e){
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException(e);
         }
     }
     //Guarda una lista de regimen fiscales en formato json, obteniendo una persona para poder hacer la relación correctamente

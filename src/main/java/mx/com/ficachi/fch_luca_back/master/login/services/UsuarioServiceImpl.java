@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
@@ -41,7 +40,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional(readOnly = true)
     public List<Usuario> findAll() {
-        return (List<Usuario>) usuarioRepository.findAll(); // Buscar todos los usuarios
+        return usuarioRepository.findAll(); // Buscar todos los usuarios
     }
 
     @SuppressWarnings("null")
@@ -278,7 +277,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
 
             if (permisosUsuario == null) {
-                throw new RuntimeException("No se encontraron permisos para el usuario: " + TenantContext.getCurrentUser());
+                throw new IllegalArgumentException("No se encontraron permisos para el usuario: " + TenantContext.getCurrentUser());
             }
 
             if (modulo.equals("configuracion")) {
@@ -311,7 +310,7 @@ public class UsuarioServiceImpl implements UsuarioService {
                 }
             }
         }catch (Exception e) {
-            throw new RuntimeException("Error al obtener los permisos del usario: " + TenantContext.getCurrentUser() + ":  " + e.getMessage());
+            throw new IllegalArgumentException("Error al obtener los permisos del usario: " + TenantContext.getCurrentUser() + ":  " + e.getMessage());
         }
         return datosPermisos;
     }

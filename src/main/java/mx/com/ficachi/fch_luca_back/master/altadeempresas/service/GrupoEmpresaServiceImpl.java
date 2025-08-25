@@ -3,16 +3,17 @@ package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.GrupoEmpresa;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.GrupoEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
 @Service
 public class GrupoEmpresaServiceImpl implements GrupoEmpresaService{
-    @Autowired
-    GrupoEmpresaRepository grupoEmpresaRepository;
+    private final GrupoEmpresaRepository grupoEmpresaRepository;
 
+    public GrupoEmpresaServiceImpl(GrupoEmpresaRepository grupoEmpresaRepository) {
+        this.grupoEmpresaRepository = grupoEmpresaRepository;
+    }
     @Override
     public void guardarGrupoEmpresa(GrupoEmpresa grupoEmpresa) {
         TenantContext.regresarAGeneral();

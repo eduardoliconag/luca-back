@@ -45,8 +45,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String rfc = TenantContext.getCurrentRfc();
         String usuario = TenantContext.getCurrentUser();
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, usuario);
-        Map<String, Object> resultado = resultadosHilos.get(key);
-        return resultado;
+        return resultadosHilos.get(key);
     }
 
     public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ) {
@@ -108,7 +107,7 @@ public class ConexionSATImpl implements ConexionSAT{
         } catch (Exception e) {
             // Manejo de errores: si ocurre una excepción, establece el estado en 4
             est = CODIGO_SNCOINCIDENCIAS;
-            logger.log(Level.SEVERE, "Error al consultar credenciales: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, String.format("Error al consultar credenciales: %s", e.getMessage()));
         }
 
         // Retorna un mapa con la información de la llave, certificado y estado
@@ -287,10 +286,6 @@ public class ConexionSATImpl implements ConexionSAT{
         if (!hayResultados) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
-
-        // Eliminamos los resultados ya entregados y el ID del bot
-//        resultadosHilos.remove(key);
-//        resultado.remove(CADENA_IDBOT);
 
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado);
     }
@@ -545,7 +540,7 @@ public class ConexionSATImpl implements ConexionSAT{
             sessionServ.registerDescargaBot(3, Integer.parseInt(solicitud.getDiaInicio()), 0, botId);
 
             // Lectura de salida y errores del proceso
-            leerSalidaProceso(reader, solicitud, botId, key);
+            leerSalidaProceso(reader, solicitud, botId);
             leerErroresProceso(errorReader, botId, key, keyProceso);
 
             // Esperar a que el proceso termine y obtener el código de salida
@@ -566,8 +561,8 @@ public class ConexionSATImpl implements ConexionSAT{
     /**
      * Se encarga de revisar las respuestas que recibimos del bot para poder llevar un control del avance del proceso.
      */
-    private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String botId,
-                                   String key) throws IOException, InterruptedException {
+    private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String botId)
+            throws IOException {
         String line;
         int totalElementos = 1;
         int nLinea = 1;
@@ -623,28 +618,6 @@ public class ConexionSATImpl implements ConexionSAT{
      * Solo nos interesa la primera línea del error, que es donde devuelve la causa del error específico.
      */
     private void leerErroresProceso(BufferedReader errorReader, String botId, String key, String keyProceso) throws IOException, InterruptedException {
-//        String line = null;
-//        // Leer la primera línea de error
-//        try {
-//            line = errorReader.readLine();
-//        } catch (IOException e) {
-//            throw new IOException(e.getMessage());
-//        }
-//
-//        if (line != null) {
-//            String errorMessage;
-//            if(line.contains("login")){
-//                errorMessage = line.replace("Error: login", CARACTER_VACIO);
-//            } else {
-//                errorMessage = MENSAJE_ERROR_BOT;
-//                logger.severe(line);
-//            }
-//            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-//                    botId, errorMessage));
-//
-//            sessionServ.registerDescargaBot(-1, 0, 0, botId);
-//        }
-
         //cambio para poder leer los errores del archivo js para leerlos con el reader
         StringBuilder errorBuilder = new StringBuilder();
         String line;

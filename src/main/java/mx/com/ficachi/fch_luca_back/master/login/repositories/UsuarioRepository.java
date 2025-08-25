@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.repositories;
 
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
-import org.json.JSONObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,22 +37,20 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
 	@Transactional (readOnly = true)
 	@Query( value = """
-			SELECT
-		    CONCAT(CONCAT(nombre,' '),
+			SELECTCONCAT(CONCAT(nombre,' '),
 			IF(nombres IS NULL,'',CONCAT(nombres,' ')),
 			CONCAT(primer_apellido,' '),
 			IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
 			) AS nombre_completo,
-				correo,
-				tipo_usuario
-			FROM
-				fch_luca_general.usuario_general
+			correo,
+			tipo_usuario
+			FROM fch_luca_general.usuario_general
 			WHERE
-				(    CONCAT(CONCAT(nombre,' '),
-			 IF(nombres IS NULL,'',CONCAT(nombres,' ')),
-			 CONCAT(primer_apellido,' '),
-			 IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
-			 )) COLLATE utf8mb4 LIKE CONCAT('%',:nombres, '%')
+			(    CONCAT(CONCAT(nombre,' '),
+			IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+			CONCAT(primer_apellido,' '),
+			IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+			)) COLLATE utf8mb4 LIKE CONCAT('%',:nombres, '%')
 			ORDER BY nombre_completo
 			""",nativeQuery = true )
 	List<Map<String,Object>> obtenerUsuariosPorNombre(@Param ("nombres") String nombre);
@@ -61,17 +58,17 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Transactional (readOnly = true)
 	@Query(value = """
 			SELECT
-					CONCAT(CONCAT(nombre,' '),
-					IF(nombres IS NULL,'',CONCAT(nombres,' ')),
-					CONCAT(primer_apellido,' '),
-					IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
-					) AS nombre_completo,
-				correo,
-			    tipo_usuario
+			CONCAT(CONCAT(nombre,' '),
+			IF(nombres IS NULL,'',CONCAT(nombres,' ')),
+			CONCAT(primer_apellido,' '),
+			IF(segundo_apellido IS NULL,'',CONCAT(segundo_apellido))
+			) AS nombre_completo,
+			correo,
+			tipo_usuario
 			FROM
-			    fch_luca_general.usuario_general
-			    WHERE correo LIKE CONCAT('%',:correo,'%')
-			    ORDER BY nombre_completo
+			fch_luca_general.usuario_general
+			WHERE correo LIKE CONCAT('%',:correo,'%')
+			ORDER BY nombre_completo
 			""", nativeQuery = true)
 	List<Map<String,Object>> obtenerUsuariosPorCorreo(@Param ("correo") String correo);
 
@@ -84,12 +81,12 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Transactional (readOnly = true)
 	@Query( value = """
 			SELECT CONCAT_WS(' ', uG.nombre, uG.nombres, uG.primer_apellido, uG.segundo_apellido) AS nombre_completo,
-					uG.correo, uG.id_usuario_general, uE.id_usuario_empresa, uG.tipo_usuario
-				FROM fch_luca_general.usuarios_empresas uE
-					LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
-				WHERE uE.estatus = 1 AND uE.id_empresa = :idEmpresa AND CONCAT_WS(' ', uG.nombre, uG.nombres, 
-					uG.primer_apellido, uG.segundo_apellido) LIKE CONCAT('%', :nombre, '%') AND uG.correo LIKE 
-					CONCAT('%', :correo, '%') ORDER BY nombre_completo
+			uG.correo, uG.id_usuario_general, uE.id_usuario_empresa, uG.tipo_usuario
+			FROM fch_luca_general.usuarios_empresas uE
+			LEFT JOIN fch_luca_general.usuario_general uG ON uG.id_usuario_general = uE.id_usuario_general
+			WHERE uE.estatus = 1 AND uE.id_empresa = :idEmpresa AND CONCAT_WS(' ', uG.nombre, uG.nombres,
+			uG.primer_apellido, uG.segundo_apellido) LIKE CONCAT('%', :nombre, '%') AND uG.correo LIKE
+			CONCAT('%', :correo, '%') ORDER BY nombre_completo
 			""", nativeQuery = true)
 	Page<Map<String, Object >> buscarPorNombreOCorreo(@Param ("nombre")String nombre, @Param("correo")String correo,
 													  @Param ("idEmpresa")Long idEmpresa, Pageable pageable);
@@ -98,15 +95,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			SELECT COLUMN_TYPE
 			FROM INFORMATION_SCHEMA.COLUMNS
 			WHERE TABLE_NAME = 'usuario_general' AND COLUMN_NAME = 'tipo_usuario';
-					""", nativeQuery = true)
-	String obtenerTiposDeUsuario();
-
-	@Modifying
-	@Transactional
-	@Query (value = """
-			UPDATE fch_luca_general.usuario_general SET permisos = :permisos WHERE id_usuario_general = :idUsuario;
 			""", nativeQuery = true)
-	void asignarPermisos (@Param ("permisos")String permisos, @Param ("idUsuario") Long idUsuario);
+	String obtenerTiposDeUsuario();
 
 	/**
 	 * Retorna los usuarios activos que cumplan con el filtro y no sean de tipo Fábrica.
@@ -114,11 +104,11 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	 */
 	@Query(value = """
 			SELECT correo, CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) AS nombre_completo,
-				id_usuario_general, tipo_usuario, id_cliente
-				FROM fch_luca_general.usuario_general
-			    WHERE (CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) LIKE CONCAT('%', :filtro, '%') OR
-					correo LIKE CONCAT('%', :filtro, '%')) AND tipo_usuario != 'Fábrica' AND estatus = 1
-				ORDER BY nombre_completo
+			id_usuario_general, tipo_usuario, id_cliente
+			FROM fch_luca_general.usuario_general
+			WHERE (CONCAT_WS(' ', nombre, nombres, primer_apellido, segundo_apellido) LIKE CONCAT('%', :filtro, '%') OR
+			correo LIKE CONCAT('%', :filtro, '%')) AND tipo_usuario != 'Fábrica' AND estatus = 1
+			ORDER BY nombre_completo
 			""", nativeQuery = true)
 	Page<Map<String, Object>> obtenerUsuario(@Param("filtro") String filtro, Pageable pageable);
 
@@ -136,7 +126,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Transactional ( readOnly = true )
 	@Query(value = """
 			SELECT id_usuario_general FROM fch_luca_general.usuario_general WHERE correo = :correo
-            """,nativeQuery = true )
+			""",nativeQuery = true )
 	Long findIDPorCorreo(String correo);
 
 	/**
@@ -147,8 +137,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	@Modifying
 	@Transactional
 	@Query(value = """
-        UPDATE fch_luca_general.usuario_general 
-        SET ultima_conexion = :fecha 
+        UPDATE fch_luca_general.usuario_general
+        SET ultima_conexion = :fecha
         WHERE correo = :correo
         """, nativeQuery = true)
 	void cambiarUltimaConexion(@Param("correo") String correo, @Param("fecha") String fecha);

@@ -47,16 +47,16 @@ public class AdministradorDeSucursales {
         }
         try{
             JSONObject json = new JSONObject(datos);
-            String nombre = json.isNull("nombre") ? "" : json.getString("nombre");
-            String codigo = json.isNull("codigo") ? "" : json.getString("codigo");
+            String nombre = json.isNull(PLANTILLA_NOMBRECOLUMNA_NOMBRE) ? "" : json.getString(PLANTILLA_NOMBRECOLUMNA_NOMBRE);
+            String codigo = json.isNull(CADENA_CODIGO) ? "" : json.getString(CADENA_CODIGO);
             Map<String, Object> body = sucursalServ.darDeAltaSucursal(nombre.trim(), codigo.trim());
-            if(body.get("Estado").equals(0)){
+            if(body.get(CADENA_ESTADO).equals(0)){
                 return ResponseEntity.ok(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (JSONException e){
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 
@@ -86,13 +86,13 @@ public class AdministradorDeSucursales {
             if(!sucursal.isEmpty()) {
                 return ResponseEntity.ok().body(sucursal);
             }
-            Map<String,Object> body = new HashMap<String,Object>();
+            Map<String,Object> body = new HashMap<>();
 
-            body.put("Estado",4);
-            return ResponseEntity.badRequest().body(body);
+            body.put(CADENA_ESTADO,4);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 
@@ -112,16 +112,16 @@ public class AdministradorDeSucursales {
         try{
             JSONObject json = new JSONObject(datos);
             Long id = json.getLong("id");
-            String nombre = json.isNull("nombre") ? "" : json.getString("nombre");
-            String codigo = json.isNull("codigo") ? "" : json.getString("codigo");
+            String nombre = json.isNull(PLANTILLA_NOMBRECOLUMNA_NOMBRE) ? "" : json.getString(PLANTILLA_NOMBRECOLUMNA_NOMBRE);
+            String codigo = json.isNull(CADENA_CODIGO) ? "" : json.getString(CADENA_CODIGO);
             Map<String, Object> body = sucursalServ.actualizarSucursal(id, nombre.trim(), codigo.trim());
-            if(body.get("Estado").equals(0)){
+            if(body.get(CADENA_ESTADO).equals(0)){
                 return ResponseEntity.ok(body);
             }
-            return ResponseEntity.badRequest().body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (JSONException e){
             logger.log(Level.SEVERE,e.getMessage(),e);
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 
@@ -141,7 +141,7 @@ public class AdministradorDeSucursales {
         JSONObject json = new JSONObject(request);
         Long id = json.getLong("id");
         Map<String, Object> body = sucursalServ.eliminarSucursal(id);
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);

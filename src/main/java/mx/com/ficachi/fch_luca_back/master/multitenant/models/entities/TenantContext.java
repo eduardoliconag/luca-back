@@ -131,7 +131,7 @@ public class TenantContext {
      */
     public static void regresarALastTenant(){
         logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_REGRESARANTERIOR);
-        setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()).toString());
+        setCurrentTenant(getLastCurrentTenantList().get(getCurrentUser()));
         getLastCurrentTenantList().remove(getCurrentUser());
     }
 
@@ -140,7 +140,7 @@ public class TenantContext {
      * <li>TRUE - La ultimá interacción fue por el usuario.</li>
      * <li>FALSE - La ultimá interacción fue por actualización de token temporal.</li>
      */
-    public static Boolean getCurrentInteraction() {
+    public static boolean getCurrentInteraction() {
         return currentInteractionList.get(currentUser.get());
     }
 

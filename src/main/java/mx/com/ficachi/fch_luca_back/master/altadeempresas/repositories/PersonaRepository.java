@@ -8,8 +8,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Repository
 public interface PersonaRepository extends JpaRepository <Persona, Long > {
 
@@ -23,7 +21,7 @@ public interface PersonaRepository extends JpaRepository <Persona, Long > {
     @Query(value = """
             SELECT * FROM fch_luca_general.personas WHERE nombre_comercial = :nombreComercial
             """,nativeQuery = true )
-    public Persona findPorNombreComercial ( String nombreComercial);;
+    public Persona findPorNombreComercial ( String nombreComercial);
 
     @Transactional( readOnly = true )
     @Modifying

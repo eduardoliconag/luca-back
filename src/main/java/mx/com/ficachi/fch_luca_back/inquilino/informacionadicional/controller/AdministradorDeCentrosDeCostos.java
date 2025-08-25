@@ -52,7 +52,7 @@ public class AdministradorDeCentrosDeCostos {
         int superior = json.getInt("superior");
         String nombre = json.getString("nombre");
         Map<String, Object> body = centroDeCostosServ.darDeAltaCentro(superior, nombre.trim());
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -75,7 +75,7 @@ public class AdministradorDeCentrosDeCostos {
         int identificador = json.getInt("id");
         String nombre = json.getString("nombre");
         Map<String, Object> body = centroDeCostosServ.actualizarCentro(identificador, nombre.trim());
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -98,7 +98,7 @@ public class AdministradorDeCentrosDeCostos {
         JSONObject json = new JSONObject(request);
         int id = json.getInt("id");
         Map<String, Object> body = centroDeCostosServ.eliminarCentro(id);
-        if(body.get("Estado").equals(0)){
+        if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);

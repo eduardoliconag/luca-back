@@ -7,28 +7,36 @@ import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 @Service
 public class SessionNotifier {
 
     private final SimpMessagingTemplate template;
     private final SimpUserRegistry userRegistry;
+    private static final String CHANNEL = "/queue/session-notify";
 
     public SessionNotifier(SimpMessagingTemplate template, SimpUserRegistry userRegistry) {
         this.template = template;
         this.userRegistry = userRegistry;
     }
 
+    /**
+     * Notifica a la sesión principal que se ha detectado otra sesion abierta para comenzar el contador de decisión
+     * @param correo el correo del usuario al que se le notificará
+     * @param uuidActual el id de la sesión principal a la cual se le notificará
+     * @param infoB información adicional de la cuenta secundaria
+     */
     public void notificarOtraSesion (String correo, String uuidActual, Map<String, Object> infoB) {
         String principalActual = correo + uuidActual;
 
         for(SimpUser user : userRegistry.getUsers()) {
             String principalName = user.getName();
-            if (principalName != null
-                    && principalName.startsWith(correo)
+            if (principalName.startsWith(correo)
                     && !principalName.equals(principalActual)) {
                 template.convertAndSendToUser(
                         principalName,
-                        "/queue/session-notify",
+                        CHANNEL,
                         Map.of(
                                 "type", "Segunda Sesion Detectada",
                                 "fromUuid", uuidActual,
@@ -40,23 +48,17 @@ public class SessionNotifier {
         }
     }
 
+    /**
+     * Notifica al cliente que la sesion debe ser cerrada
+     * @param correo email del usuario
+     * @param uuidDestino el uuid de la sesion a cerrar
+     */
     public void notificarCierreSesionEspecifica(String correo, String uuidDestino) {
         String principalDestino = correo + "|" + uuidDestino;
         template.convertAndSendToUser(
                 principalDestino,
-                "/queue/session-notify",
-                Map.of("type","FORCE_LOGOUT","uuid", uuidDestino,"ts", System.currentTimeMillis())
+                CHANNEL,
+                Map.of("type","FORCE_LOGOUT", CADENA_UUID, uuidDestino,"ts", System.currentTimeMillis())
         );
     }
-
-    public void notificarPreferida(String correo, String uuidDestino) {
-        String principalDestino = correo + "|" + uuidDestino;
-        template.convertAndSendToUser(
-                principalDestino,
-                "/queue/session-notify",
-                Map.of("type","SESSION_PREFERRED","uuid", uuidDestino,"ts", System.currentTimeMillis())
-        );
-    }
-
-
 }

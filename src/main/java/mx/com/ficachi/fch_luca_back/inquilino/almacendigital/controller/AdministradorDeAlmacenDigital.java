@@ -4,7 +4,6 @@ import com.itextpdf.text.DocumentException;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.AlmacenDigitalService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
@@ -31,7 +30,6 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @RequestMapping( "/fch-luca/almacen-digital" )
 public class AdministradorDeAlmacenDigital {
 
-    private final AlmacenDigitalService almacenDigitalServ;
     private final DetallesXMLService detallesXMLService;
     private final CatalogoUsosCFDIService catalogoUsosCFDIService;
     private final CatalogoFormaPagoService catalogoFormasPagoService;
@@ -40,10 +38,9 @@ public class AdministradorDeAlmacenDigital {
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
-    public AdministradorDeAlmacenDigital(AlmacenDigitalService almacenDigitalServ, DetallesXMLService detallesXMLService,
+    public AdministradorDeAlmacenDigital(DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
                                          ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF) {
-        this.almacenDigitalServ = almacenDigitalServ;
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
@@ -51,6 +48,11 @@ public class AdministradorDeAlmacenDigital {
         this.generarArchivoPDF = generarArchivoPDF;
     }
 
+    /**
+     * Metodo el cual obtiene la lista paginada de los datos de los xmls
+     * @param filtros Es un map con los filtros para la busqueda
+     * @return retorna la lista paginada de los detalles de los xml
+     */
     @PutMapping("/obtener-lista-xml")
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros) {
 
@@ -63,8 +65,13 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
+    /**
+     * Metodo el cual obtiene los datos de un xml especifico
+     * @param idDetalleXML el ID del xml del que se desea obtener sus datos
+     * @return retorna los datos del xml en un map
+     */
     @GetMapping("/obtener-datos-xml")
-    public ResponseEntity<?> obtenerDatosXml(@RequestParam int idDetalleXML) {
+    public ResponseEntity<Map<String, Object>> obtenerDatosXml(@RequestParam int idDetalleXML) {
         try {
             return ResponseEntity.ok().body(detallesXMLService.obtenerDatosXML(idDetalleXML));
         }catch (Exception e){
@@ -74,78 +81,110 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
+    /**
+     * Muestra la lista de los usos de CFDI con su id para poder utilizarlo como filtro
+     * @param filtro filtro por nombre de los usos de CFDI
+     * @param pagina pagina la que el usuario consulta
+     * @return retorna la lista paginada de los usos de CFDI
+     */
     @GetMapping("/filtro-usos-cfdi")
     public ResponseEntity<?> obtenerFiltrosUsosCFDI(@RequestParam(required = false) String filtro,
                                                     @RequestParam(defaultValue = "0") int pagina) {
         return ResponseEntity.ok().body(catalogoUsosCFDIService.catalogoUsosCFDI(filtro, pagina).getContent());
     }
 
+    /**
+     * Muestra la lista de las formas de pago con su id para poder utilizarlo como filtro
+     * @param filtro filtro por nombre de las formas de pago
+     * @param pagina pagina la que el usuario consulta
+     * @return retorna la lista paginada de las formas de pago
+     */
     @GetMapping("/obtener-formas-pago")
     public ResponseEntity<?> obtenerFormasPago(@RequestParam(required = false) String filtro,
                                                @RequestParam(defaultValue = "0") int pagina) {
         return ResponseEntity.ok().body(catalogoFormasPagoService.catalogoFormasPago(filtro, pagina).getContent());
     }
 
+    /**
+     * Muestra una lista de los detalles de un xml junto con los detalles de sus productos o servicios en caso de que existan
+     * @param idDetalleXML el ID del xml del cual se desea obtener sus detalles y productos
+     * @param filtro filtro por nombre de los productos o servicios
+     * @return retorna el map de los detalles del xml junto con los detalles de sus productos
+     */
     @GetMapping("/mostrar-productos-xml")
     public ResponseEntity<?> mostrarProductosXML(@RequestParam int idDetalleXML, @RequestParam(required = false) String filtro) {
-
         return ResponseEntity.ok().body(detallesXMLService.mostrarDetallesXML(idDetalleXML, filtro));
-
     }
 
+    /**
+     *Endpoint que consulta los datos de un xml guardado en la base de datos, para luego poder generar un archivo de Excel
+     * el cual contiene todos los detalles de un xml. En caso de que sean generados más de un archivo, estos se comprimen en un zip
+     * @param periodo ese el mes del cual se desea obtener los detalles, Este debe obtener en un formato de 2 dígitos
+     * @param ejercicio ese el año del cual se desea obtener los detalles, Este debe obtener en un formato de 4 dígitos
+     * @return retorna el archivo excel con los detalles de los xml
+     */
     @GetMapping("/exportar-detalles-xml")
     public ResponseEntity<?> exportarDetallesXML(@RequestParam String periodo,
                                                  @RequestParam String ejercicio) {
         String filtro = ejercicio + "-" + periodo;
         List<Map<String, Object>> detalles = detallesXMLService.preprocesamientoCFDI(filtro);
-
         List<ByteArrayInputStream> archivosExcel = archivosDetallesXML.exportarDetallesXMLPorLotes(detalles);
         String nombreArchivo = detallesXMLService.armarNombreExcel(periodo, ejercicio);
-
         ByteArrayInputStream archivo;
         String extension;
         MediaType contentType;
 
         if (archivosExcel.size() > 1) {
             archivo = detallesXMLService.comprimirArchivosExcel(archivosExcel, nombreArchivo);
-            extension = ".zip";
+            extension = EXTENSION_ZIP;
             contentType = MediaType.APPLICATION_OCTET_STREAM;
         } else {
             archivo = archivosExcel.get(0);
-            extension = ".xlsx";
+            extension = EXTENSION_XLSX;
             contentType = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         }
-
         InputStreamResource resource = new InputStreamResource(archivo);
-
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + nombreArchivo + extension)
                 .contentType(contentType)
                 .body(resource);
     }
 
+    /**
+     *Endpoint que obtiene un map con los datos a guardar en la base de datos, de los cuales se guardan la verificación multiple,
+     * el cambio de estatus de los detalles y la asignación de centros de costo
+     * @param detallesXML Es un map con los datos a guardar, esto incluye la verificación multiple, con la posibilidad de omitir XML,
+     *                    El cambio de estatus ha cancelado, descartado y vigente, así como el map que contiene la relación de los
+     *                    detalles con los centros de costo
+     * @return retorna un estado 0 de éxito o uno 5 de error inesperado junto con un mensaje describiendo el error
+     */
     @PostMapping("/guardar-datos-detalles-xml")
-    public ResponseEntity<?> asignarVerificacionMultiple(@RequestBody Map<String, Object> detallesXML) {
+    public ResponseEntity<Map<String, String>> asignarVerificacionMultiple(@RequestBody Map<String, Object> detallesXML) {
 
         Map<String, String> respuesta = detallesXMLService.mandarAMetodos(detallesXML);
+        if(respuesta.get(KEY_MENSAJE) == null) return ResponseEntity.ok().body(respuesta);
 
-        if(respuesta.get(KEY_MENSAJE) == null) {
-            return ResponseEntity.ok().body(respuesta);
-        }
         return ResponseEntity.badRequest().body(respuesta);
     }
 
+
+    /**
+     *Endpoint que lee un CFDI en formato XML, lo lee, parsea y genera un archivo PDF, en donde con los datos del CFDI
+     * genera un archivo de su representación con el formato de la Empresa
+     * @param idDetalleXML el ID del xml del cual se desea obtener su representación, se obtiene un integer, se consulta el Archivo guardado
+     *                     en el servidor para poder leerlo
+     * @return retorna un archivo PDF con la representación del CFDI con el formato de Ficachi y un estatus 200 o un mensaje de error en caso de que algo llegue a fallar
+     * @throws IOException tira una IOException en caso de que algo relacionado con la lectura del CFDI salga mal
+     */
     @GetMapping("/consultar-representacion")
-    public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws Exception {
+    public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws IOException {
         try {
             CFDI cfdi = archivosDetallesXML.obtenerDatosCDFDI(idDetalleXML);
             byte[] pdfBytes = generarArchivoPDF.generarPDFRepresentacion(cfdi);
-            // **Paso 3: Configurar la respuesta HTTP**
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_PDF);
-            // El nombre del archivo se puede basar en el UUID del CFDI [cite: 78]
             String fileName = cfdi.getComplemento().getTimbreFiscalDigital().getUuid() + ".pdf";
-            headers.setContentDispositionFormData("attachment", fileName);
+            headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
             headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
@@ -156,32 +195,25 @@ public class AdministradorDeAlmacenDigital {
     }
 
     /**
-     * Descarga el 11 excel de la plantilla
-     * @return descarga la plantilla para cargar empresas vacia
+     * Endpoint que busca el CFDI guardado en la base de datos, descarga él .xml almacenado del servidor y la descarga para su uso
+     * @return Retorna un ResponseEntity con el archivo descargado o el mensaje de error en caso de que algo salga mal
      */
     @GetMapping("/descargar-xml")
     public ResponseEntity<?> descargarXML(@RequestParam Integer idDetalleXML){
-
-
         String rute = detallesXMLService.descargarXML(idDetalleXML);
-        File ArchivoXML = new File(rute);
-
-        // Depuración: Verificar la ruta del archivo
-        System.out.println("Ruta del archivo: " + rute);
-
-        if (!ArchivoXML.exists()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("4"+ ArchivoXML);
+        File archivoXML = new File(rute);
+        logger.log(Level.INFO,"Ruta del archivo: {}", rute);
+        if (!archivoXML.exists()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("4"+ archivoXML);
         }
 
         try {
-            Path path = ArchivoXML.toPath();
+            Path path = archivoXML.toPath();
             ByteArrayResource resource = new ByteArrayResource(Files.readAllBytes(path));
-
             return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + ArchivoXML.getName())
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + archivoXML.getName())
                     .contentType(MediaType.parseMediaType("application/xml"))
-                    .contentLength(ArchivoXML.length())
-                    .body(resource);
+                    .contentLength(archivoXML.length()).body(resource);
         } catch (IOException e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());

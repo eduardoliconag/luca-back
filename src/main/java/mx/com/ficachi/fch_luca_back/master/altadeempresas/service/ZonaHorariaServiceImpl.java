@@ -32,7 +32,7 @@ public class ZonaHorariaServiceImpl implements ZonaHorariaService{
     /**
      * Se encarga de obtener las zonas horarias de la BD de manera paginada y aplicando un filtro.
      * @param nombre Cadena que filtra los nombres de las zonas.
-     * @param elementos Cantidad de elementos que tendrá cada pagina.
+     * @param elementos Cantidad de elementos que tendrá cada página.
      * @param pagina Ubicación del solicitante sobre la paginación.
      */
     @Override

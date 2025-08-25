@@ -12,8 +12,12 @@ import java.util.Map;
 @Service
 public class CiudadServiceImpl implements CiudadService{
 
-    @Autowired
-    CiudadRepository ciudadRepo;
+
+    private final CiudadRepository ciudadRepo;
+
+    public CiudadServiceImpl(CiudadRepository ciudadRepo) {
+        this.ciudadRepo = ciudadRepo;
+    }
 
     /**
      * Extraemos todas las ciudades que pertenezcan al estado dado, junto al municipio
@@ -22,7 +26,6 @@ public class CiudadServiceImpl implements CiudadService{
      * @param idMun Identificador del municipio a consultar.
      * @param nombre Cadena para filtrar lista.
      * @param pagina Lista de ciudades.
-     * @return
      */
     @Override
     public List<Map<String, Object>> obtenerListCiudad(Integer idEst, Integer idMun, String nombre, int pagina) {

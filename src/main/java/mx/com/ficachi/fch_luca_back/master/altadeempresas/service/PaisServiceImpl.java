@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.PaisRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -12,8 +11,11 @@ import java.util.Map;
 @Service
 public class PaisServiceImpl implements PaisService{
 
-    @Autowired
-    PaisRepository paisRepo;
+    private final PaisRepository paisRepo;
+
+    public PaisServiceImpl(PaisRepository paisRepo) {
+        this.paisRepo = paisRepo;
+    }
 
     /**
      * Extraemos todos los paises que contengan la cadena de la variable nombre

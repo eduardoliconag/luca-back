@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.RegimenSocietarioRepository;
-import org.hibernate.query.Page;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -13,8 +12,11 @@ import java.util.Map;
 @Service
 public class RegimenSocietarioServiceImpl implements RegimenSocietarioService{
 
-    @Autowired
-    RegimenSocietarioRepository regimenSocietarioRepository;
+    private final RegimenSocietarioRepository regimenSocietarioRepository;
+
+    public RegimenSocietarioServiceImpl(RegimenSocietarioRepository regimenSocietarioRepository) {
+        this.regimenSocietarioRepository = regimenSocietarioRepository;
+    }
 
     @Override
     public boolean existeRegimenSocietario(Long idRegimenSocietario) {
