@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.configuration;
 
+import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.user.SimpUser;
 import org.springframework.messaging.simp.user.SimpUserRegistry;
@@ -59,6 +60,15 @@ public class SessionNotifier {
                 principalDestino,
                 CHANNEL,
                 Map.of("type","FORCE_LOGOUT", CADENA_UUID, uuidDestino,"ts", System.currentTimeMillis())
+        );
+    }
+
+    public void notificarTiempoDeGracia(String correo, String uuidDestino) {
+        String principalDestino = correo + uuidDestino;
+        template.convertAndSendToUser(
+                principalDestino,
+                CHANNEL,
+                Map.of("type","Tiempo de Gracia Iniciado", CADENA_UUID, uuidDestino,"ts", TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION)
         );
     }
 }

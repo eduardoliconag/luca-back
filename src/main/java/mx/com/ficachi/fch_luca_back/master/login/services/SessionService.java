@@ -151,7 +151,13 @@ public class SessionService {
      * @param email Correo del usuario.
      * @param mnToken Nuevo token a guardar.
      */
-    public void registerSessionMain(String email, String mnToken) {
+    public void registerSessionMain(String email, String mnToken, boolean fullTime) {
+        long time = fullTime ? TokenJwtConfig.MAIN_TOKEN_EXPIRATION : TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION;
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
+                time, TimeUnit.SECONDS);
+    }
+
+    public void registerMainTiempoGracia(String email, String mnToken) {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
                 TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
@@ -196,6 +202,15 @@ public class SessionService {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
         return fusion;
     }
+
+    public void registerSessionFusionActivo(String correo, String fusion, HttpServletResponse response) {
+        if(response != null) {
+            SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
+        }
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion,
+                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
 
     /**
      * Actualizar/Crea en redis un registro de un bot asociado al RFC del propietario.
@@ -498,10 +513,21 @@ public class SessionService {
         return redisTemplate.getExpire(USER_SESSION_PREFIX + correo + PERMISOS, TimeUnit.SECONDS);
     }
 
-    /**
-     * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
-     *  válido retornar los nuevos tokens.
-     */
+    public void setSessionTTL(String correo, String token) {
+        try {
+            redisTemplate.expire(USER_SESSION_PREFIX + correo + token,
+                    TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+        }
+        catch (Exception e){
+            logger.log(Level.SEVERE, "Error al establecer el TTL de la sesión: {}", e.getMessage());
+        }
+    }
+
+
+        /**
+         * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
+         *  válido retornar los nuevos tokens.
+         */
     public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
                                                String ip, boolean reconexion,HttpServletResponse response, String sessionId) {
         Map<String, Object> body = new HashMap<>();
@@ -544,13 +570,13 @@ public class SessionService {
         }
         if (ttlMain < TIME_FOR_NEW_MNTKN && Boolean.TRUE.equals(TenantContext.getCurrentInteraction())) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
             newTokenMn = TokenJwtConfig.generateMainToken(correo);
-            registerSessionMain(correo + sessionId, newTokenMn);
+            registerSessionMain(correo + sessionId, newTokenMn, true);
             body.put(KEY_TOKENPRINCIPAL, newTokenMn);
         } else { // Devolvemos el tiempo de vida del token Main actual.
             body.put(KEY_TOKENPRINCIPAL_TIME, ttlMain);
         }
         if(reconexion && ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
-            registerLastTemp(correo, tmp);
+            registerLastTemp(correo + sessionId, tmp);
             String fusion = getFusionToken(correo + sessionId);
 
             String [] fusionArray = fusion.split("\\|");
