@@ -54,7 +54,7 @@ public class SessionNotifier {
      * @param uuidDestino el uuid de la sesion a cerrar
      */
     public void notificarCierreSesionEspecifica(String correo, String uuidDestino) {
-        String principalDestino = correo + "|" + uuidDestino;
+        String principalDestino = correo + uuidDestino;
         template.convertAndSendToUser(
                 principalDestino,
                 CHANNEL,
