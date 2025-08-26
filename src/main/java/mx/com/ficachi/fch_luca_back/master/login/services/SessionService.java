@@ -95,7 +95,7 @@ public class SessionService {
      * @param email Correo del usuario a validar.
      * @param isMn Indica que tipo de token quieres revisar.
      */
-    public Boolean isUserLoggedIn(String email, boolean isMn) {
+    public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
 
         return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
@@ -105,10 +105,10 @@ public class SessionService {
      * Revisa en redis si el token Fusion existe.
      * @param key Fracción del token Fusion a validar.
      */
-    public Boolean isFusionLoggedIn(String key) {
+    public boolean isFusionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
     }
-    public Boolean isSessionLoggedIn(String key) {
+    public boolean isSessionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + PRINCIPAL);
     }
 
@@ -117,7 +117,7 @@ public class SessionService {
      * Revisa en redis si el token Recuperacion existe.
      * @param correo Correo a validar.
      */
-    public Boolean isRecuperacionLoggedIn(String correo) {
+    public boolean isRecuperacionLoggedIn(String correo) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION);
     }
 
@@ -125,7 +125,7 @@ public class SessionService {
      * Revisa en redis si el RFC ingresado tiene un bot vivo.
      * @param rfc RFC del propietario del bot a validar.
      */
-    public Boolean isBotLoggedIn(String rfc) {
+    public boolean isBotLoggedIn(String rfc) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
     }
 
@@ -282,13 +282,17 @@ public class SessionService {
         eliminarTknRecp(email);
     }
 
-    public void logoutPorSesion(String email, String uuid) {
+    public void logoutPorSesion(String email, String uuid, boolean fullLogout) {
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + TEMPORAL);
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + MAIN);
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + FUSION);
         redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
         redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
         redisTemplate.delete(USER_SESSION_PREFIX + email + SESIONES);
+        if (fullLogout){
+            redisTemplate.delete(USER_SESSION_PREFIX + email + PRINCIPAL);
+
+        }
         eliminarTknRecp(email);
     }
 

@@ -72,16 +72,15 @@ public class AdministradorDeMiPerfil {
         try {
             String correo = TenantContext.getCurrentUser();
             String session = SessionService.getCookieValue(request, CADENA_UUID);
-            if(!sessionServ.isFusionLoggedIn(correo)){
+            if(!sessionServ.isFusionLoggedIn(correo + session)){
                 body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
                 body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
                 return ResponseEntity.badRequest().body(body);
             }
-            sessionServ.logoutUser(correo + session);
+            sessionServ.logoutPorSesion(correo, session, true);
             TenantContext.limpiarListasPorLogOut();
             SessionService.eliminarCookies(response);
 
-            sessionServ.deleteSessionSet(correo);
             body.put(KEY_ESTATUS, CODIGO_EXITO);
             body.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
             return ResponseEntity.ok(body);
@@ -114,7 +113,7 @@ public class AdministradorDeMiPerfil {
                     .findFirst()
                     .orElse(null);
             if (cerrarActual){
-                sessionServ.logoutPorSesion(correo, sessionA);
+                sessionServ.logoutPorSesion(correo, sessionA, false);
                 sesiones.removeIf(u -> Objects.equals(u, sessionA));
                 sessionServ.registerPrimarySession(correo, sessionB);
                 sessionServ.registerSessionsSet(correo, sesiones);
