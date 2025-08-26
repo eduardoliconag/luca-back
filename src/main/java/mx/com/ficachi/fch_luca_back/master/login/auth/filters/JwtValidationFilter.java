@@ -72,12 +72,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             String ip = partes[3];
             String ipActual = obtenerIpActual(request);
-
             if(!ip.equals(ipActual)) {
                 throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
             }
 
-            if (tempToken != null && !tempToken.isEmpty()) {
+            if (!tempToken.isEmpty()) {
                 Claims claims = TokenJwtConfig.parseToken(tempToken);
                 String correo = claims.getSubject();
 
@@ -89,27 +88,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     return;
                 }
             }else {
-
-                String tokenMain = partes[0];
-                String userAgent = partes[1];
-                String tokenTemp = partes[2];
-                Claims claims = TokenJwtConfig.parseToken(tokenMain);
-                String correo = claims.getSubject();
-
-                Map<String, Object> respuesta = sessionServ.comprobarFusion(correo, tokenMain, tokenTemp, userAgent, ip, false, response,sessionId);
-                if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
-                    throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
-                }
-
-                String nuevoMn = respuesta.get(KEY_TOKENPRINCIPAL).toString();
-                String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
-                String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
-
-                SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-                SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, 3600);
-                autenticarUsuario(correo);
-                TenantContext.setCurrentUserByCorreo(correo);
-                chain.doFilter(request, response);
+                regenerarTokenMainYFusion(request, response, chain, partes, sessionId, ip, ipActual);
                 return;
             }
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
@@ -117,6 +96,29 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
             mensajeDeError(response, 5, "Token inválido o expirado.", 401, false);
         }
+    }
+
+    private void regenerarTokenMainYFusion(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String[] partes, String sessionId, String ip, String ipActual) throws IOException, ServletException {
+        String tokenMain = partes[0];
+        String userAgent = partes[1];
+        String tokenTemp = partes[2];
+        Claims claims = TokenJwtConfig.parseToken(tokenMain);
+        String correo = claims.getSubject();
+
+        Map<String, Object> respuesta = sessionServ.comprobarFusion(correo + sessionId, tokenMain, tokenTemp, userAgent, ip, false, response);
+        if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
+            throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
+        }
+
+        String nuevoMn = respuesta.get(KEY_TOKENPRINCIPAL).toString();
+        String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
+        String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
+
+        SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, 3600);
+        autenticarUsuario(correo);
+        TenantContext.setCurrentUserByCorreo(correo);
+        chain.doFilter(request, response);
     }
 
     /**

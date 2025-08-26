@@ -529,10 +529,12 @@ public class SessionService {
          *  válido retornar los nuevos tokens.
          */
     public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
-                                               String ip, boolean reconexion,HttpServletResponse response, String sessionId) {
+                                               String ip, boolean reconexion,HttpServletResponse response) {
         Map<String, Object> body = new HashMap<>();
         String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
+        String sessionId = correo.split(":")[1];
         String fusionRedis = getFusionToken(correo + sessionId);
+
         if (Objects.equals(fusionRedis, fusionActual )) {
             crearTokens(correo, body, tmp, reconexion, sessionId);
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
