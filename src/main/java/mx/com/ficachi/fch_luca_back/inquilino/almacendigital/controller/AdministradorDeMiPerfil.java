@@ -93,51 +93,73 @@ public class AdministradorDeMiPerfil {
     }
 
 
-    //La sesion 0 es la principal la 1 es la nueva
     @PostMapping("/cerrar-sesion-duplicada")
-    public ResponseEntity<?> seleccionCerrarSesion(HttpServletResponse response, HttpServletRequest request, @RequestParam boolean cerrarActual){
+    public ResponseEntity<?> seleccionCerrarSesion(HttpServletResponse response,
+                                                   HttpServletRequest request,
+                                                   @RequestParam boolean cerrarActual) {
         Map<String, Object> body = new HashMap<>();
         try {
             String correo = TenantContext.getCurrentUser();
 
-        if (!sessionServ.isSessionLoggedIn(correo)) {
+            if (!sessionServ.isSessionLoggedIn(correo)) {
                 body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
                 body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
                 return ResponseEntity.badRequest().body(body);
             }
 
             String sessionA = SessionService.getCookieValue(request, CADENA_UUID);
-            List<String> sesiones = sessionServ.getSessionsSet(correo);
-            String sessionB = sesiones.stream()
+            List<Object> sesiones = sessionServ.getSessions(correo); // LRANGE
+            if (sesiones == null || sesiones.isEmpty()) {
+                body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                body.put(KEY_MENSAJE, "No hay sesiones activas para el usuario.");
+                return ResponseEntity.badRequest().body(body);
+            }
+
+            // Encuentra la "otra" sesión (B) si existe
+            String sessionB = String.valueOf(sesiones.stream()
                     .filter(u -> !Objects.equals(u, sessionA))
                     .findFirst()
-                    .orElse(null);
-            if (cerrarActual){
-                sessionServ.logoutPorSesion(correo, sessionA, false);
-                sesiones.removeIf(u -> Objects.equals(u, sessionA));
-                sessionServ.registerPrimarySession(correo, sessionB);
-                sessionServ.registerSessionsSet(correo, sesiones);
+                    .orElse(null));
+
+            if (cerrarActual) {
+                // Cerrar ESTA sesión (A)
+                sessionServ.logoutPorSesion(correo, sessionA, false); // invalida tokens A
+                sessionServ.removeSession(correo, sessionA);          // LREM A
+                if (sessionB != null) {
+                    sessionServ.promoteAsPrimary(correo, sessionB);
+                }
                 SessionService.eliminarCookies(response);
-            }else{
+
+            } else {
+                // Cerrar la OTRA sesión (B)
+                if (sessionB == null) {
+                    body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                    body.put(KEY_MENSAJE, "No existe sesión duplicada que cerrar.");
+                    return ResponseEntity.badRequest().body(body);
+                }
+                sessionServ.removeSession(correo, sessionB);
+
+                // Aviso WS SOLO a B
                 sessionNotifier.notificarCierreSesionEspecifica(correo, sessionB);
             }
 
-            if(!sesiones.isEmpty()) {
-                sessionServ.registerSessionsSet(correo, sesiones);
-            }else{
+            // Si ya no hay sesiones, borra la lista
+            List<Object> restantes = sessionServ.getSessions(correo);
+            if (restantes == null || restantes.isEmpty()) {
                 sessionServ.deleteSessionSet(correo);
-                sessionServ.deletePrimarySession(correo);
-
             }
+
             body.put(KEY_ESTATUS, CODIGO_EXITO);
             body.put(KEY_MENSAJE, "Sesión cerrada correctamente.");
             return ResponseEntity.ok(body);
+
         } catch (Exception e) {
-            logger.log(Level.SEVERE,e.getMessage(),e);
+            logger.log(Level.SEVERE, e.getMessage(), e);
             body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             body.put(KEY_MENSAJE, e.getMessage());
             return ResponseEntity.badRequest().body(body);
         }
     }
+
 
 }

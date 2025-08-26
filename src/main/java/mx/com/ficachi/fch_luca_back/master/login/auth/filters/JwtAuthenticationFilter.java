@@ -72,75 +72,81 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     }
 
     /**
-     * Se usa cuando el token se creo correctamente, y valida con los tokens de redis si la cuenta esta activa para
+     * Se usa cuando el token se creó correctamente, y valída con los tokens de redis si la cuenta está activa para
      *  aplicar duplicidad.
      */
     @Override
-    protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
-            Authentication authResult) throws IOException {
-
-        String tokenTemp;
-        String tokenMn;
+    protected void successfulAuthentication(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            FilterChain chain,
+                                            Authentication authResult) throws IOException {
         String correo = ((User) authResult.getPrincipal()).getUsername();
-        if (!sessionServ.isFusionLoggedIn(correo)) {
-            mapaDeSesiones.remove(correo);
-        }
-        List<String> sesiones = sessionServ.getSessionsSet(correo);
-        int n = sesiones == null ? 0 : sesiones.size();
-        String requestUserAgent = request.getHeader(CADENA_USERAGENT); // Obtenemos la cabecera que guarda el tipo de dispositivo con el que se inició sesión.
-        String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
-        if (ip == null || ip.isBlank()) {
-            ip = request.getRemoteAddr();
-        } // IP directa si no hay proxy
-        String newSessionId = ":" + UUID.randomUUID();
-        Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
+        String ua = request.getHeader(CADENA_USERAGENT);
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
 
-        tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
-        tokenMn = TokenJwtConfig.generateMainToken(correo);
-
-        sessionServ.registerSession(correo + newSessionId, tokenTemp, tokenMn);
-        sessionServ.registerPermisos(correo, permisos);
-        n++;
-        if (n > 2) {
+        // 1) Calcula cuántas sesiones hay *antes* de registrar tokens
+        List<Object> sesiones = sessionServ.getSessions(correo);       // LRANGE 0 -1
+        int current = (sesiones != null) ? sesiones.size() : 0;
+        if (current >= 2) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write(new ObjectMapper().writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE, KEY_MENSAJE, MENSAJE_ERROR_LIMITE_SESIONES)));
+            response.setContentType(TIPODECONTENIDO_JSON);
+            response.getWriter().write(new ObjectMapper()
+                    .writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE, KEY_MENSAJE, MENSAJE_ERROR_LIMITE_SESIONES)));
             return;
         }
 
-        if(sesiones == null) sesiones = new ArrayList<>();
-        sesiones.add(newSessionId);
-        sessionServ.registerSessionsSet(correo, sesiones);
+        // 2) Genera nuevos IDs/tokens
+        String uuid = ":" + UUID.randomUUID();
+        String tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
+        String tokenMn   = TokenJwtConfig.generateMainToken(correo);
 
-        if(sesiones.size() > 1){
-            Map<String,Object> infoB = Map.of("ip", ip, "ua", requestUserAgent);
-            String sessionA = sessionServ.getPrimarySession(correo);
-            if(sessionA != null) {
-                sessionNotifier.notificarOtraSesion(correo, newSessionId, infoB);
-                sessionServ.registerSessionsSet(correo, List.of(sessionA , newSessionId));
+        // 3) Registra tokens y permisos (ya sabemos que no excedemos el límite)
+        sessionServ.registerSession(correo + uuid, tokenTemp, tokenMn);
+        Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
+        sessionServ.registerPermisos(correo, permisos);
+
+        // 4) Agrega la sesión a la lista
+        sessionServ.addSession(correo, uuid); // RPUSH (primera queda en índice 0)
+
+        // 5) Si ya existía otra sesión, notifica "segunda sesión detectada" a la previa
+        if (current == 1) {
+            // La principal es índice 0 (la primera que entró)
+            String sessionA = sessionServ.getPrimarySessionFromList(correo); // LINDEX 0
+            if (sessionA != null) {
+                Map<String, Object> infoB = Map.of("ip", ip, "ua", ua);
+                // Notifica a la otra sesión; este metodo debe enviar a "correo|sessionA", no a todos
+                sessionNotifier.notificarOtraSesion(correo, uuid, infoB);
             }
-
-        }else{
-            sessionServ.registerPrimarySession(correo, newSessionId);
         }
+        // Si current == 0, esta es la primera sesión; ya es principal por RPUSH (índice 0).
+        // No llames promoteAsPrimary aquí.
 
-        Map<String, Object> body = new HashMap<>();
-        String fusionToken = sessionServ.registerSessionFusion(tokenMn, tokenTemp, requestUserAgent, correo, ip, null, newSessionId);
+        // 6) Fusion + housekeeping
+        String fusion = sessionServ.registerSessionFusion(tokenMn, tokenTemp, ua, correo + uuid, ip, null);
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);
         sessionServ.actualizarUltimaConexion(correo);
-        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, TOKEN_FUSION, fusionToken, 3600); // 61 mins
-        SessionService.setCookie(response, CADENA_UUID, newSessionId, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
 
-        if(sessionServ.getFusionToken(correo + newSessionId).equals(SessionService.getCookieValue(request,TOKEN_FUSION))) {
+        // 7) Setea cookies
+        SessionService.setCookie(response, TOKEN_MAIN,   tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_FUSION, fusion,  3600);
+        SessionService.setCookie(response, CADENA_UUID,  uuid,    (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+
+        if (sessionServ.getFusionToken(correo + uuid)
+                .equals(SessionService.getCookieValue(request, TOKEN_FUSION))) {
             log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
         }
+
+        // 8) Respuesta
+        Map<String, Object> body = new HashMap<>();
         body.put(TOKEN_TEMPORAL, tokenTemp);
         body.put(CADENA_CORREO, correo);
-        response.getWriter().write(new ObjectMapper().writeValueAsString(body));
         response.setStatus(200);
         response.setContentType(TIPODECONTENIDO_JSON);
+        response.getWriter().write(new ObjectMapper().writeValueAsString(body));
     }
+
 
     @Override
     protected void unsuccessfulAuthentication(HttpServletRequest request, HttpServletResponse response, // Metodo de Autenticacion Fallida

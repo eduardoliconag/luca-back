@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.hibernate.ObjectNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,9 @@ public class SessionService {
     private static final String PERMISOS = ":permisos";
     private static final String PRINCIPAL = ":principal";
     private static final String SESIONES = ":sessions";
+    private String sessionsKey(String email) {
+        return USER_SESSION_PREFIX + email + SESIONES;
+    }
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -109,7 +113,7 @@ public class SessionService {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
     }
     public boolean isSessionLoggedIn(String key) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + PRINCIPAL);
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + SESIONES);
     }
 
 
@@ -183,13 +187,13 @@ public class SessionService {
      * @param tmp Token temporal.
      * @param dispositivo Dispositivo del usuario.
      */
-    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip, HttpServletResponse response, String newSessionId) {
+    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip, HttpServletResponse response) {
         String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
 
         if(response != null) {
             SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
         }
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + newSessionId + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
         return fusion;
     }
 
@@ -218,6 +222,44 @@ public class SessionService {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
+
+    /** Agrega una sesión a la lista (no duplica si ya existe). */
+    public void addSession(String email, String uuid) {
+        String key = sessionsKey(email);
+        // Evitar duplicados: elimina si ya estuviera y luego agrega al final (RPUSH)
+        redisTemplate.opsForList().remove(key, 0, uuid);
+        redisTemplate.opsForList().rightPush(key, uuid);
+        // TTL opcional: decide si quieres expirar la lista o dejarla sin TTL
+        // redisTemplate.expire(key, TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    /** Lista de sesiones activas, índice 0 es la principal. */
+    public List<Object> getSessions(String email) {
+        String key = sessionsKey(email);
+        List<Object> list = redisTemplate.opsForList().range(key, 0, -1);
+        return (list != null) ? list : List.of();
+    }
+
+    /** Devuelve la principal (índice 0) o null si no hay. */
+    public String getPrimarySessionFromList(String email) {
+        String key = sessionsKey(email);
+        return String.valueOf(redisTemplate.opsForList().index(key, 0));
+    }
+
+    /** Quita una sesión de la lista. */
+    public void removeSession(String email, String uuid) {
+        String key = sessionsKey(email);
+        redisTemplate.opsForList().remove(key, 0, uuid);
+    }
+
+    /** Promueve una sesión a principal (moverla a índice 0). */
+    public void promoteAsPrimary(String email, String uuid) {
+        String key = sessionsKey(email);
+        // Lógica simple: LREM y LPUSH para ponerla en cabeza
+        redisTemplate.opsForList().remove(key, 0, uuid);
+        redisTemplate.opsForList().leftPush(key, uuid);
+    }
+
 
     /**
      * Actualizar/Crea en redis un registro para controlar el progreso de la subida de un bot en especifico.
@@ -249,24 +291,12 @@ public class SessionService {
                 TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
-    public void registerPrimarySession(String email, String uuid) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PRINCIPAL, uuid,
-                FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
-    }
-
-    public void registerSessionsSet(String email, List<String> uuids) {
-        redisTemplate.opsForValue().set(
-                USER_SESSION_PREFIX + email + SESIONES,
-                new ArrayList<>(uuids),
-                TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION,
-                TimeUnit.SECONDS
-        );
-    }
-
     public void registerPermisosTTLRestante(String email, Map<String, Object> permisos, long ttlRestante) {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PERMISOS, permisos,
                 ttlRestante, TimeUnit.SECONDS);
     }
+
+
 
 
     /**
@@ -286,14 +316,15 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + TEMPORAL);
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + MAIN);
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + FUSION);
-        redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
-        redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
-        redisTemplate.delete(USER_SESSION_PREFIX + email + SESIONES);
-        if (fullLogout){
-            redisTemplate.delete(USER_SESSION_PREFIX + email + PRINCIPAL);
-
+        if (fullLogout) {
+            redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
+            redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
+            eliminarTknRecp(email);
+            redisTemplate.delete(sessionsKey(email));
+        } else {
+            // Logout de una sola sesión => quitar solo ese uuid de la lista
+            removeSession(email, uuid);
         }
-        eliminarTknRecp(email);
     }
 
     /**
@@ -330,9 +361,6 @@ public class SessionService {
     public void deleteSessionSet(String email) {
         redisTemplate.delete(USER_SESSION_PREFIX + email + SESIONES);
     }
-    public void deletePrimarySession(String email) {
-        redisTemplate.delete(USER_SESSION_PREFIX + email + PRINCIPAL);
-    }
 
     public String getTempToken(String email) {
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
@@ -362,16 +390,6 @@ public class SessionService {
 
         // Convertimos el ObjectNode a Map
         return objectMapper.convertValue(permisosRaw, new TypeReference<>() {});
-    }
-
-    public String getPrimarySession(String usuario) {
-
-        return String.valueOf(redisTemplate.opsForValue()
-                .get(USER_SESSION_PREFIX + usuario + PRINCIPAL));
-    }
-    public List<String> getSessionsSet(String usuario) {
-        return (List<String>) redisTemplate.opsForValue()
-                .get(USER_SESSION_PREFIX + usuario + SESIONES);
     }
 
     public Map<String, Object> getInfoBot(String rfc) {
@@ -488,13 +506,13 @@ public class SessionService {
                                                String ip, boolean reconexion,HttpServletResponse response, String sessionId) {
         Map<String, Object> body = new HashMap<>();
         String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
-        String fusionRedis = getFusionToken(correo +sessionId);
+        String fusionRedis = getFusionToken(correo + sessionId);
         if (Objects.equals(fusionRedis, fusionActual )) {
             crearTokens(correo, body, tmp, reconexion, sessionId);
             if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
                 body.put(KEY_TOKENPRINCIPAL, mn);
             }
-            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response, sessionId);
+            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo + sessionId, ip, response);
         } else {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
             return body;
@@ -526,7 +544,7 @@ public class SessionService {
         }
         if (ttlMain < TIME_FOR_NEW_MNTKN && Boolean.TRUE.equals(TenantContext.getCurrentInteraction())) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
             newTokenMn = TokenJwtConfig.generateMainToken(correo);
-            registerSessionMain(correo, newTokenMn);
+            registerSessionMain(correo + sessionId, newTokenMn);
             body.put(KEY_TOKENPRINCIPAL, newTokenMn);
         } else { // Devolvemos el tiempo de vida del token Main actual.
             body.put(KEY_TOKENPRINCIPAL_TIME, ttlMain);
@@ -539,7 +557,7 @@ public class SessionService {
             String temporalFusion = fusionArray[2];
             if(tmp.equals(temporalFusion)) {
                 newTokenTmp = TokenJwtConfig.generateTemporalToken(correo);
-                registerSessionTemp(correo, newTokenTmp);
+                registerSessionTemp(correo + sessionId, newTokenTmp);
             }
         } else { // Devolvemos el mismo token que recibimos.
             newTokenTmp = tmp;
