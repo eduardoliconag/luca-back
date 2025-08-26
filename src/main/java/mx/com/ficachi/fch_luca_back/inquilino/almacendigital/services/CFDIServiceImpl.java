@@ -29,6 +29,7 @@ import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas.obtenerNombreMes;
 
@@ -44,7 +45,7 @@ public class CFDIServiceImpl implements CFDIService{
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
-    Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
+    private final Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
     public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, SessionService sessionServ,
                            CFDIGuardadoService cfdiGuardadoServ, UsuarioRepository usuarioRepo,
@@ -245,19 +246,20 @@ public class CFDIServiceImpl implements CFDIService{
      * @param rfc RFC del solicitante.
      */
     private void limpiezaDeArchivosTemporales(List<File> archivosTemporales, boolean esBot, String rfc) {
-        if (esBot){
+        if (esBot) {
             FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
         } else {
             for (File temp : archivosTemporales) {
-                if (temp.exists()){
-                    boolean deleted = temp.delete();
-                    if (!deleted) {
-                        logger.log(Level.WARNING, "Error al eliminar el archivo temporal {}", temp.getName());
-                    }
+                try {
+                    Files.deleteIfExists(temp.toPath());
+                } catch (IOException e) {
+                    logger.log(Level.WARNING, "Error al eliminar el archivo temporal {0}: {1}",
+                            new Object[]{temp.getName(), e.getMessage()});
                 }
             }
         }
     }
+
 
     /**
      * Clona los archivos MultipartFile a archivos temporales, agregando un UUID al nombre original.
@@ -330,7 +332,7 @@ public class CFDIServiceImpl implements CFDIService{
      * @param fileSave Archivo que se sube al servidor.
      * @param name Nombre original del archivo.
      * @return <li>null - Se subío correctamente.</li> <li>Otro mensaje - Indica el problema que hice que le archivo fuera
-     *  invalido.</li>
+     *  inválido.</li>
      */
     public CFDIProcesado subirCFDI(InputStream fileRead, InputStream fileSave, String name, SolicitudCrearBotDTO solicitud, boolean esConsulta) {
         XmlMapper mapeoDeXML = new XmlMapper();
@@ -343,7 +345,7 @@ public class CFDIServiceImpl implements CFDIService{
 
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
-            logger.info(cfdi.toString());
+            logger.log(Level.INFO, "{}", (cfdi.toString()));
             String fecha =ajustarFechaPorZonaHoraria(cfdi, TenantContext.getCurrentUser());
             String tipoComprobante = cfdi.getTipoDeComprobante();
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
@@ -579,52 +581,61 @@ public class CFDIServiceImpl implements CFDIService{
             if(datosCFDIRepository.existPorUUID(uuid) > 0) {
                 String tipoComprobanteRelacionado = datosCFDIRepository.obtenerTipoComprobante(uuid);
 
-                switch (tipoRelacion) {
-                    case "01", "02" -> {
-                        if(tipoComprobanteRelacionado.equals("P")) {
-                        erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                                        String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
-                                MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_1_2);
-                        }
-                    }
-                    case "03" -> {
-                        if(tipoComprobanteRelacionado.equals("P")) {
-                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
-                                        MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3);
-                        }
-                    }
-                    case "04" -> {
-                        if(!(tipoComprobanteRelacionado.equals("I") && tipoComprobante.equals("E") ||
-                                !(tipoComprobanteRelacionado.equals("E") && tipoComprobante.equals("I")))) {
-                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
-                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_4);
-                        }
-                    }
-                    case "05" -> {
-                        if (!tipoComprobante.equals("T") || !(tipoComprobanteRelacionado.equals("I") || tipoComprobanteRelacionado.equals("E"))) {
-                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
-                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_5);
-                        }
-                    }
-                    case "06" -> {
-                        if(!tipoComprobanteRelacionado.equals("T")) {
-                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
-                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_6);
-                        }
-                    }
-                    case "07" -> {
-                        if(tipoComprobanteRelacionado.equals("P") && tipoComprobante.equals("P")) {
-                            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
-                                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_7);
-                        }
-                    }
+                validacionesPorRelacion(erroresProcesado, nameNegrita, tipoComprobante, tipoRelacion, tipoComprobanteRelacionado);
+            }
+        }
+    }
+
+    private void validacionesPorRelacion(List<String> erroresProcesado, String nameNegrita, String tipoComprobante, String tipoRelacion, String tipoComprobanteRelacionado) {
+        switch (tipoRelacion) {
+            case "01", "02" -> {
+                if(tipoComprobanteRelacionado.equals("P")) {
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                                String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_1_2);
                 }
             }
+            case "03" -> {
+                if(tipoComprobanteRelacionado.equals("P")) {
+                    erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                            String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                                MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3);
+                }
+            }
+            case "04" -> validacionRelacion4(tipoComprobanteRelacionado, tipoComprobante, erroresProcesado, nameNegrita, tipoRelacion);
+
+            case "05" -> {
+                if (!tipoComprobante.equals("T") || !(tipoComprobanteRelacionado.equals("I") || tipoComprobanteRelacionado.equals("E"))) {
+                    erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                            String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                            MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_5);
+                }
+            }
+            case "06" -> {
+                if(!tipoComprobanteRelacionado.equals("T")) {
+                    erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                            String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                            MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_6);
+                }
+            }
+            case "07" -> {
+                if(tipoComprobanteRelacionado.equals("P") && tipoComprobante.equals("P")) {
+                    erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                            String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                            MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_7);
+                }
+            }
+            default -> logger.log(Level.WARNING, MENSAJE_ERROR_NOCONTROLADO, "Tipo de relación no controlado");
+
+        }
+    }
+
+    private void validacionRelacion4(String tipoComprobanteRelacionado, String tipoComprobante, List<String> erroresProcesado, String nameNegrita, String tipoRelacion) {
+        if(!(tipoComprobanteRelacionado.equals("I") && tipoComprobante.equals("E") ||
+                !(tipoComprobanteRelacionado.equals("E") && tipoComprobante.equals("I")))) {
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_4);
         }
     }
 

@@ -578,7 +578,9 @@ public class ConexionSATImpl implements ConexionSAT{
                 JSONObject jsnObj = new JSONObject(line);
 
                 // Log con más contexto sobre el bot y el RFC
-                logger.info(String.format("Actualización del Bot (RFC: %s, Bot ID: %s): %s", rfc.toUpperCase(), botId, line));
+                logger.log(Level.INFO,
+                        "Actualización del Bot (RFC: {0}, Bot ID: {1}): {2}",
+                        new Object[]{rfc.toUpperCase(), botId, line});
 
                 // Registrar avance en el proceso del bot
                 sessionServ.registerBot(rfc, botId, solicitud.getMonth(), solicitud.getYear());
@@ -698,7 +700,8 @@ public class ConexionSATImpl implements ConexionSAT{
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, id, correoActual);
 
         if(!procesosActivos.containsKey(keyProceso)){
-            logger.log(Level.INFO, String.format(LOGGER_ERROR_DETENERBOTNOPROPIO, correoActual, id));
+            logger.log(Level.INFO, LOGGER_ERROR_DETENERBOTNOPROPIO,
+                    new Object[]{correoActual, id});
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
                     KEY_ESTATUS, CODIGO_VACIO);
         }
@@ -769,7 +772,8 @@ public class ConexionSATImpl implements ConexionSAT{
         String keyHilo = String.format(CONCATENACIONCONARROBA_2_VALORES, idBot, solicitante);
 
         if(!hilosActivos.containsKey(keyHilo)){
-            logger.log(Level.INFO, String.format(LOGGER_ERROR_DETENERBOTNOPROPIO, solicitante, idBot));
+            logger.log(Level.INFO, LOGGER_ERROR_DETENERBOTNOPROPIO,
+                    new Object[]{solicitante, idBot});
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
                     KEY_ESTATUS, CODIGO_VACIO);
         }

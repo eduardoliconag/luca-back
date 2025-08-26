@@ -32,12 +32,12 @@ public class EmailServiceImpl implements EmailService {
     private final TemplateEngine templateEngine; // Para utilizar el template
     private final UsuarioRepository usuarioRepo;
     private final SessionService sessionServ;
-    
+
     @Value("${spring.mail.username}") // Asignación de remitente
     private String sender;
 
     Logger logger = Logger.getLogger(EmailServiceImpl.class.getName());
-    
+
     SecureRandom rnd = new SecureRandom(); // Objeto para la generacion de codigo de recuperacion
 
     public EmailServiceImpl(JavaMailSender javaMailSender, TemplateEngine templateEngine, UsuarioRepository usuarioRepo, SessionService sessionServ) {
@@ -49,7 +49,8 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Se encarga de generar un codigo de verificación para recuperar una cuenta y este mismo se le envia al asignado
-     *  como destinatario por medio de un correo, siempre y cuando pase todas las validaciones.
+     * como destinatario por medio de un correo, siempre y cuando pase todas las validaciones.
+     *
      * @param destinatario Correo del usuario que intenta recuperar su cuenta.
      * @return <li>0 - Se genero y envio correctamente el codigo de verificación al destinatario.</li>
      * <li>1 - El parametro 'destinatario' esta vacío.</li>
@@ -60,48 +61,50 @@ public class EmailServiceImpl implements EmailService {
     @SuppressWarnings("null")
     @Override
     public int sendMailWithTemplate(String destinatario) throws MessagingException {
-        if(destinatario.isBlank()){
+        if (destinatario.isBlank()) {
             return CODIGO_VACIO;
         }
         Context context = new Context();
-        Optional <Usuario> usuario = usuarioRepo.findPorCorreo(destinatario);
+        Optional<Usuario> usuario = usuarioRepo.findPorCorreo(destinatario);
 
-        if(usuario.isPresent()) {
-            if(sessionServ.isUserLoggedIn(destinatario, false)){
+        if (usuario.isPresent()) {
+            if (sessionServ.isUserLoggedIn(destinatario, false)) {
                 return CODIGO_EXISTENTE;
             }
             try {
                 TenantContext.setCurrentUserByCorreo(destinatario);
 
                 MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
-                MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
+                MimeMessageHelper helper = new MimeMessageHelper(mailMessage, true, "UTF-8");
                 // Generacion de codigo de recuperacion
                 int codigo = ThreadLocalRandom.current().nextInt(1000000, 9999999);
                 context.setVariable(CADENA_CODIGO, String.valueOf(codigo));
 
-                helper.setFrom( sender ); // Remitente
-                helper.setTo( destinatario ); // Destinatario
-                mailMessage.setSubject( CORREO_ASUNTO_RECUPERACION ); // Asunto
+                helper.setFrom(sender); // Remitente
+                helper.setTo(destinatario); // Destinatario
+                mailMessage.setSubject(CORREO_ASUNTO_RECUPERACION); // Asunto
 
-                String htmlContent = templateEngine.process( CORREO_PLANTILLA_RECUPERACION, context ); // Uso de template
-                helper.setText( htmlContent, true );
+                String htmlContent = templateEngine.process(CORREO_PLANTILLA_RECUPERACION, context); // Uso de template
+                helper.setText(htmlContent, true);
 
                 attachInlineImages(helper, false);
 
                 Usuario usuarioUpdate = usuario.get();
-                String codigoCadena = Integer.toString( codigo );
-                usuarioUpdate.setCodigoAcceso( codigoCadena ); // Asignación de codigo de recuperación
+                String codigoCadena = Integer.toString(codigo);
+                usuarioUpdate.setCodigoAcceso(codigoCadena); // Asignación de codigo de recuperación
 
                 logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_CODIGOACCESO);
                 TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
-                usuarioRepo.save( usuarioUpdate );
+                usuarioRepo.save(usuarioUpdate);
 
-                javaMailSender.send( mailMessage ); // Envío de email
+                javaMailSender.send(mailMessage); // Envío de email
                 sessionServ.registerSessionRecp(destinatario, usuarioUpdate.getNombre()); // Activamos o Actualizamos en redis el tokenRecuperacion.
                 return CODIGO_EXITO;
 
             } catch (Exception e) {
-                logger.log(Level.SEVERE, "Error al enviar el 'Cambio de contraseña – FCH Luca' a " + destinatario + ": " + e.getMessage(), e);
+                logger.log(Level.SEVERE,
+                        "Error al enviar el 'Cambio de contraseña – FCH Luca' a {0}: {1}",
+                        new Object[]{destinatario, e.getMessage()});
                 return CODIGO_ERRORINESPERADO;
             }
         }
@@ -116,35 +119,38 @@ public class EmailServiceImpl implements EmailService {
     @SuppressWarnings("null")
     @Override
     public void sendMailNewUser(String destinatario, String psw) throws MessagingException {
-        if(destinatario.isBlank()){
+        if (destinatario.isBlank()) {
             return;
         }
         Context context = new Context();
 
         try {
             MimeMessage mailMessage = javaMailSender.createMimeMessage(); // Cuerpo de objeto correo
-            MimeMessageHelper helper = new MimeMessageHelper( mailMessage, true, "UTF-8" );
+            MimeMessageHelper helper = new MimeMessageHelper(mailMessage, true, "UTF-8");
 
             context.setVariable("user", destinatario);
             context.setVariable("password", psw);
 
-            helper.setFrom( sender ); // Remitente
-            helper.setTo( destinatario ); // Destinatario
-            mailMessage.setSubject( "Activación de cuenta en Luca" ); // Asunto
+            helper.setFrom(sender); // Remitente
+            helper.setTo(destinatario); // Destinatario
+            mailMessage.setSubject("Activación de cuenta en Luca"); // Asunto
 
-            String htmlContent = templateEngine.process( "correoNuevoUsuario.html", context ); // Uso de template
-            helper.setText( htmlContent, true );
+            String htmlContent = templateEngine.process("correoNuevoUsuario.html", context); // Uso de template
+            helper.setText(htmlContent, true);
 
             attachInlineImages(helper, true);
-            javaMailSender.send( mailMessage ); // Envío de email
+            javaMailSender.send(mailMessage); // Envío de email
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al enviar la 'Activación de cuenta en Luca' a " + destinatario + ": " + e.getMessage(), e);
+            logger.log(Level.SEVERE,
+                    "Error al enviar la 'Activación de cuenta en Luca' a {0}: {1}",
+                    new Object[]{ destinatario, e.getMessage()});
         }
     }
 
     /**
      * Se encarga de cargar las imagenes en el email.
+     *
      * @param helper Email al que se le implementaran las imagenes.
      */
     private void attachInlineImages(MimeMessageHelper helper, boolean changeFromLuca) throws MessagingException {
@@ -152,7 +158,7 @@ public class EmailServiceImpl implements EmailService {
         images.put("logo_id", "images/logo_fch_soluciones_WBG.png");
         images.put("fch_id", "images/logo_fch_soluciones.png");
         images.put("fch_qr", "images/qr_fch_soluciones.png");
-        if(changeFromLuca){
+        if (changeFromLuca) {
             images.put("fch_change_psw", "images/cambiar_psw_luca.png");
         }
         for (Map.Entry<String, String> entry : images.entrySet()) {
@@ -163,7 +169,8 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Se encarga de generar el tokenRecuperacion que solicita el cambio de contraseña siempre y cuando pase los filtros.
-     * @param correo Correo del usuario que solicito la recuperación.
+     *
+     * @param correo       Correo del usuario que solicito la recuperación.
      * @param codigoAcceso Código que le llego al usuario por medio de correo.
      * @return <li>2 - El código no coincide con la BD.</li>
      * <li>4 - El usuario con el correo proporcionado no existe.</li>
@@ -171,16 +178,16 @@ public class EmailServiceImpl implements EmailService {
      * <li>tkn - Se genero correctamente el tokenRecuperación.</li>
      */
     @Override
-    public Map<String, Object> codigoAccesoValido( String correo, String codigoAcceso, HttpServletResponse response) {
-        Optional <Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
+    public Map<String, Object> codigoAccesoValido(String correo, String codigoAcceso, HttpServletResponse response) {
+        Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
 
-        if(!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
+        if (!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
-        if(!sessionServ.isRecuperacionLoggedIn(correo)){
+        if (!sessionServ.isRecuperacionLoggedIn(correo)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
         }
-        if(!usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)){
+        if (!usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
         }
 
@@ -197,6 +204,7 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Se encarga de cambiar la contraseña de un usuario existente siempre y cuando sea valida.
+     *
      * @param password Nueva contraseña.
      * @return <li>0 - La contraseña ha sido cambiada con exito.</li>
      * <li>1 - El parametro recibido es nulo o vacío.</li>
@@ -209,11 +217,11 @@ public class EmailServiceImpl implements EmailService {
         Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser());
         int validCurrent = ComDatosGen.comprobarCadenaPassword(password);
 
-        if(usuarioOptional.isEmpty()){
+        if (usuarioOptional.isEmpty()) {
             return CODIGO_SNCOINCIDENCIAS;
         }
 
-        if(validCurrent != CODIGO_EXITO){
+        if (validCurrent != CODIGO_EXITO) {
             return validCurrent;
         }
         Usuario usuario = usuarioOptional.get();
@@ -239,13 +247,13 @@ public class EmailServiceImpl implements EmailService {
      * @return regresa el nombre o regresa nulo
      */
     @Override
-    public Map<String, Object> obtenerDatosUsuario(String correo){
-        Optional<Usuario> usuariotemp = usuarioRepo.findPorCorreo( correo );
+    public Map<String, Object> obtenerDatosUsuario(String correo) {
+        Optional<Usuario> usuariotemp = usuarioRepo.findPorCorreo(correo);
         Usuario usuario;
 
-        if(usuariotemp.isPresent()){
-             usuario = usuariotemp.get();
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_NOMBRE,  usuario.getNombre(), CLIENTE_ID, usuario.getIdCliente());
+        if (usuariotemp.isPresent()) {
+            usuario = usuariotemp.get();
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_NOMBRE, usuario.getNombre(), CLIENTE_ID, usuario.getIdCliente());
         } else {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
@@ -253,10 +261,11 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Validamos las 3 cadenas recibidas, donde en caso que todas cumplan con lo requerido se realizara la actualización
-     *  de la contraseña en la BD.
+     * de la contraseña en la BD.
+     *
      * @param currentPsw Contraseña actual del usuario.
-     * @param newPsw Contraseña nueva que reemplazara a la actual.
-     * @param confPsw Contraseña que debe ser igual a la nueva para confirmar que es la que el usuario quiere.
+     * @param newPsw     Contraseña nueva que reemplazara a la actual.
+     * @param confPsw    Contraseña que debe ser igual a la nueva para confirmar que es la que el usuario quiere.
      * @return <li>0 - Cumplio con las validaciones.</li>
      * <li>1 - La cadena se encuentra vacia.</li>
      * <li>2 - La cadena no cumple con el formato necesario.</li>

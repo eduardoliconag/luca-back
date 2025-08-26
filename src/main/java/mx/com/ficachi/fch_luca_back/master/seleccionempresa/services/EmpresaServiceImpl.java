@@ -896,7 +896,7 @@ public class EmpresaServiceImpl implements EmpresaService{
             }
 
         } catch (IOException e) {
-            logger.log(Level.SEVERE,MENSAJE_ERROR + " : " + e.getMessage(), e);
+            logger.log(Level.SEVERE,"Error: {}", e.getMessage());
         }
     }
 
@@ -1248,7 +1248,6 @@ public class EmpresaServiceImpl implements EmpresaService{
             Moral moral = new Moral(null, idRegimenS, fila.getCell(6).getStringCellValue().trim());
             guardarEmpresaMoral(persona, moral, empresa, cliente, grupo, domicilio, regimenFiscal, "{}");
         }
-        //tenantService.changeTenant("fch_luca_general");
     }
 
     /**

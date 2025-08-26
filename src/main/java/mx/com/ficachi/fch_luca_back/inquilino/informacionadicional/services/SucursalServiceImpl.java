@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Sucursal;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.SucursalRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

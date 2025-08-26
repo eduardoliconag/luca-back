@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.hibernate.ObjectNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -47,7 +46,6 @@ public class SessionService {
     private static final String SUBIDA = ":subida";
     private static final String ZONA_HORARIA = ":zona_horaria";
     private static final String PERMISOS = ":permisos";
-    private static final String PRINCIPAL = ":principal";
     private static final String SESIONES = ":sessions";
     private String sessionsKey(String email) {
         return USER_SESSION_PREFIX + email + SESIONES;
@@ -241,11 +239,8 @@ public class SessionService {
     /** Agrega una sesión a la lista (no duplica si ya existe). */
     public void addSession(String email, String uuid) {
         String key = sessionsKey(email);
-        // Evitar duplicados: elimina si ya estuviera y luego agrega al final (RPUSH)
         redisTemplate.opsForList().remove(key, 0, uuid);
         redisTemplate.opsForList().rightPush(key, uuid);
-        // TTL opcional: decide si quieres expirar la lista o dejarla sin TTL
-        // redisTemplate.expire(key, TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
     /** Lista de sesiones activas, índice 0 es la principal. */

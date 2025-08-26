@@ -63,7 +63,7 @@ public final class Constantes {
     public static final String LOGGER_ERROR_PARSEARVALORESREDIS = "Error al parsear valores de Redis.";
     public static final String LOGGER_ERROR_FORMATOREDIS = "Formato inesperado en Redis.";
     public static final String LOGGER_ERROR_AVANCEREDIS = "No se encontró información de avance.";
-    public static final String LOGGER_ERROR_DETENERBOTNOPROPIO = "El usuario %s intento detener el bot (%s)";
+    public static final String LOGGER_ERROR_DETENERBOTNOPROPIO = "El usuario {0} intento detener el bot {1}.";
     public static final String LOGGER_ERROR_SUBIDACFDI = "Error en el guardado de CFDI (%s) : %s";
 
     // Mensajes de error.

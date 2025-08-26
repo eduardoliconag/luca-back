@@ -23,12 +23,12 @@ public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
     @Transactional(readOnly = true)
     @Query( value = """
             SELECT CASE
-            	WHEN COUNT(*) > 0
-            		THEN 3
-                    ELSE 0
-                    END
-            	FROM sucursales
-                WHERE nombre_sucursal = :nombre
+            WHEN COUNT(*) > 0
+            THEN 3
+            ELSE 0
+            END
+            FROM sucursales
+            WHERE nombre_sucursal = :nombre
             """, nativeQuery = true)
     int existsPorNombre(String nombre);
 

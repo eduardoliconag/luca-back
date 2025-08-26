@@ -15,8 +15,11 @@ import java.security.*;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Descarga {
+    private Logger logger = Logger.getLogger(Descarga.class.getName());
 
     /**
      * Se encarga del formato de la solicitud SOAP para descargar un paquete de CFDIs.
@@ -82,7 +85,7 @@ public class Descarga {
                 "</des:PeticionDescargaMasivaTercerosEntrada>" +
                 "</s:Body>" +
                 "</s:Envelope>");
-        System.out.println(solicitud);
+        logger.log(Level.INFO, "Solicitud: {}", solicitud);
         return usarCliente(solicitud, token, idPackage + ".zip");
     }
 
@@ -134,7 +137,7 @@ public class Descarga {
         Document doc = null;
 
         try {
-            System.out.println(response.toString());
+            logger.log(Level.INFO, "Respuesta: {}", response);
             builder = factory.newDocumentBuilder();
             doc = builder.parse(new InputSource(new StringReader(response.toString())));
         } catch (Exception e) {

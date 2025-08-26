@@ -30,6 +30,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
 
     private final SessionService sessionServ;
+
     @Autowired
     private SessionNotifier sessionNotifier;
 

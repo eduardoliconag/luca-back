@@ -102,7 +102,7 @@ public class CustomBancoRepositoryImpl implements CustomBancoRepository {
                 Map<String, Object> resultMap = objectMapper.readValue(rawResult, new TypeReference<Map<String, Object>>() {});
                 resultList.add(resultMap);
             } catch (JsonProcessingException e) {
-                throw new RuntimeException("Error parsing JSON result", e);
+                throw new IllegalArgumentException("Error parsing JSON result", e);
             }
         }
 

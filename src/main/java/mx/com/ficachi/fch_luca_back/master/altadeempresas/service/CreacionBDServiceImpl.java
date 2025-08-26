@@ -98,8 +98,8 @@ public class CreacionBDServiceImpl implements CreacionBDService {
                     jdbcTemplate.execute(statement);
                 } catch (Exception e) {
                     // En caso de error, imprimir la sentencia que falló y el error en la consola
-                    logger.log(Level.SEVERE, "Error al ejecutar la sentencia: {}" + statement);
-                    throw new RuntimeException("Error al ejecutar la sentencia: {}" + statement);
+                    logger.log(Level.SEVERE, "Error al ejecutar la sentencia: {}", statement);
+                    throw new IllegalArgumentException("Error al ejecutar la sentencia: {}" + statement);
                 }
             }
         }

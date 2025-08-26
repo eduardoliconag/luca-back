@@ -32,7 +32,7 @@ public class TenantService {
     if(existingDS == null){
         dsConfig.getRoutingDataSource().addDataSource(url, dsConfig.createAndAddDataSource(url));
     }
-        logger.log(Level.INFO, TENANTCONTEXT_USUARIO + "'Cambiar Tenant a "+ url +"'");
+        logger.log(Level.INFO, TENANTCONTEXT_USUARIO + "'Cambiar Tenant a {} '", url);
         TenantContext.setCurrentTenant(url);
     }
 

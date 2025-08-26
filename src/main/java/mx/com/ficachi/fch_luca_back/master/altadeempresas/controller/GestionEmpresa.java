@@ -5,7 +5,6 @@ import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePer
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.ModificacionesBDService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
