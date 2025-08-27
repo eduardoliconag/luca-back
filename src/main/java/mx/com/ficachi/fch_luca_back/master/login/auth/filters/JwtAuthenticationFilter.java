@@ -150,7 +150,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             mainA = TokenJwtConfig.generateMainToken(correo);
             sessionServ.registerSessionMain(correo + sessionA, mainA, false);
         }
-        sessionServ.registerSessionFusionActivo(correo + sessionA, fusionA, response);
+        sessionServ.registerSessionFusionActivo(correo + sessionA, fusionA, response, false);
         sessionNotifier.notificarTiempoDeGracia(correo, sessionA);
     }
 

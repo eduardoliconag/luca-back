@@ -93,6 +93,14 @@ public class AdministradorDeMiPerfil {
     }
 
 
+    /**
+     * Permite cerrar la sesión del usuario que mando la solicitud o notificar a la otra sesión que debe cerrarse.
+     *
+     * @param response se solicita para poder eliminar las cookies del usuario principal dentro del sistema
+     * @param request se solicita para poder obtener el valor de las cookies del usuario principal
+     * @param cerrarActual es un booleano que permite indicar si se debe cerrar la sesión actual o si se debe notificar el cierre de la otra
+     * @return retorna un json con el estatus y el mensaje dependiendo del caso
+     */
     @PostMapping("/cerrar-sesion-duplicada")
     public ResponseEntity<?> seleccionCerrarSesion(HttpServletResponse response,
                                                    HttpServletRequest request,

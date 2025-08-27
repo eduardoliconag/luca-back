@@ -100,8 +100,7 @@ public class ArchivosDetallesXML {
      * @return retorna un ByteArrayInputStream con el archivo generado
      */
     public ByteArrayInputStream exportarDetallesXML(List<Map<String, Object>> detallesXML, int filasPorHoja) {
-
-        try{
+        try {
             XSSFWorkbook workbook = new XSSFWorkbook();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             int totalFilas = detallesXML.size();
@@ -126,7 +125,7 @@ public class ArchivosDetallesXML {
                 fuenteCuerpo.setFontName(FUENTE_ARIAL);
                 fuenteCuerpo.setFontHeightInPoints((short) 9);
 
-                XSSFFont fuentePadre= workbook.createFont();
+                XSSFFont fuentePadre = workbook.createFont();
                 fuentePadre.setBold(true);
                 fuentePadre.setColor(Font.COLOR_NORMAL);
                 fuentePadre.setFontName(FUENTE_ARIAL);
@@ -142,15 +141,7 @@ public class ArchivosDetallesXML {
                 XSSFCellStyle estiloDecimal = crearEstiloDecimal(workbook, estiloCuerpo, formato);
                 XSSFCellStyle estiloDecimalPadre = crearEstiloDecimal(workbook, estiloIndicePadre, formato);
 
-                String[] columnas = {
-                        "#", "Estatus XML", "¿Descartado?", "¿Con incidencias?", "Fecha Emisión",
-                        "Fecha Timbrado", "Serie-Folio", "UUID", "Emisor, RFC", "Tipo", "Uso",
-                        "Mét. Pago", "Forma P.", "Producto(s)", "Centro de Costo", "Estatus Póliza",
-                        "Moneda", "Tipo Cambio", "Subtotal", "Descuento", "Impuesto Trasladado", "Impuesto Retenido",
-                        "IVA", "IEPS", "Imp. Tras. Local", "IVA", "ISR", "IEPS", "Imp. Ret. Local", "Total"
-                };
-
-                aplicarCabecera(hoja, columnas, estiloCabecera);
+                aplicarCabecera(hoja, HEADER_EXPORTACION_XML, estiloCabecera);
                 hoja.createFreezePane(1, 2);
 
                 int indiceFila = 2;
@@ -243,17 +234,16 @@ public class ArchivosDetallesXML {
             }
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
-        }
-        catch (Exception e) {
-            logger.log(Level.SEVERE,MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO, e.getMessage());
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO, e.getMessage());
             return null;
         }
     }
 
     /**
-     *
-     * @param incidenciasData
-     * @return
+     *Metodo el cual genera el reporte de incidencias de XML en formato Excel a partir de la lista de incidencias obtenidas
+     * @param incidenciasData es el mapa que contiene los datos de las incidencias obtenidas gracias a la lecutra de los xml marcados con "advertencias"
+     * @return retorna el reporte de incidencias en formato Excel
      */
     public ByteArrayInputStream generarReporteIncidenciasExcel(Map<String, Object> incidenciasData) {
         try (XSSFWorkbook workbook = new XSSFWorkbook();
@@ -276,10 +266,14 @@ public class ArchivosDetallesXML {
             XSSFCellStyle styleContent = workbook.createCellStyle();
             styleContent.setAlignment(HorizontalAlignment.LEFT);
 
-            List<Map<String, String>> incidencias = (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
-            Set<String> archivosUnicos = (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+            List<Map<String, String>> incidencias =
+                    (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
 
-            String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
+            Set<String> archivosUnicos =
+                    (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+
+            String nombreEmpresa = empresaRepository.
+                    obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
             String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
             boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
             String fileNameForReport = unArchivo ? archivosUnicos.iterator().next() : null;
@@ -308,7 +302,8 @@ public class ArchivosDetallesXML {
             XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
             XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
             rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-            rsEjercicioPeriodo.append(incidenciasData.get("ejercicio") + "-" + incidenciasData.get("periodo"), fontNormal);
+            rsEjercicioPeriodo.append(incidenciasData.get("ejercicio") + "-" +
+                                                incidenciasData.get("periodo"), fontNormal);
             celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
             celdaEjercicioPeriodo.setCellStyle(styleHeader);
             sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
@@ -363,12 +358,24 @@ public class ArchivosDetallesXML {
             return new ByteArrayInputStream(out.toByteArray());
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, String.format("Error generating incidence Excel report: %s", e.getMessage()));
+            logger.log(Level.SEVERE,
+                    String.format("Error generating incidence Excel report: %s", e.getMessage()));
             return null;
         }
     }
 
-    private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet, XSSFFont fontNormal, XSSFFont fontBold, boolean unArchivo, Workbook workbook) {
+    /**
+     * Metodo el cual se encarga de llenar las celdas con la información de las incidencias
+     * @param incidencias Lista que contiene la información de las incidencias formateadas en un Map
+     * @param sheet Hoja en la cual se llenan las celdas
+     * @param fontNormal la fuente normal que se utiliza en el documento
+     * @param fontBold la fuente en negrita que se utiliza en el documento
+     * @param unArchivo booleano que indica si se esta generando el reporte para un solo archivo o varios
+     * @param workbook Libro en el cual se llenan las celdas
+     */
+    private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet,
+                                         XSSFFont fontNormal, XSSFFont fontBold, boolean unArchivo,
+                                         Workbook workbook) {
         int incidenceIndex = 1;
         int rowNum;
         rowNum = unArchivo ? 6 :5;
@@ -391,7 +398,7 @@ public class ArchivosDetallesXML {
                 XSSFCell incidenciaCell = (XSSFCell) dataRow.createCell(1);
                 incidenciaCell.setCellValue(richTextIncidencia);
                 incidenciaCell.setCellStyle(styleIncidencias);
-            } else { // Multiple files
+            } else {
                 setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleHeaderTable);
                 setCell(dataRow, 1, archivo, styleIncidencias);
                 XSSFCell incidenciaCellVarios = (XSSFCell) dataRow.createCell(2);
@@ -401,6 +408,13 @@ public class ArchivosDetallesXML {
         }
     }
 
+    /**
+     * Metodo el cual se encarga de crear un objeto de tipo XSSFRichTextString con el texto de la incidencia
+     * @param incidenciaText el texto de la incidencia que se va a formatear
+     * @param fontNormal el estilo de la fuente normal que se utiliza en el documento
+     * @param fontBold el estilo de la fuente en negrita que se utiliza en el documento
+     * @return retorna un objeto de tipo XSSFRichTextString con el texto de la incidencia para aplicarlo en la celda
+     */
     private XSSFRichTextString createRichTextIncidencia(String incidenciaText, XSSFFont fontNormal, XSSFFont fontBold) {
         XSSFRichTextString richString = new XSSFRichTextString();
         // Regex to find text inside <strong> tags and text outside
@@ -417,16 +431,23 @@ public class ArchivosDetallesXML {
         return richString;
     }
 
+    /**
+     * Metodo el cual se encarga de generar el reporte de incidencias en formato TXT
+     * @param incidenciasData es el mapa que contiene los datos de las incidencias
+     * @return retorna un ByteArrayInputStream con el contenido del reporte de las incidencias en formato TXT
+     */
     public ByteArrayInputStream generarReporteIncidenciasTXT(Map<String, Object> incidenciasData) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             StringBuilder sb = new StringBuilder();
 
-            List<Map<String, String>> incidencias = (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
-            Set<String> archivosUnicos = (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+            List<Map<String, String>> incidencias =
+                    (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+
+            Set<String> archivosUnicos =
+                    (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
 
             String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
             String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
-
             boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
             String nombreArchivo = unArchivo ? archivosUnicos.iterator().next() : null;
 
@@ -434,24 +455,16 @@ public class ArchivosDetallesXML {
             sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
             sb.append("Ejercicio-Periodo: ").append(incidenciasData.get("ejercicio")).append("-").append(incidenciasData.get("periodo")).append("\n");
 
-            if (unArchivo) {
-                sb.append("Archivo: ").append(nombreArchivo).append("\n");
-            }
+            if (unArchivo) sb.append("Archivo: ").append(nombreArchivo).append("\n");
 
             sb.append("\n");
-
             sb.append("A continuación, se detallan los errores o inconsistencias encontradas en ");
             sb.append(unArchivo ? "el archivo cargado." : "los archivos cargados.").append("\n");
 
-            if (!unArchivo) {
-                sb.append("Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.").append("\n");
-            }
+            if (!unArchivo) sb.append("Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.").append("\n");
 
             sb.append("\n");
-
-            if (incidencias != null && !incidencias.isEmpty()) {
-                armarIncidenciasTxt(incidencias, sb, unArchivo);
-            }
+            if (incidencias != null && !incidencias.isEmpty()) armarIncidenciasTxt(incidencias, sb, unArchivo);
 
             out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             return new ByteArrayInputStream(out.toByteArray());
@@ -462,21 +475,22 @@ public class ArchivosDetallesXML {
         }
     }
 
+    /**
+     * Metodo el cual se encarga de armar el texto del reporte de incidencias para el formato en TXT
+     * @param incidencias es la lista de incidencias que tendrá el reporte
+     * @param sb es el StringBuilder que contendrá el texto del reporte
+     * @param unArchivo indica si el reporte estará hecho para un solo archivo o para varios
+     */
     private static void armarIncidenciasTxt(List<Map<String, String>> incidencias, StringBuilder sb, boolean unArchivo) {
         int incidenceIndex = 1;
         for (Map<String, String> incidenciaMap : incidencias) {
             String archivo = incidenciaMap.get(CADENA_ARCHIVO);
             String rawIncidencia = incidenciaMap.get(CADENA_INCIDENCIA);
 
-            if (rawIncidencia.startsWith(", ")) {
-                rawIncidencia = rawIncidencia.replaceFirst(",\\s*", "");
-            }
-            if (!rawIncidencia.isEmpty()) {
-                rawIncidencia = Character.toUpperCase(rawIncidencia.charAt(0)) + rawIncidencia.substring(1);
-            }
+            if (rawIncidencia.startsWith(", ")) rawIncidencia = rawIncidencia.replaceFirst(",\\s*", "");
+            if (!rawIncidencia.isEmpty()) rawIncidencia = Character.toUpperCase(rawIncidencia.charAt(0)) + rawIncidencia.substring(1);
 
             rawIncidencia = rawIncidencia.replaceAll("<Strong>(.*?)</Strong>", "$1");
-
             sb.append(incidenceIndex++).append(") ");
 
             if (unArchivo) {
@@ -487,48 +501,46 @@ public class ArchivosDetallesXML {
         }
     }
 
-
+    /**
+     * Metodo el cual se encarga de generar las celdas de cabecera para la exportacion de los detalles XML
+     *
+     * @param hoja           es la hoja en la cual se van a crear las celdas
+     * @param columnas       es el array con el nombre de las columnas de la cabecera
+     * @param estiloCabecera es el estilo de las celdas de la cabecera
+     */
     private static void aplicarCabecera(XSSFSheet hoja, String[] columnas, XSSFCellStyle estiloCabecera) {
         Row cabecera = hoja.createRow(0);
         Row filasImpuestos = hoja.createRow(1);
 
         // Anchos de columna, ajustados para que coincidan con la estructura final
         List<Integer> anchoColumnas = new ArrayList<>(List.of(
-                4, 13, 12, 11, 11, 11, 15, 29, 27, 5, 4, 6, 6, 31, 14, 12, 7, 9, 10, 10, 13, 13, 13, 13, 13 , 13, 13, 10, 13, 10
+                4, 13, 12, 11, 11, 11, 15, 29, 27, 5, 4, 6, 6, 31, 14, 12, 7, 9, 10, 10, 13, 13, 13, 13, 13, 13, 13, 10, 13, 10
         ));
         cabecera.setHeightInPoints(13);
         filasImpuestos.setHeightInPoints(23);
-        // Crear celdas de encabezado en la primera fila (Row 0)
         for (int i = 0; i < columnas.length; i++) {
             Cell cell = cabecera.createCell(i);
             cell.setCellStyle(estiloCabecera);
             hoja.setColumnWidth(i, anchoColumnas.get(i) * 256);
         }
 
-        // Crear celdas de sub-encabezado en la segunda fila (Row 1)
         for (int i = 0; i < columnas.length; i++) {
             Cell cell = filasImpuestos.createCell(i);
             cell.setCellStyle(estiloCabecera);
         }
 
-        // Fusionar celdas y asignar valores
-        // Columnas fusionadas en A1:A2, B1:B2, etc.
         for (int i = 0; i < 20; i++) {
             hoja.addMergedRegion(new CellRangeAddress(0, 1, i, i));
             cabecera.getCell(i).setCellValue(columnas[i]);
             hoja.autoSizeColumn(i);
-
         }
 
-        // Encabezados con sub-encabezados
-        // Impuesto Trasladado (Columna 20, 21, 22)
         hoja.addMergedRegion(new CellRangeAddress(0, 0, 20, 22));
         cabecera.getCell(20).setCellValue(columnas[20]);
         filasImpuestos.getCell(20).setCellValue(columnas[22]); // IVA
         filasImpuestos.getCell(21).setCellValue(columnas[23]); // IEPS
         filasImpuestos.getCell(22).setCellValue(columnas[24]); // Imp.Tras.Local
 
-        // Impuesto Retenido (Columna 23, 24, 25)
         hoja.addMergedRegion(new CellRangeAddress(0, 0, 23, 26));
         cabecera.getCell(23).setCellValue(columnas[21]);
         filasImpuestos.getCell(23).setCellValue(columnas[25]); // IVA
@@ -536,17 +548,22 @@ public class ArchivosDetallesXML {
         filasImpuestos.getCell(25).setCellValue(columnas[27]); // IEPS
         filasImpuestos.getCell(26).setCellValue(columnas[28]); // Imp.Ret.Local
 
-        // Total (Columna 27) - No se fusiona
         hoja.addMergedRegion(new CellRangeAddress(0, 1, 27, 27));
         cabecera.getCell(27).setCellValue(columnas[29]);
 
-        // Ocultar las columnas que no se usan en este caso para evitar errores.
         for (int i = 28; i < columnas.length; i++) {
             hoja.setColumnWidth(i, 0);
         }
     }
 
 
+    /**
+     * Metodo el cual se encarga de crear las celdas para la exportacion de los detalles XML
+     * @param row es la fila en la cual se van a crear las celdas
+     * @param col es la columna en la cual se van a crear las celdas
+     * @param value es el valor que obtendrá la celda
+     * @param style es el estilo que se le aplicará a la celda
+     */
     private void setCell(Row row, int col, Object value, CellStyle style) {
 
         Cell cell = row.createCell(col);
@@ -569,6 +586,13 @@ public class ArchivosDetallesXML {
     }
 
 
+    /**
+     * Metodo con el cual se consulta, se lee y se mappea el CFDI en formato XML para poder exportarlo
+     * y generar la representación
+     * @param idDetalleXML el ID del xml del cual se desea mappear sus datos
+     * @return retorna el CFDI en formato XML
+     * @throws IOException tira una IOException en caso de que algo relacionado con la lectura del CFDI salga mal
+     */
     public CFDI obtenerDatosCDFDI(int idDetalleXML) throws IOException {
         XmlMapper mapeoDeXML = new XmlMapper();
         int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
@@ -578,14 +602,14 @@ public class ArchivosDetallesXML {
 
         if(idArchivo == null){
             logger.log(Level.SEVERE, "No se encontró el archivo: {0}",  idCatalogoCFDI);
-            throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);
+            throw new FileNotFoundException("No se encontró el archivo: " + idCatalogoCFDI);
         }
 
         String rutaXML = archivoRepository.obtenerRutaArchivo(idArchivo);
         File file = new File(rutaXML);
         InputStream fileRead = new FileInputStream(file);
-
         CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
+
         if(cfdi == null){
             logger.log(Level.SEVERE, "No se encontró el archivo: {0}", idCatalogoCFDI);
             throw new FileNotFoundException("No se encontro el archivo: " + idCatalogoCFDI);

@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import mx.com.ficachi.fch_luca_back.configuration.SessionWebSocketService;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -25,15 +24,13 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class ControlDeTokens {
 
     private final SessionService sessionServ;
-    private final SessionWebSocketService ws;
     private final SimpUserRegistry registry;
 
     Logger logger = Logger.getLogger(ControlDeTokens.class.getName());
 
-    public ControlDeTokens(SessionService sessionServ, SessionWebSocketService ws,
+    public ControlDeTokens(SessionService sessionServ,
                            SimpUserRegistry registry) {
         this.sessionServ = sessionServ;
-        this.ws = ws;
         this.registry = registry;
 
     }
@@ -92,12 +89,27 @@ public class ControlDeTokens {
         }
     }
 
-    @PostMapping("/inactivity")
-    public ResponseEntity<?> send(@RequestParam String email, @RequestParam String msg) {
-        String response  = ws.sendInactivityAlert(email, msg);
+    @GetMapping("/inactividad")
+    public ResponseEntity<?> send(HttpServletRequest request, HttpServletResponse response) {
+        try {
+            String correo = TenantContext.getCurrentUser();
+            String session = SessionService.getCookieValue(request, CADENA_UUID);
 
-        return ResponseEntity.ok(response);
+            String mainTnk = sessionServ.getMainToken(correo + session);
+            String fusionTnk = sessionServ.getFusionToken(correo + session);
+            if (mainTnk == null || fusionTnk == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "El usuario no se encuentra loggeado."));
+            }
+            sessionServ.registerSessionMain(correo + session, mainTnk, true);
+            sessionServ.registerSessionFusionActivo(correo + session, fusionTnk, response, true);
+            long ttlMain = sessionServ.getSessionTTL(correo + session, true);
+            return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlMain));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Collections.singletonMap(KEY_ESTATUS, CODIGO_ERRORINESPERADO));
+        }
     }
+
     @GetMapping("/_ws/debug/users")
     public List<Map<String, Object>> users() {
         return registry.getUsers().stream().map(u -> Map.of(

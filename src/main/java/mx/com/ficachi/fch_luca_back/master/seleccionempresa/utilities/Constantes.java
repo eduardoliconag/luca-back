@@ -37,6 +37,7 @@ public final class Constantes {
     public static final String KEY_TOTALVALIDOS = "totalValidos";
     public static final String KEY_TOTALINVALIDOS = "totalInvalidos";
     public static final String KEY_TOTALPROCESADOS = "totalProcesados";
+    public static final String KEY_TTLMAIN = "TTL_MAIN: ";
 
     // Mensajes predeterminados para las respuestas de las APIs.
     public static final String MENSAJE_ERROR = "ERROR";
@@ -755,6 +756,15 @@ public final class Constantes {
             "        }" +
             "    ]" +
             "}";
+
+    //Cabeceras para Archivos de Excel
+    public static final String[] HEADER_EXPORTACION_XML = {
+        "#", "Estatus XML", "¿Descartado?", "¿Con incidencias?", "Fecha Emisión",
+                "Fecha Timbrado", "Serie-Folio", "UUID", "Emisor, RFC", "Tipo", "Uso",
+                "Mét. Pago", "Forma P.", "Producto(s)", "Centro de Costo", "Estatus Póliza",
+                "Moneda", "Tipo Cambio", "Subtotal", "Descuento", "Impuesto Trasladado", "Impuesto Retenido",
+                "IVA", "IEPS", "Imp. Tras. Local", "IVA", "ISR", "IEPS", "Imp. Ret. Local", "Total"
+    };
 
     /**
      * Evitamos cualquier instanciación.

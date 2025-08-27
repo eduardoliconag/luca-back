@@ -201,12 +201,14 @@ public class SessionService {
         return fusion;
     }
 
-    public void registerSessionFusionActivo(String correo, String fusion, HttpServletResponse response) {
+    public void registerSessionFusionActivo(String correo, String fusion, HttpServletResponse response, boolean fullTime) {
         if(response != null) {
             SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
         }
+        long time = fullTime ? FUSION_TOKEN_TIMEOUT : TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION;
+        TimeUnit timeUnit = fullTime ? TimeUnit.MINUTES : TimeUnit.SECONDS;
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion,
-                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+                time, timeUnit);
     }
 
 

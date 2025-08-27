@@ -21,8 +21,6 @@ import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantCon
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.jetbrains.annotations.NotNull;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -77,9 +75,11 @@ public class GenerarArchivoPDF {
         this.archivoRepository = archivoRepository;
     }
 
+    //Bases de fuentes
     BaseFont opnSsNegrita;
     BaseFont opnSsNormal;
 
+    //Fuentes
     protected Font smallSpaceFont;
     protected Font opnS6;
     protected Font opnS8;
@@ -100,7 +100,7 @@ public class GenerarArchivoPDF {
     private String razonSocial;
     private String emisor;
     private String rfcEmisor;
-    private String UUID;
+    private String uuid;
     private String fechaEmision;
     private String codigoPostal;
     private String regimenFiscal;
@@ -127,20 +127,16 @@ public class GenerarArchivoPDF {
     private String ejercicio;
 
     private List<Map<String, Object>> pagos;
-
     private final Set<String> montos = Set.of("Precio U.", "Desc. Unitario", "Importe", "Saldo Anterior", "Pago", "Saldo Insoluto");
 
+    //Estilos de Bordes de las celdas
+    public static final int BORDER_ALL_EXCEPT_LEFT = Rectangle.TOP | Rectangle.BOTTOM | Rectangle.RIGHT;
+    public static final int BORDER_ALL_EXCEPT_RIGHT= Rectangle.TOP | Rectangle.BOTTOM | Rectangle.LEFT;
 
+    //Colores
     protected BaseColor blanco = new BaseColor(255, 255, 255);
-    protected BaseColor verde = new BaseColor(168, 208, 141);
-    protected BaseColor verdeClaro = new BaseColor(226, 239, 217);
-    protected BaseColor azul = new BaseColor(0, 32, 96);
     protected BaseColor grisOscuro = new BaseColor(132,150,176);
-    protected BaseColor grisClaro = new BaseColor(240,244,236);
-    protected BaseColor grisAzulado = new BaseColor(172, 185, 202);
     protected BaseColor grisAzuladoClaro = new BaseColor(213, 220, 228);
-    protected List<JSONObject> detalles = new ArrayList<>();
-    protected JSONArray detallesExtra;
 
     @PostConstruct
     public void init() {
@@ -174,9 +170,6 @@ public class GenerarArchivoPDF {
         }
     }
 
-    public static final int BORDER_ALL_EXCEPT_LEFT = Rectangle.TOP | Rectangle.BOTTOM | Rectangle.RIGHT;
-
-    public static final int BORDER_ALL_EXCEPT_RIGHT= Rectangle.TOP | Rectangle.BOTTOM | Rectangle.LEFT;
 
     private void extraerInformacion (CFDI cfdi) {
         razonSocial = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
@@ -188,9 +181,9 @@ public class GenerarArchivoPDF {
             default -> "P - Pago";
         };
         rfcEmisor = cfdi.getEmisor().getRfc();
-        UUID = cfdi.getComplemento() != null && cfdi.getComplemento().getTimbreFiscalDigital() != null ?
-                cfdi.getComplemento().getTimbreFiscalDigital().getUuid() : ""; // Asegura manejo de nulos
-        fechaEmision = cfdi.getFecha() != null ? cfdi.getFecha().toString() : ""; // Asegura manejo de nulos
+        uuid = cfdi.getComplemento() != null && cfdi.getComplemento().getTimbreFiscalDigital() != null ?
+                cfdi.getComplemento().getTimbreFiscalDigital().getUuid() : "";
+        fechaEmision = cfdi.getFecha() != null ? cfdi.getFecha().toString() : "";
         fechaEmision = Utilities.porcesarFechasCFDI(fechaEmision);
         codigoPostal = cfdi.getLugarExpedicion() != null ? String.valueOf(cfdi.getLugarExpedicion()) : "";
         serieFolio = combinarSerieFolio(cfdi.getSerie(), cfdi.getFolio());
@@ -214,31 +207,34 @@ public class GenerarArchivoPDF {
     }
 
     private void obtenerValoresIngresosEgresos(CFDI cfdi) {
-        subTotal = Utilities.formatoPesos.format(cfdi.getSubTotal() != null ? cfdi.getSubTotal() : BigDecimal.ZERO);
-        total = Utilities.formatoPesos.format(cfdi.getTotal() != null ? cfdi.getTotal() : BigDecimal.ZERO);
+        subTotal = Utilities.formatoPesos.format(cfdi.getSubTotal() != null ?
+                cfdi.getSubTotal() : BigDecimal.ZERO);
+
+        total = Utilities.formatoPesos.format(cfdi.getTotal() != null ?
+                cfdi.getTotal() : BigDecimal.ZERO);
 
         BigDecimal totalTraslado = BigDecimal.ZERO;
         BigDecimal totalRetenido = BigDecimal.ZERO;
 
-        if (cfdi.getConcepto() == null && cfdi.getConcepto().getValores() == null) {
+        if (cfdi.getConcepto() == null || cfdi.getConcepto().getValores() == null) {
             return;
         }
-        for (Concepto concepto : cfdi.getConcepto().getValores()) {
-            if (concepto.getImpuestos() == null) {
-                continue;
 
-            }
-            if (concepto.getImpuestos().getTrasladado() != null && concepto.getImpuestos().getTrasladado().getTotal() != null) {
+        for (Concepto concepto : cfdi.getConcepto().getValores()) {
+            if (concepto.getImpuestos() == null) continue;
+
+            if (concepto.getImpuestos().getTrasladado() != null &&
+                    concepto.getImpuestos().getTrasladado().getTotal() != null) {
                 totalTraslado = totalTraslado.add(concepto.getImpuestos().getTrasladado().getTotal());
             }
-            if (concepto.getImpuestos().getRetencion() != null && concepto.getImpuestos().getRetencion().getTotal() != null) {
+            if (concepto.getImpuestos().getRetencion() != null &&
+                    concepto.getImpuestos().getRetencion().getTotal() != null) {
                 totalRetenido = totalRetenido.add(concepto.getImpuestos().getRetencion().getTotal());
             }
         }
 
         trasladado = Utilities.formatoPesos.format(totalTraslado);
         retenido = Utilities.formatoPesos.format(totalRetenido);
-
         obtenerListaProductos(cfdi);
         List<CfdiRelacionados> relacionados = cfdi.getCfdiRelacionados();
         if (relacionados != null && !relacionados.isEmpty()) {
@@ -256,8 +252,11 @@ public class GenerarArchivoPDF {
         num = 1;
         for (CfdiRelacionados cfdiRelacionado : relacionados) {
             Map<String, String> cfdis = new HashMap<>();
-            String uuidRelacionado = cfdiRelacionado.getRelacionado() != null && cfdiRelacionado.getRelacionado().getUuid() != null ? cfdiRelacionado.getRelacionado().getUuid() : "";
-            String tipoRelacion = cfdiRelacionado.getTipoRelacion() != null ? cfdiRelacionado.getTipoRelacion() : "";
+            String uuidRelacionado = cfdiRelacionado.getRelacionado() != null &&
+                    cfdiRelacionado.getRelacionado().getUuid() != null ?
+                    cfdiRelacionado.getRelacionado().getUuid() : "";
+
+            String tipoRelacion = Utilities.valorOEmpty(cfdiRelacionado.getTipoRelacion());
             tipoRelacion = tiposRelacionCFDIRepository.obtenerTipoRelacion(tipoRelacion);
             cfdis.put("num", String.valueOf(num));
             cfdis.put("uuidRelacionado", uuidRelacionado);
@@ -298,7 +297,7 @@ public class GenerarArchivoPDF {
         pagosXML = procesarListaPagos(pagosXML);
         for(Pago pago : pagosXML) {
             Map<String, Object> map = new HashMap<>();
-            String fechaPago = pago.getFechaPago() != null ? pago.getFechaPago() : "";
+            String fechaPago = Utilities.valorOEmpty(pago.getFechaPago());
             fechaPago = Utilities.porcesarFechasCFDI(fechaPago);
             map.put("rfcEmisorCtaOrd", Utilities.valorOEmpty(pago.getRfcEmisorCtaOrd()));
             map.put("rfcEmisorCtaBen", Utilities.valorOEmpty(pago.getRfcEmisorCtaBen()));
@@ -347,7 +346,6 @@ public class GenerarArchivoPDF {
 
                 BigDecimal montoActual = pago.getMonto();
                 montoActual = Utilities.valorOBigDecimalZero(montoActual);
-
 
                 BigDecimal montoExistente = existingPago.getMonto();
                 montoExistente = Utilities.valorOBigDecimalZero(montoExistente);
@@ -418,28 +416,30 @@ public class GenerarArchivoPDF {
     }
 
 
-    public byte[] generarIncidenciasPDF(boolean archivoGuardado, String mes, String anio, Integer idDetalleXML) throws DocumentException, IOException {
+    public byte[] generarIncidenciasPDF(boolean archivoGuardado, String mes, String anio,
+                                        Integer idDetalleXML) throws DocumentException, IOException {
+
         if(!archivoGuardado) {
             obtenerIncidencias(true);
         }else{
             obtenerIncidenciasArchivosGuardados(idDetalleXML, mes, anio, 1);
         }
+
         Document document = new Document(
                 PageSize.LETTER,
                 Utilities.convertCmToPoints(0.5f),
                 Utilities.convertCmToPoints(0.44f),
                 Utilities.convertCmToPoints(2.4f),
-                Utilities.convertCmToPoints(1.3f));
+                Utilities.convertCmToPoints(1.3f)
+        );
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         PdfWriter writer = PdfWriter.getInstance(document, baos);
-
         headerFooterPDF.setPeriodo(this.periodo);
         headerFooterPDF.setEjercicio(this.ejercicio);
         headerFooterPDF.setFechaDescarga(Utilities.convertirFecha(String.valueOf(LocalDate.now())));
         headerFooterPDF.setNombreEmpresa(this.razonSocial);
         headerFooterPDF.setEsReporte(true);
-
         writer.setPageEvent(headerFooterPDF);
         document.open();
 
@@ -464,22 +464,22 @@ public class GenerarArchivoPDF {
             Paragraph menasaje = new Paragraph();
             menasaje.setSpacingAfter(5f); // Opcional
 
-            Chunk chunckTexto1 = new Chunk("A continuación, se detallan los ", opnS10); // Fuente negrita
-            menasaje.add(chunckTexto1);
+            Chunk chunkTexto1 = new Chunk("A continuación, se detallan los ", opnS10);
+            menasaje.add(chunkTexto1);
 
-            Chunk chunkErroresN = new Chunk("errores ", opnS10N); // Fuente regular
+            Chunk chunkErroresN = new Chunk("errores ", opnS10N);
             menasaje.add(chunkErroresN);
 
-            Chunk chunckTexto2 = new Chunk("o ", opnS10); // Fuente negrita
-            menasaje.add(chunckTexto2);
+            Chunk chunkTexto2 = new Chunk("o ", opnS10);
+            menasaje.add(chunkTexto2);
 
-            Chunk chunkInconsistenciasN = new Chunk("inconsistencias ", opnS10N); // Fuente regular
+            Chunk chunkInconsistenciasN = new Chunk("inconsistencias ", opnS10N);
             menasaje.add(chunkInconsistenciasN);
             document.add(menasaje);
 
-            Chunk chunckTexto3 = new Chunk("encontradas en el archivo cargado. " +
-                    "Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.", opnS10); // Fuente negrita
-            menasaje.add(chunckTexto3);
+            Chunk chunkTexto3 = new Chunk("encontradas en el archivo cargado. " +
+                    "Por favor, revise cada punto y asegúrese de que los archivos sean del tipo y formato adecuados.", opnS10);
+            menasaje.add(chunkTexto3);
             document.add(new Paragraph(" ", smallSpaceFont));
 
             document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
@@ -494,34 +494,34 @@ public class GenerarArchivoPDF {
         // Espacio al inicio
         try {
             Paragraph archivoParrafo = new Paragraph();
-            archivoParrafo.setSpacingAfter(5f); // Opcional
+            archivoParrafo.setSpacingAfter(5f);
 
-            Chunk chunkLabel = new Chunk("Archivo: ", opnS10N); // Fuente negrita
+            Chunk chunkLabel = new Chunk("Archivo: ", opnS10N);
             archivoParrafo.add(chunkLabel);
 
-            Chunk chunkArchivo = new Chunk(this.nombreArchivo, opnS10); // Fuente regular
+            Chunk chunkArchivo = new Chunk(this.nombreArchivo, opnS10);
             archivoParrafo.add(chunkArchivo);
 
             document.add(archivoParrafo);
             document.add(new Paragraph(" ", smallSpaceFont));
 
             Paragraph menasaje = new Paragraph();
-            menasaje.setSpacingAfter(5f); // Opcional
+            menasaje.setSpacingAfter(5f);
 
-            Chunk chunckTexto1 = new Chunk("A continuación, se detallan los ", opnS10); // Fuente negrita
+            Chunk chunckTexto1 = new Chunk("A continuación, se detallan los ", opnS10);
             menasaje.add(chunckTexto1);
 
-            Chunk chunkErroresN = new Chunk("errores ", opnS10N); // Fuente regular
+            Chunk chunkErroresN = new Chunk("errores ", opnS10N);
             menasaje.add(chunkErroresN);
 
-            Chunk chunckTexto2 = new Chunk("o ", opnS10); // Fuente negrita
+            Chunk chunckTexto2 = new Chunk("o ", opnS10);
             menasaje.add(chunckTexto2);
 
-            Chunk chunkInconsistenciasN = new Chunk("inconsistencias ", opnS10N); // Fuente regular
+            Chunk chunkInconsistenciasN = new Chunk("inconsistencias ", opnS10N);
             menasaje.add(chunkInconsistenciasN);
             document.add(menasaje);
 
-            Chunk chunckTexto3 = new Chunk("encontradas en el archivo cargado.", opnS10); // Fuente negrita
+            Chunk chunckTexto3 = new Chunk("encontradas en el archivo cargado.", opnS10);
             menasaje.add(chunckTexto3);
 
             document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
@@ -533,7 +533,7 @@ public class GenerarArchivoPDF {
     }
 
     private PdfPTable createDetalleErrores(List<Map<String, String>> incidencias){
-        // #,UUID,Tipo de Relación
+        // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.3f, 5.0f, 5.0f});
 
         table.setWidthPercentage(widthPtage);
@@ -561,7 +561,7 @@ public class GenerarArchivoPDF {
     }
 
     private PdfPTable createDetalleErroresUnArchivo(List<Map<String, String>> incidencias){
-        // #,UUID,Tipo de Relación
+        // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.3f, 10.0f});
         table.setWidthPercentage(widthPtage);
         table.setSpacingAfter(5f);
@@ -597,7 +597,6 @@ public class GenerarArchivoPDF {
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         PdfWriter writer = PdfWriter.getInstance(document, baos);
-
         headerFooterPDF.setFolio(this.serieFolio);
         headerFooterPDF.setSolicitante(this.emisor);
         headerFooterPDF.setFecha(this.fechaEmision);
@@ -606,8 +605,6 @@ public class GenerarArchivoPDF {
         headerFooterPDF.setDomicilioFiscal(this.domicilioEmpresaActual);
         headerFooterPDF.setRfc(this.rfcEmisor);
         headerFooterPDF.setEsReporte(false);
-
-
         writer.setPageEvent(headerFooterPDF);
         document.open();
 
@@ -635,7 +632,7 @@ public class GenerarArchivoPDF {
                 new String[]{"Emisor:", this.emisor, "RFC:", this.rfcEmisor},
                 new String[]{"Tipo de Comprobante:", this.tipoComprobante, "Lugar de Expedición:", this.codigoPostal},
                 new String[]{"Régimen Fiscal:", this.regimenFiscal}, // Un solo par, ocupará tod0 el ancho
-                new String[]{"UUID:", this.UUID} // Un solo par, ocupará tod0 el ancho
+                new String[]{"UUID:", this.uuid} // Un solo par, ocupará tod0 el ancho
         ));
         document.add(new Paragraph(" ", smallSpaceFont));
         // Bloque de Forma de Pago, Metodo de Pago, Moneda y Serie-Folio
@@ -674,7 +671,7 @@ public class GenerarArchivoPDF {
                 new String[]{"Tipo de Comprobante:", this.tipoComprobante, "Serie-Folio:", this.serieFolio},
                 new String[]{"Lugar de Expedición:", this.codigoPostal, "Fecha:", this.fechaEmision},
                 new String[]{"Régimen Fiscal:", this.regimenFiscal},
-                new String[]{"UUID:", this.UUID}
+                new String[]{"UUID:", this.uuid}
         ));
         document.add(new Paragraph(" ", smallSpaceFont));
         // Sección 2: DATOS DEL CLIENTE
@@ -728,7 +725,7 @@ public class GenerarArchivoPDF {
         table.getDefaultCell().setBorder(Rectangle.NO_BORDER);
 
         try {
-            // Ajusta las anchuras relativas de las columnas (ej: 1f para etiquetas, 2f para valores)
+            // Ajusta las anchuras relativas de las columnas
             table.setWidths(new float[]{2f, 3f, 1f, 1.5f, 3.5f});
         } catch (DocumentException e) {
             logr.log(Level.SEVERE, "Error al establecer el ancho de la tabla en createDataTable: {0}" ,e.getMessage());
@@ -763,7 +760,7 @@ public class GenerarArchivoPDF {
             for(int i = 0; i < rows.length; i++){
                 String[] row = rows[i];
                 switch (row.length) {
-                    case 7: {
+                    case 7 -> {
                         table.addCell(whiteCellsContent(row[0], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.LEFT , 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[1], opnS8, Element.ALIGN_JUSTIFIED, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[2], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
@@ -771,9 +768,8 @@ public class GenerarArchivoPDF {
                         table.addCell(whiteCellsContent(row[4], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[5], opnS8, Element.ALIGN_JUSTIFIED, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[6], opnS8, Element.ALIGN_CENTER, Rectangle.RIGHT , 1, grisAzuladoClaro));
-                        break;
                     }
-                    case 6: {
+                    case 6-> {
                         int esquinaIzquierda = Rectangle.LEFT;
                         int esquinaDerecha = Rectangle.RIGHT;
                         int celdasBorde = Rectangle.NO_BORDER;
@@ -788,16 +784,12 @@ public class GenerarArchivoPDF {
                         table.addCell(whiteCellsContent(row[3], opnS8, Element.ALIGN_JUSTIFIED, celdasBorde, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[4], openSans8Bold, Element.ALIGN_RIGHT, celdasBorde, 2, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[5], opnS8, Element.ALIGN_JUSTIFIED, esquinaDerecha, 1, grisAzuladoClaro));
-                        break;
                     }
-                    case 1: {
-                        table.addCell(whiteCellsContent(" ", smallSpaceFont, Element.ALIGN_LEFT, Rectangle.LEFT | Rectangle.RIGHT, 9, grisAzuladoClaro));
-                        break;
-                    }
-                    default: {
-                        logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: {0}", row.length);
-                        break;
-                    }
+                    case 1-> table.addCell(whiteCellsContent(" ", smallSpaceFont, Element.ALIGN_LEFT,
+                            Rectangle.LEFT | Rectangle.RIGHT, 9, grisAzuladoClaro));
+
+                    default-> logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: {0}", row.length);
+
                 }
             }
         }catch(Exception e){
@@ -832,7 +824,7 @@ public class GenerarArchivoPDF {
                                        String retenido, String total , String descuento){
 
         boolean conDescuento = !descuento.equals("0.00");
-        // #,Producto,U. Medida,Clave,Cantidad,Precio U.,Importe
+        // #, Producto, U. Medida, Clave, Cantidad, Precio U., Importe
         PdfPTable table;
 
         if(!conDescuento) {
@@ -877,17 +869,17 @@ public class GenerarArchivoPDF {
             }
         } else {
             PdfPCell noItemsCell = createContentCell("No hay conceptos para mostrar", opnS9, Element.ALIGN_CENTER, blanco, Rectangle.BOX);
-            noItemsCell.setColspan(7); // Spans all 7 columns
+            noItemsCell.setColspan(7);
             table.addCell(noItemsCell);
         }
         int colspan = conDescuento ? 9 : 7;
 
         // Subtotal
         PdfPCell subtotalLabelCell = createContentCell("Subtotal:", openSans9SemiBold, Element.ALIGN_RIGHT, blanco, Rectangle.NO_BORDER);
-        subtotalLabelCell.setColspan(colspan); // Spans 5 columns to align "Subtotal:" to the right of the total section
+        subtotalLabelCell.setColspan(colspan);
         table.addCell(subtotalLabelCell);
         table.addCell(createContentCell(" $", opnS9, Element.ALIGN_LEFT, blanco, BORDER_ALL_EXCEPT_RIGHT));
-        table.addCell(createContentCell(subtotal, opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT)); // No border for left of value
+        table.addCell(createContentCell(subtotal, opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
 
         // Trasladado
         PdfPCell trasladadoLabelCell = createContentCell("Trasladado:", openSans9SemiBold, Element.ALIGN_RIGHT, blanco, Rectangle.NO_BORDER);
@@ -906,24 +898,22 @@ public class GenerarArchivoPDF {
         if(conDescuento){
             // Descuento Total
             PdfPCell descuentoLabelCell = createContentCell("Descuento Total:", openSans9SemiBold, Element.ALIGN_RIGHT, blanco, Rectangle.NO_BORDER);
-            descuentoLabelCell.setColspan(9); // Corregido: Usar descuentoLabelCell
-            table.addCell(descuentoLabelCell); // Corregido: Usar descuentoLabelCell
+            descuentoLabelCell.setColspan(9);
+            table.addCell(descuentoLabelCell);
             table.addCell(createContentCell(" $", opnS9, Element.ALIGN_LEFT, blanco, BORDER_ALL_EXCEPT_RIGHT));
             table.addCell(createContentCell(descuento, opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
         }
         // Total
         PdfPCell totalLabelCell = createContentCell("Total:", openSans9SemiBold, Element.ALIGN_RIGHT, blanco, Rectangle.NO_BORDER);
-        totalLabelCell.setColspan(colspan); // Spans 5 columns
+        totalLabelCell.setColspan(colspan);
         table.addCell(totalLabelCell);
-
         PdfPCell totalValueCell = createContentCell(total, opnS9, Element.ALIGN_RIGHT, blanco, Rectangle.BOX);
         table.addCell(totalValueCell);
-
         return table;
     }
 
     private PdfPTable createRelatedCfdiTable(List<Map<String, String>> cfdiRelacionados){
-        // #,UUID,Tipo de Relación
+        // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.5f, 2.5f, 5.0f});
         table.setWidthPercentage(widthPtage);
         table.setSpacingAfter(5f);
@@ -940,17 +930,17 @@ public class GenerarArchivoPDF {
                 table.addCell(createContentCell(cfdi.get("uuidRelacionado"), opnS9, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
                 table.addCell(createContentCell(cfdi.get("tipoRelacion"), opnS9, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
             }
-        } else {
-            PdfPCell noRelatedCfdiCell = createContentCell("No hay CFDI relacionados", opnS9, Element.ALIGN_CENTER, blanco, Rectangle.BOX);
-            noRelatedCfdiCell.setColspan(3); // Spans all 3 columns
-            table.addCell(noRelatedCfdiCell);
+            return table;
         }
 
+        PdfPCell noRelatedCfdiCell = createContentCell("No hay CFDI relacionados", opnS9, Element.ALIGN_CENTER, blanco, Rectangle.BOX);
+        noRelatedCfdiCell.setColspan(3); // Spans all 3 columns
+        table.addCell(noRelatedCfdiCell);
         return table;
     }
 
     private PdfPTable createDetallesPagoTable(List<DoctoRelacionado> pagosDocumentos){
-        // #,UUID,Tipo de Relación
+        // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.2f, 1.5f, 0.5f, 0.2f, 0.6f, 0.2f, 0.6f, 0.2f, 0.6f});
         table.setWidthPercentage(widthPtage);
         table.setSpacingAfter(5f);
@@ -981,12 +971,11 @@ public class GenerarArchivoPDF {
                 table.addCell(createContentCell(Utilities.formatoPesos.format(docto.getSaldoInsoluto()), opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
                 i++;
             }
-        } else {
-            PdfPCell noRelatedCfdiCell = createContentCell("No hay CFDI relacionados", opnS9, Element.ALIGN_CENTER, blanco, Rectangle.BOX);
-            noRelatedCfdiCell.setColspan(3); // Spans all 3 columns
-            table.addCell(noRelatedCfdiCell);
+            return table;
         }
-
+        PdfPCell noRelatedCfdiCell = createContentCell("No hay CFDI relacionados", opnS9, Element.ALIGN_CENTER, blanco, Rectangle.BOX);
+        noRelatedCfdiCell.setColspan(3); // Spans all 3 columns
+        table.addCell(noRelatedCfdiCell);
         return table;
     }
 
@@ -999,12 +988,8 @@ public class GenerarArchivoPDF {
         PdfPCell cell = new PdfPCell(new Phrase(text, opnS9N)); // Usar negrita para encabezados
         cell.setBackgroundColor(bgColor);
         cell.setHorizontalAlignment(align);
-        if(text.isBlank()) {
-            cell.setBorder(BORDER_ALL_EXCEPT_RIGHT);
-        }
-        if (montos.contains(text)) {
-            cell.setBorder(BORDER_ALL_EXCEPT_LEFT);
-        }
+        if(text.isBlank()) cell.setBorder(BORDER_ALL_EXCEPT_RIGHT);
+        if (montos.contains(text)) cell.setBorder(BORDER_ALL_EXCEPT_LEFT);
         return cell;
     }
 
@@ -1031,9 +1016,7 @@ public class GenerarArchivoPDF {
         }
 
         // Agregar cualquier texto restante
-        if (!text.isEmpty()) {
-            phrase.add(new Chunk(text, font));
-        }
+        if (!text.isEmpty()) phrase.add(new Chunk(text, font));
 
         // Crear la celda con la frase ya procesada
         cell = new PdfPCell(phrase);
