@@ -107,7 +107,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             String sessionA = sessionServ.getPrimarySessionFromList(correo); // LINDEX 0
             if (sessionA != null) {
                 Map<String, Object> infoB = Map.of("ip", ip, "ua", ua);
-                sessionNotifier.notificarOtraSesion(correo, uuid, infoB);
+                sessionNotifier.notificarOtraSesion(correo, sessionA, uuid, infoB);
                 tiempoDeGraciaSesionA(correo, sessionA, response);
             }
         }

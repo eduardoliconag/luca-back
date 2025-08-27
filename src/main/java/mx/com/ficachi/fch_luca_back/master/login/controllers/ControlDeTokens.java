@@ -9,9 +9,11 @@ import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantCon
 import org.json.JSONException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -24,13 +26,16 @@ public class ControlDeTokens {
 
     private final SessionService sessionServ;
     private final SessionWebSocketService ws;
-
+    private final SimpUserRegistry registry;
 
     Logger logger = Logger.getLogger(ControlDeTokens.class.getName());
 
-    public ControlDeTokens(SessionService sessionServ, SessionWebSocketService ws) {
+    public ControlDeTokens(SessionService sessionServ, SessionWebSocketService ws,
+                           SimpUserRegistry registry) {
         this.sessionServ = sessionServ;
         this.ws = ws;
+        this.registry = registry;
+
     }
 
     /**
@@ -93,4 +98,15 @@ public class ControlDeTokens {
 
         return ResponseEntity.ok(response);
     }
+    @GetMapping("/_ws/debug/users")
+    public List<Map<String, Object>> users() {
+        return registry.getUsers().stream().map(u -> Map.of(
+                "name", u.getName(),
+                "subs", u.getSessions().stream()
+                        .flatMap(s -> s.getSubscriptions().stream())
+                        .map(sub -> Map.of("id", sub.getId(), "dest", sub.getDestination()))
+                        .toList()
+        )).toList();
+    }
+
 }

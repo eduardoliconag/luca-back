@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.HttpServletResponse;
+import mx.com.ficachi.fch_luca_back.configuration.SessionNotifier;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
@@ -32,6 +33,7 @@ public class EmailServiceImpl implements EmailService {
     private final TemplateEngine templateEngine; // Para utilizar el template
     private final UsuarioRepository usuarioRepo;
     private final SessionService sessionServ;
+    private final SessionNotifier sessionNotifier;
 
     @Value("${spring.mail.username}") // Asignación de remitente
     private String sender;
@@ -40,11 +42,14 @@ public class EmailServiceImpl implements EmailService {
 
     SecureRandom rnd = new SecureRandom(); // Objeto para la generacion de codigo de recuperacion
 
-    public EmailServiceImpl(JavaMailSender javaMailSender, TemplateEngine templateEngine, UsuarioRepository usuarioRepo, SessionService sessionServ) {
+    public EmailServiceImpl(JavaMailSender javaMailSender, TemplateEngine templateEngine,
+                            UsuarioRepository usuarioRepo, SessionService sessionServ,
+                            SessionNotifier sessionNotifier) {
         this.javaMailSender = javaMailSender;
         this.templateEngine = templateEngine;
         this.usuarioRepo = usuarioRepo;
         this.sessionServ = sessionServ;
+        this.sessionNotifier = sessionNotifier;
     }
 
     /**
@@ -181,7 +186,7 @@ public class EmailServiceImpl implements EmailService {
     public Map<String, Object> codigoAccesoValido(String correo, String codigoAcceso, HttpServletResponse response) {
         Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(correo);
 
-        if (!usuarioOptional.isPresent() || usuarioOptional.get().getCodigoAcceso() == null) {
+        if (usuarioOptional.isEmpty() || usuarioOptional.get().getCodigoAcceso() == null) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
         if (!sessionServ.isRecuperacionLoggedIn(correo)) {
@@ -190,7 +195,7 @@ public class EmailServiceImpl implements EmailService {
         if (!usuarioOptional.get().getCodigoAcceso().equals(codigoAcceso)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
         }
-
+        
         TenantContext.setCurrentUserByCorreo(correo);
         usuarioOptional.get().setCodigoAcceso(null);
         logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_VALIDACIONCODIGO);
@@ -231,6 +236,14 @@ public class EmailServiceImpl implements EmailService {
         }
 
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
+
+        String correo = TenantContext.getCurrentUser();
+        List<Object> sessions = sessionServ.getSessions(correo);
+        if (!sessions.isEmpty()) {
+            String sessionA = sessionServ.getPrimarySessionFromList(correo);
+            sessionNotifier.notificarCierreSesionEspecifica(correo, sessionA);
+        }
+
         logger.log(Level.INFO, TENANTCONTEXT_AUTOMATICA + TENANTCONTEXT_CAMBIOCONTRASENA);
         TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
         usuarioRepo.save(usuario);
