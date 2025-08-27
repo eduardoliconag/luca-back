@@ -197,7 +197,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         Map<String, Object> body = new HashMap<>();
         body.put(KEY_ERROR_JWT, error);
         if(tokenVivo){
-            body.put(TOKEN_TEMPORAL, mensaje);
+            body.put(KEY_TOKENTEMPORAL, mensaje);
         }else {
             body.put(KEY_MENSAJE, mensaje);
         }

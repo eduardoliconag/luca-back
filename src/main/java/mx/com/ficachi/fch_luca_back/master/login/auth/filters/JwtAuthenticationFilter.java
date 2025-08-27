@@ -125,7 +125,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         }
 
         Map<String, Object> body = new HashMap<>();
-        body.put(TOKEN_TEMPORAL, tokenTemp);
+        body.put(KEY_TOKENTEMPORAL, tokenTemp);
         body.put(CADENA_CORREO, correo);
         response.setStatus(200);
         response.setContentType(TIPODECONTENIDO_JSON);
