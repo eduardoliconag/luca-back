@@ -131,11 +131,11 @@ public class GenerarArchivoPDF {
 
     //Estilos de Bordes de las celdas
     public static final int BORDER_ALL_EXCEPT_LEFT = Rectangle.TOP | Rectangle.BOTTOM | Rectangle.RIGHT;
-    public static final int BORDER_ALL_EXCEPT_RIGHT= Rectangle.TOP | Rectangle.BOTTOM | Rectangle.LEFT;
+    public static final int BORDER_ALL_EXCEPT_RIGHT = Rectangle.TOP | Rectangle.BOTTOM | Rectangle.LEFT;
 
     //Colores
     protected BaseColor blanco = new BaseColor(255, 255, 255);
-    protected BaseColor grisOscuro = new BaseColor(132,150,176);
+    protected BaseColor grisOscuro = new BaseColor(132, 150, 176);
     protected BaseColor grisAzuladoClaro = new BaseColor(213, 220, 228);
 
     @PostConstruct
@@ -170,8 +170,12 @@ public class GenerarArchivoPDF {
         }
     }
 
-
-    private void extraerInformacion (CFDI cfdi) {
+    /**
+     * Metodo que extrae la información del CFDI para generar el PDF con la representación de la factura
+     *
+     * @param cfdi el objeto que contiene toda la información del CFDI
+     */
+    private void extraerInformacion(CFDI cfdi) {
         razonSocial = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
         emisor = cfdi.getEmisor().getNombre();
         tipoComprobante = cfdi.getTipoDeComprobante();
@@ -188,7 +192,7 @@ public class GenerarArchivoPDF {
         codigoPostal = cfdi.getLugarExpedicion() != null ? String.valueOf(cfdi.getLugarExpedicion()) : "";
         serieFolio = combinarSerieFolio(cfdi.getSerie(), cfdi.getFolio());
         int regimenFiscalId = Integer.parseInt(cfdi.getEmisor().getRegimen());
-        regimenFiscal = tipoRegimenRepository.obtenerRegimenFiscal(regimenFiscalId)!= null ?
+        regimenFiscal = tipoRegimenRepository.obtenerRegimenFiscal(regimenFiscalId) != null ?
                 tipoRegimenRepository.obtenerRegimenFiscal(regimenFiscalId) : "";
         formaDePago = obtenerFormaDePago(cfdi);
         metodoDePago = obtenerMetodoPago(cfdi);
@@ -199,13 +203,18 @@ public class GenerarArchivoPDF {
         domicilioEmpresaActual = domicilioRepository.obtenerDomicilio(idEmpresaActual);
         usoCFDI = obtenerUSOCFDI(cfdi);
 
-        if(!tipoComprobante.equals("P - Pago")) {
+        if (!tipoComprobante.equals("P - Pago")) {
             obtenerValoresIngresosEgresos(cfdi);
-        }else{
+        } else {
             obtenerValoresPagos(cfdi);
         }
     }
 
+    /**
+     * Metodo auxiliar que obtiene la informacion especificamente de los CFDI cuyo tipo de comprobante es Ingreso o Egreso
+     *
+     * @param cfdi el objeto que contiene toda la información del CFDI
+     */
     private void obtenerValoresIngresosEgresos(CFDI cfdi) {
         subTotal = Utilities.formatoPesos.format(cfdi.getSubTotal() != null ?
                 cfdi.getSubTotal() : BigDecimal.ZERO);
@@ -216,9 +225,7 @@ public class GenerarArchivoPDF {
         BigDecimal totalTraslado = BigDecimal.ZERO;
         BigDecimal totalRetenido = BigDecimal.ZERO;
 
-        if (cfdi.getConcepto() == null || cfdi.getConcepto().getValores() == null) {
-            return;
-        }
+        if (cfdi.getConcepto() == null || cfdi.getConcepto().getValores() == null) return;
 
         for (Concepto concepto : cfdi.getConcepto().getValores()) {
             if (concepto.getImpuestos() == null) continue;
@@ -246,6 +253,11 @@ public class GenerarArchivoPDF {
 
     }
 
+    /**
+     * En caso de que el CFDI tenga CFDI relacionados, se obtienen sus datos para incluirlos en la representación
+     *
+     * @param relacionados la lista de CFDI relacionados de donde se obtendrán los datos
+     */
     private void obtenerListaCFDIsRelacionados(List<CfdiRelacionados> relacionados) {
         int num;
         cfdiRelacionados = new ArrayList<>();
@@ -266,6 +278,11 @@ public class GenerarArchivoPDF {
         }
     }
 
+    /**
+     * Metodo auxiliar que obtiene la lista de productos de un CFDI para ingresarlos en la representación
+     *
+     * @param cfdi el objeto que contiene toda la información del CFDI
+     */
     private void obtenerListaProductos(CFDI cfdi) {
         BigDecimal totalDescuentoValor;
         productos = new ArrayList<>();
@@ -291,11 +308,16 @@ public class GenerarArchivoPDF {
         }
     }
 
+    /**
+     * Metodo para obtener los datos de un CFDI cuyo tipo de comprobante es Pago
+     *
+     * @param cfdi el objeto que contiene toda la información del CFDI
+     */
     private void obtenerValoresPagos(CFDI cfdi) {
         pagos = new ArrayList<>();
         List<Pago> pagosXML = cfdi.getComplemento().getPagos().getPago();
         pagosXML = procesarListaPagos(pagosXML);
-        for(Pago pago : pagosXML) {
+        for (Pago pago : pagosXML) {
             Map<String, Object> map = new HashMap<>();
             String fechaPago = Utilities.valorOEmpty(pago.getFechaPago());
             fechaPago = Utilities.porcesarFechasCFDI(fechaPago);
@@ -312,13 +334,19 @@ public class GenerarArchivoPDF {
             map.put("tipoCambio", Utilities.formatoPesos.format(tipoCambio));
             int formaPago = pago.getFormaDePagoP() != null ? pago.getFormaDePagoP() : 0;
             String formaPagoString = catalogoFormaPagoRepository.obtenerFormaPago(formaPago);
-            map.put("formaPago",Utilities.valorOEmpty(formaPagoString));
+            map.put("formaPago", Utilities.valorOEmpty(formaPagoString));
             map.put("monto", Utilities.formatoPesos.format(pago.getMonto()));
             map.put("doctosRelacionados", pago.getDoctoRelacionado());
             pagos.add(map);
         }
     }
 
+    /**
+     * Metodo auxiliar que obtiene los datos de la lista de pagos de un CFDI
+     *
+     * @param pagos la lista con los datos de los pagos de un CFDI
+     * @return retorna la lista de pagos agrupados
+     */
     public List<Pago> procesarListaPagos(List<Pago> pagos) {
         Map<String, Pago> pagosAgrupados = new HashMap<>();
 
@@ -343,7 +371,6 @@ public class GenerarArchivoPDF {
                 pagosAgrupados.put(key, pago);
 
             } else {
-
                 BigDecimal montoActual = pago.getMonto();
                 montoActual = Utilities.valorOBigDecimalZero(montoActual);
 
@@ -360,6 +387,13 @@ public class GenerarArchivoPDF {
         return new ArrayList<>(pagosAgrupados.values());
     }
 
+    /**
+     * Metodo que lee el CFDI cuyo "advertencia" es 1, lo procesa y obtiene la informacion de las incidencias para
+     * generar un reporte
+     *
+     * @param esPDF booleano para indicar si es un reporte en PDF o no para saber como devolver la informacion
+     * @return retorna la informacion de las incidencias
+     */
     public Map<String, Object> obtenerIncidencias(boolean esPDF) {
         Map<String, Object> resultados = new HashMap<>(conexionSAT.obtenerResultadosHilos());
         long idEmpresaActual = empresaRepository.obtenerEmpresaPorUrl(TenantContext.getCurrentTenant());
@@ -369,9 +403,7 @@ public class GenerarArchivoPDF {
 
         List<String> invalidos = (List<String>) resultados.get(CADENA_INVALIDOS);
 
-        if (invalidos == null || invalidos.isEmpty()) {
-            return Collections.emptyMap();
-        }
+        if (invalidos == null || invalidos.isEmpty()) return Collections.emptyMap();
 
         Set<String> archivosUnicos = new HashSet<>();
         incidencias = new ArrayList<>();
@@ -398,13 +430,9 @@ public class GenerarArchivoPDF {
             incidenciaPorArchivo.put(CADENA_INCIDENCIA, incidencia);
             incidencias.add(incidenciaPorArchivo);
         }
+        this.nombreArchivo = archivosUnicos.size() == 1 ? archivosUnicos.iterator().next() : null;
 
-        if (archivosUnicos.size() == 1) {
-            this.nombreArchivo = archivosUnicos.iterator().next();
-        } else {
-            this.nombreArchivo = null;
-        }
-        if(!esPDF){
+        if (!esPDF) {
             Map<String, Object> incidenciasMap = new HashMap<>();
             incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
             incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
@@ -415,13 +443,23 @@ public class GenerarArchivoPDF {
         return Collections.emptyMap();
     }
 
-
+    /**
+     * Metodo encargado de generar el reporte de incidencias en formato PDF
+     *
+     * @param archivoGuardado booleano para indicar si se va a generar el reporte con un archivo guardado en la BD o uno recien subido
+     * @param mes             el mes en el que se va a generar el reporte
+     * @param anio            el anio en el que se va a generar el reporte
+     * @param idDetalleXML    el id del detalle del xml del cual se va a generar el reporte
+     * @return retorna el reporte de con las incidencias de uno o más CDFI recien subidos o guardados en la BD
+     * @throws DocumentException tira una excepcion si no se puede generar el PDF
+     * @throws IOException       tira una excepcion si no se puede generar el PDF
+     */
     public byte[] generarIncidenciasPDF(boolean archivoGuardado, String mes, String anio,
                                         Integer idDetalleXML) throws DocumentException, IOException {
 
-        if(!archivoGuardado) {
+        if (!archivoGuardado) {
             obtenerIncidencias(true);
-        }else{
+        } else {
             obtenerIncidenciasArchivosGuardados(idDetalleXML, mes, anio, 1);
         }
 
@@ -443,21 +481,27 @@ public class GenerarArchivoPDF {
         writer.setPageEvent(headerFooterPDF);
         document.open();
 
-        try{
+        try {
             estructuraIncidencias(document);
         } catch (DocumentException e) {
             throw new DocumentException(MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF + e.getMessage());
-        } finally{
+        } finally {
             document.close();
             writer.close();
         }
         return baos.toByteArray();
     }
 
+    /**
+     * Genera el cuerpo del reporte de incidencias cuando es más de un archivo el cual tiene incidencias
+     *
+     * @param document el documento en el que se va a generar el reporte
+     * @throws DocumentException tira una excepcion si no se puede generar el PDF
+     */
     private void estructuraIncidencias(Document document) throws DocumentException {
         // Espacio al inicio
         try {
-            if(this.nombreArchivo != null) {
+            if (this.nombreArchivo != null) {
                 estructuraIncidenciasUnArchivo(document);
                 return;
             }
@@ -485,11 +529,17 @@ public class GenerarArchivoPDF {
             document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
             document.add(new Paragraph(" ", smallSpaceFont));
             document.add(createDetalleErrores(this.incidencias));
-        }catch (Exception e) {
+        } catch (Exception e) {
             throw new DocumentException(MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF + e.getMessage());
         }
     }
 
+    /**
+     * Genera el cuerpo del reporte de incidencias cuando es un archivo el cual tiene incidencias
+     *
+     * @param document el documento en el que se va a generar el reporte
+     * @throws DocumentException tira una excepcion si no se puede generar el PDF
+     */
     private void estructuraIncidenciasUnArchivo(Document document) throws DocumentException {
         // Espacio al inicio
         try {
@@ -527,12 +577,18 @@ public class GenerarArchivoPDF {
             document.add(new Paragraph("DETALLE DE ERRORES", opnS9N));
             document.add(new Paragraph(" ", smallSpaceFont));
             document.add(createDetalleErroresUnArchivo(this.incidencias));
-        }catch (DocumentException e) {
+        } catch (DocumentException e) {
             throw new DocumentException(MENSAJE_ERROR_CONCATENADO_CFDI_REPORTE_PDF + e.getMessage());
         }
     }
 
-    private PdfPTable createDetalleErrores(List<Map<String, String>> incidencias){
+    /**
+     * Genera la tabla que contiene el detalle de los errores en el reporte
+     *
+     * @param incidencias la lista de incidencias que tienen los archivos
+     * @return la tabla con la información de los errores dentro del reporte
+     */
+    private PdfPTable createDetalleErrores(List<Map<String, String>> incidencias) {
         // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.3f, 5.0f, 5.0f});
 
@@ -560,7 +616,13 @@ public class GenerarArchivoPDF {
         return table;
     }
 
-    private PdfPTable createDetalleErroresUnArchivo(List<Map<String, String>> incidencias){
+    /**
+     * Genera la tabla que contiene el detalle de los errores en el reporte cuando es solo un archivo
+     *
+     * @param incidencias la lista de incidencias que tiene el archivo
+     * @return la tabla con la información de los errores dentro del reporte
+     */
+    private PdfPTable createDetalleErroresUnArchivo(List<Map<String, String>> incidencias) {
         // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.3f, 10.0f});
         table.setWidthPercentage(widthPtage);
@@ -586,7 +648,14 @@ public class GenerarArchivoPDF {
         return table;
     }
 
-    public byte [] generarPDFRepresentacion(CFDI cfdi) throws DocumentException {
+    /**
+     * Metodo para generar la representación de un CFDI en formato PDF
+     *
+     * @param cfdi el objeto que contiene la información del CFDI del cual se quiere generar la representación
+     * @return retorna la representación del CFDI en formato PDF
+     * @throws DocumentException tira una DocumentException en caso de algo falle al generar la representación
+     */
+    public byte[] generarPDFRepresentacion(CFDI cfdi) throws DocumentException {
         extraerInformacion(cfdi);
         Document document = new Document(
                 PageSize.LETTER,
@@ -608,22 +677,28 @@ public class GenerarArchivoPDF {
         writer.setPageEvent(headerFooterPDF);
         document.open();
 
-        try{
-            if(tipoComprobante.equals("I - Ingreso") || tipoComprobante.equals("E - Egreso")){
+        try {
+            if (tipoComprobante.equals("I - Ingreso") || tipoComprobante.equals("E - Egreso")) {
                 estructuraIngresosEgresos(document);
-            }else{
+            } else {
                 estructuraPagos(document);
             }
 
         } catch (Exception e) {
             throw new DocumentException("Error al generar el PDF de CFDI: " + e.getMessage());
-        } finally{
+        } finally {
             document.close();
             writer.close();
         }
         return baos.toByteArray();
     }
 
+    /**
+     * Metodo que genera el cuerpo de la representación de un CFDI que tienen como tipo de comprobante Ingreso o Egreso
+     *
+     * @param document el documento donde se va a generar la representación
+     * @throws DocumentException tira una DocumentException en caso de algo falle al generar el documento dela representación
+     */
     private void estructuraIngresosEgresos(Document document) throws DocumentException {
         // Espacio al inicio
         document.add(new Paragraph(" ", smallSpaceFont));
@@ -662,6 +737,13 @@ public class GenerarArchivoPDF {
             document.add(new Paragraph(" ", opnS9)); // Espacio entre bloques
         }
     }
+
+    /**
+     * Metodo que genera el cuerpo de la representación de un CFDI que tienen como tipo de comprobante Pago
+     *
+     * @param document el documento donde se va a generar la representación
+     * @throws DocumentException tira una DocumentException en caso de algo falle al generar el documento dela representación
+     */
     private void estructuraPagos(Document document) throws DocumentException {
         // Espacio al inicio
         document.add(new Paragraph(" ", smallSpaceFont));
@@ -692,7 +774,7 @@ public class GenerarArchivoPDF {
                     new String[]{"Banco Ordenante Ext:", pago.get("nomBanco").toString(), "Cta. Beneficiario:",
                             pago.get("ctaBeneficiario").toString(), "Fecha de Pago:", pago.get("fechaPago").toString()},
                     new String[]{"Cta. Ordenante:", pago.get("ctaOrdenante").toString(), "", "", "Moneda y Tipo:",
-                            pago.get("moneda").toString(), "$" +pago.get("tipoCambio").toString()},
+                            pago.get("moneda").toString(), "$" + pago.get("tipoCambio").toString()},
                     new String[]{""}
             ));
             document.add(createDatosPagoTableLastRow(
@@ -702,15 +784,19 @@ public class GenerarArchivoPDF {
             List<DoctoRelacionado> doctosRelacionados = (List<DoctoRelacionado>) pago.get("doctosRelacionados");
             document.add(createDetallesPagoTable(doctosRelacionados));
             document.add(new Paragraph(" ", smallSpaceFont));
-
         }
-
     }
 
+    /**
+     * Metodo auxiliar que crea el título de una sección
+     * @param title el String del título que llevará esa sección
+     * @param bgColor el color de fondo de la sección
+     * @return la sección creada
+     */
     private PdfPTable createSectionTitle(String title, BaseColor bgColor) {
         PdfPTable table = new PdfPTable(1);
         table.setWidthPercentage(widthPtage);
-        PdfPCell cell = new PdfPCell(new Phrase(" "+ title, opnS9N));
+        PdfPCell cell = new PdfPCell(new Phrase(" " + title, opnS9N));
         cell.setBackgroundColor(bgColor);
         cell.setHorizontalAlignment(Element.ALIGN_LEFT);
         cell.setBorder(Rectangle.NO_BORDER);
@@ -718,6 +804,12 @@ public class GenerarArchivoPDF {
         return table;
     }
 
+    /**
+     * Metodo auxiliar para generar tablas de 2 o 4 celdas con la información general del CFDI cuyo tipo de comprobante sea Ingreso o Egreso
+     * dependiendo de la cantidad de pares de etiqueta-valor que se le pase
+     * @param rows los pares de etiqueta-valor que ingresarán dentro de la tabla
+     * @return retorna la tabla creada
+     */
     private PdfPTable createDataTable(String[]... rows) {
         PdfPTable table = new PdfPTable(5);
         table.setWidthPercentage(widthPtage);
@@ -728,14 +820,14 @@ public class GenerarArchivoPDF {
             // Ajusta las anchuras relativas de las columnas
             table.setWidths(new float[]{2f, 3f, 1f, 1.5f, 3.5f});
         } catch (DocumentException e) {
-            logr.log(Level.SEVERE, "Error al establecer el ancho de la tabla en createDataTable: {0}" ,e.getMessage());
+            logr.log(Level.SEVERE, "Error al establecer el ancho de la tabla en createDataTable: {0}", e.getMessage());
         }
 
         for (String[] row : rows) {
             if (row.length == 4) { // Dos pares de etiqueta-valor
                 BaseColor color = row[0].isBlank() && row[1].isBlank() ? blanco : grisAzuladoClaro;
-                table.addCell(whiteCellsContent(row[0], opnS9N, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 1,  color));
-                table.addCell(whiteCellsContent(row[1], opnS9, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 2,blanco));
+                table.addCell(whiteCellsContent(row[0], opnS9N, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 1, color));
+                table.addCell(whiteCellsContent(row[1], opnS9, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 2, blanco));
                 table.addCell(whiteCellsContent(row[2], opnS9N, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                 table.addCell(whiteCellsContent(row[3], opnS9, Element.ALIGN_LEFT, Rectangle.NO_BORDER, 1, blanco));
             } else if (row.length == 2) { // Un solo par de etiqueta-valor, ocupando tod0 el ancho
@@ -749,34 +841,41 @@ public class GenerarArchivoPDF {
         }
         return table;
     }
-    private PdfPTable createDatosPagoTable(String[]... rows){
+
+    /**
+     * Metodo auxiliar para generar tablas de 7, 6 o 1 celdas con la información general del CFDI cuyo tipo de comprobante sea Pago
+     * dependiendo de la cantidad de pares de etiqueta-valor que se le pase
+     * @param rows los pares de etiqueta-valor que ingresarán dentro de la tabla
+     * @return retorna la tabla creada
+     */
+    private PdfPTable createDatosPagoTable(String[]... rows) {
 
         PdfPTable table = new PdfPTable(7);
         table.setWidthPercentage(widthPtage);
         table.getDefaultCell().setBorder(Rectangle.NO_BORDER);
 
-        try{
+        try {
             table.setWidths(new float[]{2.2f, 1.2f, 2.2f, 1.2f, 1.1f, 0.5f, 1.5f});
-            for(int i = 0; i < rows.length; i++){
+            for (int i = 0; i < rows.length; i++) {
                 String[] row = rows[i];
                 switch (row.length) {
                     case 7 -> {
-                        table.addCell(whiteCellsContent(row[0], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.LEFT , 1, grisAzuladoClaro));
+                        table.addCell(whiteCellsContent(row[0], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.LEFT, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[1], opnS8, Element.ALIGN_JUSTIFIED, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[2], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[3], opnS8, Element.ALIGN_JUSTIFIED, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[4], openSans8Bold, Element.ALIGN_RIGHT, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[5], opnS8, Element.ALIGN_JUSTIFIED, Rectangle.NO_BORDER, 1, grisAzuladoClaro));
-                        table.addCell(whiteCellsContent(row[6], opnS8, Element.ALIGN_CENTER, Rectangle.RIGHT , 1, grisAzuladoClaro));
+                        table.addCell(whiteCellsContent(row[6], opnS8, Element.ALIGN_CENTER, Rectangle.RIGHT, 1, grisAzuladoClaro));
                     }
-                    case 6-> {
+                    case 6 -> {
                         int esquinaIzquierda = Rectangle.LEFT;
                         int esquinaDerecha = Rectangle.RIGHT;
                         int celdasBorde = Rectangle.NO_BORDER;
-                        if(i == 0){
-                             esquinaIzquierda = Rectangle.LEFT | Rectangle.TOP;
-                             esquinaDerecha = Rectangle.RIGHT | Rectangle.TOP;
-                             celdasBorde = Rectangle.TOP;
+                        if (i == 0) {
+                            esquinaIzquierda = Rectangle.LEFT | Rectangle.TOP;
+                            esquinaDerecha = Rectangle.RIGHT | Rectangle.TOP;
+                            celdasBorde = Rectangle.TOP;
                         }
                         table.addCell(whiteCellsContent(row[0], openSans8Bold, Element.ALIGN_RIGHT, esquinaIzquierda, 1, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[1], opnS8, Element.ALIGN_JUSTIFIED, celdasBorde, 1, grisAzuladoClaro));
@@ -785,25 +884,29 @@ public class GenerarArchivoPDF {
                         table.addCell(whiteCellsContent(row[4], openSans8Bold, Element.ALIGN_RIGHT, celdasBorde, 2, grisAzuladoClaro));
                         table.addCell(whiteCellsContent(row[5], opnS8, Element.ALIGN_JUSTIFIED, esquinaDerecha, 1, grisAzuladoClaro));
                     }
-                    case 1-> table.addCell(whiteCellsContent(" ", smallSpaceFont, Element.ALIGN_LEFT,
+                    case 1 -> table.addCell(whiteCellsContent(" ", smallSpaceFont, Element.ALIGN_LEFT,
                             Rectangle.LEFT | Rectangle.RIGHT, 9, grisAzuladoClaro));
 
-                    default-> logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: {0}", row.length);
-
+                    default -> logr.log(Level.WARNING, "Longitud de fila inesperada en createDataTable: {}",row.length);
                 }
             }
-        }catch(Exception e){
+        } catch (Exception e) {
             logr.log(Level.WARNING, "Error al establecer las anchuras de la tabla en createDataTable", e);
         }
         return table;
     }
-    private PdfPTable createDatosPagoTableLastRow(String[]... rows){
 
+    /**
+     * Genera la tabla de datos de pago con el ultimo par de etiqueta-valor
+     * @param rows los pares de etiqueta-valor que ingresarán dentro de la tabla
+     * @return retorna la tabla creada
+     */
+    private PdfPTable createDatosPagoTableLastRow(String[]... rows) {
         PdfPTable table = new PdfPTable(5);
         table.setWidthPercentage(widthPtage);
         table.getDefaultCell().setBorder(Rectangle.NO_BORDER);
 
-        try{
+        try {
             table.setWidths(new float[]{1.2f, 4.4f, 0.6f, 0.2f, 1f});
             for (String[] row : rows) {
                 table.addCell(whiteCellsContent(row[0], opnS9N, Element.ALIGN_RIGHT, Rectangle.LEFT | Rectangle.BOTTOM, 1, grisAzuladoClaro));
@@ -813,24 +916,34 @@ public class GenerarArchivoPDF {
                 table.addCell(whiteCellsContent(row[4], opnS9N, Element.ALIGN_LEFT, Rectangle.RIGHT | Rectangle.BOTTOM, 1, grisOscuro));
             }
 
-        }catch(Exception e){
-            logr.log(Level.WARNING, "Error al establecer las anchuras de la tabla en createDataTable", e);
+        } catch (Exception e) {
+            logr.log(Level.WARNING, "Error al generar la tabla en createDataTable: {}", e.getMessage());
         }
         return table;
     }
 
+    /**
+     * Genera la tabla de los productos o servicos que se incluyen en el CFDI de tipo Ingreso o Egreso
+     * @param productos la lista de productos o servicios que contiene el CFDI
+     * @param subtotal el subtotal que contiene el CFDI
+     * @param trasladado el importe total del impuesto trasladado
+     * @param retenido el importe total del impuesto retenido
+     * @param total el total que contiene el CFDI
+     * @param descuento el importe total del descuento que contiene el CFDI
+     * @return retorna la tabla creada
+     */
     private PdfPTable createItemsTable(List<Map<String, String>> productos,
                                        String subtotal, String trasladado,
-                                       String retenido, String total , String descuento){
+                                       String retenido, String total, String descuento) {
 
         boolean conDescuento = !descuento.equals("0.00");
         // #, Producto, U. Medida, Clave, Cantidad, Precio U., Importe
         PdfPTable table;
 
-        if(!conDescuento) {
+        if (!conDescuento) {
             table = new PdfPTable(new float[]{0.3f, 2.8f, 0.9f, 0.9f, 0.9f, 0.2f, 1.0f, 0.2f, 1.0f});
-        }else{
-            table = new PdfPTable(new float[]{0.3f, 2.8f, 0.9f, 0.9f, 0.9f, 0.2f, 1.0f, 0.2f,1.4f, 0.2f, 1.0f});
+        } else {
+            table = new PdfPTable(new float[]{0.3f, 2.8f, 0.9f, 0.9f, 0.9f, 0.2f, 1.0f, 0.2f, 1.4f, 0.2f, 1.0f});
         }
         table.setWidthPercentage(widthPtage);
         table.setSpacingAfter(5f);
@@ -843,7 +956,7 @@ public class GenerarArchivoPDF {
         table.addCell(createHeaderCell("Cantidad", grisAzuladoClaro));
         table.addCell(createHeaderCell(" ", grisAzuladoClaro));
         table.addCell(createHeaderCell("Precio U.", grisAzuladoClaro, Element.ALIGN_LEFT));
-        if(conDescuento){
+        if (conDescuento) {
             table.addCell(createHeaderCell(" ", grisAzuladoClaro));
             table.addCell(createHeaderCell("Desc. Unitario", grisAzuladoClaro, Element.ALIGN_LEFT));
         }
@@ -860,9 +973,9 @@ public class GenerarArchivoPDF {
                 table.addCell(createContentCell(producto.get("cantidad"), opnS9, Element.ALIGN_CENTER, blanco, Rectangle.BOX));
                 table.addCell(createContentCell(" $", opnS9, Element.ALIGN_CENTER, blanco, BORDER_ALL_EXCEPT_RIGHT));
                 table.addCell(createContentCell(producto.get("precioU"), opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
-                if(conDescuento) {
+                if (conDescuento) {
                     table.addCell(createContentCell(" $", opnS9, Element.ALIGN_CENTER, blanco, BORDER_ALL_EXCEPT_RIGHT));
-                    table.addCell(createContentCell(producto.get("descuento"), opnS9, Element.ALIGN_RIGHT, blanco,BORDER_ALL_EXCEPT_LEFT));
+                    table.addCell(createContentCell(producto.get("descuento"), opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
                 }
                 table.addCell(createContentCell(" $", opnS9, Element.ALIGN_CENTER, blanco, BORDER_ALL_EXCEPT_RIGHT));
                 table.addCell(createContentCell(producto.get("totalProd"), opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
@@ -895,7 +1008,7 @@ public class GenerarArchivoPDF {
         table.addCell(createContentCell(" $", opnS9, Element.ALIGN_LEFT, blanco, BORDER_ALL_EXCEPT_RIGHT));
         table.addCell(createContentCell(retenido, opnS9, Element.ALIGN_RIGHT, blanco, BORDER_ALL_EXCEPT_LEFT));
 
-        if(conDescuento){
+        if (conDescuento) {
             // Descuento Total
             PdfPCell descuentoLabelCell = createContentCell("Descuento Total:", openSans9SemiBold, Element.ALIGN_RIGHT, blanco, Rectangle.NO_BORDER);
             descuentoLabelCell.setColspan(9);
@@ -912,7 +1025,12 @@ public class GenerarArchivoPDF {
         return table;
     }
 
-    private PdfPTable createRelatedCfdiTable(List<Map<String, String>> cfdiRelacionados){
+    /**
+     * Genera la tabla que contiene los datos de los CFDI relacionados
+     * @param cfdiRelacionados lista que contiene los datos de los CFDI relacionados
+     * @return la tabla con la información de los CFDI relacionados
+     */
+    private PdfPTable createRelatedCfdiTable(List<Map<String, String>> cfdiRelacionados) {
         // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.5f, 2.5f, 5.0f});
         table.setWidthPercentage(widthPtage);
@@ -939,7 +1057,12 @@ public class GenerarArchivoPDF {
         return table;
     }
 
-    private PdfPTable createDetallesPagoTable(List<DoctoRelacionado> pagosDocumentos){
+    /**
+     * Genera la tabla que contiene los datos de los pagos realizados
+     * @param pagosDocumentos lista que contiene los datos de los pagos realizados
+     * @return la tabla con la información de los pagos
+     */
+    private PdfPTable createDetallesPagoTable(List<DoctoRelacionado> pagosDocumentos) {
         // #, UUID, Tipo de Relación
         PdfPTable table = new PdfPTable(new float[]{0.2f, 1.5f, 0.5f, 0.2f, 0.6f, 0.2f, 0.6f, 0.2f, 0.6f});
         table.setWidthPercentage(widthPtage);
@@ -988,7 +1111,7 @@ public class GenerarArchivoPDF {
         PdfPCell cell = new PdfPCell(new Phrase(text, opnS9N)); // Usar negrita para encabezados
         cell.setBackgroundColor(bgColor);
         cell.setHorizontalAlignment(align);
-        if(text.isBlank()) cell.setBorder(BORDER_ALL_EXCEPT_RIGHT);
+        if (text.isBlank()) cell.setBorder(BORDER_ALL_EXCEPT_RIGHT);
         if (montos.contains(text)) cell.setBorder(BORDER_ALL_EXCEPT_LEFT);
         return cell;
     }
@@ -1037,71 +1160,83 @@ public class GenerarArchivoPDF {
         return contCWhite;
     }
 
+    //Metodo auxiliar para combinar serie y folio
     public static String combinarSerieFolio(Object serie, Object folio) {
         String s = Objects.toString(serie, "").trim();
         String f = Objects.toString(folio, "").trim();
         return (!s.isEmpty() || !f.isEmpty()) ? (s + "-" + f).replaceAll("^-|-$|^-$", "") : "";
     }
 
+    //Metodo auxiliar para obtener la forma de pago
     private String obtenerFormaDePago(CFDI datoCFDI) {
         String formaPago = datoCFDI.getFormaPago() != null ? datoCFDI.getFormaPago() : null;
         if (formaPago != null) {
             // Manejar posibles NumberFormatException si formaDePago no es un número
             formaPago = catalogoFormaPagoRepository.obtenerFormaPago(Integer.valueOf(formaPago));
-        }else{
+        } else {
             formaPago = "";
         }
         return formaPago;
     }
 
+    //Metodo auxiliar para obtener el metodo de pago
     @NotNull
     private static String obtenerMetodoPago(CFDI datoCFDI) {
-        String metodoPago = datoCFDI.getMetodoPago()!= null ? datoCFDI.getMetodoPago() : "";
+        String metodoPago = datoCFDI.getMetodoPago() != null ? datoCFDI.getMetodoPago() : "";
 
         if (metodoPago.equals("PUE")) {
             metodoPago = "PUE – Pago en una sola Exhibición";
-        } else if( metodoPago.equals("PPD")) {
+        } else if (metodoPago.equals("PPD")) {
             metodoPago = "PPD – Pago en Parcialidades o diferido";
         }
         return metodoPago;
     }
+
+    //Metodo auxiliar para obtener el uso CFDI
     private String obtenerUSOCFDI(CFDI cfdi) {
         String usoCfdi = cfdi.getReceptor() != null && cfdi.getReceptor().getUsoCFDI() != null ? cfdi.getReceptor().getUsoCFDI() : null;
         if (usoCfdi != null) {
             usoCfdi = catalogoUsoCFDIRepository.obtenerUsoCFDI(usoCfdi);
-        }else{
+        } else {
             usoCfdi = "";
         }
         return usoCfdi;
     }
 
-    public Map<String, Object> obtenerIncidenciasArchivosGuardados(Integer idDetalleXML,String periodo, String ejercicio, int tipoReporte) throws IOException {
-        List<Map<String, String>>listaIncidencias = new ArrayList<>();
+    /**
+     * Metodo el cual obtiene el ID de un CFDI para obtener el archivo XML guardado en la BD,
+     * leerlo y procesarlo para obtener las incidencias encontradas
+     * @param idDetalleXML el id del xml del cual se va a generar va a conseguir las incidencias
+     * @param periodo el periodo en el que se encuentran el archivo xml
+     * @param ejercicio el ejercicio en el que se encuentran el archivo xml
+     * @param tipoReporte el tipo de reporte a generar
+     * @return un mapa con la informacion de las incidencias
+     * @throws IOException tira una excepcion si no se puede leer el archivo o si no se puede generar el Map
+     */
+    public Map<String, Object> obtenerIncidenciasArchivosGuardados(Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) throws IOException {
+        List<Map<String, String>> listaIncidencias = new ArrayList<>();
         List<File> listaArchivosIncidencias = new ArrayList<>();
         List<String> nombreArchivos = new ArrayList<>();
         List<String> listaDeIncidencias = new ArrayList<>();
         Set<String> archivosUnicos = new HashSet<>();
         File archivo;
-
         List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertencia(idDetalleXML);
 
-        for(Integer id : idIncidencias){
+        for (Integer id : idIncidencias) {
             String nombreArchivoXML = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
-
-            if(nombreArchivoXML == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
-
+            if (nombreArchivoXML == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
             archivo = new File(FilesPath.pathGenerator(nombreArchivo.replace("\\", "/")));
             listaArchivosIncidencias.add(archivo);
             nombreArchivos.add(nombreArchivoXML);
         }
 
-        for(int i = 0; i < listaArchivosIncidencias.size(); i++) {
+        for (int i = 0; i < listaArchivosIncidencias.size(); i++) {
             String nombre = nombreArchivos.get(i).replace("\\", "/");
             nombre = nombre.replace(".xml", "");
             String[] nombrePartes = nombre.split("/");
             File file = listaArchivosIncidencias.get(i);
             SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(periodo, ejercicio, TenantContext.getCurrentRfc());
-            CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes [10]. replace(".xml", ""), solicitud, true);
+            CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes[10].replace(".xml", ""), solicitud, true);
             listaDeIncidencias.addAll(procesado.getMensajeError());
         }
 
@@ -1127,21 +1262,19 @@ public class GenerarArchivoPDF {
             incidenciaPorArchivo.put(CADENA_INCIDENCIA, incidencia);
             incidencias.add(incidenciaPorArchivo);
         }
-        if(tipoReporte != 1) {
+        if (tipoReporte != 1) {
             Map<String, Object> incidenciasMap = new HashMap<>();
             incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
             incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
             incidenciasMap.put(CADENA_EJERCICIO, ejercicio);
             incidenciasMap.put(CADENA_PERIODO, periodo);
-
             return incidenciasMap;
         }
         this.ejercicio = ejercicio;
         this.periodo = periodo;
         this.incidencias = listaIncidencias;
-        if(archivosUnicos.size() == 1) {
-            this.nombreArchivo = archivosUnicos.iterator().next();
-        }
+        if (archivosUnicos.size() == 1) this.nombreArchivo = archivosUnicos.iterator().next();
+
         return Collections.emptyMap();
     }
 }

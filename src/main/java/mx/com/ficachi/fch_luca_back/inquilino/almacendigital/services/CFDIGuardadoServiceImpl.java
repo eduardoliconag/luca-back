@@ -29,10 +29,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
     private final DateServer dateServer;
 
-
-
-    Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
-
     public CFDIGuardadoServiceImpl(SessionService sessionServ, CatalogoCFDIRepository catalogoCFDIRepo,
                                    JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
                                    DetallesXMLRepository detallesXMLRepo, TipoRegimenServiceImpl tipoRegimenServ,
@@ -61,16 +57,14 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     public void guardarCFDIsProcesadosConRollback(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
                                                   String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos) {
 
-        if(archivosProcesados.isEmpty()){
-            sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
-        }
-
+        if(archivosProcesados.isEmpty()) sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
         int total = archivosProcesados.size();
+
         for (CFDIProcesado procesado : archivosProcesados) {
             String uuidOriginal = procesado.getUuid();
             try {
-                CFDI cfdi = procesado.getCfdi();
 
+                CFDI cfdi = procesado.getCfdi();
                 guardarCatalogodeCFDI(uuidOriginal, false);
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
                 cfdi.setIdUsuarioGeneral(idUsuario);
@@ -80,7 +74,8 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
                     archivosInvalidos.addAll(procesado.getMensajeError());
                 } else {
-                    archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
+                    archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO,
+                            procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
                 }
 
 
@@ -109,7 +104,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     private void guardarCatalogodeCFDI(String uuid, boolean relacionado) {
         CatalogoCFDI nuevo = new CatalogoCFDI();
-
         nuevo.setEstatus(relacionado ? catalogoCFDIRepo.getEstatusPorExistencia(uuid) : 1);
         nuevo.setIdCatalogoCfdi(uuid);
         catalogoCFDIRepo.save(nuevo);
@@ -124,12 +118,12 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private Long guardarArchivoCFDIEnBD(String rutaArchivo, String nombreArchivo) {
         try {
             Archivo nuevo = new Archivo(rutaArchivo, nombreArchivo);
-
             archivoRepo.save(nuevo);
-
             return nuevo.getIdArchivo();
+
         }catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(String.format(MENSAJE_ERROR_SUBIDACFDI, nombreArchivo,  e.getMessage()));
+            throw new IllegalArgumentException(String.format(MENSAJE_ERROR_SUBIDACFDI,
+                    nombreArchivo,  e.getMessage()));
         }
     }
 
@@ -138,8 +132,8 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @param cfdi Objeto que extrajo toda la información del CFDI.
      */
     private void guardarDatosCFDI(CFDI cfdi, int incidencias) {
-        DatosCFDIXML nuevo = new DatosCFDIXML();
 
+        DatosCFDIXML nuevo = new DatosCFDIXML();
         String uuidActual = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
         String moneda = cfdi.getMoneda();
         BigDecimal tipoCambio = cfdi.getTipoCambio() != null ? cfdi.getTipoCambio() : BigDecimal.ZERO;
@@ -159,9 +153,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         nuevo.setFechaEmision(cfdi.getFecha());
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
         nuevo.setAdvertencia(incidencias);
-        // IMPORTANTE: A diferencia de la Fecha Timbrado y Fecha Emisión donde las fechas se suben tal cual a la BD, aqui
-        //              con la Fecha Alta es diferente ya que se usa la Zona UTC y a la hora de hacer una consulta de este
-        //              dato será necesario formatearlo a la Zona escogida por la empresa.
         nuevo.setFechaAlta(dateServer.getNTPDateTimestamp());
         nuevo.setRfcEmisor(cfdi.getEmisor().getRfc());
         if(tipoRegimenServ.obtenerPorFisica(cfdi.getEmisor().getRegimen(), 0).isEmpty()){
@@ -200,17 +191,11 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             BigDecimal retLoc = impsLoc.getTotaldeRetenciones();
             BigDecimal trasLoc = impsLoc.getTotaldeTraslados();
 
-            if(retLoc != null){
-                nuevo.setImpuestosRetenidoLocal(retLoc);
-            }
-            if(trasLoc != null){
-                nuevo.setImpuestosTrasladadoLocal(trasLoc);
-            }
+            if(retLoc != null) nuevo.setImpuestosRetenidoLocal(retLoc);
+            if(trasLoc != null) nuevo.setImpuestosTrasladadoLocal(trasLoc);
         }
 
-        if(cfdi.getDescuento() != null) {
-            nuevo.setDescuento(cfdi.getDescuento());
-        }
+        if(cfdi.getDescuento() != null) nuevo.setDescuento(cfdi.getDescuento());
         datosCFDIXMLRepo.save(nuevo);
         guardarDetallesXML(cfdi, nuevo.getIdDatoCfdiXml());
     }
@@ -231,10 +216,10 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             nuevo.setCantidad(ccpt.getCantidad());
             nuevo.setPrecioUnitario(ccpt.getValorUnitario());
             nuevo.setSubtotal(ccpt.getSubTotal());
-            if(ccpt.getDescuento() != null){
-                nuevo.setDescuento(ccpt.getDescuento());
-            }
             Impuestos imps = ccpt.getImpuestos();
+
+            if(ccpt.getDescuento() != null)nuevo.setDescuento(ccpt.getDescuento());
+
 
             if(imps != null){
                 Retencion reten = imps.getRetencion();
@@ -303,6 +288,4 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         }
         jerarquiaCFDIRepo.save(nuevo);
     }
-
-
 }

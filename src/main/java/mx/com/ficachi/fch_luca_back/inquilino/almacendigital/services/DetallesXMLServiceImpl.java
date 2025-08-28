@@ -37,7 +37,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
     private final ArchivoRepository archivoRepository;
-    private DetallesXMLServiceImpl detallesXMLServiceImplProxy;
+    private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
 
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
@@ -61,11 +61,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @return la lista de detalles de xml
      */
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
+
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
-
         String emisor = (String) filtrosMap.get("emisor");
-
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
         String metodo = (String) filtrosMap.get("metodo");
@@ -79,9 +78,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String diaTimbrado = (String) filtrosMap.get("timbrado");
         String serieFolio = (String) filtrosMap.get("serieFolio");
         String fecha;
-
         boolean esEmision = diaEmision != null;
-
         Integer estatus;
         boolean filtrarNulos = false;
 
@@ -89,27 +86,35 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             case 1 -> estatus = 0;
             case 2 -> estatus = 1;
             case 3 -> estatus = null;
-
             default -> throw new IllegalStateException("Unexpected estatus: " + filtrosMap.get("estatus"));
         }
 
         Pageable pageable = PageRequest.of(page, 30);
         if(esEmision) {
             fecha = diaEmision + "-" + periodo + "-" + ejercicio;
-            return detallesXMLRepository.obtenerDetallesXML(fecha, null,serieFolio, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
+            return detallesXMLRepository.obtenerDetallesXML(fecha, null,serieFolio,
+                                                            emisor, uso, tipo, metodo, formaPago,
+                                                            producto, centro, estatus, filtrarNulos, pageable);
 
-        }else if(diaTimbrado != null){
+        }
+        if(diaTimbrado != null){
             fecha = diaTimbrado + "-" + periodo + "-" + ejercicio;
-            return detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
+            return detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio,
+                                                            emisor, uso, tipo, metodo, formaPago,
+                                                            producto, centro, estatus, filtrarNulos, pageable);
         }
 
         fecha = periodo + "-" + ejercicio;
-        return detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso, tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable);
-
+        return detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso,
+                                                        tipo, metodo, formaPago, producto, centro,
+                                                        estatus, filtrarNulos, pageable);
     }
 
-
-
+    /**
+     * 
+     * @param filtro
+     * @return
+     */
     public List<Map<String, Object>> preprocesamientoCFDI(String filtro){
         List<Map<String, Object>> detalles = exportacionDetallesXMLRepository.obtenerDetallesPorFecha(filtro);
         List<Map<String, Object>> emisores = new ArrayList<>();
@@ -125,11 +130,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             BigDecimal impuestoRetenidoIEPS = BigDecimal.ZERO;
             BigDecimal impuestoRetenidoISR = BigDecimal.ZERO;
             BigDecimal total = BigDecimal.ZERO;
-
             String emisor = (String) detalle.get(EXPORTACIONDETALLESXML_EMISOR_RFC);
-            if(emisoresGuardados.contains(emisor)){
-                continue;
-            }
+            if(emisoresGuardados.contains(emisor)) continue;
             Byte estatusByte = (Byte) detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML);
             int estatusXML =estatusByte.intValue() ; // Verifica null para evitar NPE
             emisorMap.put(EXPORTACIONDETALLESXML_DESCARTADO, "No");
@@ -173,7 +175,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             List<Map<String, Object>> detallesProducto = exportacionDetallesXMLRepository.obtenerDetallesPorEmisor(emisor);
             List<Map<String, Object>> productos = new ArrayList<>();
             if (!detallesProducto.isEmpty()) {
-
                 for(Map<String, Object> detalleProducto : detallesProducto) {
                     Map<String, Object> detalleProductoMap = new HashMap<>();
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_PRODUCTO, detalleProducto.get(EXPORTACIONDETALLESXML_PRODUCTO));
@@ -207,9 +208,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR, impuestoRetenidoISR);
             emisorMap.put(EXPORTACIONDETALLESXML_TOTAL, total);
             emisores.add(emisorMap);
-            if(!productos.isEmpty()){
-                emisores.addAll(productos);
-            }
+            if(!productos.isEmpty()) emisores.addAll(productos);
             emisoresGuardados.add(emisor);
         }
         return emisores;
@@ -261,8 +260,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return null;
         }
     }
+
     @Transactional
-    public Map<String, String> mandarAMetodos (Map<String, Object> detallesXML) {
+    public Map<String, String> mandarAMetodos(Map<String, Object> detallesXML) {
         Map<String, List<Integer>> listaVerificacion = new HashMap<>((Map<String, List<Integer>>) detallesXML.get("verificacionMultiple"));
         List<Integer> listaCancelados = new ArrayList<>((List<Integer>) detallesXML.get("cancelados"));
         List<Integer> listaDescartados = new ArrayList<>((List<Integer>) detallesXML.get("descartados"));
@@ -270,15 +270,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         List<Map<String, Integer>> asignacionCentroCosto = new ArrayList<>((List<Map<String, Integer>>) detallesXML.get("centroCostos"));
         Map<String, String> respuesta = new HashMap<>(evitarDuplicadosEnListas(listaVerificacion.get("verificados"), listaCancelados, listaDescartados));
         if (!respuesta.isEmpty()) return respuesta;
-        try{
-        asignarCentroCosto(asignacionCentroCosto);
-        detallesXMLServiceImplProxy.verificacionMultiple(listaVerificacion);
-        detallesXMLServiceImplProxy.cancelados(listaCancelados);
-        detallesXMLServiceImplProxy.descartados(listaDescartados);
-        detallesXMLServiceImplProxy.deshacerDescarteCancelacionOVinculacion(listaVigentes);
+        try {
+            asignarCentroCosto(asignacionCentroCosto);
+            detallesXMLServiceImplProxy.verificacionMultiple(listaVerificacion);
+            detallesXMLServiceImplProxy.cancelados(listaCancelados);
+            detallesXMLServiceImplProxy.descartados(listaDescartados);
+            detallesXMLServiceImplProxy.deshacerDescarteCancelacionOVinculacion(listaVigentes);
 
-        respuesta.put(KEY_ESTATUS, String.valueOf(CODIGO_EXITO));
-        }catch (Exception e){
+            respuesta.put(KEY_ESTATUS, String.valueOf(CODIGO_EXITO));
+        } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al mandar a los metodos: {}", e.getMessage());
             respuesta.put(KEY_ESTATUS, MENSAJE_ERROR_CONCATENADO_VERIFICACION_MULTIPLE + e.getMessage());
             respuesta.put(KEY_MENSAJE, String.valueOf(CODIGO_ERRORINESPERADO));
@@ -298,6 +298,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Transactional
     public void verificacionMultiple(Map<String, List<Integer>> listaXML){
         if(listaXML == null || listaXML.isEmpty()) return;
+
         List<Integer> verificados = listaXML.get("verificados");
 
         if(verificados == null || verificados.isEmpty()) return;
@@ -313,13 +314,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
         for (Integer idDetalleXMl : verificados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
-            if (estatusActual != 1) {
-                continue;
-            }
+            if (estatusActual != 1) continue;
             datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, 3);
         }
     }
-
 
     @Transactional
     public void cancelados(List<Integer> listaCancelados){
@@ -327,9 +325,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         for (Integer idDetalleXMl : listaCancelados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
-            if (estatusActual == 0) {
-                continue;
-            }
+            if (estatusActual == 0) continue;
             datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, 3);
         }
     }
@@ -340,9 +336,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         for (Integer idDetalleXMl : listaDescartados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
-            if (estatusActual == 2) {
-                continue;
-            }
+            if (estatusActual == 2) continue;
             int estatus = estatusActual == 0 ? 4 : 2;
             datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, estatus);
         }
@@ -354,9 +348,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         for (Integer idDetalleXMl : listaVigentes) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
-            if (estatusActual == 1 || estatusActual == 4) {
-                continue;
-            }
+            if (estatusActual == 1 || estatusActual == 4) continue;
             datosCFDIXMLRepository.cambiarEstatus(idDetalleXMl, 1);
         }
     }
@@ -373,9 +365,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Set<Integer> choqueVerificacionCancelados = new HashSet<>(verificacion);
         choqueVerificacionCancelados.retainAll(cancelados);
         if (!choqueVerificacionCancelados.isEmpty()) {
-            mensaje = "ADVERTENCIA: Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': " + choqueVerificacionCancelados;
-            logger.log(Level.SEVERE, mensaje);
-            respuesta.put(KEY_MENSAJE, mensaje);
+            logger.log(Level.SEVERE, MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE, choqueVerificacionCancelados);
+            respuesta.put(KEY_MENSAJE, MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE + choqueVerificacionCancelados);
             return respuesta;
         }
 

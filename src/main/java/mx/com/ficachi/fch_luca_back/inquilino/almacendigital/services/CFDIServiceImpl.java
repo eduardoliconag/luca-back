@@ -45,7 +45,7 @@ public class CFDIServiceImpl implements CFDIService{
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
-    private final Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
+    Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
 
     public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, SessionService sessionServ,
                            CFDIGuardadoService cfdiGuardadoServ, UsuarioRepository usuarioRepo,
@@ -96,13 +96,10 @@ public class CFDIServiceImpl implements CFDIService{
 
             try {
                 sessionServ.registerBot(rfc, botId, month, year);
-
-                procesarArchivos(archivosTemporales, solicitud, archivosProcesados, archivosValidos, archivosInvalidos,
-                        key, botId);
-
-                cfdiGuardadoServ.guardarCFDIsProcesadosConRollback(archivosProcesados, archivosValidos, botId, idUsuario,
-                        archivosTemporales.size(), archivosInvalidos);
-
+                procesarArchivos(archivosTemporales, solicitud, archivosProcesados,
+                                    archivosValidos, archivosInvalidos, key, botId);
+                cfdiGuardadoServ.guardarCFDIsProcesadosConRollback(archivosProcesados, archivosValidos,
+                                            botId, idUsuario, archivosTemporales.size(), archivosInvalidos);
                 cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
                 ConexionSATImpl.setResultado(key, body);
 
@@ -151,9 +148,7 @@ public class CFDIServiceImpl implements CFDIService{
             String nombreOriginal = file.getName().substring(firstAt + 1);
 
             CFDIProcesado procesado = validacionesDeCFDI(file, null, nombreOriginal, solicitud);
-
             procesado.setNombreOriginal(nombreOriginal);
-
             filtroDeListados(archivosProcesados, procesado, archivosValidos, archivosInvalidos, uuidsProcesados);
 
             if (deteccionDeInterrupcionDeHilo(key, botId)) return;
@@ -352,39 +347,39 @@ public class CFDIServiceImpl implements CFDIService{
             boolean esValido = true;
 
             if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 && !esConsulta){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE));
                 procesado.setExiste(true);
                 esValido = false;
             }
 
             if(!cfdi.getReceptor().getRfc().equals(rfc)){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR));
                 esValido = false;
             }
 
             if(!cfdi.getVersion().equals(CADENA_VERSION4)){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +MENSAJE_ERROR_CONCATENADO_CFDI_VERSION));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_VERSION));
                 esValido = false;
             }
 
             if(!fecha.substring(0, 4).equals(year)){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO));
                 esValido = false;
-
             }
 
             if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO ));
+                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO ));
                 esValido = false;
-
-            }
-            if(!esValido){
-                return procesado;
             }
 
+            if(!esValido) return procesado;
             List<String> erroresProcesado = new ArrayList<>();
-            validarIncidencias(tipoComprobante, erroresProcesado, nameNegrita, cfdi, esValido);
-
+            esValido = validarIncidencias(tipoComprobante, erroresProcesado, nameNegrita, cfdi, esValido);
             procesado.setEsValido(esValido);
             procesado.setUuid(uuidOriginal);
 
@@ -403,12 +398,19 @@ public class CFDIServiceImpl implements CFDIService{
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            List<String> erroresProcesado = List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_XML);
+            List<String> erroresProcesado = List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita)
+                    + MENSAJE_ERROR_CONCATENADO_CFDI_XML);
             procesado.setMensajeError(erroresProcesado);
             return procesado;
         }
     }
 
+    /**
+     * Metodo que permite ajustar la fecha por la zona horaria del usuario.
+     * @param cfdi el objeto que contiene los datos del CFDI, entre ellos la fecha de emisión y de timbre
+     * @param usuario el correo del usuario actual, del cual se obtiene la zona horaria
+     * @return retorna la fecha ajustada en formato ISO segun la zona horaria del usuario
+     */
     public String ajustarFechaPorZonaHoraria(CFDI cfdi, String usuario) {
         // Obtener la zona horaria del usuario
         String zonaHoraria = sessionServ.getZonaHorariaRedis(usuario); // Por ejemplo "America/Mexico_City"
@@ -425,24 +427,37 @@ public class CFDIServiceImpl implements CFDIService{
         return fechaConZonaHoraria.format(DateTimeFormatter.ISO_ZONED_DATE_TIME);
     }
 
-    private boolean validarIncidencias(String tipoComprobante, List<String> erroresProcesado, String nameNegrita, CFDI cfdi,boolean esValido) {
+    /**
+     * Metodo que permite validar las incidencias de un CFDI
+     * @param tipoComprobante el tipo de comprobante obtenido del CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     * @param cfdi el objeto que contiene los datos del CFDI
+     * @param esValido el booleano que demuestra si el CFDI es válido o no
+     * @return retorna el booleano que demuestra si el CFDI es válido o no
+     */
+    private boolean validarIncidencias(String tipoComprobante, List<String> erroresProcesado,
+                                            String nameNegrita, CFDI cfdi, boolean esValido) {
         if(!CONJUNTO_TIPOSCFDIVALIDOS.contains(tipoComprobante)){
-            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TIPO);
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_TIPO);
             esValido = false;
         }
 
         if(cfdi.getDescuento() != null && cfdi.getDescuento().compareTo(cfdi.getSubTotal()) > 0){
-            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_SUBTOTAL);
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_DESCUENTO_SUBTOTAL);
             esValido = false;
         }
 
         if("02".equals(cfdi.getExportacion()) && cfdi.getComplemento().getComercioExterior() == null) {
-            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_COMERCIO_EXTERIOR);
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_COMERCIO_EXTERIOR);
             esValido = false;
         }
 
         if(tipoComprobante.equals("P")) {
-            validarComprobantesPagos(cfdi, erroresProcesado, nameNegrita, esValido);
+            esValido = validarComprobantesPagos(cfdi, erroresProcesado, nameNegrita, esValido);
         }
         validacionesMetodoPago(cfdi, erroresProcesado, nameNegrita);
         validacionMonedas(cfdi, erroresProcesado, nameNegrita);
@@ -455,7 +470,14 @@ public class CFDIServiceImpl implements CFDIService{
         return esValido;
     }
 
-    private static void validacionesMetodoPago(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+    /**
+     * Metodo auxiliar que permite validar el metodo de pago de un CFDI
+     * @param cfdi el objeto que contiene los datos del CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     */
+    private void validacionesMetodoPago(CFDI cfdi, List<String> erroresProcesado,
+                                               String nameNegrita) {
         String metodoPago = cfdi.getMetodoPago();
         if("PPD".equals(metodoPago) && !cfdi.getFormaPago().contains("99")){
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
@@ -470,7 +492,13 @@ public class CFDIServiceImpl implements CFDIService{
         }
     }
 
-    private static void validacionMonedas(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+    /**
+     * Metodo auxiliar que permite validar la moneda de un CFDI
+     * @param cfdi el objeto que contiene los datos del CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     */
+    private void validacionMonedas(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
         String moneda = cfdi.getMoneda();
         if(!moneda.equals("XXX")) {
             if (!moneda.equals("MXN") && cfdi.getTipoCambio() == null) {
@@ -482,7 +510,13 @@ public class CFDIServiceImpl implements CFDIService{
         }
     }
 
-    private static void validacionesObjetosImp(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
+    /**
+     * Metodo auxiliar que permite validar los objetos impuestos de un CFDI
+     * @param cfdi el objeto que contiene los datos del CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     */
+    private void validacionesObjetosImp(CFDI cfdi, List<String> erroresProcesado, String nameNegrita) {
         List<Concepto> objetos = new ArrayList<>(cfdi.getConcepto().getValores());
         for (Concepto concepto : objetos) {
             String objetoImp = concepto.getObjetoImp();
@@ -508,28 +542,46 @@ public class CFDIServiceImpl implements CFDIService{
                                 MENSAJE_ERROR_CONCATENADO_CFDI_OBJETO_IMP_03);
                     }
                 }
-                default -> {
-                    break;
-                }
+                default -> logger.log(Level.WARNING, "Objeto de impuesto no reconocido: {0}", objetoImp);
             }
         }
     }
 
-    private static void validacionTotales(CFDI cfdi, String tipoComprobante, List<String> erroresProcesado, String nameNegrita) {
+    /**
+     * Metodo auxiliar que permite validar el total de un CFDI
+     * @param cfdi el objeto que contiene los datos del CFDI
+     * @param tipoComprobante el tipo de comprobante obtenido del CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     */
+    private void validacionTotales(CFDI cfdi, String tipoComprobante, List<String> erroresProcesado,
+                                   String nameNegrita) {
         if(cfdi.getTotal() != null && cfdi.getTotal().compareTo(BigDecimal.ZERO) == 0) {
 
             if (tipoComprobante.equals("I")) {
-                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS);
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_INGRESOS);
             }
             if (tipoComprobante.equals("E")) {
-                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_EGRESOS);
+                erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                        MENSAJE_ERROR_CONCATENADO_CFDI_TOTAL_EGRESOS);
             }
         }
     }
 
-    private static boolean validarComprobantesPagos(CFDI cfdi, List<String> erroresProcesado, String nameNegrita, boolean esValido) {
+    /**
+     * Metodo auxiliar que permite validar los comprobantes de pago
+     * @param cfdi el objeto que contiene los datos del CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     * @param esValido el booleano que demuestra si el CFDI es válido o no
+     * @return retorna el booleano que demuestra si el CFDI es válido o no
+     */
+    private  boolean validarComprobantesPagos(CFDI cfdi, List<String> erroresProcesado,
+                                              String nameNegrita, boolean esValido) {
         if(cfdi.getDescuento() != null){
-            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) + MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO);
+            erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+                    MENSAJE_ERROR_CONCATENADO_CFDI_PAGO_CON_DESCUENTO);
             esValido = false;
         }
         if(cfdi.getSubTotal() != null && !cfdi.getSubTotal().equals(BigDecimal.ZERO)) {
@@ -572,6 +624,13 @@ public class CFDIServiceImpl implements CFDIService{
         return esValido;
     }
 
+    /**
+     *Metodo auxiliar que permite validar los comprobantes relacionados
+     * @param cfdiRelacionados la lista que contiene los comprobantes relacionados
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     * @param tipoComprobante el tipo de comprobante que se encuentra en el CFDI
+     */
     private void validarCFDIRelacionados(List<CfdiRelacionados> cfdiRelacionados, List<String> erroresProcesado, String nameNegrita, String tipoComprobante) {
 
         for(CfdiRelacionados cfdiRelacionado : cfdiRelacionados){
@@ -580,12 +639,19 @@ public class CFDIServiceImpl implements CFDIService{
             String uuid = relacionado.getUuid();
             if(datosCFDIRepository.existPorUUID(uuid) > 0) {
                 String tipoComprobanteRelacionado = datosCFDIRepository.obtenerTipoComprobante(uuid);
-
                 validacionesPorRelacion(erroresProcesado, nameNegrita, tipoComprobante, tipoRelacion, tipoComprobanteRelacionado);
             }
         }
     }
 
+    /**
+     * Metodo auxiliar que permite validar las validaciones de los comprobantes relacionados
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     * @param tipoComprobante el tipo de comprobante que se encuentra en el CFDI
+     * @param tipoRelacion el tipo de relacion que se encuentra en el CFDI
+     * @param tipoComprobanteRelacionado el tipo de comprobante del CFDI relacionado que se encuentra en el archivo
+     */
     private void validacionesPorRelacion(List<String> erroresProcesado, String nameNegrita, String tipoComprobante, String tipoRelacion, String tipoComprobanteRelacionado) {
         switch (tipoRelacion) {
             case "01", "02" -> {
@@ -602,10 +668,12 @@ public class CFDIServiceImpl implements CFDIService{
                                 MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_3);
                 }
             }
-            case "04" -> validacionRelacion4(tipoComprobanteRelacionado, tipoComprobante, erroresProcesado, nameNegrita, tipoRelacion);
+            case "04" -> validacionRelacion4(tipoComprobanteRelacionado, tipoComprobante, erroresProcesado,
+                                                nameNegrita, tipoRelacion);
 
             case "05" -> {
-                if (!tipoComprobante.equals("T") || !(tipoComprobanteRelacionado.equals("I") || tipoComprobanteRelacionado.equals("E"))) {
+                if (!tipoComprobante.equals("T") || !(tipoComprobanteRelacionado.equals("I") ||
+                        tipoComprobanteRelacionado.equals("E"))) {
                     erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                             String.format(MENSAJE_ERROR_CONCATENADO_CFDI_RELACION, tipoRelacion) +
                             MENSAJE_ERROR_CONCATENADO_CFDI_RELACION_5);
@@ -630,7 +698,16 @@ public class CFDIServiceImpl implements CFDIService{
         }
     }
 
-    private void validacionRelacion4(String tipoComprobanteRelacionado, String tipoComprobante, List<String> erroresProcesado, String nameNegrita, String tipoRelacion) {
+    /**
+     * Metodo auxiliar que permite validar la relacion 4 (Esto para evitar la complejidad en el metodo validacionesPorRelacion)
+     * @param tipoComprobanteRelacionado el tipo de comprobante que se encuentra en el CFDI relacionado
+     * @param tipoComprobante el tipo de comprobante que se encuentra en el CFDI
+     * @param erroresProcesado la lista en la cual se guardarán los errores encontrados dentro del CFDI
+     * @param nameNegrita el nombre original del archivo, con las llaves que le dan formato en negritas
+     * @param tipoRelacion el tipo de relacion que se encuentra en el CFDI
+     */
+    private void validacionRelacion4(String tipoComprobanteRelacionado, String tipoComprobante,
+                                     List<String> erroresProcesado, String nameNegrita, String tipoRelacion) {
         if(!(tipoComprobanteRelacionado.equals("I") && tipoComprobante.equals("E") ||
                 !(tipoComprobanteRelacionado.equals("E") && tipoComprobante.equals("I")))) {
             erroresProcesado.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
@@ -645,11 +722,12 @@ public class CFDIServiceImpl implements CFDIService{
      * @param name Nombre que se le va a asignar al documento ('UUID' + .xml).
      * @return Identificaodr de la tabla archivos que ahora tiene el archivo subido.
      */
-    private String guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi, String rfc) throws IOException {
+    private String guardarArchivoCFDI(InputStream inputStream, String name, CFDI cfdi, String rfc)
+            throws IOException {
         String fecha = String.valueOf(cfdi.getFecha());
         String rutaCom = FilesPath.pathGenerator(rfc,
                 "M01", "M01-AL", "M01-AL01", fecha.substring(0, 4),
-                obtenerNombreMes(Integer.valueOf(fecha.substring(5, 7))), CFDI_RECEPTOR, name);
+                obtenerNombreMes(Integer.parseInt(fecha.substring(5, 7))), CFDI_RECEPTOR, name);
         JSONObject body = FilesPath.saveFile(inputStream, rutaCom, false);
 
         return body.getString(ARCHIVO_RUTA);

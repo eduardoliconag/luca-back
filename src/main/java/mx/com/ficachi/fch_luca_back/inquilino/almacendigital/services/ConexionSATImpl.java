@@ -65,7 +65,6 @@ public class ConexionSATImpl implements ConexionSAT{
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
-
         String rfc = TenantContext.getCurrentRfc();
 
         try {
@@ -88,21 +87,14 @@ public class ConexionSATImpl implements ConexionSAT{
             boolean cerExists = Files.exists(cerPath);
 
             // Si la llave existe, obtiene solo el nombre del archivo
-            if (keyExists) {
-                llave = keyPath.getFileName().toString();
-            }
+            if (keyExists) llave = keyPath.getFileName().toString();
+
 
             // Si el certificado existe, obtiene solo el nombre del archivo
-            if (cerExists) {
-                cert = cerPath.getFileName().toString();
-            }
+            if (cerExists) cert = cerPath.getFileName().toString();
 
             // Determina el estado basado en la existencia de los archivos
-            if (keyExists && cerExists) {
-                est = CODIGO_EXITO; // Ambos archivos encontrados
-            } else {
-                est = CODIGO_SNCOINCIDENCIAS; // Al menos uno de los archivos no fue encontrado
-            }
+            est = keyExists && cerExists ? CODIGO_EXITO : CODIGO_SNCOINCIDENCIAS;
 
         } catch (Exception e) {
             // Manejo de errores: si ocurre una excepción, establece el estado en 4
@@ -123,7 +115,8 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>Estado - 5 Si fallo el proceso de subida.</li>
      */
     @Override
-    public Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado) throws IOException {
+    public Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado)
+            throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
         String tenantActual = TenantContext.getCurrentTenant();
         String rfc = TenantContext.getCurrentRfc();
@@ -277,7 +270,7 @@ public class ConexionSATImpl implements ConexionSAT{
                     sessionServ.eliminarRegistrosBot(rfc, null);
                 }
             } else {
-                // Bot activo pero aún sin resultados
+                // Bot activo pero aun sin resultados
                 return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
             }
         }
@@ -360,7 +353,6 @@ public class ConexionSATImpl implements ConexionSAT{
             String error = "Su empresa ya se encuentra usando un bot en el periodo <strong>%s</strong> y ejercicio <strong>%s</strong>.";
             String mes = obtenerNombreMes((Integer) info.get(CADENA_MONTH));
             String year = info.get(CADENA_YEAR).toString();
-
             return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_ERROR, String.format(error, mes, year));
         }
 

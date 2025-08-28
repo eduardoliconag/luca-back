@@ -100,6 +100,9 @@ public class SessionService {
     public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
 
+        if(email.split(":").length > 2) {
+            email = email.split(":")[0] + ":" + email.split(":")[1];
+        }
         return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
     }
 
@@ -272,7 +275,6 @@ public class SessionService {
         redisTemplate.opsForList().leftPush(key, uuid);
     }
 
-
     /**
      * Actualizar/Crea en redis un registro para controlar el progreso de la subida de un bot en especifico.
      * @param porcentaje Progreso que se tiene en valor númerico.
@@ -307,9 +309,6 @@ public class SessionService {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + PERMISOS, permisos,
                 ttlRestante, TimeUnit.SECONDS);
     }
-
-
-
 
     /**
      * Se encarga de eliminar los 3 tokens que tiene el usuario en el servidor de Redis.
@@ -375,6 +374,11 @@ public class SessionService {
     }
 
     public String getTempToken(String email) {
+
+        if(email.split(":").length > 2) {
+            email = email.split(":")[0] + ":" + email.split(":")[1];
+        }
+
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
     }
 
@@ -525,26 +529,24 @@ public class SessionService {
          * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
          *  válido retornar los nuevos tokens.
          */
-    public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
-                                               String ip, boolean reconexion,HttpServletResponse response) {
-        Map<String, Object> body = new HashMap<>();
-        String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
-        String sessionId = correo.split(":")[1];
-        String fusionRedis = getFusionToken(correo + sessionId);
+        public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
+                                                   String ip, boolean reconexion, HttpServletResponse response) {
+            Map<String, Object> body = new HashMap<>();
+            String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
+            String sessionId = ":" + correo.split(":")[1];
+            String fusionRedis = getFusionToken(correo);
 
-        if (Objects.equals(fusionRedis, fusionActual )) {
-            crearTokens(correo, body, tmp, reconexion, sessionId);
-            if(body.containsKey(KEY_TOKENPRINCIPAL_TIME)){ // Validamos si el token Main actual sigue siendo el mismo.
-                body.put(KEY_TOKENPRINCIPAL, mn);
+            if (Objects.equals(fusionRedis, fusionActual)) {
+                crearTokens(correo, body, tmp, reconexion);
+                if (body.containsKey(KEY_TOKENPRINCIPAL_TIME)) { // Validamos si el token Main actual sigue siendo el mismo.
+                    body.put(KEY_TOKENPRINCIPAL, mn);
+                }
+                registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response);
+                return body;
             }
-            registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo + sessionId, ip, response);
-        } else {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
             return body;
         }
-
-        return body;
-    }
 
     /**
      * Encargado de crear los tokens válidos y regitrarlos en el sistema y Redis.
@@ -552,11 +554,11 @@ public class SessionService {
      * @param body Mapeo de valores que se le regresaran.
      * @param tmp Token temporal actual.
      */
-    private void crearTokens(String correo, Map<String, Object> body, String tmp, boolean reconexion, String sessionId) {
+    private void crearTokens(String correo, Map<String, Object> body, String tmp, boolean reconexion) {
         Long ttlMain = getSessionTTL(correo, true);
         Long ttlTemp = getSessionTTL(correo, false);
-        Long ttlZona = getZonaHorariaTTL(correo);
-        Long ttlPermisos = getPermisosTTL(correo);
+        Long ttlZona = getZonaHorariaTTL(correo.split(":")[0]);
+        Long ttlPermisos = getPermisosTTL(correo.split(":")[0]);
         String newTokenMn;
         String newTokenTmp = "";
 
@@ -569,20 +571,20 @@ public class SessionService {
         }
         if (ttlMain < TIME_FOR_NEW_MNTKN && Boolean.TRUE.equals(TenantContext.getCurrentInteraction())) { // Validamos con el tiempo de vida del token Main actual si es necesario actualizarlo  y que la ultima solicitud sea por parte del usuario.
             newTokenMn = TokenJwtConfig.generateMainToken(correo);
-            registerSessionMain(correo + sessionId, newTokenMn, true);
+            registerSessionMain(correo, newTokenMn, true);
             body.put(KEY_TOKENPRINCIPAL, newTokenMn);
         } else { // Devolvemos el tiempo de vida del token Main actual.
             body.put(KEY_TOKENPRINCIPAL_TIME, ttlMain);
         }
         if(reconexion && ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
-            registerLastTemp(correo + sessionId, tmp);
-            String fusion = getFusionToken(correo + sessionId);
+            registerLastTemp(correo, tmp);
+            String fusion = getFusionToken(correo);
 
             String [] fusionArray = fusion.split("\\|");
             String temporalFusion = fusionArray[2];
             if(tmp.equals(temporalFusion)) {
                 newTokenTmp = TokenJwtConfig.generateTemporalToken(correo);
-                registerSessionTemp(correo + sessionId, newTokenTmp);
+                registerSessionTemp(correo, newTokenTmp);
             }
         } else { // Devolvemos el mismo token que recibimos.
             newTokenTmp = tmp;
@@ -603,8 +605,8 @@ public class SessionService {
         String mn = getCookieValue(request, TOKEN_MAIN);
         String fusion = getCookieValue(request, TOKEN_FUSION);
         String sessionId = getCookieValue(request, CADENA_UUID);
-        String mnRedis = getMainToken(correo+sessionId);
-        String fusionRedis = getFusionToken(correo+sessionId);
+        String mnRedis = getMainToken(correo + sessionId);
+        String fusionRedis = getFusionToken(correo + sessionId);
 
         if (mn == null || fusion == null || mnRedis == null || fusionRedis == null) {
             body.put(CADENA_SESION_ACTIVA, false);

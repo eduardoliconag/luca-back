@@ -115,19 +115,23 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         pdfTemplate = writer.getDirectContent().createTemplate(40, 20);
     }
 
+    /**
+     *Metodo el cual se encarga de generar el encabezado con el logo y datos de la empresa,
+     * el pie de página con la dirección de la empresa y la paginación
+     * @param writer la instancia de PdfWriter que se utiliza para escribir el PDF
+     * @param document el documento PDF que se está generando
+     */
     @Override
     public void onEndPage(PdfWriter writer, Document document) {
         // Encabezado
         PdfPTable headerTable = new PdfPTable(3);
-
         headerTable.setWidthPercentage(100);
+
         try {
             headerTable.setWidths(new float[]{2.5f, 3.5f, 3f});
         } catch (DocumentException e) {
             throw new IllegalArgumentException("Error al establecer el ancho de las columnas del encabezado. " + e.getMessage());
         }
-
-
 
         headerTable.setTotalWidth(document.getPageSize().getWidth() - document.leftMargin() - document.rightMargin());
 
@@ -139,19 +143,19 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         logoCell.setPaddingLeft(0);
         headerTable.addCell(logoCell);
 
-        // Columna : Nombre Completo / Razón Social + Régimen de la Empresa
+        // Columna: Nombre Completo / Razón Social + Régimen de la Empresa
         PdfPCell companyInfoCell = new PdfPCell();
         companyInfoCell.setBorder(Rectangle.NO_BORDER);
         companyInfoCell.setVerticalAlignment(Element.ALIGN_CENTER);
         Paragraph companyName;
-        if(esReporte) {
-            companyName = new Paragraph( "DETALLES XML"+ " \n " + this.nombreEmpresa, openSans9BoldFont);
+        if (esReporte) {
+            companyName = new Paragraph("DETALLES XML" + " \n " + this.nombreEmpresa, openSans9BoldFont);
             companyInfoCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        }else{
+        } else {
             companyName = new Paragraph(this.nombreEmpresa, arial14NFont);
             companyInfoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-
         }
+
         companyName.setAlignment(Element.ALIGN_CENTER);
         companyInfoCell.addElement(companyName);
         companyInfoCell.setPaddingBottom(Utilities.convertCmToPoints(0.1f));
@@ -163,30 +167,33 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         titleCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
         titleCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
         Paragraph titlePara;
-        if(esReporte) {
+        if (esReporte) {
             titlePara = new Paragraph("Fecha de Descarga: " + this.fechaDescarga + " \n " +
                     "Ejercicio-Periodo: " + this.periodo + "-" + this.ejercicio, openSans9BoldFont);
-        }else {
+        } else {
             titlePara = new Paragraph("REPRESENTACIÓN DE CFDI", arial8_5Font);
         }
         titlePara.setAlignment(Element.ALIGN_RIGHT);
         titleCell.addElement(titlePara);
         titleCell.setPaddingTop(Utilities.convertCmToPoints(0.8f));
         headerTable.addCell(titleCell);
-
-        headerTable.writeSelectedRows(0, -1, document.leftMargin(), document.getPageSize().getHeight() - Utilities.convertCmToPoints(0.3f), writer.getDirectContent());
+        headerTable.writeSelectedRows(0, -1, document.leftMargin(),
+                document.getPageSize().getHeight() - Utilities.convertCmToPoints(0.3f), writer.getDirectContent());
 
         // Línea divisoria del encabezado
         writer.getDirectContent().setLineWidth(Utilities.convertPointsToFloat(3));
         writer.getDirectContent().setColorStroke(new BaseColor(71, 125, 175));
-        writer.getDirectContent().moveTo(document.leftMargin(), document.getPageSize().getHeight() - Utilities.convertCmToPoints(2.4f) + 5);
-        writer.getDirectContent().lineTo(document.getPageSize().getWidth() - document.rightMargin(), document.getPageSize().getHeight() - Utilities.convertCmToPoints(2.4f) + 5);
+        writer.getDirectContent().moveTo(document.leftMargin(),
+                document.getPageSize().getHeight() - Utilities.convertCmToPoints(2.4f) + 5);
+        writer.getDirectContent().lineTo(document.getPageSize().getWidth() - document.rightMargin(),
+                document.getPageSize().getHeight() - Utilities.convertCmToPoints(2.4f) + 5);
         writer.getDirectContent().stroke();
 
         // Pie de página
         PdfPTable footerTable = new PdfPTable(2);
         footerTable.setWidthPercentage(100);
-        footerTable.setTotalWidth(document.getPageSize().getWidth() - document.leftMargin() - document.rightMargin());
+        footerTable.setTotalWidth(document.getPageSize().getWidth() - document.leftMargin()
+                - document.rightMargin());
 
         try {
             footerTable.setWidths(new float[]{0.7f, 0.3f});
@@ -198,11 +205,13 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         writer.getDirectContent().setLineWidth(Utilities.convertPointsToFloat(3));
         writer.getDirectContent().setColorStroke(new BaseColor(71, 125, 175));
         writer.getDirectContent().moveTo(document.leftMargin(), document.bottomMargin() + 5);
-        writer.getDirectContent().lineTo(document.getPageSize().getWidth() - document.rightMargin(), document.bottomMargin() + 5);
+        writer.getDirectContent().lineTo(document.getPageSize().getWidth() - document.rightMargin(),
+                document.bottomMargin() + 5);
         writer.getDirectContent().stroke();
 
         // Domicilio Fiscal
-        PdfPCell domicilioCell = new PdfPCell(new Phrase("Domicilio Fiscal: " + this.domicilioFiscal, openSans8_5CursiveFont));
+        PdfPCell domicilioCell = new PdfPCell(new Phrase("Domicilio Fiscal: " + this.domicilioFiscal,
+                openSans8_5CursiveFont));
         domicilioCell.setBorder(Rectangle.NO_BORDER);
         domicilioCell.setHorizontalAlignment(Element.ALIGN_LEFT);
         footerTable.addCell(domicilioCell);
@@ -213,9 +222,6 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
 
         try {
             Image totalPagesImage = Image.getInstance(pdfTemplate);
-            // Puedes ajustar los offsets X e Y si el número 'N' no se alinea perfectamente
-            // X: mover horizontalmente (positivo a la derecha)
-            // Y: mover verticalmente (positivo hacia arriba)
             pagePhrase.add(new Chunk(totalPagesImage, 0f, 0f)); // 0f, 0f es el punto de inicio
         } catch (BadElementException e) {
             logger.severe("Error al generar la paginacion del PDF: " + e.getMessage());
@@ -226,15 +232,15 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
         pageNumCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
         pageNumCell.setPaddingRight(20f);
         footerTable.addCell(pageNumCell);
-
-        footerTable.writeSelectedRows(0, -1, document.leftMargin(), document.bottomMargin(), writer.getDirectContent());
-
+        footerTable.writeSelectedRows(0, -1, document.leftMargin(), document.bottomMargin(),
+                writer.getDirectContent());
     }
 
     @Override
     public void onCloseDocument(PdfWriter writer, Document document) {
         // El pdfTemplate ya tiene su tamaño asignado en onOpenDocument
-        ColumnText.showTextAligned(pdfTemplate, Element.ALIGN_CENTER, new Phrase(String.valueOf(writer.getPageNumber()), new Font(openSansNormal, 21f)),
-                2.7f, 0f, 0);
+        ColumnText.showTextAligned(pdfTemplate, Element.ALIGN_CENTER,
+                                        new Phrase(String.valueOf(writer.getPageNumber()),
+                                            new Font(openSansNormal, 21f)), 2.7f, 0f, 0);
     }
 }

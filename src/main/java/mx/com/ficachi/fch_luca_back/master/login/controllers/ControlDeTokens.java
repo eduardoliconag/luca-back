@@ -98,7 +98,8 @@ public class ControlDeTokens {
             String mainTnk = sessionServ.getMainToken(correo + session);
             String fusionTnk = sessionServ.getFusionToken(correo + session);
             if (mainTnk == null || fusionTnk == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "El usuario no se encuentra loggeado."));
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO));
             }
             sessionServ.registerSessionMain(correo + session, mainTnk, true);
             sessionServ.registerSessionFusionActivo(correo + session, fusionTnk, response, true);

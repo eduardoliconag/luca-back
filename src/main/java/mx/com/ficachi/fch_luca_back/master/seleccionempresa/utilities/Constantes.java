@@ -102,6 +102,9 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_LEER_INPUT_STREAM= "No se pudieron leer todos los bytes del InputStream.";
     public static final String MENSAJE_ERROR_JSON_INVALIDO= "Formato de JSON inválido.";
     public static final String MENSAJE_ERROR_JSON_PETICION= "Error de JSON en la petición: {}";
+    public static final String MENSAJE_ERROR_USUARIO_NO_ACTIVO= "El usuario no se encuentra loggeado.";
+    public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
+
 
     // Mensajes concatenados
     public static final String MENSAJE_ERROR_CONCATENADO_ARCHIVO = "El archivo %s";

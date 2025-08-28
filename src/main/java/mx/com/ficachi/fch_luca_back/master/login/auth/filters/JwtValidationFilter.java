@@ -46,6 +46,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             chain.doFilter(request, response);
             return;
         }
+        if(reqUri.contains("/sesion-activa")) {
+            System.out.println("Sesion activa");
+        }
+
 
         if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain);
@@ -80,8 +84,9 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 Claims claims = TokenJwtConfig.parseToken(tempToken);
                 String correo = claims.getSubject();
 
-                if (sessionServ.isUserLoggedIn(correo + sessionId, false) &&
-                        tempToken.equals(sessionServ.getTempToken(correo + sessionId))) {
+                boolean sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
+                boolean tempIgualRedis =  tempToken.equals(sessionServ.getTempToken(correo + sessionId));
+                if (sesionActiva && tempIgualRedis) {
                     autenticarUsuario(correo);
                     TenantContext.setCurrentUserByCorreo(correo);
                     chain.doFilter(request, response);
@@ -122,8 +127,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     }
 
     /**
-     * Funcionara solo si el token de autenticacion es main y no un temporal, nos permite recuperar nuevos token main y
-     *  temporal despues de validar varios datos.
+     * Funcionará solo si el token de autenticacion es main y no un temporal, nos permite recuperar nuevos token main y
+     *  temporal después de validar varios datos.
      */
     private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
         if (request == null) { // Si la cabecera recibida no es valida.
