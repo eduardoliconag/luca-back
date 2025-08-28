@@ -82,7 +82,8 @@ public class GestionEmpresa {
      */
     @GetMapping("/descargar-plantilla")
     public ResponseEntity<?> descargarPlantilla() {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        boolean permisoAcceso =
+                consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
@@ -90,7 +91,8 @@ public class GestionEmpresa {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
-        String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla)" + EXTENSION_XLSX;
+        String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla)" +
+                EXTENSION_XLSX;
         File plantilla = new File(rute);
 
         // Depuración: Verificar la ruta del archivo
@@ -116,8 +118,8 @@ public class GestionEmpresa {
     }
 
     /**
-     * exporta todas las empresas del cliente en un documento excel
-     * @return descarga un archivo excel con las empresas cargadas en el
+     * Exporta todas las empresas del cliente en un documento excel
+     * @return descarga un archivo excel con las empresas cargadas en él
      */
     @GetMapping ("/exportar-empresas")
     public ResponseEntity<?> exportarEmpresas(@RequestParam Long idCliente){
@@ -129,7 +131,7 @@ public class GestionEmpresa {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
-        // Llama al método exportarAExcel para crear el archivo
+        // Llama al metodo exportarAExcel para crear el archivo
         String newFilePath = FilesPath.ABSOLUTE_PATH + RUTA_PLANTILLA_EMPRESA;
         empresaService.exportarAExcel(newFilePath);
 
@@ -149,7 +151,7 @@ public class GestionEmpresa {
     }
 
     /**
-     * Importa todas las empresas validas a partir del archivo (Hoja de Exce) que se le proporciona.
+     * Importa todas las empresas válidas a partir del archivo (Hoja de Excel) que se le proporciona.
      * @param file - Archivo que contiene la información.
      */
     @PostMapping("/importar-empresas")
@@ -174,7 +176,7 @@ public class GestionEmpresa {
     }
 
     /**
-     * Método para actualizar una empresa por medio de su id.
+     * Metodo para actualizar una empresa por medio de su id.
      * @param request Contiene el idEmpresa y estatus que se usan para buscar y actualizar una empresa.
      */
     @PutMapping ("/actualizar-estatus-empresa")
@@ -195,7 +197,7 @@ public class GestionEmpresa {
     }
 
     /**
-     * Método para saber si existe algún registro respecto al archivo SQL para crear BD y en caso de ser así cual es su
+     * Metodo para saber si existe algún registro respecto al archivo SQL para crear BD y en caso de ser así cuál es su
      *  nombre.
      */
     @GetMapping ("/obtener-ultimo-registro-sql")
@@ -216,7 +218,8 @@ public class GestionEmpresa {
     @PostMapping("/subir-sql")
     public ResponseEntity<?> ingresarArchivoSQL(@RequestParam("sql") MultipartFile sql, HttpServletRequest request) {
 
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        boolean permisoAcceso =
+                consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
@@ -257,7 +260,7 @@ public class GestionEmpresa {
 
     /**
      * Permite obtener los registros de las modificaciones que ha sufrido el archivo SQL.
-     * @param elementos Define la cantidad de elementos que contiene cada pagina.
+     * @param elementos Define la cantidad de elementos que contiene cada página.
      * @param filtroInicio Indica la fecha de inicio de la consulta.
      * @param filtroFinal Indica la fecha final de la consulta.
      * @param pagina Pagina que se desea consultar.
@@ -265,7 +268,8 @@ public class GestionEmpresa {
     @GetMapping("/obtener-registros")
     public ResponseEntity<?> obtenerRegisros(@RequestParam int elementos, @RequestParam String filtroInicio,
                                              @RequestParam String filtroFinal, @RequestParam int pagina) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
+        boolean permisoAcceso =
+                consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
@@ -284,7 +288,8 @@ public class GestionEmpresa {
             Date inicio = Date.from(lDInicio.atStartOfDay(zonaMexico).toInstant());
             Date fin = Date.from(lDFinal.atTime(23, 59, 59).atZone(zonaMexico).toInstant());
 
-            return ResponseEntity.ok().body(modificacionesBDServ.obtenerListadoDeModificaciones(elementos, inicio, fin, pagina));
+            return ResponseEntity.ok()
+                    .body(modificacionesBDServ.obtenerListadoDeModificaciones(elementos, inicio, fin, pagina));
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.status(500).body(e.getMessage());

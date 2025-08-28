@@ -28,7 +28,8 @@ public class GestionUsuarios {
     private final ConsultaDePermisos consultaDePermisos;
     private final EmpresaService empresaService;
 
-    public GestionUsuarios(UsuarioService usuarioService, ConsultaDePermisos consultaDePermisos, EmpresaService empresaService) {
+    public GestionUsuarios(UsuarioService usuarioService, ConsultaDePermisos consultaDePermisos,
+                           EmpresaService empresaService) {
         this.usuarioService = usuarioService;
         this.consultaDePermisos = consultaDePermisos;
         this.empresaService = empresaService;
@@ -59,7 +60,8 @@ public class GestionUsuarios {
                                              @RequestParam(required = false) String tipo,
                                              @RequestParam(defaultValue = "1") int estatus) {
 
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CONSULTA);
+        boolean permisoAcceso =
+                consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CONSULTA);
         if(!permisoAcceso){
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
@@ -68,7 +70,8 @@ public class GestionUsuarios {
         }
 
         try{
-            return ResponseEntity.ok().body(usuarioService.listaGestionDeUsuarios(nombre, correo, tipo, estatus, page).getContent());
+            return ResponseEntity.ok()
+                    .body(usuarioService.listaGestionDeUsuarios(nombre, correo, tipo, estatus, page).getContent());
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(), e);
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -77,7 +80,7 @@ public class GestionUsuarios {
 
     /**
      * Permite cambiar el estatus de un usuario de activo a inactivo y viceversa
-     * @param idUsuario el id del usuario a cambiar
+     * @param idUsuario el ID del usuario a cambiar
      * @return retorna el estatus de la acción si es exitosa o no
      */
     @PostMapping("/cambiar-estatus-usuario")
@@ -93,7 +96,8 @@ public class GestionUsuarios {
     })
     public ResponseEntity<?> cambiarEstatus(@RequestParam Long idUsuario) {
         Map<String, Object> response = new HashMap<>();
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_ELIMINAR);
+        boolean permisoAcceso =
+                consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_ELIMINAR);
         if(!permisoAcceso){
             response.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             response.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
@@ -111,7 +115,7 @@ public class GestionUsuarios {
 
     /**
      * Permite obtener los datos de un usuario
-     * @param idUsuario el id del usuario
+     * @param idUsuario el ID del usuario
      * @return retorna los datos del usuario
      */
     @GetMapping("/obtener-datos-usuario")
@@ -127,7 +131,8 @@ public class GestionUsuarios {
     })
     public ResponseEntity<?> obtenerDatosUsuario(@RequestParam Long idUsuario) {
         Map<String, Object> response = new HashMap<>();
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CONSULTA);
+        boolean permisoAcceso =
+                consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_USUARIOS, CADENA_CONSULTA);
         if(!permisoAcceso){
             response.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             response.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
@@ -145,7 +150,7 @@ public class GestionUsuarios {
     /**
      * Muestra una lista paginada de las empresas a las que el usuario puede ser asignado
      * @param page la pagina a consultar
-     * @param nombreRazon filtra las empresas por el nombre o la razon social
+     * @param nombreRazon filtra las empresas por el nombre o la razón social
      * @return retorna la lista paginada de empresas junto con sus metadatos
      */
     @GetMapping("/lista-de-empresas")

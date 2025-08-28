@@ -74,31 +74,15 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
                                                  @Param("centro") Integer centro, @Param("estatus") Integer estatus,
                                                  @Param("filtrarNulos") boolean filtrarNulos, Pageable pageable);
 
-
-    @Transactional(readOnly = true)
-    @Query(value = """
-            SELECT * from detalles_xml where id_detalle_xml = :idDetalleXML
-            """, nativeQuery = true)
-    Optional<DetallesXML> obtenerDetallesXML(@Param("idDetalleXML") long idDetalleXML);
-
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT * from detalles_xml where id_dato_cfdi_xml = :id
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerListaDetallesXML(@Param("id") long id);
 
-    @Transactional
-    @Modifying
-    @Query(value = """
-            UPDATE detalles_xml SET id_centro_de_costo = null WHERE id_detalle_xml = :idDetalleXMl
-            """, nativeQuery = true)
-    void eliminarAsignacionCentroDeCosto(@Param("idDetalleXMl") long idDetalleXMl);
-
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT id_dato_cfdi_xml from detalles_xml where id_detalle_xml = :id
             """, nativeQuery = true)
     int cosnultarIdDatoCFDI(@Param("id") long id);
-
-
 }

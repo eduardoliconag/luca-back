@@ -35,6 +35,4 @@ public interface CiudadRepository extends JpaRepository<Ciudad, Long>{
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerListaCiudad(@Param("idEst") Integer idEst, @Param("idMun") Integer idMun,
                                                  @Param("nombre")String nombre, Pageable pageable);
-
-
 }

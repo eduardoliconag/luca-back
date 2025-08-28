@@ -12,7 +12,9 @@ public interface TiposRelacionCFDIRepository extends JpaRepository<TiposRelacion
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT concat(id_tipo_relacion_cfdi, ' - ', descripcion) FROM fch_luca_general.tipos_relacion_cfdi WHERE id_tipo_relacion_cfdi = :id
+            SELECT concat(id_tipo_relacion_cfdi, ' - ', descripcion)
+            FROM fch_luca_general.tipos_relacion_cfdi
+            WHERE id_tipo_relacion_cfdi = :id
             """, nativeQuery = true)
     String obtenerTipoRelacion(@Param("id") String id);
 }

@@ -49,13 +49,12 @@ public interface TipoRegimenRepository extends JpaRepository<TipoRegimen, Long >
             FROM
                 fch_luca_general.tipos_regimenes
             WHERE
-                tipo = 2 AND concat(regimen_fiscal, ' - ', nombre_tipo) COLLATE utf8_general_ci LIKE 
-                    CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1 
-                OR tipo = 3 AND concat(regimen_fiscal, ' - ', nombre_tipo) COLLATE utf8_general_ci LIKE 
+                tipo = 2 AND concat(regimen_fiscal, ' - ', nombre_tipo) COLLATE utf8_general_ci LIKE
+                    CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
+                OR tipo = 3 AND concat(regimen_fiscal, ' - ', nombre_tipo) COLLATE utf8_general_ci LIKE
                     CONCAT('%', LOWER(:busqueda), '%') AND estatus = 1
             ORDER BY nombre_tipo
-        """,
-            nativeQuery = true)
+        """, nativeQuery = true)
     Page<Map<String, Object>> buscarMoral(@Param("busqueda") String busqueda, Pageable pageable);
 
     @Transactional( readOnly = true )

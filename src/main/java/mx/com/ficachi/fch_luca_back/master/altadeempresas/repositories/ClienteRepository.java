@@ -53,5 +53,4 @@ public interface ClienteRepository extends JpaRepository<Cliente,Long> {
     Page<Map<String, Object>> findByNombreClienteYEstatus(@Param("nombre")String nombre,
                                                           @Param("estatus")int estatus,
                                                           Pageable pageable);
-
 }

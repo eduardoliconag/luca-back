@@ -30,16 +30,4 @@ public interface CentroDeCostoRepository  extends JpaRepository<CentroDeCosto, L
             SELECT * FROM centros_de_costos WHERE id_centro_de_costo = :id
             """, nativeQuery = true)
     CentroDeCosto findPorId(@Param("id") int id);
-
-    @Transactional(readOnly = true)
-    @Query(value = """
-            SELECT
-                COUNT(*)
-            FROM
-                centros_de_costos
-            WHERE
-                id_centro_de_costo = :id
-            """, nativeQuery = true)
-    int findPorIdCentroDeCosto(@Param("id") Long id);
-
 }

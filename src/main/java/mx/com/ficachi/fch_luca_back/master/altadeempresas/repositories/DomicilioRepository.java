@@ -19,6 +19,4 @@ public interface DomicilioRepository extends JpaRepository<Domicilio, Long> {
             FROM fch_luca_general.domicilios where id_empresa = :id
             """, nativeQuery = true)
     String obtenerDomicilio(@Param("id") Long id);
-    
-
 }

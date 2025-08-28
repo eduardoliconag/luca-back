@@ -19,20 +19,11 @@ public interface MoralRepository extends JpaRepository <Moral, Long > {
     Optional<Moral> findPorIdMoral(Long idPersonaMoral);
 
     @Transactional( readOnly = true )
-    @Query (value = """
-            SELECT COUNT(*) AS cuenta FROM fch_luca_general.moral WHERE razon_social COLLATE utf8mb4_general_ci 
-            LIKE :razonSocial
-            """, nativeQuery = true)
-    int existeRazonSocial (@Param("razonSocial") String razonSocial);
-
-    @Transactional( readOnly = true )
     @Query(value = """
         SELECT EXISTS (
-            SELECT 1 FROM fch_luca_general.Moral 
+            SELECT 1 FROM fch_luca_general.Moral
             WHERE razon_social COLLATE utf8mb4_general_ci = TRIM(BOTH ' ' FROM :valor)
         )
     """, nativeQuery = true)
     Long existsByPropiedadIgnoreCaseAndAccent(@Param("valor") String valor);
-
-
 }

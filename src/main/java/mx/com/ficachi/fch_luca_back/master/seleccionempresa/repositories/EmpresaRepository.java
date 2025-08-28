@@ -100,7 +100,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
            """, nativeQuery = true)
     Long obtenerIdClientePorCorreo(@Param( "correo" ) String correo);
 
-
     /**
      * Nos ayuda a buscar una empresa por medio de su url.
      */
@@ -112,7 +111,6 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
 
     @Transactional (readOnly = true)
     @Query (value = """
-        
         SELECT
             empresas.id_empresa,
             empresas.url,
@@ -264,9 +262,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 fch_luca_general.regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
                     LEFT JOIN
                 fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
-         
                 WHERE empresas.id_empresa = :idEmpresa
-         
                 GROUP BY
                     empresas.id_empresa,
                     empresas.url,
@@ -468,9 +464,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                         fch_luca_general.regimenes_societario ON regimenes_societario.id_regimen_societario = moral.id_regimen_societario
                             LEFT JOIN
                         fch_luca_general.tipos_regimenes ON tipos_regimenes.id_tipo_regimen = regimenes_fiscales.id_tipo_regimen
-                        
                         WHERE empresas.id_empresa = :idEmpresa
-            
                         GROUP BY
                             empresas.id_empresa,
                             empresas.ejercicio_activo,
@@ -646,7 +640,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     int repetidos(@Param ("rfc") String rfc );
 
     /**
-     * Extraemos la ruta de la llave que esta relacionada al rfc dado.
+     * Extraemos la ruta de la llave que está relacionada con rfc dado.
      */
     @Transactional ( readOnly = true )
     @Query (value = """
@@ -657,7 +651,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     String obtenerRutaLlave(@Param ("rfc") String rfc);
 
     /**
-     * Extraemos la ruta del certificado que esta relacionada al rfc dado.
+     * Extraemos la ruta del certificado que está relacionada con rfc dado.
      */
     @Transactional ( readOnly = true )
     @Query (value = """
@@ -677,8 +671,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Modifying
     @Transactional
     @Query ( value = """
-            UPDATE fch_luca_general.empresas SET certificado_digital = :rtCert, clave_privada = :rtLlave WHERE 
-                url = :tenantActual;
+            UPDATE fch_luca_general.empresas SET certificado_digital = :rtCert, clave_privada = :rtLlave
+            WHERE url = :tenantActual;
             """, nativeQuery = true)
     void asignarRutaDeCredenciales(@Param ("rtCert") String rtCert, @Param ("rtLlave") String rtLlave,
                                 @Param ("tenantActual") String tenantActual);
@@ -696,7 +690,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     /**
      * Obtenemos la Zona Horaria que seleccionó la empresa.
      * @param tenantActual BD a la que está conectado el usuario actual.
-     * @param zonaDefault Zona Horaria default que se usa en caso que sea null el valor encontrado.
+     * @param zonaDefault Zona Horaria default que se usa en caso de que sea null el valor encontrado.
      */
     @Transactional ( readOnly = true )
     @Query(value = """

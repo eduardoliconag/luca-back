@@ -76,10 +76,12 @@ public class Utilities {
 
     }
 
+    //metodo para convertir un null a un string vacio
     public static String valorOEmpty(String valor) {
         return valor != null ? valor : "";
     }
 
+    //metodo para convertir un BigDecimal null a un valor 0
     public static BigDecimal valorOBigDecimalZero(BigDecimal valor) {
         return valor != null ? valor : BigDecimal.ZERO;
     }

@@ -26,10 +26,4 @@ public interface JerarquiaCFDIRepository extends JpaRepository<JerarquiaCFDI, Lo
             """, nativeQuery = true)
     int validarRelacionPorUUID(@Param("uuid") String uuid);
 
-    @Transactional(readOnly = true)
-    @Query( value = """
-            SELECT * FROM fch_luca_cdj201230ag6.jerarquia_cfdi where id_catalogo_cfdi = :uuid;
-            """, nativeQuery = true)
-    Map<String, Object> existPorUUID(@Param("uuid") String uuid);
-
 }

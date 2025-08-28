@@ -91,13 +91,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	Page<Map<String, Object >> buscarPorNombreOCorreo(@Param ("nombre")String nombre, @Param("correo")String correo,
 													  @Param ("idEmpresa")Long idEmpresa, Pageable pageable);
 
-	@Query(value = """
-			SELECT COLUMN_TYPE
-			FROM INFORMATION_SCHEMA.COLUMNS
-			WHERE TABLE_NAME = 'usuario_general' AND COLUMN_NAME = 'tipo_usuario';
-			""", nativeQuery = true)
-	String obtenerTiposDeUsuario();
-
 	/**
 	 * Retorna los usuarios activos que cumplan con el filtro y no sean de tipo Fábrica.
 	 * @param filtro Cadena para filtrar por nombre o correo.
@@ -193,8 +186,4 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			  segundo_apellido, tipo_usuario, permisos
 			""", nativeQuery = true)
 	Map<String, Object> obtenerUsuarioPorId(@Param("id") Long id);
-
-
-
-
 }

@@ -45,14 +45,6 @@ public interface SucursalRepository extends JpaRepository<Sucursal, Long> {
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerSucursales(String fNombre, String fCodigo, Pageable pageable);
 
-    @Transactional(readOnly = true)
-    @Query(value = """
-            SELECT nombre_sucursal FROM sucursales
-            ORDER BY nombre_sucursal
-            """, nativeQuery = true)
-    List<Map<String, Object>> obtenerSucursalesSinPaginacion();
-
-
     /**
      * Extrae una Sucursal por medio de su id.
      * @param idSucursal Identificador de la sucursal.

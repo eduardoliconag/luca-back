@@ -34,10 +34,4 @@ public interface CatalogoCFDIRepository extends JpaRepository<CatalogoCFDI, Long
             SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END AS resultado FROM catalogo_cfdi WHERE id_catalogo_cfdi = :uuid
             """, nativeQuery = true)
     int getEstatusPorExistencia(@Param("uuid") String uuid);
-
-    @Query(value = """
-        SELECT id_catalogo_cfdi FROM fch_luca_cdj201230ag6.catalogo_cfdi 
-        WHERE id_catalogo_cfdi IN (:uuids)
-        """, nativeQuery = true)
-    List<String> obtenerUUIDsExistentes(@Param("uuids") List<String> uuids);
 }

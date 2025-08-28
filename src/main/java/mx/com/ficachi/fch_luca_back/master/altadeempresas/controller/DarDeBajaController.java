@@ -17,6 +17,11 @@ public class DarDeBajaController {
         this.usuarioEmpresaService = usuarioEmpresaService;
     }
 
+    /**
+     * Metodo para eliminar o desactivar un usuario
+     * @param correo el correo del usuario que se desea eliminar
+     * @return retorna un mensaje de exito o error en caso de que algo salga mal
+     */
     @GetMapping ("/eliminar-usuario")
     public ResponseEntity<?> eliminarUsuario (String correo){
         try {

@@ -88,7 +88,6 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
                                           @Param("estatus") int estatus,
                                           Pageable pageable);
 
-
     /**
      * Permite asignarle a una empresa un grupo.
      * @param idGrupo Identificador del grupo que será asignado.

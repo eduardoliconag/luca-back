@@ -26,5 +26,4 @@ public interface ExportacionDetallesXMLRepository extends JpaRepository<Exportac
             order by fecha_emision
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerDetallesPorEmisor(@Param("emisor") String emisor);
-
 }

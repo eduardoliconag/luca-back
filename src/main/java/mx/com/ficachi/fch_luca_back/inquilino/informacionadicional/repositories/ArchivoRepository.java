@@ -60,5 +60,4 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
             where dcx.id_dato_cfdi_xml = :id
             """, nativeQuery = true)
     String obtenerRutaArchivoPorDatoCFDIXML(@Param("id") Integer id);
-
 }

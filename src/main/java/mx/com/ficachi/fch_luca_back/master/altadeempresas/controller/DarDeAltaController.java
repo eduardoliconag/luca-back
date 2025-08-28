@@ -501,7 +501,7 @@ public class DarDeAltaController {
 
     /**
      * Obtener un regimen societario
-     * @param claveRegimen clave por el cuál se busca el regimen
+     * @param claveRegimen clave por el cual se busca el regimen
      * @return retorna una lista de regimenes que hagan match con la busqueda de la clave del regimen
      */
     @GetMapping ("/obtener-regimen-societario")
@@ -514,8 +514,8 @@ public class DarDeAltaController {
     }
 
     /**
-     * obtiene los campos de una empresa
-     * @return retorna los campos relacionados a la tabla empresa
+     * Obtiene los campos de una empresa
+     * @return retorna los campos relacionados con la tabla empresa
      */
     @GetMapping ("/obtener-empresa")
     public ResponseEntity<?> obtenerEmpresa(@RequestParam Long idEmpresa){

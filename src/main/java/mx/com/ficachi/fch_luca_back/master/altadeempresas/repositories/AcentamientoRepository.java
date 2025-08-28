@@ -37,5 +37,4 @@ public interface AcentamientoRepository extends JpaRepository<Acentamiento, Long
     Page<Map<String, Object>> obtenerListaAcentamiento(@Param("idEst")Integer idEst, @Param("idMun")Integer idMun,
                                                        @Param("idCiu")Integer idCiu, @Param("nombre")String nombre,
                                                        Pageable pageable);
-
 }

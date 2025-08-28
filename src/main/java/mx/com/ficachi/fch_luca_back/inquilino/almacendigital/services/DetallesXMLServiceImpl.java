@@ -57,13 +57,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     /**
      * Metodo que procesa los filtros para la búsqueda de detalles de xml para que se pueda hacer la consulta a la base de datos
+     *
      * @param filtros el map con los filtros los cuales se deben validar
      * @return la lista de detalles de xml
      */
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException {
 
         ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
+        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {
+        });
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
@@ -90,32 +92,33 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
 
         Pageable pageable = PageRequest.of(page, 30);
-        if(esEmision) {
+        if (esEmision) {
             fecha = diaEmision + "-" + periodo + "-" + ejercicio;
-            return detallesXMLRepository.obtenerDetallesXML(fecha, null,serieFolio,
-                                                            emisor, uso, tipo, metodo, formaPago,
-                                                            producto, centro, estatus, filtrarNulos, pageable);
-
+            return detallesXMLRepository.obtenerDetallesXML(fecha, null, serieFolio,
+                    emisor, uso, tipo, metodo, formaPago,
+                    producto, centro, estatus, filtrarNulos, pageable);
         }
-        if(diaTimbrado != null){
+        if (diaTimbrado != null) {
             fecha = diaTimbrado + "-" + periodo + "-" + ejercicio;
             return detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio,
-                                                            emisor, uso, tipo, metodo, formaPago,
-                                                            producto, centro, estatus, filtrarNulos, pageable);
+                    emisor, uso, tipo, metodo, formaPago,
+                    producto, centro, estatus, filtrarNulos, pageable);
         }
 
         fecha = periodo + "-" + ejercicio;
         return detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso,
-                                                        tipo, metodo, formaPago, producto, centro,
-                                                        estatus, filtrarNulos, pageable);
+                tipo, metodo, formaPago, producto, centro,
+                estatus, filtrarNulos, pageable);
     }
 
     /**
-     * 
-     * @param filtro
-     * @return
+     * Metodo el cual pre procesa los detalles de xml y los inserta en una lista pera ser usados en
+     * la exportación
+     *
+     * @param filtro el filtro del año y periodo del cual se desean obtener los detalles
+     * @return retorna la lista de detalles que se exportarán
      */
-    public List<Map<String, Object>> preprocesamientoCFDI(String filtro){
+    public List<Map<String, Object>> preprocesamientoCFDI(String filtro) {
         List<Map<String, Object>> detalles = exportacionDetallesXMLRepository.obtenerDetallesPorFecha(filtro);
         List<Map<String, Object>> emisores = new ArrayList<>();
         List<String> emisoresGuardados = new ArrayList<>();
@@ -131,9 +134,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             BigDecimal impuestoRetenidoISR = BigDecimal.ZERO;
             BigDecimal total = BigDecimal.ZERO;
             String emisor = (String) detalle.get(EXPORTACIONDETALLESXML_EMISOR_RFC);
-            if(emisoresGuardados.contains(emisor)) continue;
+            if (emisoresGuardados.contains(emisor)) continue;
             Byte estatusByte = (Byte) detalle.get(EXPORTACIONDETALLESXML_ESTATUS_XML);
-            int estatusXML =estatusByte.intValue() ; // Verifica null para evitar NPE
+            int estatusXML = estatusByte.intValue(); // Verifica null para evitar NPE
             emisorMap.put(EXPORTACIONDETALLESXML_DESCARTADO, "No");
 
             switch (estatusXML) {
@@ -175,7 +178,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             List<Map<String, Object>> detallesProducto = exportacionDetallesXMLRepository.obtenerDetallesPorEmisor(emisor);
             List<Map<String, Object>> productos = new ArrayList<>();
             if (!detallesProducto.isEmpty()) {
-                for(Map<String, Object> detalleProducto : detallesProducto) {
+                for (Map<String, Object> detalleProducto : detallesProducto) {
                     Map<String, Object> detalleProductoMap = new HashMap<>();
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_PRODUCTO, detalleProducto.get(EXPORTACIONDETALLESXML_PRODUCTO));
                     detalleProductoMap.put(EXPORTACIONDETALLESXML_CENTRO_COSTO, detalleProducto.get(EXPORTACIONDETALLESXML_CENTRO_COSTO));
@@ -208,13 +211,20 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             emisorMap.put(EXPORTACIONDETALLESXML_IMPUESTO_RETENIDO_ISR, impuestoRetenidoISR);
             emisorMap.put(EXPORTACIONDETALLESXML_TOTAL, total);
             emisores.add(emisorMap);
-            if(!productos.isEmpty()) emisores.addAll(productos);
+            if (!productos.isEmpty()) emisores.addAll(productos);
             emisoresGuardados.add(emisor);
         }
         return emisores;
     }
 
-    public String armarNombreExcel(String periodo, String ejercicio){
+    /**
+     * Metodo auxiliar para armar el nombre del excel basado en periodo y el ejercicio
+     *
+     * @param periodo   el mes al que pertenece el archivo
+     * @param ejercicio el año al que pertenece el archivo
+     * @return retorna un String con el nombre del archivo con el periodo y el ejercicio
+     */
+    public String armarNombreExcel(String periodo, String ejercicio) {
         String prefijo = "ExportacionXML_";
         Map<String, String> meses = new HashMap<>();
         meses.put("01", "ene");
@@ -232,6 +242,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return prefijo + meses.get(periodo) + ejercicio;
     }
 
+    /**
+     * Metodo que obtiene multiples archivos excel y los comparte en un solo archivo zip para su descarga
+     *
+     * @param archivos   la lista de los archivos de excel generados en la exportaciÓn
+     * @param nombreBase el nombre base de los archivos
+     * @return retorna un ByteArrayInputStream con los archivos comprimidos
+     */
     public ByteArrayInputStream comprimirArchivosExcel(List<ByteArrayInputStream> archivos, String nombreBase) {
         try (ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
              ZipOutputStream zipOutputStream = new ZipOutputStream(byteArrayOutputStream)) {
@@ -261,6 +278,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Metodo que se encarga de llamar a los metodos de verificacionMultiple, cancelados, descartados, vigentes y asignarCentroCosto
+     * para el guardado de los datos generados en el almacén digital con respecto a los CFDI
+     *
+     * @param detallesXML el mpa con toda la información para cambiar el estatus o guardar el centro de costo
+     * @return retorna un map con un estado y un mensaje
+     */
     @Transactional
     public Map<String, String> mandarAMetodos(Map<String, Object> detallesXML) {
         Map<String, List<Integer>> listaVerificacion = new HashMap<>((Map<String, List<Integer>>) detallesXML.get("verificacionMultiple"));
@@ -286,8 +310,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return respuesta;
     }
 
-    public void asignarCentroCosto( List<Map<String, Integer>> asignacionCentroCosto) {
-        if(asignacionCentroCosto.isEmpty()) return;
+    /**
+     * Metodo que se encarga de asignar el centro de costo a los CFDI
+     *
+     * @param asignacionCentroCosto la lista con el ID del detalle y el ID del centro de costo a asignar
+     */
+    public void asignarCentroCosto(List<Map<String, Integer>> asignacionCentroCosto) {
+        if (asignacionCentroCosto.isEmpty()) return;
 
         for (Map<String, Integer> centroCosto : asignacionCentroCosto) {
             Integer idDetalleXML = centroCosto.get("idDetalleXML");
@@ -295,20 +324,26 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             datosCFDIXMLRepository.asignarCentroCosto(idDetalleXML, idCentroCosto);
         }
     }
+
+    /**
+     * Metodo que se encarga de cambiar el estatus de los CFDI a verificados
+     *
+     * @param listaXML la lista con los id de los CFDI cuyo estatus se va a cambiar
+     */
     @Transactional
-    public void verificacionMultiple(Map<String, List<Integer>> listaXML){
-        if(listaXML == null || listaXML.isEmpty()) return;
+    public void verificacionMultiple(Map<String, List<Integer>> listaXML) {
+        if (listaXML == null || listaXML.isEmpty()) return;
 
         List<Integer> verificados = listaXML.get("verificados");
 
-        if(verificados == null || verificados.isEmpty()) return;
+        if (verificados == null || verificados.isEmpty()) return;
 
-        if(verificados.contains(0)) {
+        if (verificados.contains(0)) {
             List<Integer> omitidos = listaXML.get("omitidos");
-            if (omitidos != null && !omitidos.isEmpty()){
+            if (omitidos != null && !omitidos.isEmpty()) {
                 List<Integer> verificacionSinOmitidos = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDIConOmitidos(omitidos));
                 verificados.addAll(verificacionSinOmitidos);
-            }else{
+            } else {
                 verificados = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDI(verificados));
             }
         }
@@ -319,9 +354,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Metodo que se encarga de cambiar el estatus de los CFDI a cancelados
+     *
+     * @param listaCancelados la lista con los id de los CFDI cuyo estatus se va a cambiar
+     */
     @Transactional
-    public void cancelados(List<Integer> listaCancelados){
-        if(listaCancelados.isEmpty()) return;
+    public void cancelados(List<Integer> listaCancelados) {
+        if (listaCancelados.isEmpty()) return;
 
         for (Integer idDetalleXMl : listaCancelados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
@@ -330,9 +370,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Metodo que se encarga de cambiar el estatus de los CFDI a descartados
+     *
+     * @param listaDescartados la lista con los id de los CFDI cuyo estatus se va a cambiar
+     */
     @Transactional
-    public void descartados(List<Integer> listaDescartados){
-        if(listaDescartados.isEmpty()) return;
+    public void descartados(List<Integer> listaDescartados) {
+        if (listaDescartados.isEmpty()) return;
 
         for (Integer idDetalleXMl : listaDescartados) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
@@ -342,9 +387,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Metodo que se encarga de cambiar el estatus de los CFDI a vigentes, quitando la cancelacion o el descarte de los CFDI
+     *
+     * @param listaVigentes la lista con los id de los CFDI cuyo estatus se va a cambiar
+     */
     @Transactional
-    public void deshacerDescarteCancelacionOVinculacion(List<Integer> listaVigentes){
-        if(listaVigentes.isEmpty()) return;
+    public void deshacerDescarteCancelacionOVinculacion(List<Integer> listaVigentes) {
+        if (listaVigentes.isEmpty()) return;
 
         for (Integer idDetalleXMl : listaVigentes) {
             int estatusActual = datosCFDIXMLRepository.obtenerEstatusCFDI(idDetalleXMl);
@@ -353,6 +403,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Metodo encargado de verificar que los CFDI se encuentren repetidos entre las listas
+     *
+     * @param listaVerificacion la lista de CFDI a verificar
+     * @param listaCancelados   la lista de CFDI cancelados
+     * @param listaDescartados  la lista de CFDI descartados
+     * @return un map con el error y el mensaje
+     */
     private Map<String, String> evitarDuplicadosEnListas(List<Integer> listaVerificacion, List<Integer> listaCancelados, List<Integer> listaDescartados) {
         Map<String, String> respuesta = new HashMap<>();
         String mensaje;
@@ -378,6 +436,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             respuesta.put(KEY_MENSAJE, mensaje);
             return respuesta;
         }
+
         Set<Integer> choqueCanceladosDescartados = new HashSet<>(cancelados);
         choqueCanceladosDescartados.retainAll(descartados);
         if (!choqueCanceladosDescartados.isEmpty()) {
@@ -389,7 +448,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return Collections.emptyMap();
     }
 
-    public Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro){
+    /**
+     * Metodo que muestra los datos generales de un CFDI junto con una lista de detalles de los
+     * productos o servicios en caso de que existan
+     *
+     * @param idDetalleXML el ID del xml del cual se desea obtener sus detalles
+     * @param filtro       un String que permite filtrar el nombre del producto o servicio
+     * @return un map con los detalles del xml junto con los detalles de sus productos
+     */
+    public Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro) {
         DecimalFormat formatoCantidad = new DecimalFormat("0.0000");
         int idDatosCFDI = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
         Map<String, Object> cfdi = datosCFDIXMLRepository.obtenerCFDI(idDatosCFDI);
@@ -408,15 +475,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         List<Map<String, Object>> productos = new ArrayList<>();
         for (int i = 0; i < detallesXML.size(); i++) {
             Map<String, Object> detalle = new HashMap<>(detallesXML.get(i));
-            if (filtro != null && !detalle.get(DETALLESXML_PRODUCTO).toString().toLowerCase().contains(filtro.toLowerCase())) {
+            if (filtro != null &&
+                    !detalle.get(DETALLESXML_PRODUCTO).toString().toLowerCase().contains(filtro.toLowerCase())) {
                 continue; // No coincide, lo ignoro
             }
             Map<String, Object> producto = new HashMap<>();
             String cantidad = formatoCantidad.format(new BigDecimal(String.valueOf(detalle.get("cantidad"))));
             BigDecimal precioUnitario = new BigDecimal(String.valueOf(detalle.get("precio_unitario")));
             BigDecimal total = new BigDecimal(String.valueOf(detalle.get(DATOSCFDIXML_TOTAL)));
+            String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle
+                    .get("id_clave_producto_servicio").toString());
 
-            String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle.get("id_clave_producto_servicio").toString());
             producto.put("#", i + 1);
             producto.put("idDetalleXML", detalle.get("id_detalle_xml"));
             producto.put(DETALLESXML_PRODUCTO, detalle.get(DETALLESXML_PRODUCTO));
@@ -432,13 +501,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return consulta;
     }
 
-    public String descargarXML (Integer idDetalleXML) {
+    /**
+     * Metodo que busca en la base de datos el xml que se desea descargar
+     *
+     * @param idDetalleXML el ID del xml que el usuario desea descargar
+     * @return retorna la ruta del xml a descargar
+     */
+    public String descargarXML(Integer idDetalleXML) {
         int idDatosCFDI = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
         String uuid = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatosCFDI);
         return archivoRepository.obtenerRutaArchivoPorNombre(uuid + ".xml");
     }
 
-    public Map<String, Object> obtenerDatosXML(int idDetalleXML){
+    /**
+     * Obtiene los datos de un unico xml, para poder mostrar una pequeña ventana con datos muy generales
+     *
+     * @param idDetalleXML el id del xml a mostrar
+     * @return retorna un map con los datos del xml que se desea mostrar
+     */
+    public Map<String, Object> obtenerDatosXML(int idDetalleXML) {
         Map<String, Object> datosXml = new HashMap<>(datosCFDIXMLRepository.obtenerDatosVentanaXML(idDetalleXML));
         String tipo = String.valueOf(datosXml.get("tipo"));
         tipo = switch (tipo) {
@@ -447,14 +528,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             case "P" -> "Pago";
             default -> "N/A";
         };
-        datosXml.put("tipo", tipo);
 
+        datosXml.put("tipo", tipo);
         BigDecimal total = (BigDecimal) datosXml.get(DATOSCFDIXML_TOTAL);
         String moneda = String.valueOf(datosXml.get("id_moneda"));
         String totalFormateado = !moneda.equals("XXX") ? "$ " + Utilities.formatoPesos.format(total) + " " + moneda : "-";
         datosXml.put(DATOSCFDIXML_TOTAL, totalFormateado);
         datosXml.remove("id_moneda");
-
         return datosXml;
     }
 
