@@ -99,11 +99,11 @@ public class TenantContext {
      */
     public static void setCurrentUser(String token) {
         Claims claims = TokenJwtConfig.parseToken(token);
-        String email = claims.getSubject();
-        if(email.split(":").length > 1) {
-            email = email.split(":")[0];
+        String correo = claims.getSubject();
+        if(correo.contains(":") && correo.split(":").length >= 2){
+            correo = correo.split(":")[0];
         }
-        currentUser.set(email);
+        currentUser.set(correo);
     }
 
     /**

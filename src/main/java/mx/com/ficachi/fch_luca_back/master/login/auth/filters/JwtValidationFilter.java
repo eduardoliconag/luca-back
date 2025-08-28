@@ -82,7 +82,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             if (!tempToken.isEmpty()) {
                 Claims claims = TokenJwtConfig.parseToken(tempToken);
-                String correo = claims.getSubject();
+                String correo = TenantContext.getCurrentUser();
+                if(correo == null) {
+                    correo = claims.getSubject();
+                    if(correo.contains(":") && correo.split(":").length >= 2){
+                        correo = correo.split(":")[0];
+                    }
+                }
 
                 boolean sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
                 boolean tempIgualRedis =  tempToken.equals(sessionServ.getTempToken(correo + sessionId));

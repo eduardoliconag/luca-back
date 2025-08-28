@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -99,10 +100,6 @@ public class SessionService {
      */
     public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
-
-        if(email.split(":").length > 2) {
-            email = email.split(":")[0] + ":" + email.split(":")[1];
-        }
         return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
     }
 
@@ -375,10 +372,6 @@ public class SessionService {
 
     public String getTempToken(String email) {
 
-        if(email.split(":").length > 2) {
-            email = email.split(":")[0] + ":" + email.split(":")[1];
-        }
-
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
     }
 
@@ -601,7 +594,14 @@ public class SessionService {
 
     public Map<String, Object> sesionActiva(HttpServletRequest request) {
         Map<String, Object> body = new HashMap<>();
+        Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
         String correo = TenantContext.getCurrentUser();
+        if(correo == null) {
+            correo = claims.getSubject();
+            if(correo.contains(":") && correo.split(":").length >= 2){
+                correo = correo.split(":")[0];
+            }
+        }
         String mn = getCookieValue(request, TOKEN_MAIN);
         String fusion = getCookieValue(request, TOKEN_FUSION);
         String sessionId = getCookieValue(request, CADENA_UUID);
