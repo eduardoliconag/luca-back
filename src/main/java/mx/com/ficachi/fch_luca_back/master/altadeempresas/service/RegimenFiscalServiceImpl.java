@@ -24,7 +24,7 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         this.regimenFiscalRepository = regimenFiscalRepository;
     }
 
-    //Hace la relacion de una persona y el regimen fiscal
+    //Hace la relación de una persona y el regimen fiscal
     @Override
     public void guardarRegimenFiscal(RegimenFiscal regimenFiscal, Persona persona) {
         regimenFiscal.setIdPersona(persona.getIdPersona());
@@ -41,7 +41,7 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         TenantContext.regresarALastTenant();
     }
 
-    //Guarda una lista de regimenes fiscales
+    //Guarda una lista de regímenes fiscales
     @Override
     public void guardarListaRegimenFiscal(List<RegimenFiscal> listaRegimenFiscal) {
         TenantContext.regresarAGeneral();
@@ -105,7 +105,7 @@ public class RegimenFiscalServiceImpl implements RegimenFiscalService {
         regimenFiscalRepository.eliminarListaDeRegimenes(listaIdsTipoRegimen, idPersona);
     }
 
-    //Obtiene una lista de regimenes fiscales por id
+    //Obtiene una lista de regímenes fiscales por ID
     @Override
     public List<RegimenFiscal> obtenerPorIds(List<Long> listaRegimenesFiscales) {
         return regimenFiscalRepository.obtenerPorListaDeIds(listaRegimenesFiscales);

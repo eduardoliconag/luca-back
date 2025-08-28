@@ -18,10 +18,10 @@ public class PaisServiceImpl implements PaisService{
     }
 
     /**
-     * Extraemos todos los paises que contengan la cadena de la variable nombre
+     * Extraemos todos los países que contengan la cadena de la variable nombre
      *  en su columna 'nombre_pais'.
      * @param nombre Cadena para filtrar lista.
-     * @return Lista de paises.
+     * @return Lista de países.
      */
     @Override
     public List<Map<String, Object>> obtenerListPais(String nombre, int pagina) {

@@ -295,5 +295,4 @@ public class GestionEmpresa {
             return ResponseEntity.status(500).body(e.getMessage());
         }
     }
-
 }

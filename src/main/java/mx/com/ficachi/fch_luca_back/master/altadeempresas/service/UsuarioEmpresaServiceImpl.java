@@ -28,7 +28,7 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     private final UsuarioEmpresaRepository usuarioEmpresaRepository;
     private final UsuarioRepository usuarioRepository;
     private final EmpresaRepository empresaRepository;
-    private Logger logger = Logger.getLogger(UsuarioEmpresaServiceImpl.class.getName());
+    Logger logger = Logger.getLogger(UsuarioEmpresaServiceImpl.class.getName());
 
     public UsuarioEmpresaServiceImpl(UsuarioEmpresaRepository usuarioEmpresaRepository, UsuarioRepository usuarioRepository, EmpresaRepository empresaRepository) {
         this.usuarioEmpresaRepository = usuarioEmpresaRepository;
@@ -36,6 +36,11 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         this.empresaRepository = empresaRepository;
     }
 
+    /**
+     * Metodo que guarda la relación de un usuario con una empresa en UsuarioEmpresa
+     * @param correo el correo del usuario a relacionar con la empresa
+     * @param urlEmpresa la url de la empresa con la que se relaciona el usuario
+     */
     @Override
     public void insertarUsuarioEmpresa(String correo, String urlEmpresa) {
         Optional<Usuario>usuarioTemp;
@@ -49,56 +54,45 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         }
     }
 
+    /**
+     * Metodo para eliminar la relación entre un usuario y una empresa
+     * @param correo el correo del usuario a eliminar de la empresa
+     */
     @Override
     public void borrarEmpresaUsuario(String correo) {
         Optional<UsuarioEmpresa> usuarioEmpTemp;
         Optional<Usuario> usuarioTemp = usuarioRepository.findPorCorreo(correo);
         if(usuarioTemp.isPresent()) {
             usuarioEmpTemp= usuarioEmpresaRepository.findPorIdUsuarioGeneral(usuarioTemp.get().getIdUsuario());
-            if(usuarioEmpTemp.isPresent()) {
-                usuarioEmpresaRepository.delete(usuarioEmpTemp.get());
-            }
+            usuarioEmpTemp.ifPresent(usuarioEmpresaRepository::delete);
         }
     }
 
     @Override
     public int guardarArrayUsuarios(String json, Long idEmpresa) {
+
         try {
             ObjectMapper objectMapper = new ObjectMapper();
-
-            // Convertir el string JSON a un JsonNode
             JsonNode rootNode = objectMapper.readTree(json);
-
-            // Obtener el nodo que representa el arreglo "idUsuarioGeneral"
             JsonNode idUsuarioGeneralNode = rootNode.path(USUARIOGENERAL_ID);
-
-            // Deserializar el arreglo anidado en una lista de listas de strings
-            List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<>() {
-            });
-
-            if(idsList == null){
-                return CODIGO_VACIO;
-            }
+            List<String> idsList = objectMapper.convertValue(idUsuarioGeneralNode, new TypeReference<>() {});
+            if(idsList == null) return CODIGO_VACIO;
 
             // Convertir la lista de listas en una lista de objetos UsuarioEmpresa
             idsList.forEach(idUsuario -> {
                         UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();
-
-                        // Convertir el primer elemento a Long antes de asignar
-                        Long idUsuarioGeneral = Long.parseLong(idUsuario); // Asignar el primer elemento como Long
+                        Long idUsuarioGeneral = Long.parseLong(idUsuario);
                         usuarioEmpresa.setIdUsuarioGeneral(idUsuarioGeneral);
                         usuarioEmpresa.setIdEmpresa(idEmpresa);
-
-                        // Guardar en la base de datos
                         TenantContext.regresarAGeneral();
                         usuarioEmpresaRepository.save(usuarioEmpresa);
                         TenantContext.regresarALastTenant();
                     });
 
-            return CODIGO_EXITO; // Retorno exitoso
+            return CODIGO_EXITO;
         } catch (Exception e) {
-            e.printStackTrace(); // Imprimir la excepción para diagnóstico
-            return CODIGO_ERRORINESPERADO; // Indicar un error
+            logger.log(Level.SEVERE, String.format(MENSAJE_ERROR_NOCONTROLADO, e.getMessage()));
+            return CODIGO_ERRORINESPERADO;
         }
     }
 
@@ -127,7 +121,6 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
     @Override
     public void borrarListaUsuariosEmpresa(List<UsuarioEmpresa> usuariosEmpresa) {
         List<Long> ids = new ArrayList<>();
-
         usuariosEmpresa.forEach(id -> ids.add(id.getIdUsuarioGeneral()));
         usuarioEmpresaRepository.cambiarEstatusPorIds(0, usuariosEmpresa.get(0).getIdEmpresa(), ids);
     }
@@ -165,21 +158,18 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
             List<Long> empresasNuevas = finalEmpresas.stream()
                     .filter(id -> !asignacionesEmpresasExistentes.contains(id))
                     .toList();
+
             for(Long id : empresasSobrantes) {
                 usuarioEmpresaRepository.cambiarEstatus(idUsuario, id);
             }
-
             idEmpresas = empresasNuevas;
-
         }
-
         return guardarAsignacionEmpresa(idUsuario, idEmpresas);
     }
 
     public int asignarEmpresas(Map<String, Object>empresas, Long idUsuario) {
         boolean all =(boolean) empresas.get("all");
         List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
-
         List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
 
         if(all) {
@@ -187,13 +177,11 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
                 idEmpresas = empresaRepository.getAllIdEmpresas();
             }else{
                 idEmpresas = empresaRepository.obtenerEmpresasExcluyendo(idEmpresas);
-
             }
         }
         if(idEmpresas.isEmpty()) {
             return CODIGO_EXITO;
         }
-
         return guardarAsignacionEmpresa(idUsuario, idEmpresas);
     }
 

@@ -704,8 +704,8 @@ public class DarDeAltaController {
 
     /**
      * Permite obtener las zonas horarias que coinciden con el filtro.
-     * @param filtro Cadena que funje como filtro.
-     * @param elementos Define la cantidad de elementos que contiene cada pagina.
+     * @param filtro Cadena que funge como filtro.
+     * @param elementos Define la cantidad de elementos que contiene cada página.
      * @param pagina Ubicación del solicitante en la paginación.
      */
     @GetMapping ("/obtener-zonas-horarias")

@@ -45,17 +45,18 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         this.sessionService = sessionService;
     }
 
+    /**
+     * Verifica si existe algún registro en la base de datos
+     * @return Map con el estatus y el nombre del archivo
+     */
     @Override
     public Map<String, Object> existeAlgunRegistro() {
 
         if(modBDRepo.cantidadDeModificacinoesTotales() == 0){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, CADENA_ARCHIVO, CARACTER_VACIO);
         } else {
-
             File folder = new File(ABSOLUTE_PATH + CADENA_GENERAL + "\\");
-
             File[] archivos = folder.listFiles((dir, name) -> name.startsWith("Actualizacion_") && name.endsWith(".sql"));
-
             Map<String, Object> response = new HashMap<>();
             response.put(KEY_ESTATUS, CODIGO_EXITO);
             response.put(CADENA_ARCHIVO, archivos[0].getName());
@@ -65,7 +66,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
     }
 
     /**
-     * Método que procesa un archivo SQL subido por el usuario y lo almacena en el servidor.
+     * Metodo que procesa un archivo SQL subido por el usuario y lo almacena en el servidor.
      * @param archivo Archivo SQL recibido como InputStream.
      * @param ip Dirección IP del usuario que sube el archivo.
      * @return Map con el estado del guardado y el nombre del archivo.
@@ -74,7 +75,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
     @Override
     public Map<String, Object> subirNuevoArchivoSQL(InputStream archivo, String ip) throws IOException {
         String tenantActual = TenantContext.getCurrentTenant();
-        // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
+        // En caso de que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
         String zonaHoraria = TENANTCONTEXT_GENERALDB.equals(tenantActual) ? FECHA_ZONA_MEXICO :
                 empresaRepo.obtenerZonaHoraria(tenantActual, FECHA_ZONA_MEXICO);
         // Obtener la ruta del archivo SQL actual y eliminarlo si existe
@@ -105,24 +106,25 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         TenantContext.regresarALastTenant();
 
         // Retornar el estado del guardado y el nombre del archivo
-        return Map.of(KEY_ESTATUS, bodyKey.getInt(KEY_ESTATUS), CADENA_ARCHIVO, bodyKey.getString(KEY_NOMBREARCHIVO));
+        return Map.of(KEY_ESTATUS, bodyKey.getInt(KEY_ESTATUS),
+                CADENA_ARCHIVO, bodyKey.getString(KEY_NOMBREARCHIVO));
     }
 
     /**
      * Se encarga de extraer todos los registros de las modificaciones que ha sufrido el archivo SQL y los meses los
      *  traduce al español.
      *  Nota: Las fechas almacenadas usarón la Zona UTC, por ende se les debe dar el formato seleccionado por la empresa.
-     * @param elementos Número de elementos que habrá por pagina.
+     * @param elementos Número de elementos que habrá por página.
      * @param filtroInicio Filtro para delimitar desde que fecha se hará la consulta.
      * @param filtroFinal Filtro para delimitar hasta que fecha se hará la consulta.
-     * @param pagina Número de pagina que quiere extraer.
+     * @param pagina Número de página que quiere extraer.
      */
     @Override
     public List<Map<String, Object>> obtenerListadoDeModificaciones(int elementos, Date filtroInicio, Date filtroFinal,
                                                                     int pagina) {
         Pageable pageable = PageRequest.of(pagina, elementos);
 
-        // En caso que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
+        // En caso de que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
         String zonaHoraria = sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser()) == null ?
                 FECHA_ZONA_MEXICO :   sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser());
 

@@ -24,6 +24,11 @@ public class FisicaServiceImpl implements FisicaService {
         this.fisicaRepository = fisicaRepository;
     }
 
+    /**
+     * Metodo que comprueba los datos de la persona fisica.
+     * @param fisica el objeto de la persona fisica que se desea validar
+     * @return un mapa con los resultados de la validacion
+     */
     @Override
     public Object comprobarFisica(Fisica fisica) {
         Map<String, Object> body = new HashMap<>();
@@ -62,6 +67,11 @@ public class FisicaServiceImpl implements FisicaService {
         return ComDatosGen.comprobarCadenas(cadena);
     }
 
+    /**
+     * Metodo para guardar la persona física en la base de datos
+     * @param fisica el objeto que contiene los datos de la persona fisica que se trata de guardar
+     * @param persona el objeto que contiene los datos de la persona que se trata de guardar
+     */
     @Override
     public void guardarFisica(Fisica fisica, Persona persona){
         fisica.setIdPersona(persona.getIdPersona());
@@ -82,6 +92,10 @@ public class FisicaServiceImpl implements FisicaService {
         TenantContext.regresarALastTenant();
     }
 
+    /**
+     * Metodo el cual es utilizado para actualizar los datos de una persona física
+     * @param fisica el objeto que contiene los nuevos datos de la persona física
+     */
     @Override
     public void actualizarFisica(Fisica fisica) {
         fisica.setNombre(ComDatosGen.capitalizeWords(fisica.getNombre()).trim());

@@ -83,7 +83,7 @@ public class PersonaServiceImpl implements PersonaService{
     }
 
 
-    //Obtiene el id de una persona a partir de su nombre comercial
+    //Obtiene el ID de una persona a partir de su nombre comercial
     @Override
     public Long obtenerIdPersona(String nombreComercial){
         return personaRepository.findPorNombreComercial( nombreComercial ).getIdPersona();
@@ -97,18 +97,11 @@ public class PersonaServiceImpl implements PersonaService{
      */
     @Override
     public int comprobarRfc (String rfc ) {
-        if(rfc.isEmpty()) {
-            return CODIGO_VACIO;
-        }
 
-        else if(!ComDatosGen.comprobarRfc(rfc)) {
-            return CODIGO_SNFORMATO;
-        }
+        if(rfc.isEmpty()) return CODIGO_VACIO;
+        if(!ComDatosGen.comprobarRfc(rfc)) return CODIGO_SNFORMATO;
+        if( personaRepository.existsPorRfc(rfc) > 0) return CODIGO_EXISTENTE;
 
-        else if( personaRepository.existsPorRfc(rfc) > 0){
-            return CODIGO_EXISTENTE;
-        }
         return CODIGO_EXITO;
     }
-
 }
