@@ -106,12 +106,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 mensajeDeError(response, 1, "Sesión inactiva, el token ya expiró en redis.", 401, false);
             }
             if(!tempIgualRedis){
-                mensajeDeError(response, 1, "El token enviado no coincide con el de Redis", 401, false);
+                mensajeDeError(response, 1, "El token enviadfo no coincide con el de Redis", 401, false);
             }
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
         } catch (JwtException e) {
             loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
-            mensajeDeError(response, 5, "Token inválido o expirado.", 401, false);
+            mensajeDeError(response, 5, "Token inválido o expirado." + e.getMessage(), 401, false);
         }
     }
 
