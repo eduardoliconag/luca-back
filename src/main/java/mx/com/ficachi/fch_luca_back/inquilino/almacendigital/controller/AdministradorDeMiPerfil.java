@@ -74,7 +74,7 @@ public class AdministradorDeMiPerfil {
             String session = SessionService.getCookieValue(request, CADENA_UUID);
             if(!sessionServ.isFusionLoggedIn(correo + session)){
                 body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-                body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
+                body.put(KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO);
                 return ResponseEntity.badRequest().body(body);
             }
             sessionServ.logoutPorSesion(correo, session, true);
@@ -111,7 +111,7 @@ public class AdministradorDeMiPerfil {
 
             if (!sessionServ.isSessionLoggedIn(correo)) {
                 body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-                body.put(KEY_MENSAJE, "El usuario no se encuentra loggeado.");
+                body.put(KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO);
                 return ResponseEntity.badRequest().body(body);
             }
 

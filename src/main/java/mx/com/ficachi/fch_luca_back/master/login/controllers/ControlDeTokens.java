@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.login.services.SessionService.getCookieValue;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @RestController
@@ -48,9 +50,9 @@ public class ControlDeTokens {
             String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
             int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
             int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
-            String uuid = SessionService.getCookieValue(request, CADENA_UUID);
+            String uuid = getCookieValue(request, CADENA_UUID);
             String tmp = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
-            String mn = SessionService.getCookieValue(request, TOKEN_MAIN);
+            String mn = getCookieValue(request, TOKEN_MAIN);
             String userAgent = request.getHeader("User-Agent");
             String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
             if (ip == null || ip.isBlank()) {
@@ -93,8 +95,15 @@ public class ControlDeTokens {
     @GetMapping("/inactividad")
     public ResponseEntity<?> send(HttpServletRequest request, HttpServletResponse response) {
         try {
+            Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
             String correo = TenantContext.getCurrentUser();
-            String session = SessionService.getCookieValue(request, CADENA_UUID);
+            if(correo == null) {
+                correo = claims.getSubject();
+                if(correo.contains(":") && correo.split(":").length >= 2){
+                    correo = correo.split(":")[0];
+                }
+            }
+            String session = getCookieValue(request, CADENA_UUID);
 
             String mainTnk = sessionServ.getMainToken(correo + session);
             String fusionTnk = sessionServ.getFusionToken(correo + session);

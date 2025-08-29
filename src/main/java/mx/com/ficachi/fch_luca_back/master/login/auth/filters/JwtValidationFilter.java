@@ -50,7 +50,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             loggerJWT.log(Level.INFO, "Za Warudo");
         }
 
-        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")) { // Si la solicitud es de recuperación y paso los filtros.
+        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") || reqUri.contains("/inactividad")) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain);
             return;
         }
@@ -228,8 +228,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      */
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
         String endP = request.getRequestURI();
-
-        if((endP.contains("/forgot-password") || endP.contains("/validation-code"))){ // Son los unicos endPoints que no necesitan TokenBearer.
+        if((endP.contains("/forgot-password") || endP.contains("/validation-code")) || endP.contains("/inactividad")){ // Son los unicos endPoints que no necesitan TokenBearer.
             chain.doFilter(request, response);
             return;
         } else if(endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
