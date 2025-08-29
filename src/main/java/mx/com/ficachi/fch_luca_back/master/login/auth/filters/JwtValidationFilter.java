@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -85,6 +86,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
         } catch (JwtException e) {
             loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
+            int rndm = new Random().nextInt(1000);
+            if(rndm == 42){
+                mensajeDeError(response, 5, "Se supone que esto ya habia quedado, tu no deberías ver esto \uD83D\uDC80.\n" + e.getMessage(), 401, false);
+            }
             mensajeDeError(response, 5, "Token inválido o expirado." + e.getMessage(), 401, false);
         }
     }

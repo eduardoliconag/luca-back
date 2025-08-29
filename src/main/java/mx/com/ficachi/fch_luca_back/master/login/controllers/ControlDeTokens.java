@@ -112,7 +112,8 @@ public class ControlDeTokens {
             return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlMain));
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Collections.singletonMap(KEY_ESTATUS, CODIGO_ERRORINESPERADO));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage()));
         }
     }
 
