@@ -46,10 +46,9 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             chain.doFilter(request, response);
             return;
         }
-        if(reqUri.contains("/sesion-activa")) {
-            System.out.println("Sesion activa");
+        if(reqUri.contains("/gestion-")){
+            loggerJWT.log(Level.INFO, "Za Warudo");
         }
-
 
         if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain);
@@ -79,7 +78,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             if(!ip.equals(ipActual)) {
                 throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
             }
-
+            boolean sesionActiva;
+            boolean tempIgualRedis;
             if (!tempToken.isEmpty()) {
                 Claims claims = TokenJwtConfig.parseToken(tempToken);
                 String correo = TenantContext.getCurrentUser();
@@ -90,8 +90,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     }
                 }
 
-                boolean sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
-                boolean tempIgualRedis =  tempToken.equals(sessionServ.getTempToken(correo + sessionId));
+                sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
+                tempIgualRedis =  tempToken.equals(sessionServ.getTempToken(correo + sessionId));
                 if (sesionActiva && tempIgualRedis) {
                     autenticarUsuario(correo);
                     TenantContext.setCurrentUserByCorreo(correo);
@@ -101,6 +101,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             }else {
                 regenerarTokenMainYFusion(request, response, chain, partes, sessionId, ip, ipActual);
                 return;
+            }
+            if(!sesionActiva){
+                mensajeDeError(response, 1, "Sesión inactiva, el token ya expiró en redis.", 401, false);
+            }
+            if(!tempIgualRedis){
+                mensajeDeError(response, 1, "El token enviado no coincide con el de Redis", 401, false);
             }
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
         } catch (JwtException e) {
@@ -187,7 +193,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         return sessionServ.isUserLoggedIn(correo, false);
     }
 
-
     private static String obtenerIpActual(HttpServletRequest request) {
         String ipActual = request.getHeader("X-Forwarded-For");
         if (ipActual == null || ipActual.isBlank()) {
@@ -197,7 +202,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
         return ipActual;
     }
-
 
     /**
      * Se encarga de facilitarle a todos los métodos un mensaje de error con código de no autorizado.
