@@ -37,7 +37,7 @@ public final class Constantes {
     public static final String KEY_TOTALVALIDOS = "totalValidos";
     public static final String KEY_TOTALINVALIDOS = "totalInvalidos";
     public static final String KEY_TOTALPROCESADOS = "totalProcesados";
-    public static final String KEY_TTLMAIN = "TTL_MAIN: ";
+    public static final String KEY_TTLMAIN = "TTL_MAIN";
 
     // Mensajes predeterminados para las respuestas de las APIs.
     public static final String MENSAJE_ERROR = "ERROR";
