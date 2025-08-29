@@ -7,6 +7,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
+import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -595,13 +596,7 @@ public class SessionService {
     public Map<String, Object> sesionActiva(HttpServletRequest request) {
         Map<String, Object> body = new HashMap<>();
         Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
-        String correo = TenantContext.getCurrentUser();
-        if(correo == null) {
-            correo = claims.getSubject();
-            if(correo.contains(":") && correo.split(":").length >= 2){
-                correo = correo.split(":")[0];
-            }
-        }
+        String correo = JwtValidationFilter.obtenerCorreoSinUUID(claims);
         String mn = getCookieValue(request, TOKEN_MAIN);
         String fusion = getCookieValue(request, TOKEN_FUSION);
         String sessionId = getCookieValue(request, CADENA_UUID);
@@ -662,6 +657,4 @@ public class SessionService {
         cookie.setAttribute("SameSite", "Strict"); // <-- luego lo cambiamos a "Strict"
         response.addCookie(cookie);
     }
-
-
 }

@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
+import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.json.JSONException;
@@ -96,13 +97,7 @@ public class ControlDeTokens {
     public ResponseEntity<?> send(HttpServletRequest request, HttpServletResponse response) {
         try {
             Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
-            String correo = TenantContext.getCurrentUser();
-            if(correo == null) {
-                correo = claims.getSubject();
-                if(correo.contains(":") && correo.split(":").length >= 2){
-                    correo = correo.split(":")[0];
-                }
-            }
+            String correo = JwtValidationFilter.obtenerCorreoSinUUID(claims);
             String session = getCookieValue(request, CADENA_UUID);
 
             String mainTnk = sessionServ.getMainToken(correo + session);
