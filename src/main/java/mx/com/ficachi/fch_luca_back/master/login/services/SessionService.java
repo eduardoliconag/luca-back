@@ -101,7 +101,8 @@ public class SessionService {
      */
     public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
+        boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
+        return isLogged;
     }
 
     /**
@@ -527,7 +528,6 @@ public class SessionService {
                                                    String ip, boolean reconexion, HttpServletResponse response) {
             Map<String, Object> body = new HashMap<>();
             String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
-            String sessionId = ":" + correo.split(":")[1];
             String fusionRedis = getFusionToken(correo);
 
             if (Objects.equals(fusionRedis, fusionActual)) {

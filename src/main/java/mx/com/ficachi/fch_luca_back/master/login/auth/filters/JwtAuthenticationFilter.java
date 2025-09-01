@@ -94,8 +94,16 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             return;
         }
 
-        String uuid = ":" + UUID.randomUUID();
-        String tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
+        String uuid;
+        String tokenTemp;
+        uuid = SessionService.getCookieValue(request, CADENA_UUID);
+        if (uuid != null && current == 1) {
+            tokenTemp = sessionServ.getTempToken(correo + uuid);
+        } else {
+            uuid = ":" + UUID.randomUUID();
+            tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
+        }
+
         String tokenMn = TokenJwtConfig.generateMainToken(correo);
 
         sessionServ.registerSession(correo + uuid, tokenTemp, tokenMn);

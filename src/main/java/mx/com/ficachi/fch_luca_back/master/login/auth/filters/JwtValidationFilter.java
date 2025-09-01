@@ -71,7 +71,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 String correo = obtenerCorreoSinUUID(claims);
 
                 sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
-                tempIgualRedis =  tempToken.equals(sessionServ.getTempToken(correo + sessionId));
+                String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
+                tempIgualRedis =  tempToken.equals(tempTokenRedis);
                 if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo)) return;
             }else {
                 regenerarTokenMainYFusion(request, response, chain, partes, sessionId, ip, ipActual);
@@ -81,7 +82,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 mensajeDeError(response, 1, "Sesión inactiva, el token ya expiró en redis.", 401, false);
             }
             if(!tempIgualRedis){
-                mensajeDeError(response, 1, "El token enviadfo no coincide con el de Redis", 401, false);
+                mensajeDeError(response, 1, "El token enviado no coincide con el de Redis", 401, false);
             }
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
         } catch (JwtException e) {
@@ -112,7 +113,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         return false;
     }
 
-    private boolean sesionActivaEnRedis(HttpServletRequest request, HttpServletResponse response, FilterChain chain, boolean sesionActiva, boolean tempIgualRedis, String correo) throws IOException, ServletException {
+    private boolean sesionActivaEnRedis(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
+                                        boolean sesionActiva, boolean tempIgualRedis, String correo) throws IOException, ServletException {
         if (sesionActiva && tempIgualRedis) {
             autenticarUsuario(correo);
             TenantContext.setCurrentUserByCorreo(correo);
