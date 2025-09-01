@@ -81,6 +81,12 @@ public class ControlDeTokens {
         }
     }
 
+    /**
+     * Endpoint para saber si la sesión se encuentra activa o no si el token main y fusion
+     * se encuentra activo y coincide con el que se encuentra en Redis retorna el estado de la sesión
+     * @param request son los datos de la petición de la cual se obtienen las cookies y de las mismas cookies, se obtienen los tokens
+     * @return retorna un map con el estado de la sesión
+     */
     @GetMapping("/sesion-activa")
     public ResponseEntity<Map<String, Object> > sesionActiva(HttpServletRequest request) {
         Map<String, Object> body;
@@ -93,6 +99,12 @@ public class ControlDeTokens {
         }
     }
 
+    /**
+     * Metodo el cual, tras un periodo de inactividad,
+     * @param request
+     * @param response
+     * @return
+     */
     @GetMapping("/inactividad")
     public ResponseEntity<?> send(HttpServletRequest request, HttpServletResponse response) {
         try {
@@ -117,6 +129,10 @@ public class ControlDeTokens {
         }
     }
 
+    /**
+     * Metodo debugger, el cual muestra la lista de los usuarios suscritos al WebSocket
+     * @return retorna una lista con los datos de los usuarios conectados al WebSocket
+     */
     @GetMapping("/_ws/debug/users")
     public List<Map<String, Object>> users() {
         return registry.getUsers().stream().map(u -> Map.of(
@@ -127,5 +143,4 @@ public class ControlDeTokens {
                         .toList()
         )).toList();
     }
-
 }

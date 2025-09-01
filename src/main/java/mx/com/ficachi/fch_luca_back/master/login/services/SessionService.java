@@ -594,24 +594,52 @@ public class SessionService {
     }
 
     public Map<String, Object> sesionActiva(HttpServletRequest request) {
-        Map<String, Object> body = new HashMap<>();
-        Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
-        String correo = JwtValidationFilter.obtenerCorreoSinUUID(claims);
-        String mn = getCookieValue(request, TOKEN_MAIN);
-        String fusion = getCookieValue(request, TOKEN_FUSION);
-        String sessionId = getCookieValue(request, CADENA_UUID);
-        String mnRedis = getMainToken(correo + sessionId);
-        String fusionRedis = getFusionToken(correo + sessionId);
+        String mn = trimOrNull(getCookieValue(request, TOKEN_MAIN));
+        String fusion = trimOrNull(getCookieValue(request, TOKEN_FUSION));
+        String sessionId = trimOrNull(getCookieValue(request, CADENA_UUID));
 
-        if (mn == null || fusion == null || mnRedis == null || fusionRedis == null) {
-            body.put(CADENA_SESION_ACTIVA, false);
-            return body;
+        if (mn == null || fusion == null || sessionId == null) {
+            return Map.of(CADENA_SESION_ACTIVA, false);
         }
 
-        boolean sesionActiva = Objects.equals(mn, mnRedis) && Objects.equals(fusion, fusionRedis);
-        body.put(CADENA_SESION_ACTIVA, sesionActiva);
-        return body;
+        Claims claims;
+        try {
+            claims = TokenJwtConfig.parseToken(mn);
+            if (claims == null) {
+                return Map.of(CADENA_SESION_ACTIVA, false);
+            }
+        } catch (Exception ex) {
+            return Map.of(CADENA_SESION_ACTIVA, false);
+        }
+
+        String correo;
+        try {
+            correo = trimOrNull(JwtValidationFilter.obtenerCorreoSinUUID(claims));
+            if (correo == null) {
+                return Map.of(CADENA_SESION_ACTIVA, false);
+            }
+        } catch (Exception ex) {
+            return Map.of(CADENA_SESION_ACTIVA, false);
+        }
+
+        String key = correo + sessionId;
+        String mnRedis = trimOrNull(getMainToken(key));
+        String fusionRedis = trimOrNull(getFusionToken(key));
+
+        if (mnRedis == null || fusionRedis == null) {
+            return Map.of(CADENA_SESION_ACTIVA, false);
+        }
+
+        boolean sesionActiva = mn.equals(mnRedis) && fusion.equals(fusionRedis);
+        return Map.of(CADENA_SESION_ACTIVA, sesionActiva);
     }
+
+    private static String trimOrNull(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
 
     public static void eliminarCookies(HttpServletResponse response) {
         eliminarCookie(TOKEN_MAIN, response);

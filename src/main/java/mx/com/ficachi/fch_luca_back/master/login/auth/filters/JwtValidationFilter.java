@@ -40,12 +40,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
-        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
-        String reqUri = request.getRequestURI(); // Dirección del EndPoint al que se dirige la solicitud.
+        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION);
+        String reqUri = request.getRequestURI();
 
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
 
-        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
+        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
         String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
 
@@ -100,7 +100,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return true;
         }
 
-        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") || reqUri.contains("/inactividad")) { // Si la solicitud es de recuperación y paso los filtros.
+        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")
+                || reqUri.contains("/inactividad")|| reqUri.contains("/sesion-activa")) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain);
             return true;
         }
@@ -245,7 +246,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      */
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
         String endP = request.getRequestURI();
-        if((endP.contains("/forgot-password") || endP.contains("/validation-code")) || endP.contains("/inactividad")){ // Son los unicos endPoints que no necesitan TokenBearer.
+        if((endP.contains("/forgot-password") || endP.contains("/validation-code"))
+                || endP.contains("/inactividad") || endP.contains("/sesion-activa")){ // Son los unicos endPoints que no necesitan TokenBearer.
             chain.doFilter(request, response);
             return;
         } else if(endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
