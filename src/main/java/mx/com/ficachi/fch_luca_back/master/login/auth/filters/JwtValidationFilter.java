@@ -51,7 +51,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
         try {
             if (fusionToken == null || fusionToken.isEmpty()) {
-                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
+                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS_TEMPORAL);
             }
 
             String[] partes = fusionToken.split("\\|");
