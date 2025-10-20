@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.NodeTree;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -121,5 +123,45 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         }
         return familia;
     }
+
+    /***********************************PRUEBA**********************************/
+
+    @Override
+    public Map<String, Object> postCentro(int superior, String nombre) {
+        Map<String, Object> resultado = new HashMap<>();
+        CentroDeCosto centroDeCosto = new  CentroDeCosto();
+        CentroDeCosto ccsup = centroDeCostoRepo.findPorId(superior);
+        centroDeCosto.setNombre(nombre);
+        centroDeCosto.setCategoriaSuperior(superior);
+        centroDeCosto.setNivel(ccsup.getNivel()+1);
+        centroDeCostoRepo.save(centroDeCosto);
+        resultado.put(CADENA_ESTADO, 0);
+        return resultado;
+    }
+
+    @Override
+    public Page<CentroDeCosto> paginaPage(Pageable pageable) {
+        return centroDeCostoRepo.findAll(pageable);
+    }
+
+
+    @Override
+    public Map<String, Object> page(Pageable pageable) {
+        Page<CentroDeCosto> pageCentroDeCosto = centroDeCostoRepo.findAll(pageable);
+        List<CentroDeCosto> pageList = pageCentroDeCosto.getContent();
+        Map<String, Object> resultado = new HashMap<>();
+
+        if (pageCentroDeCosto.getTotalElements() == 0) {
+            resultado.put(CADENA_ESTADO, 2);
+            return resultado;
+        }
+
+        resultado.put(CADENA_ESTADO, 0);
+        resultado.put("List<CentroDeCosto", pageList);
+        return resultado;
+
+
+    }
+
 
 }
