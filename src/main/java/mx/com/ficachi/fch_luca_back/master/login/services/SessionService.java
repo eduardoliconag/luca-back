@@ -682,7 +682,7 @@ public class SessionService {
         cookie.setSecure(false); // true solo si estás en HTTPS
         cookie.setPath("/");
         cookie.setMaxAge(maxAge);
-        cookie.setAttribute("SameSite", "Strict"); // <-- luego lo cambiamos a "Strict"
+        cookie.setAttribute("SameSite", "Lax"); // <-- luego lo cambiamos a "Strict"
         response.addCookie(cookie);
     }
 }

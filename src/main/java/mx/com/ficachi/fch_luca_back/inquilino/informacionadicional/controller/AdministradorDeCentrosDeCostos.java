@@ -40,12 +40,13 @@ public class AdministradorDeCentrosDeCostos {
 
     /**
      * Permite crear un nuevo Centro de Costo.
+     *
      * @param datos Cadena que contiene los datos necesarios para crear un Centro de Costo.
      */
     @PostMapping("/alta-centro-de-costo")
     public ResponseEntity<?> altaCentro(@RequestBody String datos) {
-    boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_CREAR);
-        if(!permisoAcceso){
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_CREAR);
+        if (!permisoAcceso) {
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
@@ -56,7 +57,7 @@ public class AdministradorDeCentrosDeCostos {
         int superior = json.getInt("superior");
         String nombre = json.getString("nombre");
         Map<String, Object> body = centroDeCostosServ.darDeAltaCentro(superior, nombre.trim());
-        if(body.get(CADENA_ESTADO).equals(0)){
+        if (body.get(CADENA_ESTADO).equals(0)) {
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -64,12 +65,13 @@ public class AdministradorDeCentrosDeCostos {
 
     /**
      * Permite editar el nombre del centro dado.
+     *
      * @param datos Cadena que contiene el identificador y nombre del centro a actualizar.
      */
     @PostMapping("/actualizar-centro-de-costo")
     public ResponseEntity<?> editarCentro(@RequestBody String datos) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
-        if(!permisoAcceso){
+        if (!permisoAcceso) {
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
@@ -79,7 +81,7 @@ public class AdministradorDeCentrosDeCostos {
         int identificador = json.getInt("id");
         String nombre = json.getString("nombre");
         Map<String, Object> body = centroDeCostosServ.actualizarCentro(identificador, nombre.trim());
-        if(body.get(CADENA_ESTADO).equals(0)){
+        if (body.get(CADENA_ESTADO).equals(0)) {
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -87,13 +89,14 @@ public class AdministradorDeCentrosDeCostos {
 
     /**
      * Permite eliminar uno o más centros de costos dependiendo si el identificador pertenece a un centro con o sin
-     *  hijos.
-     *  @param request Cadena que contiene el identificador del centro a eliminar.
+     * hijos.
+     *
+     * @param request Cadena que contiene el identificador del centro a eliminar.
      */
     @DeleteMapping("/eliminar-centro-de-costo")
     public ResponseEntity<?> eliminarArchivo(@RequestBody String request) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_ELIMINAR);
-        if(!permisoAcceso){
+        if (!permisoAcceso) {
             Map<String, Object> body = new HashMap<>();
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
@@ -102,7 +105,7 @@ public class AdministradorDeCentrosDeCostos {
         JSONObject json = new JSONObject(request);
         int id = json.getInt("id");
         Map<String, Object> body = centroDeCostosServ.eliminarCentro(id);
-        if(body.get(CADENA_ESTADO).equals(0)){
+        if (body.get(CADENA_ESTADO).equals(0)) {
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.badRequest().body(body);
@@ -114,7 +117,7 @@ public class AdministradorDeCentrosDeCostos {
     public ResponseEntity<?> postCentro(@RequestBody String json) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
         //Checa si el usuario tiene los permisos para realizar las consultas
-        if(!permisoAcceso){ // Si no lo tiene:
+        if (!permisoAcceso) { // Si no lo tiene:
             Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
             body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
@@ -134,6 +137,13 @@ public class AdministradorDeCentrosDeCostos {
         return centroDeCostosServ.paginaPage(pageable);
     }
 
+
+    /**
+     * Obtiene los datos de la BD centros_de_costos para mostrarlos en un page
+     * Jorge Mompin
+     * @param pageable Cadena que obtiene la cantidad de registros a leer
+     * @return lista completa de los centros de costos pedidos
+     */
 
     @GetMapping("/page-pageable")
     public ResponseEntity<?> page(Pageable pageable) {
