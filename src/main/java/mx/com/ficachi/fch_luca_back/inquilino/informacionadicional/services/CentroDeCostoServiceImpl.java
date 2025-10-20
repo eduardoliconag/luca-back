@@ -144,7 +144,6 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         return centroDeCostoRepo.findAll(pageable);
     }
 
-
     @Override
     public Map<String, Object> page(Pageable pageable) {
         Page<CentroDeCosto> pageCentroDeCosto = centroDeCostoRepo.findAll(pageable);
@@ -159,8 +158,6 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         resultado.put(CADENA_ESTADO, 0);
         resultado.put("List<CentroDeCosto", pageList);
         return resultado;
-
-
     }
 
 
