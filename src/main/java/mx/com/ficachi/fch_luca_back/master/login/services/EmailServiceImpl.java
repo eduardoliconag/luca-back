@@ -203,7 +203,7 @@ public class EmailServiceImpl implements EmailService {
         usuarioRepo.save(usuarioOptional.get());
         String tkn = TokenJwtConfig.generateRecpToken(correo);
         sessionServ.registerSessionRecp(correo, tkn);
-        SessionService.setCookie(response, TOKEN_RECUPERACION, tkn, (int) TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_RECUPERACION, tkn, TokenJwtConfig.RECUPERACION_TOKEN_EXPIRATION);
         return Map.of(KEY_ESTATUS, CODIGO_EXITO);
     }
 

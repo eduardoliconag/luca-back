@@ -197,7 +197,7 @@ public class SessionService {
         String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
 
         if(response != null) {
-            SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
+            SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         }
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + correo + FUSION, fusion, FUSION_TOKEN_TIMEOUT, TimeUnit.MINUTES);
         return fusion;
@@ -205,7 +205,7 @@ public class SessionService {
 
     public void registerSessionFusionActivo(String correo, String fusion, HttpServletResponse response, boolean fullTime) {
         if(response != null) {
-            SessionService.setCookie(response, TOKEN_FUSION, fusion, 61);
+            SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         }
         long time = fullTime ? FUSION_TOKEN_TIMEOUT : TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION;
         TimeUnit timeUnit = fullTime ? TimeUnit.MINUTES : TimeUnit.SECONDS;
@@ -674,15 +674,15 @@ public class SessionService {
         return null;
     }
 
-    public static void setCookie(HttpServletResponse response, String name, String value, int maxAge) {
+    public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
         value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
         jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
-
+        int intMaxAge = maxAge.intValue();
         cookie.setHttpOnly(true);
         cookie.setSecure(false); // true solo si estás en HTTPS
         cookie.setPath("/");
-        cookie.setMaxAge(maxAge);
-        cookie.setAttribute("SameSite", "Strict"); // <-- luego lo cambiamos a "Strict"
+        cookie.setMaxAge(intMaxAge);
+        cookie.setAttribute("SameSite", "Lax"); // <-- luego lo cambiamos a "Strict"
         response.addCookie(cookie);
     }
 }

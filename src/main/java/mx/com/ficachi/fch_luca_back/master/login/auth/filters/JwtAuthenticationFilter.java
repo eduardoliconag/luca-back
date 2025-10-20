@@ -124,9 +124,9 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);
         sessionServ.actualizarUltimaConexion(correo);
-        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, TOKEN_FUSION, fusion, 3600);
-        SessionService.setCookie(response, CADENA_UUID, uuid, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         if (sessionServ.getFusionToken(correo + uuid)
                 .equals(SessionService.getCookieValue(request, TOKEN_FUSION))) {
             log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");

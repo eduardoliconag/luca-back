@@ -51,7 +51,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
         try {
             if (fusionToken == null || fusionToken.isEmpty()) {
-                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS_TEMPORAL);
+                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS_FUSION);
             }
 
             String[] partes = fusionToken.split("\\|");
@@ -151,8 +151,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
         String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
 
-        SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, (int) TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, 3600);
+        SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         autenticarUsuario(correo);
         TenantContext.setCurrentUserByCorreo(correo);
         chain.doFilter(request, response);
