@@ -132,6 +132,11 @@ public class AdministradorDeCentrosDeCostos {
     }
 
 
+    /**
+     * Obtiene los datos de la BD centros_de_costos para mostrarlos en un pageable
+     * @param pageable Cadena que obtiene la cantidad de registros a leer
+     * @return lista completa de los centros de costos pedidos con metadatos de la DB
+     */
     @GetMapping("/pageable")
     public Page<CentroDeCosto> paginaPage(Pageable pageable) {
         return centroDeCostosServ.paginaPage(pageable);
