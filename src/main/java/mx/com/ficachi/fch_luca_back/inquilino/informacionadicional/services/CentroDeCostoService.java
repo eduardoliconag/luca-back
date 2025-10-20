@@ -1,5 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,4 +18,11 @@ public interface CentroDeCostoService {
     Map<String, Object> actualizarCentro(int id, String  nom);
 
     Map<String, Object> eliminarCentro(int id);
+
+    Map<String, Object> postCentro (int superior, String nombre);
+
+    Page<CentroDeCosto> paginaPage(Pageable pageable);
+
+    Map<String, Object> page(Pageable pageabl);
+
 }

@@ -1,14 +1,18 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CentroDeCostoService;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -103,5 +107,53 @@ public class AdministradorDeCentrosDeCostos {
         }
         return ResponseEntity.badRequest().body(body);
     }
+
+    /***********************************PRUEBA**********************************/
+
+    @PostMapping("/post-centro-costos")
+    public ResponseEntity<?> postCentro(@RequestBody String json) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
+        //Checa si el usuario tiene los permisos para realizar las consultas
+        if(!permisoAcceso){ // Si no lo tiene:
+            Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
+        }
+        System.out.println("Permisos correctos, para post-centro-costos");
+        JSONObject jsonObject = new JSONObject(json);
+        int sup = jsonObject.getInt("superior");
+        String nombre = jsonObject.getString("nombre");
+        Map<String, Object> body = centroDeCostosServ.postCentro(sup, nombre);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(body);
+    }
+
+
+    @GetMapping("/pageable")
+    public Page<CentroDeCosto> paginaPage(Pageable pageable) {
+        return centroDeCostosServ.paginaPage(pageable);
+    }
+
+
+    @GetMapping("/page-pageable")
+    public ResponseEntity<?> page(Pageable pageable) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
+        //Checa si el usuario tiene los permisos para realizar las consultas
+        if(!permisoAcceso){ // Si no lo tiene:
+            Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
+        }
+
+        Map<String, Object> body = centroDeCostosServ.page(pageable);
+
+        if(body.get(CADENA_ESTADO).equals(0)){
+            return ResponseEntity.ok(body.get("List<CentroDeCosto"));
+        }
+        return ResponseEntity.badRequest().body(body);
+    }
+
+
 
 }
