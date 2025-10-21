@@ -519,7 +519,6 @@ public class SessionService {
         }
     }
 
-
         /**
          * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
          *  válido retornar los nuevos tokens.
@@ -640,7 +639,6 @@ public class SessionService {
         return t.isEmpty() ? null : t;
     }
 
-
     public static void eliminarCookies(HttpServletResponse response) {
         eliminarCookie(TOKEN_MAIN, response);
         eliminarCookie(CADENA_UUID, response);
@@ -650,7 +648,6 @@ public class SessionService {
     public static void eliminarCookiesRecuperacion(HttpServletResponse response) {
         eliminarCookie(TOKEN_RECUPERACION, response);
     }
-
 
     private static void eliminarCookie(String nombre, HttpServletResponse response) {
         Cookie cookie = new Cookie(nombre, null);

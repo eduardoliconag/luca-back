@@ -149,5 +149,4 @@ public class AdministradorDePartesRelacionadas {
         }
         return ResponseEntity.badRequest().body(body);
     }
-
 }
