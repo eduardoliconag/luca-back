@@ -171,7 +171,7 @@ public class AdministradorDeCentrosDeCostos {
 
     /*
 
-    TEXTO DE PRUEBA COMMIT
+    TEXTO DE PRUEBA COMMIT para click up funcionamiento
 
      */
 
