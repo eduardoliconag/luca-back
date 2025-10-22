@@ -13,7 +13,7 @@ import java.util.List;
 @Service
 public interface CFDIService {
 
-    void subirCFDIs(MultipartFile[] files, List<File> filesZip, SolicitudCrearBotDTO solicitud, String idBotDescarga);
+    void subirMultiplesCFDIs(MultipartFile[] files, List<File> filesZip, SolicitudCrearBotDTO solicitud, String idBotDescarga);
 
     CFDIProcesado validacionesDeCFDI(File suelto, File comprimido, String fileName, SolicitudCrearBotDTO solicitud)
             throws IOException;

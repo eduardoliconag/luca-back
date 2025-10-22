@@ -492,7 +492,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
         SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, rfc);
 
-        cfdiServ.subirCFDIs(null, cfdisDescargados, solicitud, botId);
+        cfdiServ.subirMultiplesCFDIs(null, cfdisDescargados, solicitud, botId);
     }
 
     /**

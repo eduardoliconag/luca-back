@@ -219,7 +219,7 @@ public class AdministradorDeCFDIs {
         }
 
         SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, TenantContext.getCurrentRfc());
-        cfdiServ.subirCFDIs(files, null, solicitud, null);
+        cfdiServ.subirMultiplesCFDIs(files, null, solicitud, null);
         return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
     }
 
@@ -271,7 +271,7 @@ public class AdministradorDeCFDIs {
             }
 
             SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, TenantContext.getCurrentRfc());
-            cfdiServ.subirCFDIs(null, extractedFiles, solicitud, null);
+            cfdiServ.subirMultiplesCFDIs(null, extractedFiles, solicitud, null);
             return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_EXITO));
 
         } catch (Exception e) {

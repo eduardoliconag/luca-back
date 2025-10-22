@@ -70,7 +70,7 @@ public class CFDIServiceImpl implements CFDIService{
      * @param idBotDescarga Cuando el proceso se manda a llamar desde la descarga este valor no será null.
      */
     @Override
-    public void subirCFDIs(MultipartFile[] files, List<File> filesZip, SolicitudCrearBotDTO solicitud, String idBotDescarga) {
+    public void subirMultiplesCFDIs(MultipartFile[] files, List<File> filesZip, SolicitudCrearBotDTO solicitud, String idBotDescarga) {
         boolean esBot = idBotDescarga != null;
         String botId = esBot ? idBotDescarga : UUID.randomUUID().toString();
         String usuario = TenantContext.getCurrentUser();
