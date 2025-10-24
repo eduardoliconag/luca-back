@@ -127,7 +127,6 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         // En caso de que el usuario se encuentre sin seleccionar una empresa se le setea la zona de México.
         String zonaHoraria = sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser()) == null ?
                 FECHA_ZONA_MEXICO :   sessionService.getZonaHorariaRedis(TenantContext.getCurrentUser());
-
         return modBDRepo.obtenerRegistros(filtroInicio, filtroFinal, zonaHoraria, pageable).getContent();
     }
 

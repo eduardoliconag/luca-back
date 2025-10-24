@@ -40,8 +40,11 @@ public class AdministradorDeCentrosDeCostos {
 
     /**
      * Permite crear un nuevo Centro de Costo.
-     *
-     * @param datos Cadena que contiene los datos necesarios para crear un Centro de Costo.
+     * @param datos
+     *          - "superior"  que indica si el nuevo centro de costo es hijo de algun otro
+     *          - "nombre"  nombre del nuevo centro de costo
+     * return "Estado"
+     *          - 0 Centro de costo dado de alta correctamente
      */
     @PostMapping("/alta-centro-de-costo")
     public ResponseEntity<?> altaCentro(@RequestBody String datos) {
@@ -168,15 +171,4 @@ public class AdministradorDeCentrosDeCostos {
         }
         return ResponseEntity.badRequest().body(body);
     }
-
-    /*
-
-    TEXTO DE PRUEBA COMMIT para click up funcionamiento
-
-asfnjsdlkfjasdlkfjkl
-
-     */
-
-
-
 }
