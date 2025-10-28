@@ -943,10 +943,16 @@ public class EmpresaServiceImpl implements EmpresaService{
         setCellValueAndStyle(row, columnIndexes.get(GRUPO_NOMBRE),
                 String.valueOf((empresa.get(GRUPO_NOMBRE)== null)? "": empresa.get(GRUPO_NOMBRE)),
                 columnStyles.get(GRUPO_NOMBRE));
+        String fechaOpForm = formatearFechaExportar(empresa.get(EMPRESA_FECHAOPERACION).toString());
+        System.out.println(fechaOpForm);
         setCellValueAndStyle(row, columnIndexes.get(EMPRESA_FECHAOPERACION),
-                String.valueOf(empresa.get(EMPRESA_FECHAOPERACION)), columnStyles.get(EMPRESA_FECHAOPERACION));
+                fechaOpForm, columnStyles.get(EMPRESA_FECHAOPERACION));
+
+        String fechaUsForm = formatearFechaExportar(empresa.get(EMPRESA_FECHAUSO).toString());
+        System.out.println(fechaUsForm);
         setCellValueAndStyle(row, columnIndexes.get(EMPRESA_FECHAUSO),
-                String.valueOf(empresa.get(EMPRESA_FECHAUSO)), columnStyles.get(EMPRESA_FECHAUSO));
+                fechaUsForm, columnStyles.get(EMPRESA_FECHAUSO));
+
         setCellValueAndStyle(row, columnIndexes.get(TIPOREGIMEN_ID),
                 String.valueOf(empresa.get(TIPOREGIMEN_ID)), columnStyles.get(TIPOREGIMEN_ID));
         setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_PAIS),
@@ -1712,4 +1718,41 @@ public class EmpresaServiceImpl implements EmpresaService{
         Pageable pageable = PageRequest.of(page, 50);
         return empresaRepository.empresasGestionUsuarios(nombreRazon, pageable);
     }
+
+    /**
+     * Metodo que da formato a la fecha para coincidir con las indicaciones del excel
+     * @param fecha 0000-00-00
+     * @return fecha 00-mmm-0000
+     */
+    private static String formatearFechaExportar(String fecha) {
+        String [] fechaSplit = fecha.split(CARACTER_GUION);
+        String year = fechaSplit[0];
+        String month = fechaSplit[1];
+        String day = fechaSplit[2];
+
+        String monthName = null;
+        try {
+            monthName = switch (month) {
+                case "01" -> "ene";
+                case "02" -> "feb";
+                case "03" -> "mar";
+                case "04" -> "abr";
+                case "05" -> "may";
+                case "06" -> "jun";
+                case "07" -> "jul";
+                case "08" -> "ago";
+                case "09" -> "sep";
+                case "10" -> "oct";
+                case "11" -> "nov";
+                case "12" -> "dic";
+                default -> throw new IllegalArgumentException("Invalid month: " + month);
+            };
+        } catch (IllegalArgumentException e) {
+            Logger.getLogger(EmpresaServiceImpl.class.getName()).log(Level.SEVERE, "Error en las fechas", e);
+            throw new RuntimeException(e);
+        }
+
+        return day + CARACTER_GUION + monthName + CARACTER_GUION + year;
+    }
+
 }

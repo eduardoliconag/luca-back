@@ -114,46 +114,12 @@ public class AdministradorDeCentrosDeCostos {
         return ResponseEntity.badRequest().body(body);
     }
 
-    /***********************************PRUEBA**********************************/
-
-    @PostMapping("/post-centro-costos")
-    public ResponseEntity<?> postCentro(@RequestBody String json) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
-        //Checa si el usuario tiene los permisos para realizar las consultas
-        if (!permisoAcceso) { // Si no lo tiene:
-            Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
-            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
-            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
-        }
-        System.out.println("Permisos correctos, para post-centro-costos");
-        JSONObject jsonObject = new JSONObject(json);
-        int sup = jsonObject.getInt("superior");
-        String nombre = jsonObject.getString("nombre");
-        Map<String, Object> body = centroDeCostosServ.postCentro(sup, nombre);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(body);
-    }
-
-
-    /**
-     * Obtiene los datos de la BD centros_de_costos para mostrarlos en un pageable
-     * @param pageable Cadena que obtiene la cantidad de registros a leer
-     * @return lista completa de los centros de costos pedidos con metadatos de la DB
-     */
-    @GetMapping("/pageable")
-    public Page<CentroDeCosto> paginaPage(Pageable pageable) {
-        return centroDeCostosServ.paginaPage(pageable);
-    }
-
-
     /**
      * Obtiene los datos de la BD centros_de_costos para mostrarlos en un page
-     * Jorge Mompin
      * @param pageable Cadena que obtiene la cantidad de registros a leer
      * @return lista completa de los centros de costos pedidos
      */
-
-    @GetMapping("/page-pageable")
+    @GetMapping("/extraer-page-centro-costos")
     public ResponseEntity<?> page(Pageable pageable) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
         //Checa si el usuario tiene los permisos para realizar las consultas
@@ -163,9 +129,7 @@ public class AdministradorDeCentrosDeCostos {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
         }
-
         Map<String, Object> body = centroDeCostosServ.page(pageable);
-
         if(body.get(CADENA_ESTADO).equals(0)){
             return ResponseEntity.ok(body.get("List<CentroDeCosto"));
         }
