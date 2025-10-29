@@ -944,15 +944,11 @@ public class EmpresaServiceImpl implements EmpresaService{
                 String.valueOf((empresa.get(GRUPO_NOMBRE)== null)? "": empresa.get(GRUPO_NOMBRE)),
                 columnStyles.get(GRUPO_NOMBRE));
         String fechaOpForm = formatearFechaExportar(empresa.get(EMPRESA_FECHAOPERACION).toString());
-        System.out.println(fechaOpForm);
         setCellValueAndStyle(row, columnIndexes.get(EMPRESA_FECHAOPERACION),
                 fechaOpForm, columnStyles.get(EMPRESA_FECHAOPERACION));
-
         String fechaUsForm = formatearFechaExportar(empresa.get(EMPRESA_FECHAUSO).toString());
-        System.out.println(fechaUsForm);
         setCellValueAndStyle(row, columnIndexes.get(EMPRESA_FECHAUSO),
                 fechaUsForm, columnStyles.get(EMPRESA_FECHAUSO));
-
         setCellValueAndStyle(row, columnIndexes.get(TIPOREGIMEN_ID),
                 String.valueOf(empresa.get(TIPOREGIMEN_ID)), columnStyles.get(TIPOREGIMEN_ID));
         setCellValueAndStyle(row, columnIndexes.get(DOMICILIO_PAIS),

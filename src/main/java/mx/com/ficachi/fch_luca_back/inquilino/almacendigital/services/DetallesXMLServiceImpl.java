@@ -39,6 +39,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
 
+    public static List<Long> listaTemporalXmlCancelados;
+
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
     @Autowired
@@ -84,6 +86,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer estatus;
         boolean filtrarNulos = false;
 
+        // TODO: POR QUE?
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
             case 1 -> estatus = 0;
             case 2 -> estatus = 1;
@@ -94,21 +97,82 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Pageable pageable = PageRequest.of(page, 30);
         if (esEmision) {
             fecha = diaEmision + "-" + periodo + "-" + ejercicio;
-            return detallesXMLRepository.obtenerDetallesXML(fecha, null, serieFolio,
+            Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fecha, null, serieFolio,
                     emisor, uso, tipo, metodo, formaPago,
                     producto, centro, estatus, filtrarNulos, pageable);
+
+            return pageFormateado.map( mapeo -> {
+                Map<String, Object> mapaModificado = new HashMap<>(mapeo);
+                String serie, folio;
+                if (mapaModificado.containsKey("serie_folio") && mapaModificado.get("serie_folio") != null) {
+                    String serieFolioCompleto = mapaModificado.getOrDefault("serie_folio", "").toString();
+                    String[] serie_folio = serieFolioCompleto.split("-");
+                    serie = serie_folio[0];
+                    folio = serie_folio[1];
+                    mapaModificado.put("serie", serie);
+                    mapaModificado.put("folio", folio);
+                    return mapaModificado;
+                } else {
+                    serie = null;
+                    folio = null;
+                    mapaModificado.put("serie", serie);
+                    mapaModificado.put("folio", folio);
+                    return mapaModificado;
+                }
+            });
+
         }
         if (diaTimbrado != null) {
             fecha = diaTimbrado + "-" + periodo + "-" + ejercicio;
-            return detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio,
+            Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio,
                     emisor, uso, tipo, metodo, formaPago,
                     producto, centro, estatus, filtrarNulos, pageable);
+            return pageFormateado.map( mapeo -> {
+                Map<String, Object> mapaModificado = new HashMap<>(mapeo);
+                String serie, folio;
+                if (mapaModificado.containsKey("serie_folio") && mapaModificado.get("serie_folio") != null) {
+                    String serieFolioCompleto = mapaModificado.getOrDefault("serie_folio", "").toString();
+                    String[] serie_folio = serieFolioCompleto.split("-");
+                    serie = serie_folio[0];
+                    folio = serie_folio[1];
+                    mapaModificado.put("serie", serie);
+                    mapaModificado.put("folio", folio);
+                    return mapaModificado;
+                } else {
+                    serie = null;
+                    folio = null;
+                    mapaModificado.put("serie", serie);
+                    mapaModificado.put("folio", folio);
+                    return mapaModificado;
+                }
+            });
         }
 
         fecha = periodo + "-" + ejercicio;
-        return detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso,
+
+        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso,
                 tipo, metodo, formaPago, producto, centro,
                 estatus, filtrarNulos, pageable);
+
+        return pageFormateado.map( mapeo -> {
+            Map<String, Object> mapaModificado = new HashMap<>(mapeo);
+            String serie, folio;
+            if (mapaModificado.containsKey("serie_folio") && mapaModificado.get("serie_folio") != null) {
+                String serieFolioCompleto = mapaModificado.getOrDefault("serie_folio", "").toString();
+                String[] serie_folio = serieFolioCompleto.split("-");
+                serie = serie_folio[0];
+                folio = serie_folio[1];
+                mapaModificado.put("serie", serie);
+                mapaModificado.put("folio", folio);
+                return mapaModificado;
+            } else {
+                serie = null;
+                folio = null;
+                mapaModificado.put("serie", serie);
+                mapaModificado.put("folio", folio);
+                return mapaModificado;
+            }
+        });
     }
 
     /**
@@ -537,5 +601,28 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         datosXml.remove("id_moneda");
         return datosXml;
     }
+
+    @Override
+    public Map<String, Object> cancelarXml(Long idXMLCancelado) {
+        if (idXMLCancelado == null) {return Map.of(KEY_ESTATUS, CODIGO_VACIO);}
+        if (datosCFDIXMLRepository.existsByIdDatoCfdiXml(idXMLCancelado)){
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        }
+        listaTemporalXmlCancelados.add(idXMLCancelado);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO);
+    }
+
+//    private Page<Map<String, Object>> adherirXmlCanceladosTemporales(Page<Map<String, Object>> pageOriginal){
+//        List<Map<String, Object>> contenidoOriginal = pageOriginal.getContent();
+//        List<Map<String, Object>> contenidoModificado = new ArrayList<>(contenidoOriginal);
+//
+//        for (Long id : listaTemporalXmlCancelados){
+//            Map<String, Object> xmlPorAdherir = detallesXMLRepository.obtenerDetalleDeUnXML()
+//
+//        }
+//
+//
+//
+//    }
 
 }

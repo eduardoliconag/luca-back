@@ -17,6 +17,8 @@ import java.util.Map;
 @Repository
 public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long> {
 
+    boolean existsByIdDatoCfdiXml(Long idXMLCancelado);
+
     /**
      * Compara el UUID con todos los registros de la tabla datos_cfdi_xml para buscar coincidencias.
      * @param uuid Es el identificador que se usa en la tabla.

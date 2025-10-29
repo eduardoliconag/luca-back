@@ -223,4 +223,21 @@ public class AdministradorDeAlmacenDigital {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
     }
+
+
+
+    @GetMapping("/cancelar-xml")
+    public ResponseEntity<?> cancelarXML(@RequestParam Long idXMLCancelado) {
+        try {
+            return ResponseEntity.ok().body(detallesXMLService.cancelarXml(idXMLCancelado));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage(), e);
+            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
+                    e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
+        }
+
+
+    }
+
+
 }
