@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -35,17 +36,20 @@ public class AdministradorDeAlmacenDigital {
     private final CatalogoFormaPagoService catalogoFormasPagoService;
     private final ArchivosDetallesXML archivosDetallesXML;
     private final GenerarArchivoPDF generarArchivoPDF;
+    private final ConsultaDePermisos consultaDePermisos;
+
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
     public AdministradorDeAlmacenDigital(DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
-                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF) {
+                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF, ConsultaDePermisos consultaDePermisos) {
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
         this.archivosDetallesXML = archivosDetallesXML;
         this.generarArchivoPDF = generarArchivoPDF;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -224,10 +228,22 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
-
-
+    /**
+     * Metodo para cancelar un xml temporalmente
+     * @param idXMLCancelado
+     * @return
+     */
     @GetMapping("/cancelar-xml")
     public ResponseEntity<?> cancelarXML(@RequestParam Long idXMLCancelado) {
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
+        //Checa si el usuario tiene los permisos para realizar las consultas
+        if(!permisoAcceso){ // Si no lo tiene:
+            Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
+        }
+
         try {
             return ResponseEntity.ok().body(detallesXMLService.cancelarXml(idXMLCancelado));
         } catch (Exception e) {
@@ -235,9 +251,5 @@ public class AdministradorDeAlmacenDigital {
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
                     e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
         }
-
-
     }
-
-
 }

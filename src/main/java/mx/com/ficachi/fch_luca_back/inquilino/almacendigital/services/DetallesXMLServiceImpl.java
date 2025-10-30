@@ -9,10 +9,14 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Detall
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +43,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
 
-    public static List<Long> listaTemporalXmlCancelados;
+
+    public static List<Long> listaTemporalXmlCancelados = new ArrayList<>();
 
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
@@ -81,12 +86,21 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String diaEmision = (String) filtrosMap.get("emision");
         String diaTimbrado = (String) filtrosMap.get("timbrado");
         String serieFolio = (String) filtrosMap.get("serieFolio");
-        String fecha;
+        String fechaEmision, fechaTimbrado;
         boolean esEmision = diaEmision != null;
-        Integer estatus;
         boolean filtrarNulos = false;
-
-        // TODO: POR QUE?
+        String serie = null, folio = null;
+        if (filtrosMap.containsKey("serie_folio") && filtrosMap.get("serie_folio") != null) {
+            String serieFolioCompleto = filtrosMap.getOrDefault("serie_folio", "").toString();
+            String[] serie_folio = serieFolioCompleto.split("-");
+            serie = serie_folio[0];
+            folio = serie_folio[1];
+        }
+        /* Lista estatus:
+            1 = cancelado  (cancelados, con incidencias y descartados)
+            2 = verificado (verificados y con incidencias)
+            3 = Todos los estatus */
+        Integer estatus;
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
             case 1 -> estatus = 0;
             case 2 -> estatus = 1;
@@ -96,83 +110,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         Pageable pageable = PageRequest.of(page, 30);
         if (esEmision) {
-            fecha = diaEmision + "-" + periodo + "-" + ejercicio;
-            Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fecha, null, serieFolio,
-                    emisor, uso, tipo, metodo, formaPago,
-                    producto, centro, estatus, filtrarNulos, pageable);
-
-            return pageFormateado.map( mapeo -> {
-                Map<String, Object> mapaModificado = new HashMap<>(mapeo);
-                String serie, folio;
-                if (mapaModificado.containsKey("serie_folio") && mapaModificado.get("serie_folio") != null) {
-                    String serieFolioCompleto = mapaModificado.getOrDefault("serie_folio", "").toString();
-                    String[] serie_folio = serieFolioCompleto.split("-");
-                    serie = serie_folio[0];
-                    folio = serie_folio[1];
-                    mapaModificado.put("serie", serie);
-                    mapaModificado.put("folio", folio);
-                    return mapaModificado;
-                } else {
-                    serie = null;
-                    folio = null;
-                    mapaModificado.put("serie", serie);
-                    mapaModificado.put("folio", folio);
-                    return mapaModificado;
-                }
-            });
-
+            fechaEmision = diaEmision + "-" + periodo + "-" + ejercicio;
+            fechaTimbrado = null;
         }
-        if (diaTimbrado != null) {
-            fecha = diaTimbrado + "-" + periodo + "-" + ejercicio;
-            Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(null, fecha, serieFolio,
-                    emisor, uso, tipo, metodo, formaPago,
-                    producto, centro, estatus, filtrarNulos, pageable);
-            return pageFormateado.map( mapeo -> {
-                Map<String, Object> mapaModificado = new HashMap<>(mapeo);
-                String serie, folio;
-                if (mapaModificado.containsKey("serie_folio") && mapaModificado.get("serie_folio") != null) {
-                    String serieFolioCompleto = mapaModificado.getOrDefault("serie_folio", "").toString();
-                    String[] serie_folio = serieFolioCompleto.split("-");
-                    serie = serie_folio[0];
-                    folio = serie_folio[1];
-                    mapaModificado.put("serie", serie);
-                    mapaModificado.put("folio", folio);
-                    return mapaModificado;
-                } else {
-                    serie = null;
-                    folio = null;
-                    mapaModificado.put("serie", serie);
-                    mapaModificado.put("folio", folio);
-                    return mapaModificado;
-                }
-            });
+        else if (diaTimbrado != null) {
+            fechaTimbrado = diaTimbrado + "-" + periodo + "-" + ejercicio;
+            fechaEmision = null;
+
+        } else{
+            fechaEmision = periodo + "-" + ejercicio;
+            fechaTimbrado = fechaEmision;
         }
-
-        fecha = periodo + "-" + ejercicio;
-
-        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fecha, fecha, serieFolio, emisor, uso,
+        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
                 tipo, metodo, formaPago, producto, centro,
-                estatus, filtrarNulos, pageable);
+                estatus, filtrarNulos, pageable, serie, folio);
 
-        return pageFormateado.map( mapeo -> {
-            Map<String, Object> mapaModificado = new HashMap<>(mapeo);
-            String serie, folio;
-            if (mapaModificado.containsKey("serie_folio") && mapaModificado.get("serie_folio") != null) {
-                String serieFolioCompleto = mapaModificado.getOrDefault("serie_folio", "").toString();
-                String[] serie_folio = serieFolioCompleto.split("-");
-                serie = serie_folio[0];
-                folio = serie_folio[1];
-                mapaModificado.put("serie", serie);
-                mapaModificado.put("folio", folio);
-                return mapaModificado;
-            } else {
-                serie = null;
-                folio = null;
-                mapaModificado.put("serie", serie);
-                mapaModificado.put("folio", folio);
-                return mapaModificado;
-            }
-        });
+        if (estatus != null && estatus == 0){
+            return adherirXmlCanceladosTemporales(pageFormateado);
+        }
+        return pageFormateado;
     }
 
     /**
@@ -602,27 +558,45 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return datosXml;
     }
 
+    /**
+     * Metodo que añade los id de los xml cancelados a una lista global, para que si el
+     * usuario cambia el estatus a cancelado, muestre los cancelados de la DB y los que
+     * cancelo durante esa sesion.
+     * @param idXMLCancelado
+     * @return estatus
+     */
     @Override
     public Map<String, Object> cancelarXml(Long idXMLCancelado) {
         if (idXMLCancelado == null) {return Map.of(KEY_ESTATUS, CODIGO_VACIO);}
-        if (datosCFDIXMLRepository.existsByIdDatoCfdiXml(idXMLCancelado)){
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-        }
+//        if (datosCFDIXMLRepository.existsByIdDatoCfdiXml(idXMLCancelado)){
+//            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+//        }
         listaTemporalXmlCancelados.add(idXMLCancelado);
+        System.out.println("----------------------------------------------------------------------");
+        listaTemporalXmlCancelados.forEach(System.out::println);   // TODO: ELIMINAR
+
         return Map.of(KEY_ESTATUS, CODIGO_EXITO);
     }
 
-//    private Page<Map<String, Object>> adherirXmlCanceladosTemporales(Page<Map<String, Object>> pageOriginal){
-//        List<Map<String, Object>> contenidoOriginal = pageOriginal.getContent();
-//        List<Map<String, Object>> contenidoModificado = new ArrayList<>(contenidoOriginal);
-//
-//        for (Long id : listaTemporalXmlCancelados){
-//            Map<String, Object> xmlPorAdherir = detallesXMLRepository.obtenerDetalleDeUnXML()
-//
-//        }
-//
-//
-//
-//    }
 
+
+    /**
+     * Metodo opcional de obtenerDetallesXml, que si el estatus es cancelado, mostrara los
+     * cancelados en la DB y añadira los xml cancelados durante esa sesion que no estan en
+     * la DB
+     * @param pageOriginal
+     * @return page con todos los xml cancelados
+     */
+    public Page<Map<String, Object>> adherirXmlCanceladosTemporales(Page<Map<String, Object>> pageOriginal){
+
+        if (listaTemporalXmlCancelados.isEmpty()) {
+            return pageOriginal;
+        }
+        System.out.println("-----------------------     XMLS CANCELADOS   ------------------------ \n" + listaTemporalXmlCancelados.toString() ); //TODO: ELIMINAR
+        List<Map<String, Object>> listOriginal = pageOriginal.getContent();
+        List<Map<String, Object>> listPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(listaTemporalXmlCancelados);
+        List<Map<String, Object>> listCompleta = new ArrayList<>(listOriginal);
+        listCompleta.addAll(listPorAdherir);
+        return new PageImpl<>(listCompleta);
+    }
 }

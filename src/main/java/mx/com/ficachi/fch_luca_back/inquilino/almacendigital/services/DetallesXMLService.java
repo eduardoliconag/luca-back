@@ -27,4 +27,5 @@ public interface DetallesXMLService {
     Map<String, Object> obtenerDatosXML(int idDetalleXML);
 
     Map<String, Object> cancelarXml(Long idXMLCancelado);
+
 }

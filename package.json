@@ -17,7 +17,9 @@
   },
   "homepage": "https://gitlab.com/jarroniz/fch-luca-back#readme",
   "dependencies": {
-    "puppeteer": "^24.10.2"
+    "chrome": "^0.1.0",
+    "lines-and-columns": "^2.0.4",
+    "puppeteer": "^24.26.1"
   },
   "description": ""
 }
