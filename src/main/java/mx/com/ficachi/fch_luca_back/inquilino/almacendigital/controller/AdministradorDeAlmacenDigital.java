@@ -233,19 +233,24 @@ public class AdministradorDeAlmacenDigital {
      * @param idXMLCancelado
      * @return
      */
-    @GetMapping("/cancelar-xml")
-    public ResponseEntity<?> cancelarXML(@RequestParam Long idXMLCancelado) {
+    @PostMapping("/cancelar-xml")
+    public ResponseEntity<?> cancelarXML(Long idXMLCancelado) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
-        //Checa si el usuario tiene los permisos para realizar las consultas
-        if(!permisoAcceso){ // Si no lo tiene:
-            Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
-            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
-            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
+        Map<String, Object> respuesta;
+        if(!permisoAcceso){
+            return  ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(KEY_ESTATUS, CODIGO_SNPERMISOS, KEY_MENSAJE, MENSAJE_ERROR_PERMISOS));
         }
-
         try {
-            return ResponseEntity.ok().body(detallesXMLService.cancelarXml(idXMLCancelado));
+            respuesta = detallesXMLService.cancelarXml(idXMLCancelado);
+            int estatus = (int) respuesta.get(KEY_ESTATUS);
+            ResponseEntity<?> peticion;
+            switch (estatus){
+                case CODIGO_EXITO -> peticion = ResponseEntity.ok().body(respuesta);
+                case CODIGO_VACIO, CODIGO_SNFORMATO ->  peticion = ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(respuesta);
+                case CODIGO_SNCOINCIDENCIAS, CODIGO_SNCOINCIDENCIASREDIS ->  peticion = ResponseEntity.status(HttpStatus.CONFLICT).body(respuesta);
+                default -> peticion = ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            return peticion;
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,

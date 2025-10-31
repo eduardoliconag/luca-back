@@ -17,6 +17,16 @@ public final class Constantes {
     public static final int CODIGO_SNCOINCIDENCIASREDIS = 6;
     public static final int CODIGO_SNPERMISOS = -1;
 
+    // MENSAJES PARA EL ESTATUS DE LAS RESPUESTAS DE LAS APIs
+    public static final String MENSAJE_EXITO = "Operación realizada con éxito.";
+    public static final String MENSAJE_VACIO = "La solicitud contiene campos obligatorios vacíos o nulos.";
+    public static final String MENSAJE_SNFORMATO = "El formato de los datos proporcionados es incorrecto.";
+    public static final String MENSAJE_EXISTENTE = "El registro que intenta crear ya existe.";
+    public static final String MENSAJE_SNCOINCIDENCIAS = "No se encontraron coincidencias para su búsqueda.";
+    public static final String MENSAJE_ERRORINESPERADO = "Ocurrió un error inesperado en el servidor.";
+    public static final String MENSAJE_SNCOINCIDENCIASREDIS = "No se encontraron datos en la sesión temporal.";
+    public static final String MENSAJE_SNPERMISOS = "No cuenta con los permisos necesarios para realizar esta acción.";
+
     // Llaves usadas en las respuestas de las APIs.
     public static final String KEY_ERROR = "error";
     public static final String KEY_ERROR_JWT = "errorjwt";
@@ -41,7 +51,6 @@ public final class Constantes {
 
     // Mensajes predeterminados para las respuestas de las APIs.
     public static final String MENSAJE_ERROR = "ERROR";
-    public static final String MENSAJE_EXITO = "EXITO";
 
     //Etiquetas para los Tokens.
     public static final String TOKEN_TEMPORAL = "TEMP_TOKEN";
