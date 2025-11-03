@@ -28,6 +28,8 @@ public class PeticionHTTP {
      *         return peticionHTTP.ejecutarPeticionHttp(
      *             () -> ClaseServiceImpl.metodoAEjecutar(parametros)
      *         );
+     *
+     *
      * @param servicioALlamar Una expresión lambda que envuelve la llamada al method del servicio a ejecutar.
      * Ejemplo: @code () -> miServicio.metodoAEjecutar(param1, param2);
      *
@@ -37,7 +39,7 @@ public class PeticionHTTP {
      * Para que el metodo funcione correctamente, en el Service realizar las capturas necesarias y devolver
      * Map.of para que el switch las realice
      *
-     * Vease CancelarXML en AlmacenDigital para ver uso
+     * Vease CambiarEstatusXML en AlmacenDigital para ver uso
      *
      */
     public ResponseEntity<?> ejecutarPeticionHttp(Supplier<Map<String, Object>> servicioALlamar) {

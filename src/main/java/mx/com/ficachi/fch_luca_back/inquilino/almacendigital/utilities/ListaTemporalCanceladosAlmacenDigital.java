@@ -16,7 +16,7 @@ import java.util.List;
 @Component
 @SessionScope
 public class ListaTemporalCanceladosAlmacenDigital implements Serializable{
-
+    private static final long serialVersionUID = 1L;
     private final List<Long> idsCancelados =  new ArrayList<>();
     public void agregarId(Long id) {
         if (!idsCancelados.contains(id)) {
@@ -34,5 +34,12 @@ public class ListaTemporalCanceladosAlmacenDigital implements Serializable{
     }
     public String mostrarIds() {
         return idsCancelados.toString();
+    }
+    public void removerId(Long id) {
+        idsCancelados.remove(id);
+    }
+    @Override
+    public String toString() {
+        return this.idsCancelados.toString();
     }
 }

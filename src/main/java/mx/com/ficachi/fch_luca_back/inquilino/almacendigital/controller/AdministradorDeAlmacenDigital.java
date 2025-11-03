@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
@@ -37,19 +38,22 @@ public class AdministradorDeAlmacenDigital {
     private final ArchivosDetallesXML archivosDetallesXML;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final ConsultaDePermisos consultaDePermisos;
+    private final PeticionHTTP peticionHTTP;
 
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
     public AdministradorDeAlmacenDigital(DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
-                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF, ConsultaDePermisos consultaDePermisos) {
+                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF,
+                                         ConsultaDePermisos consultaDePermisos, PeticionHTTP peticionHTTP) {
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
         this.archivosDetallesXML = archivosDetallesXML;
         this.generarArchivoPDF = generarArchivoPDF;
         this.consultaDePermisos = consultaDePermisos;
+        this.peticionHTTP = peticionHTTP;
     }
 
     /**
@@ -228,33 +232,19 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
-    /**
-     * Metodo para cancelar un xml temporalmente
-     * @param idXMLCancelado
+     /**
+     * Metodo para cambiar entre cancelado y No cancelado
+     *
+     * @param idXMLCambiarEstatus
+       @param estatus
+      * 1 = cancelado
+      * 2 = verificado
      * @return
      */
-    @PostMapping("/cancelar-xml")
-    public ResponseEntity<?> cancelarXML(Long idXMLCancelado) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
-        Map<String, Object> respuesta;
-        if(!permisoAcceso){
-            return  ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(KEY_ESTATUS, CODIGO_SNPERMISOS, KEY_MENSAJE, MENSAJE_ERROR_PERMISOS));
-        }
-        try {
-            respuesta = detallesXMLService.cancelarXml(idXMLCancelado);
-            int estatus = (int) respuesta.get(KEY_ESTATUS);
-            ResponseEntity<?> peticion;
-            switch (estatus){
-                case CODIGO_EXITO -> peticion = ResponseEntity.ok().body(respuesta);
-                case CODIGO_VACIO, CODIGO_SNFORMATO ->  peticion = ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(respuesta);
-                case CODIGO_SNCOINCIDENCIAS, CODIGO_SNCOINCIDENCIASREDIS ->  peticion = ResponseEntity.status(HttpStatus.CONFLICT).body(respuesta);
-                default -> peticion = ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
-            }
-            return peticion;
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage(), e);
-            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
-                    e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
-        }
+    @PostMapping("/cambiar-estatus-xml")
+    public ResponseEntity<?> cambiarEstatusXML(Long idXMLCambiarEstatus, Long estatus) {
+        return peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.cambiarStatus(idXMLCambiarEstatus, estatus)
+        );
     }
 }

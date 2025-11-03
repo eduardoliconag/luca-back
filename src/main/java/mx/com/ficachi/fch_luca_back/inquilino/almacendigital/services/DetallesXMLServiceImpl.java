@@ -41,8 +41,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
 
-    @Autowired
-    private ListaTemporalCanceladosAlmacenDigital listaTemporalXmlCanceladosAlmacenDigital;
+    private final ListaTemporalCanceladosAlmacenDigital listaTemporalXmlCanceladosAlmacenDigital;
 
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
@@ -565,22 +564,28 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * Metodo que añade los id de los xml cancelados a una lista global, para que si el
      * usuario cambia el estatus a cancelado, muestre los cancelados de la DB y los que
      * cancelo durante esa sesion.
-     * @param idXMLCancelado
+     * @param idXMLCambiarEstatus
      * @return estatus
      */
     @Override
-    public Map<String, Object> cancelarXml(Long idXMLCancelado) {
-        if (idXMLCancelado == null) {
+    public Map<String, Object> cambiarStatus(Long idXMLCambiarEstatus, Long estatus) {
+        if (idXMLCambiarEstatus == null || estatus == null) {
+            System.out.println(idXMLCambiarEstatus + " " + estatus);
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
         }
-        if (!datosCFDIXMLRepository.existsById(idXMLCancelado)) {
+        if (!datosCFDIXMLRepository.existsById(idXMLCambiarEstatus)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
         }
-        listaTemporalXmlCanceladosAlmacenDigital.agregarId(idXMLCancelado);
+        if (estatus==1){
+            listaTemporalXmlCanceladosAlmacenDigital.agregarId(idXMLCambiarEstatus);
+        } else if (estatus ==2) {
+            listaTemporalXmlCanceladosAlmacenDigital.removerId(idXMLCambiarEstatus);
+        } else {
+            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, MENSAJE_SNFORMATO);
+        }
+        logger.log(Level.INFO, "XML cancelados: {0}", listaTemporalXmlCanceladosAlmacenDigital);
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
-
-
 
     /**
      * Metodo opcional de obtenerDetallesXml, que si el estatus es cancelado, mostrara los
