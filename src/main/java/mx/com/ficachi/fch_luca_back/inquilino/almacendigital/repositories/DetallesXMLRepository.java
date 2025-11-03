@@ -67,7 +67,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
         OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
         )
-        ORDER BY dcx.id_catalogo_cfdi, dcx.fecha_emision        
+        ORDER BY  dcx.fecha_emision, dcx.id_catalogo_cfdi  
         """, nativeQuery = true)
     Page<Map<String, Object>> obtenerDetallesXML(@Param("fechaEmision") String fechaEmision,
                                                  @Param("fechaTimbrado") String fechaTimbrado,

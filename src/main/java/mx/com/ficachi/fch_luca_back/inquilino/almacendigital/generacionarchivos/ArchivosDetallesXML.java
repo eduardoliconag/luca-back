@@ -623,6 +623,9 @@ public class ArchivosDetallesXML {
     private static XSSFCellStyle generarIncidenciasStyle(XSSFWorkbook workbook) {
         XSSFCellStyle styleIncidencias = workbook.createCellStyle();
         styleIncidencias.setAlignment(HorizontalAlignment.LEFT);
+        byte[] rgb = new byte[]{(byte) 255, (byte) 255, (byte) 255}; // R, G, B
+        XSSFColor colorDefault = new XSSFColor(rgb, null);
+        styleIncidencias.setFillForegroundColor(colorDefault);
         styleIncidencias.setFillPattern(FillPatternType.SOLID_FOREGROUND);
         styleIncidencias.setBorderBottom(BorderStyle.THIN);
         styleIncidencias.setBorderTop(BorderStyle.THIN);

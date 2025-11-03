@@ -104,11 +104,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer estatus;
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
             case 1 -> estatus = 0;
-            case 2 -> estatus = 1;
+            case 2 -> estatus = 3;
             case 3 -> estatus = null;
             default -> throw new IllegalStateException("Unexpected estatus: " + filtrosMap.get("estatus"));
         }
-
         Pageable pageable = PageRequest.of(page, 30);
         if (esEmision) {
             fechaEmision = diaEmision + "-" + periodo + "-" + ejercicio;
@@ -117,7 +116,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         else if (diaTimbrado != null) {
             fechaTimbrado = diaTimbrado + "-" + periodo + "-" + ejercicio;
             fechaEmision = null;
-
         } else{
             fechaEmision = periodo + "-" + ejercicio;
             fechaTimbrado = fechaEmision;
