@@ -7,7 +7,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Claves
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ExportacionDetallesXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.ListaTemporalCanceladosAlmacenDigital;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemporalRedis;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,8 +40,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
-
-    private final ListaTemporalCanceladosAlmacenDigital listaTemporalXmlCanceladosAlmacenDigital;
+    private final CacheTemporalRedis cacheTemporalRedis;
 
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
@@ -50,14 +49,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                                   ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
                                   DatosCFDIXMLRepository datosCFDIXMLRepository,
                                   ClavesProductosServiciosRepository clavesProductosServiciosRepository,
-                                  ArchivoRepository archivoRepository, ListaTemporalCanceladosAlmacenDigital
-                                              listaTemporalXmlCanceladosAlmacenDigital) {
+                                  ArchivoRepository archivoRepository, CacheTemporalRedis
+                                              cacheTemporalRedis) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
         this.archivoRepository = archivoRepository;
-        this.listaTemporalXmlCanceladosAlmacenDigital = listaTemporalXmlCanceladosAlmacenDigital;
+        this.cacheTemporalRedis = cacheTemporalRedis;
         this.detallesXMLServiceImplProxy = this;
     }
 
@@ -120,16 +119,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             fechaEmision = periodo + "-" + ejercicio;
             fechaTimbrado = fechaEmision;
         }
-        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
-                tipo, metodo, formaPago, producto, centro,
-                estatus, filtrarNulos, pageable, serie, folio);
-
-        if (estatus != null && estatus == 0 &&  listaTemporalXmlCanceladosAlmacenDigital != null   &&!listaTemporalXmlCanceladosAlmacenDigital.isEmpty()) {
-            return adherirXmlCanceladosTemporales(pageFormateado);
-        }
-
-        return pageFormateado;
+//        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+//                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
+//
+//        if (estatus != null && estatus == 0 &&  cacheTemporalRedis != null   &&!cacheTemporalRedis.estaVacio()) {
+//            return adherirXmlCanceladosTemporales(pageFormateado);
+//        }
+        return detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
     }
+
+
 
     /**
      * Metodo el cual pre procesa los detalles de xml y los inserta en una lista pera ser usados en
@@ -563,41 +563,57 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * usuario cambia el estatus a cancelado, muestre los cancelados de la DB y los que
      * cancelo durante esa sesion.
      * @param idXMLCambiarEstatus
+     *         * 0=Cancelado
+     *         * 1=Vigente
+     *         * 2=Descartado
+     *         * 3=Verificado
+     *         * 4=Descartado y Cancelado
      * @return estatus
      */
     @Override
-    public Map<String, Object> cambiarStatus(Long idXMLCambiarEstatus, Long estatus) {
+    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatus) {
         if (idXMLCambiarEstatus == null || estatus == null) {
-            System.out.println(idXMLCambiarEstatus + " " + estatus);
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
         }
         if (!datosCFDIXMLRepository.existsById(idXMLCambiarEstatus)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
         }
-        if (estatus==1){
-            listaTemporalXmlCanceladosAlmacenDigital.agregarId(idXMLCambiarEstatus);
-        } else if (estatus ==2) {
-            listaTemporalXmlCanceladosAlmacenDigital.removerId(idXMLCambiarEstatus);
-        } else {
+        if (estatus>4 || estatus<0) {
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, MENSAJE_SNFORMATO);
         }
-        logger.log(Level.INFO, "XML cancelados: {0}", listaTemporalXmlCanceladosAlmacenDigital);
+        int estatusAnterior = 1;
+        if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 0)){
+            estatusAnterior = 0;
+        } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 2)){
+            estatusAnterior = 2;
+        } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 3)) {
+            estatusAnterior = 3;
+        } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 4)) {
+            estatusAnterior = 4;
+        } else {
+            cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, null, estatus);
+        }
+
+        System.out.println("agregando " + idXMLCambiarEstatus + " de " + estatusAnterior + " a " + estatus );
+        cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, estatusAnterior, estatus);
+
+        logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
 
-    /**
-     * Metodo opcional de obtenerDetallesXml, que si el estatus es cancelado, mostrara los
-     * cancelados en la DB y añadira los xml cancelados durante esa sesion que no estan en
-     * la DB
-     * @param pageOriginal
-     * @return page con todos los xml cancelados
-     */
-    public Page<Map<String, Object>> adherirXmlCanceladosTemporales(Page<Map<String, Object>> pageOriginal){
-        List<Map<String, Object>> listOriginal = pageOriginal.getContent();
-        List<Long> idsTemporales = listaTemporalXmlCanceladosAlmacenDigital.getIds();
-        List<Map<String, Object>> listPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(idsTemporales);
-        List<Map<String, Object>> listCompleta = new ArrayList<>(listOriginal);
-        listCompleta.addAll(listPorAdherir);
-        return new PageImpl<>(listCompleta);
-    }
+//    /**
+//     * Metodo opcional de obtenerDetallesXml, que si el estatus es cancelado, mostrara los
+//     * cancelados en la DB y añadira los xml cancelados durante esa sesion que no estan en
+//     * la DB
+//     * @param pageOriginal
+//     * @return page con todos los xml cancelados
+//     */
+//    public Page<Map<String, Object>> adherirXmlCanceladosTemporales(Page<Map<String, Object>> pageOriginal){
+//        List<Map<String, Object>> listOriginal = pageOriginal.getContent();
+//        List<Long> idsTemporales = cacheTemporalRedis.obtenerTodosLosIds();
+//        List<Map<String, Object>> listPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(idsTemporales);
+//        List<Map<String, Object>> listCompleta = new ArrayList<>(listOriginal);
+//        listCompleta.addAll(listPorAdherir);
+//        return new PageImpl<>(listCompleta);
+//    }
 }

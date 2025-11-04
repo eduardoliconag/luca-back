@@ -42,7 +42,7 @@ public class PeticionHTTP {
      * Vease CambiarEstatusXML en AlmacenDigital para ver uso
      *
      */
-    public ResponseEntity<?> ejecutarPeticionHttp(Supplier<Map<String, Object>> servicioALlamar) {
+    public ResponseEntity<Map<String, Object>> ejecutarPeticionHttp(Supplier<Map<String, Object>> servicioALlamar) {
         try {
             Map<String, Object> respuesta = servicioALlamar.get();
             int estatus = (int) respuesta.get(KEY_ESTATUS);

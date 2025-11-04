@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,4 +32,9 @@ public interface CentroDeCostoRepository  extends JpaRepository<CentroDeCosto, L
             SELECT * FROM centros_de_costos WHERE id_centro_de_costo = :id
             """, nativeQuery = true)
     CentroDeCosto findPorId(@Param("id") int id);
+
+    Page<CentroDeCosto> findByNombreStartsWithIgnoreCase(String nombre, Pageable pageable);
+
+
+
 }

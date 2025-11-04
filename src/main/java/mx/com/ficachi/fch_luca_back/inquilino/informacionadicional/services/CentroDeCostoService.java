@@ -19,10 +19,6 @@ public interface CentroDeCostoService {
 
     Map<String, Object> eliminarCentro(int id);
 
-    Map<String, Object> postCentro (int superior, String nombre);
-
-    Page<CentroDeCosto> paginaPage(Pageable pageable);
-
-    Map<String, Object> page(Pageable pageabl);
+    Map<String, Object> page(Pageable pageable, String nombre);
 
 }

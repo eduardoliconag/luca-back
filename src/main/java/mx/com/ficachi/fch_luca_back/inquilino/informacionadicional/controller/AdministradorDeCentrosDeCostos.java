@@ -1,18 +1,16 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CentroDeCostoService;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
@@ -23,11 +21,14 @@ public class AdministradorDeCentrosDeCostos {
 
     private final CentroDeCostoService centroDeCostosServ;
     private final ConsultaDePermisos consultaDePermisos;
+    private final PeticionHTTP peticionHTTP;
 
     @Autowired
-    public AdministradorDeCentrosDeCostos(CentroDeCostoService centrosDeCostoServ, ConsultaDePermisos consultaDePermisos) {
+    public AdministradorDeCentrosDeCostos(CentroDeCostoService centrosDeCostoServ, ConsultaDePermisos consultaDePermisos,
+                                            PeticionHTTP peticionHTTP) {
         this.centroDeCostosServ = centrosDeCostoServ;
         this.consultaDePermisos = consultaDePermisos;
+        this.peticionHTTP = peticionHTTP;
     }
 
     /**
@@ -120,19 +121,20 @@ public class AdministradorDeCentrosDeCostos {
      * @return lista completa de los centros de costos pedidos
      */
     @GetMapping("/extraer-page-centro-costos")
-    public ResponseEntity<?> page(Pageable pageable) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CENTRO_DE_COSTOS, CADENA_EDITAR);
-        //Checa si el usuario tiene los permisos para realizar las consultas
-        if(!permisoAcceso){ // Si no lo tiene:
-            Map<String, Object> body = new HashMap<>();  //Se crea un mapa para detallar
-            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);       //El status
-            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);  //El detalle
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);   //Manda un 403, que indica que no esta autorizado
+    public ResponseEntity<?> page(Pageable pageable, String nombre) {
+        ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
+                centroDeCostosServ.page(pageable, nombre)
+        );
+        if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> body = respuestaDelHelper.getBody();
+            if (body != null && body.containsKey(KEY_RESULTADO)) {
+                return ResponseEntity.ok(body.get(KEY_RESULTADO));
+            } else {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body("Respuesta de servicio exitosa pero malformada.");
+            }
+        } else {
+            return respuestaDelHelper;
         }
-        Map<String, Object> body = centroDeCostosServ.page(pageable);
-        if(body.get(CADENA_ESTADO).equals(0)){
-            return ResponseEntity.ok(body.get("List<CentroDeCosto"));
-        }
-        return ResponseEntity.badRequest().body(body);
     }
 }

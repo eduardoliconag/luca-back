@@ -12,7 +12,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_ESTADO;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_MENSAJE;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_VACIO;
 
 @Service
 public class CentroDeCostoServiceImpl implements CentroDeCostoService{
@@ -124,40 +126,19 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         return familia;
     }
 
-    /***********************************PRUEBA**********************************/
 
     @Override
-    public Map<String, Object> postCentro(int superior, String nombre) {
-        Map<String, Object> resultado = new HashMap<>();
-        CentroDeCosto centroDeCosto = new  CentroDeCosto();
-        CentroDeCosto ccsup = centroDeCostoRepo.findPorId(superior);
-        centroDeCosto.setNombre(nombre);
-        centroDeCosto.setCategoriaSuperior(superior);
-        centroDeCosto.setNivel(ccsup.getNivel()+1);
-        centroDeCostoRepo.save(centroDeCosto);
-        resultado.put(CADENA_ESTADO, 0);
-        return resultado;
-    }
-
-    @Override
-    public Page<CentroDeCosto> paginaPage(Pageable pageable) {
-        return centroDeCostoRepo.findAll(pageable);
-    }
-
-    @Override
-    public Map<String, Object> page(Pageable pageable) {
-        Page<CentroDeCosto> pageCentroDeCosto = centroDeCostoRepo.findAll(pageable);
-        List<CentroDeCosto> pageList = pageCentroDeCosto.getContent();
-        Map<String, Object> resultado = new HashMap<>();
-
-        if (pageCentroDeCosto.getTotalElements() == 0) {
-            resultado.put(CADENA_ESTADO, 2);
-            return resultado;
+    public Map<String, Object> page(Pageable pageable, String nombre) {
+        try {
+            if (nombre.isEmpty()){
+                Page<CentroDeCosto> pageCentroDeCosto = centroDeCostoRepo.findAll(pageable);
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO,  pageCentroDeCosto.getContent());
+            }
+            Page<CentroDeCosto> page = centroDeCostoRepo.findByNombreStartsWithIgnoreCase(nombre, pageable);
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO,  page.getContent());
+        } catch (Exception e) {
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  MENSAJE_ERROR_NOCONTROLADO);
         }
-
-        resultado.put(CADENA_ESTADO, 0);
-        resultado.put("List<CentroDeCosto", pageList);
-        return resultado;
     }
 
 

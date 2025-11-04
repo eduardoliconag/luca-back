@@ -235,16 +235,19 @@ public class AdministradorDeAlmacenDigital {
      /**
      * Metodo para cambiar entre cancelado y No cancelado
      *
-     * @param idXMLCambiarEstatus
+     * @param idXMLCambiarEstatus el id de Detalles que se va a cambiar
        @param estatus
-      * 1 = cancelado
-      * 2 = verificado
-     * @return
+        * 0=Cancelado
+        * 1=Vigente
+        * 2=Descartado
+        * 3=Verificado
+        * 4=Descartado y Cancelado
+     * @return CODIGOS DE ESTATUS
      */
     @PostMapping("/cambiar-estatus-xml")
-    public ResponseEntity<?> cambiarEstatusXML(Long idXMLCambiarEstatus, Long estatus) {
+    public ResponseEntity<?> cambiarEstatusXML(Long idXMLCambiarEstatus, Integer estatus) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.cambiarStatus(idXMLCambiarEstatus, estatus)
+                detallesXMLService.cambiarStatusRedis(idXMLCambiarEstatus, estatus)
         );
     }
 }
