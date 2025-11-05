@@ -60,6 +60,7 @@ public class PeticionHTTP {
                     return ResponseEntity.status(HttpStatus.CONFLICT).body(respuesta);
                 }
                 default -> {
+                    logger.log(Level.SEVERE, respuesta.toString());
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
                 }
             }

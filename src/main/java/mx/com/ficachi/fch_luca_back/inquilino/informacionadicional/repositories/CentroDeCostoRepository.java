@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface CentroDeCostoRepository  extends JpaRepository<CentroDeCosto, Long > {
@@ -34,7 +35,32 @@ public interface CentroDeCostoRepository  extends JpaRepository<CentroDeCosto, L
     CentroDeCosto findPorId(@Param("id") int id);
 
     Page<CentroDeCosto> findByNombreStartsWithIgnoreCase(String nombre, Pageable pageable);
+    Optional<CentroDeCosto> findByNombreIgnoreCase(String nombre);
+    List<CentroDeCosto> findByNombreStartingWithIgnoreCase(String nombre);
+    List<CentroDeCosto>  findByNombreContainingIgnoreCase(String nombre);
+
+    @Query(value = """
+        WITH RECURSIVE ascendientes AS (
+            SELECT * FROM centros_de_costos WHERE id_centro_de_costo IN (:nodeIds)
+            UNION ALL
+            SELECT c.* FROM centros_de_costos c
+            JOIN ascendientes a ON c.id_centro_de_costo = a.categoria_superior
+        )
+        SELECT id_centro_de_costo AS id, categoria_superior AS superior, nombre, nivel 
+        FROM ascendientes;
+        """, nativeQuery = true)
+    List<Map<String, Object>> obtenerAscendientes(@Param("nodeIds") List<Long> nodeIds);
 
 
-
+    @Query(value = """
+        WITH RECURSIVE descendientes AS (
+            SELECT * FROM centros_de_costos WHERE id_centro_de_costo IN (:nodeIds)
+            UNION ALL
+            SELECT c.* FROM centros_de_costos c
+            JOIN descendientes d ON c.categoria_superior = d.id_centro_de_costo
+        )
+        SELECT id_centro_de_costo AS id, categoria_superior AS superior, nombre, nivel 
+        FROM descendientes;
+        """, nativeQuery = true)
+    List<Map<String, Object>> obtenerDescendientes(@Param("nodeIds") List<Long> nodeIds);
 }

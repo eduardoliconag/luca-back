@@ -11,7 +11,7 @@ import java.util.Map;
 @Service
 public interface CentroDeCostoService {
 
-    List<Map<String, Object>> obtenerCentrosDeCostos();
+    List<Map<String, Object>> obtenerCentrosDeCostos(String nombre);
 
     Map<String, Object> darDeAltaCentro(int sup, String nom);
 
@@ -20,5 +20,9 @@ public interface CentroDeCostoService {
     Map<String, Object> eliminarCentro(int id);
 
     Map<String, Object> page(Pageable pageable, String nombre);
+
+    Map<String, Object> obtenerRama(Long id, String nombre);
+
+    Map<String, Object> buscarJerarquia(String nombre);
 
 }

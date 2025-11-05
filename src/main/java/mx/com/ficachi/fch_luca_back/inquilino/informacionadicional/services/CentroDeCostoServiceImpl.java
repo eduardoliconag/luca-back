@@ -7,10 +7,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_MENSAJE;
@@ -29,9 +27,11 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
      * Obtenemos la lista completa de los centros de costos de la BD actual en formato de arbol.
      */
     @Override
-    public List<Map<String, Object>>  obtenerCentrosDeCostos() {
+    public List<Map<String, Object>>  obtenerCentrosDeCostos(String nombre) {
         List<Map<String, Object>> nodosBD = centroDeCostoRepo.obtenerCentrosDeCostos();
         return NodeTree.buildTree(nodosBD, null);
+
+
     }
 
     /**
@@ -126,7 +126,12 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         return familia;
     }
 
-
+    /**
+     * Obtiene los datos de la BD centros_de_costos para mostrarlos en un page
+     * @param pageable Cadena que obtiene la cantidad de registros a leer
+     * @param nombre Si hay un valor, devuelve los q empiezan con el nombre dado
+     * @return lista completa de los centros de costos pedidos
+     */
     @Override
     public Map<String, Object> page(Pageable pageable, String nombre) {
         try {
@@ -138,6 +143,88 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO,  page.getContent());
         } catch (Exception e) {
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  MENSAJE_ERROR_NOCONTROLADO);
+        }
+    }
+
+
+    /**
+     * Metodo que va devolviendo los centros de costo q comienzan con el nombre dado
+     * @param nombre conjunto de caracteres a buscar
+     * @return lista con la jerarquia de todos los nodos que comienzan con el nombre dado
+     */
+    @Override
+    public Map<String, Object> buscarJerarquia(String nombre) {
+        if (nombre == null || nombre.isEmpty()) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
+        }
+        try{
+            List<CentroDeCosto> nodosEncontrados = centroDeCostoRepo.findByNombreContainingIgnoreCase(nombre);
+            if (nodosEncontrados.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
+            }
+            List<Long> idsParaBuscar = nodosEncontrados.stream()
+                    .map(CentroDeCosto::getIdCentroDeCosto)
+                    .collect(Collectors.toList());
+
+            List<Map<String, Object>> ascendientes = centroDeCostoRepo.obtenerAscendientes(idsParaBuscar);
+            List<Map<String, Object>> descendientes = List.of();
+            Map<Long, Map<String, Object>> mapaFiltrado = new HashMap<>();
+            for (Map<String, Object> nodo : ascendientes) {
+                mapaFiltrado.put(((Number) nodo.get("id")).longValue(), nodo);
+            }
+            for (Map<String, Object> nodo : descendientes) {
+                mapaFiltrado.put(((Number) nodo.get("id")).longValue(), nodo);
+            }
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO,
+                    NodeTree.buildTree(new ArrayList<>(mapaFiltrado.values()), null));
+        }catch (Exception e){
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  MENSAJE_ERRORINESPERADO);
+        }
+
+
+
+    }
+
+
+    /**
+     * Metodo que devuelve la jerarquia completa del id o nombre del centro de costo dado
+     * Solo se acepta un parametro de los dos
+     * @param id el id
+     * @param nombre el nombre
+     * @return la jerarquia
+     */
+    @Override
+    public Map<String, Object> obtenerRama(Long id, String nombre) {
+        Long idParaBuscar = id;
+        if (idParaBuscar == null) {
+            if (nombre == null || nombre.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, MENSAJE_VACIO);
+            }
+            Optional<CentroDeCosto> nodoEncontrado = centroDeCostoRepo.findByNombreIgnoreCase(nombre);
+            if (nodoEncontrado.isPresent()) {
+                idParaBuscar = nodoEncontrado.get().getIdCentroDeCosto();
+            } else {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
+            }
+        }
+        else {
+            if (!centroDeCostoRepo.existsById(idParaBuscar)) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
+            }
+        }
+        try {
+            List<Map<String, Object>> ascendientes = centroDeCostoRepo.obtenerAscendientes(List.of(idParaBuscar));
+            List<Map<String, Object>> descendientes = centroDeCostoRepo.obtenerDescendientes(List.of(idParaBuscar));
+            Map<Long, Map<String, Object>> mapaFiltrado = new HashMap<>();
+            for (Map<String, Object> nodo : ascendientes) {
+                mapaFiltrado.put(((Number) nodo.get("id")).longValue(), nodo);
+            }
+            for (Map<String, Object> nodo : descendientes) {
+                mapaFiltrado.put(((Number) nodo.get("id")).longValue(), nodo);
+            }
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO,  NodeTree.buildTree(new ArrayList<>(mapaFiltrado.values()), null));
+        } catch (Exception e) {
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
     }
 

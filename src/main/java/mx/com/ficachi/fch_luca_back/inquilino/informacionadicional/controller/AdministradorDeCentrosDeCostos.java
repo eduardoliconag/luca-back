@@ -33,10 +33,11 @@ public class AdministradorDeCentrosDeCostos {
 
     /**
      * Permite obtener los centros de costos que le corresponden a la BD actual.
+     * Admite el parametro nombre para que devuelva unicamente los centros de costo que contenga ese nombre o su hijo
      */
     @GetMapping("/obtener-centros-de-costos")
-    public ResponseEntity<?> obtenerCentrosDeCostos() {
-        return ResponseEntity.ok().body(centroDeCostosServ.obtenerCentrosDeCostos());
+    public ResponseEntity<?> obtenerCentrosDeCostos(String nombre) {
+        return ResponseEntity.ok().body(centroDeCostosServ.obtenerCentrosDeCostos(nombre));
     }
 
     /**
@@ -118,20 +119,66 @@ public class AdministradorDeCentrosDeCostos {
     /**
      * Obtiene los datos de la BD centros_de_costos para mostrarlos en un page
      * @param pageable Cadena que obtiene la cantidad de registros a leer
+     * @param nombre Si hay un valor, devuelve los q empiezan con el nombre dado
      * @return lista completa de los centros de costos pedidos
      */
     @GetMapping("/extraer-page-centro-costos")
     public ResponseEntity<?> page(Pageable pageable, String nombre) {
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
-                centroDeCostosServ.page(pageable, nombre)
-        );
+                centroDeCostosServ.page(pageable, nombre));
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = respuestaDelHelper.getBody();
             if (body != null && body.containsKey(KEY_RESULTADO)) {
                 return ResponseEntity.ok(body.get(KEY_RESULTADO));
             } else {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body("Respuesta de servicio exitosa pero malformada.");
+                        .body(MENSAJE_ERROR_RESPUESTAMALFORMADA);
+            }
+        } else {
+            return respuestaDelHelper;
+        }
+    }
+
+    /**
+     * Metodo que devuelve la jerarquia completa del id o nombre del centro de costo dado
+     * Solo se acepta un parametro de los dos
+     * @param centroCostoID el id
+     * @param nombre el nombre
+     * @return la jerarquia
+     */
+    @GetMapping("/devolver-jerarquia")
+    public ResponseEntity<?> devolverJerarquia(Long centroCostoID, String nombre) {
+        ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
+                centroDeCostosServ.obtenerRama(centroCostoID, nombre));
+        if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> body = respuestaDelHelper.getBody();
+            if (body != null && body.containsKey(KEY_RESULTADO)) {
+                return ResponseEntity.ok(body.get(KEY_RESULTADO));
+            } else {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(MENSAJE_ERROR_RESPUESTAMALFORMADA);
+            }
+        } else {
+            return respuestaDelHelper;
+        }
+    }
+
+    /**
+     * Metodo que va devolviendo los centros de costo q comienzan con el nombre dado
+     * @param nombre conjunto de caracteres a buscar
+     * @return lista con la jerarquia de todos los nodos que comienzan con el nombre dado
+     */
+    @GetMapping("/buscar-jerarquia")
+    public ResponseEntity<?> buscarJerarquia(String nombre) {
+        ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
+                centroDeCostosServ.buscarJerarquia(nombre));
+        if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> body = respuestaDelHelper.getBody();
+            if (body != null && body.containsKey(KEY_RESULTADO)) {
+                return ResponseEntity.ok(body.get(KEY_RESULTADO));
+            } else {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(MENSAJE_ERROR_RESPUESTAMALFORMADA);
             }
         } else {
             return respuestaDelHelper;
