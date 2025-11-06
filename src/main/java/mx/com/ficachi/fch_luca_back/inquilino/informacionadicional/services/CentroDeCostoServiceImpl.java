@@ -150,18 +150,15 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
     /**
      * Metodo que va devolviendo los centros de costo q comienzan con el nombre dado
      * @param nombre conjunto de caracteres a buscar
-     * @return lista con la jerarquia de todos los nodos que comienzan con el nombre dado
+     * @return lista con la jerarquia de todos los nodos que contienen con el nombre dado
      */
     @Override
     public Map<String, Object> buscarJerarquia(String nombre) {
-        if (nombre == null || nombre.isEmpty()) {
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
+        if (nombre == null ) {
+            nombre = "";
         }
         try{
             List<CentroDeCosto> nodosEncontrados = centroDeCostoRepo.findByNombreContainingIgnoreCase(nombre);
-            if (nodosEncontrados.isEmpty()) {
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
-            }
             List<Long> idsParaBuscar = nodosEncontrados.stream()
                     .map(CentroDeCosto::getIdCentroDeCosto)
                     .collect(Collectors.toList());
@@ -180,9 +177,6 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
         }catch (Exception e){
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  MENSAJE_ERRORINESPERADO);
         }
-
-
-
     }
 
 
@@ -227,6 +221,4 @@ public class CentroDeCostoServiceImpl implements CentroDeCostoService{
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
     }
-
-
 }

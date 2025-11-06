@@ -36,6 +36,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         dx.producto,
         cc.nombre AS centro_de_costo,
         dcx.estatus_sat,
+        dcx.estatus,
         dx.subtotal,
         dx.descuento,
         dx.impuesto_trasladado_iva,

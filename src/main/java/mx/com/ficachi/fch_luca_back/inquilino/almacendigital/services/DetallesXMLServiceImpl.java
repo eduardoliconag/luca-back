@@ -97,17 +97,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             folio = seriefolio[1];
         }
         /* Lista estatus:
-            1 = cancelado  (cancelados, con incidencias y descartados)
-            2 = verificado (verificados y con incidencias)
+            1 = cancelado
+            2 = vigentes
             3 = Todos los estatus */
         Integer estatus;
         switch ((Integer) filtrosMap.getOrDefault("estatus", 1)) {
             case 1 -> estatus = 0;
-            case 2 -> estatus = 3;
+            case 2 -> estatus = 1;
             case 3 -> estatus = null;
             default -> throw new IllegalStateException("Unexpected estatus: " + filtrosMap.get("estatus"));
         }
-        Pageable pageable = PageRequest.of(page, 30);
+        Pageable pageable = PageRequest.of(page, 30); //todo: regresar a 30
         if (esEmision) {
             fechaEmision = diaEmision + "-" + periodo + "-" + ejercicio;
             fechaTimbrado = null;
@@ -119,14 +119,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             fechaEmision = periodo + "-" + ejercicio;
             fechaTimbrado = fechaEmision;
         }
-//        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
-//                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
-//
-//        if (estatus != null && estatus == 0 &&  cacheTemporalRedis != null   &&!cacheTemporalRedis.estaVacio()) {
-//            return adherirXmlCanceladosTemporales(pageFormateado);
-//        }
-        return detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
                 tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
+
+        if (estatus != null && estatus == 1 ) {  // Si desea vigentes
+            System.out.println("------------------------------VIGENTES----------------------------------------");
+            return adherirXmlTemporales(pageFormateado, 1);
+        }
+
+        if (estatus != null && estatus == 0 ) {  // Si desea cancelados
+            System.out.println("------------------------------CANCELADOS----------------------------------------");
+            return adherirXmlTemporales(pageFormateado, 0);
+        }
+
+        if (estatus == null) {  // Si desea todos
+            System.out.println("------------------------------TODOS----------------------------------------");
+            return adherirXmlTemporales(pageFormateado, 3);
+        }
+
+        return pageFormateado;
     }
 
 
@@ -593,7 +604,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         } else {
             cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, null, estatus);
         }
-
         System.out.println("agregando " + idXMLCambiarEstatus + " de " + estatusAnterior + " a " + estatus );
         cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, estatusAnterior, estatus);
 
@@ -601,19 +611,132 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
 
+
+
+    public Page<Map<String, Object>> adherirXmlTemporales(Page<Map<String, Object>> pageOriginal, int estadoFiltro) {
+
+        List<Map<String, Object>> listOriginal = pageOriginal.getContent();
+        Map<Long, Integer> mapaEstatusTemporales = new HashMap<>();
+        cacheTemporalRedis.obtenerIdsPorEstatus(0).forEach(id -> mapaEstatusTemporales.put(id, 0)); // Cancelado
+        cacheTemporalRedis.obtenerIdsPorEstatus(1).forEach(id -> mapaEstatusTemporales.put(id, 1)); // Vigente
+        cacheTemporalRedis.obtenerIdsPorEstatus(2).forEach(id -> mapaEstatusTemporales.put(id, 2)); // Descartado
+        cacheTemporalRedis.obtenerIdsPorEstatus(3).forEach(id -> mapaEstatusTemporales.put(id, 3)); // Verificado
+        cacheTemporalRedis.obtenerIdsPorEstatus(4).forEach(id -> mapaEstatusTemporales.put(id, 4)); // Descartado y Cancelado
+        logger.log(Level.INFO, "Mapa de estatus temporales COMPLETO: {0}", mapaEstatusTemporales);
+        if (mapaEstatusTemporales.isEmpty()) {
+            return pageOriginal;
+        }
+        List<Map<String, Object>> listaConsolidada = new ArrayList<>();
+        Set<Long> idsYaEnPagina = new HashSet<>();
+
+        for (Map<String, Object> filaOriginal : listOriginal) {
+            Map<String, Object> filaModificable = new HashMap<>(filaOriginal);
+            Long idDeFila = ((Number) filaModificable.get("id_detalle_xml")).longValue();
+            Integer estatusTemporal = mapaEstatusTemporales.get(idDeFila);
+            if (estatusTemporal != null) {
+                filaModificable.put("estatus", estatusTemporal);
+            }
+            listaConsolidada.add(filaModificable);
+            idsYaEnPagina.add(idDeFila);
+        }
+        List<Long> idsPorAdherir = new ArrayList<>();
+        for (Long idTemporal : mapaEstatusTemporales.keySet()) {
+            if (!idsYaEnPagina.contains(idTemporal)) {
+                idsPorAdherir.add(idTemporal);
+            }
+        }
+        if (!idsPorAdherir.isEmpty()) {
+            logger.log(Level.INFO, "Adhiriendo {0} IDs de Redis que no estaban en la página", idsPorAdherir.size());
+
+            List<Map<String, Object>> filasPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(idsPorAdherir);
+
+            for (Map<String, Object> filaNueva : filasPorAdherir) {
+                Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
+                Long idNuevo = ((Number) filaNuevaModificable.get("id_detalle_xml")).longValue();
+                Integer estatusTemp = mapaEstatusTemporales.get(idNuevo);
+
+                if (estatusTemp != null) {
+                    filaNuevaModificable.put("estatus", estatusTemp);
+                }
+                listaConsolidada.add(filaNuevaModificable);
+            }
+        }
+
+        List<Map<String, Object>> listaFiltradaFinal;
+        if (estadoFiltro == 3) {
+            listaFiltradaFinal = listaConsolidada;
+        } else {
+            Set<Integer> estatusPermitidos = new HashSet<>();
+            if (estadoFiltro == 0) {
+                estatusPermitidos.addAll(Set.of(0, 2, 4));
+            } else if (estadoFiltro == 1) {
+                estatusPermitidos.addAll(Set.of(1, 3));
+            }
+
+            listaFiltradaFinal = listaConsolidada.stream()
+                    .filter(fila -> {
+                        Object estatusObj = fila.get("estatus");
+                        if (estatusObj == null) return false;
+
+                        Integer estatusFinal = ((Number) estatusObj).intValue();
+                        return estatusPermitidos.contains(estatusFinal);
+                    })
+                    .toList();
+        }
+        return new PageImpl<>(
+                listaFiltradaFinal,
+                pageOriginal.getPageable(),
+                listaFiltradaFinal.size()
+        );
+    }
+
+
+
+
+
+
+
+
+
+
+
 //    /**
-//     * Metodo opcional de obtenerDetallesXml, que si el estatus es cancelado, mostrara los
-//     * cancelados en la DB y añadira los xml cancelados durante esa sesion que no estan en
-//     * la DB
-//     * @param pageOriginal
-//     * @return page con todos los xml cancelados
+//     * Metodo opcional de obtenerDetallesXml
+//     * @param pageOriginal el listado completo de los detalles guardados en la DB
+//     * @return page con todos los xml incluidos los estatus
 //     */
-//    public Page<Map<String, Object>> adherirXmlCanceladosTemporales(Page<Map<String, Object>> pageOriginal){
+//    public Page<Map<String, Object>> adherirXmlTemporales(Page<Map<String, Object>> pageOriginal, int estado){
 //        List<Map<String, Object>> listOriginal = pageOriginal.getContent();
-//        List<Long> idsTemporales = cacheTemporalRedis.obtenerTodosLosIds();
-//        List<Map<String, Object>> listPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(idsTemporales);
-//        List<Map<String, Object>> listCompleta = new ArrayList<>(listOriginal);
-//        listCompleta.addAll(listPorAdherir);
-//        return new PageImpl<>(listCompleta);
+//        List<Map<String, Object>> listModificada = new ArrayList<>();
+//        Map<Long, Integer> mapaEstatusTemporales = new HashMap<>();
+//        if (estado == 0 || estado == 3) {
+//            cacheTemporalRedis.obtenerIdsPorEstatus(0).forEach(id -> mapaEstatusTemporales.put(id, 0)); // Cancelado
+//            cacheTemporalRedis.obtenerIdsPorEstatus(2).forEach(id -> mapaEstatusTemporales.put(id, 2)); // Descartado
+//            logger.log(Level.INFO, "Xml cancelados temporalmente: {0}", cacheTemporalRedis.obtenerIdsPorEstatus(0));
+//            logger.log(Level.INFO, "Xml descartados temporalmente: {0}", cacheTemporalRedis.obtenerIdsPorEstatus(2));
+//        }
+//        if (estado == 1 || estado == 3) {
+//            cacheTemporalRedis.obtenerIdsPorEstatus(1).forEach(id -> mapaEstatusTemporales.put(id, 1)); // Vigente
+//            logger.log(Level.INFO, "Xml vigentes temporalmente: {0}", cacheTemporalRedis.obtenerIdsPorEstatus(1));
+//
+//        }
+//        if (estado == 3){
+//            cacheTemporalRedis.obtenerIdsPorEstatus(3).forEach(id -> mapaEstatusTemporales.put(id, 3)); // Verificado
+//            cacheTemporalRedis.obtenerIdsPorEstatus(4).forEach(id -> mapaEstatusTemporales.put(id, 4)); // Descartado y Cancelado
+//            logger.log(Level.INFO, "Xml verificados temporalmente: {0}", cacheTemporalRedis.obtenerIdsPorEstatus(3));
+//            logger.log(Level.INFO, "Xml descartados y cancelados temporalmente: {0}", cacheTemporalRedis.obtenerIdsPorEstatus(4));
+//        }
+//        logger.log(Level.INFO, "Contenido FINAL del mapa de estatus temporales: {0}", mapaEstatusTemporales);
+//
+//        for (Map<String, Object> filaOriginal : listOriginal) {
+//            Map<String, Object> filaModificable = new HashMap<>(filaOriginal);
+//            Long idDeFila = ((Number) filaOriginal.get("idDetalleXml")).longValue();
+//            Integer estatusTemporal = mapaEstatusTemporales.get(idDeFila);
+//            if (estatusTemporal != null) {
+//                filaModificable.put("estatus", estatusTemporal);
+//            }
+//            listModificada.add(filaModificable);
+//        }
+//        return new PageImpl<>(listModificada, pageOriginal.getPageable(), pageOriginal.getTotalElements());
 //    }
 }
