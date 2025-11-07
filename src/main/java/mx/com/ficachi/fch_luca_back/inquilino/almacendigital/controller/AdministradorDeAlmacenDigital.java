@@ -233,8 +233,7 @@ public class AdministradorDeAlmacenDigital {
     }
 
      /**
-     * Metodo para cambiar entre cancelado y No cancelado
-     *
+     * Metodo para cambiar entre estatus
      * @param idXMLCambiarEstatus el id de Detalles que se va a cambiar
        @param estatus
         * 0=Cancelado

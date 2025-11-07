@@ -249,111 +249,27 @@ public class ArchivosDetallesXML {
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-            XSSFSheet sheet = workbook.createSheet("DETALLES XML");
+            List<Map<String, String>> incidencias =  (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+            Set<String> archivosUnicos =(Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+
+            boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
+
             XSSFFont fontNormal = workbook.createFont();
             fontNormal.setBold(false);
-
             XSSFFont fontBold = workbook.createFont();
             fontBold.setBold(true);
-
-            XSSFCellStyle styleHeader = workbook.createCellStyle();
-            styleHeader.setFont(fontBold);
-            styleHeader.setAlignment(HorizontalAlignment.LEFT);
 
             XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
             XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
             XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
-            XSSFCellStyle styleContent = workbook.createCellStyle();
-            styleContent.setAlignment(HorizontalAlignment.LEFT);
+            XSSFCellStyle styleIncidencias = generarIncidenciasStyle(workbook);
 
-            List<Map<String, String>> incidencias =
-                    (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
 
-            Set<String> archivosUnicos =
-                    (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
-
-            String nombreEmpresa = empresaRepository.
-                    obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
-            String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
-            boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
-            String fileNameForReport = unArchivo ? archivosUnicos.iterator().next() : null;
-            int rowNum = 0;
-
-            // Header information - merged across columns 0-7
-            Row rowFecha = sheet.createRow(rowNum++);
-            XSSFCell celdaFecha = (XSSFCell) rowFecha.createCell(0);
-            XSSFRichTextString rsFecha = new XSSFRichTextString();
-            rsFecha.append("Fecha de Descarga: ", fontBold);
-            rsFecha.append(fechaDescarga, fontNormal);
-            celdaFecha.setCellValue(rsFecha);
-            celdaFecha.setCellStyle(styleHeader);
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
-
-            Row rowEmpresa = sheet.createRow(rowNum++);
-            XSSFCell celdaEmpresa = (XSSFCell) rowEmpresa.createCell(0);
-            XSSFRichTextString rsEmpresa = new XSSFRichTextString();
-            rsEmpresa.append("Empresa: ", fontBold);
-            rsEmpresa.append(nombreEmpresa, fontNormal);
-            celdaEmpresa.setCellValue(rsEmpresa);
-            celdaEmpresa.setCellStyle(styleHeader);
-            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
-
-            Row rowEjercicioPeriodo = sheet.createRow(rowNum++);
-            XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
-            XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
-            rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-            rsEjercicioPeriodo.append(incidenciasData.get("ejercicio") + "-" +
-                                                incidenciasData.get("periodo"), fontNormal);
-            celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
-            celdaEjercicioPeriodo.setCellStyle(styleHeader);
-            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
-
-            if (unArchivo) {
-                Row rowArchivo = sheet.createRow(rowNum++);
-                XSSFCell celdaArchivo = (XSSFCell) rowArchivo.createCell(0);
-                XSSFRichTextString rsArchivo = new XSSFRichTextString();
-                rsArchivo.append("Archivo: ", fontBold);
-                rsArchivo.append(fileNameForReport, fontNormal);
-                celdaArchivo.setCellValue(rsArchivo);
-                celdaArchivo.setCellStyle(styleHeader);
-                sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
-            }
-
-            Row rowLegend = sheet.createRow(rowNum++);
-            XSSFCell legendCell = (XSSFCell) rowLegend.createCell(0);
-            XSSFRichTextString rsLeyenda = new XSSFRichTextString();
-            rsLeyenda.append("A continuación, se detallan los ", fontNormal);
-            rsLeyenda.append("errores ", fontBold);
-            rsLeyenda.append("o ", fontNormal);
-            rsLeyenda.append("inconsistencias ", fontBold);
-            rsLeyenda.append("en los archivos cargados. ", fontNormal);
-            legendCell.setCellValue(rsLeyenda);
-            legendCell.setCellStyle(styleContent);
-            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
-
-            Row headerRow = sheet.createRow(rowNum);
-            if (unArchivo) {
-                setCell(headerRow, 0, "#", styleNumeracion);
-                setCell(headerRow, 1, "Tipo de Error", styleHeaderTable);
-
-            } else {
-                setCell(headerRow, 0, "#", styleNumeracion);
-                setCell(headerRow, 1, "Archivo", styleHeaderTable);
-                setCell(headerRow, 2, "Tipo de Error", styleHeaderTable);
-            }
-
-            if (incidencias != null && !incidencias.isEmpty()) {
-                llenarCeldasIncidencias(incidencias, sheet, fontNormal, fontBold, unArchivo, workbook);
-            }
-
-            sheet.setColumnWidth(0, 4 * 256);
-            if (unArchivo) {
-                sheet.setColumnWidth(1, 160 * 256);
-            } else {
-                sheet.setColumnWidth(1, 80 * 256);
-                sheet.setColumnWidth(2, 80 * 256);
-            }
-
+            llenarHojasPaginadas(
+                    workbook, incidencias, incidenciasData,
+                    fontNormal, fontBold, unArchivo,
+                    styleHeaderTable, styleNumeracion, styleIncidencias
+            );
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
 
@@ -361,6 +277,151 @@ public class ArchivosDetallesXML {
             logger.log(Level.SEVERE,
                     String.format("Error generating incidence Excel report: %s", e.getMessage()));
             return null;
+        }
+    }
+
+    private int crearCabeceraDeHoja(XSSFSheet sheet, XSSFWorkbook workbook, Map<String, Object> incidenciasData,
+                                    XSSFFont fontNormal, XSSFFont fontBold, boolean unArchivo) {
+
+        XSSFCellStyle styleHeader = workbook.createCellStyle();
+        styleHeader.setFont(fontBold);
+        styleHeader.setAlignment(HorizontalAlignment.LEFT);
+        XSSFCellStyle styleContent = workbook.createCellStyle();
+        styleContent.setAlignment(HorizontalAlignment.LEFT);
+
+        String nombreEmpresa = empresaRepository.obtenerRazonSocialConRegimenSocietario(TenantContext.getCurrentTenant());
+        String fechaDescarga = Utilities.convertirFecha(String.valueOf(LocalDate.now()));
+        String fileNameForReport = unArchivo ? ((Set<String>) incidenciasData.get(CADENA_ARCHIVO)).iterator().next() : null;
+
+        int rowNum = 0;
+
+        Row rowFecha = sheet.createRow(rowNum++);
+        XSSFCell celdaFecha = (XSSFCell) rowFecha.createCell(0);
+        XSSFRichTextString rsFecha = new XSSFRichTextString();
+        rsFecha.append("Fecha de Descarga: ", fontBold);
+        rsFecha.append(fechaDescarga, fontNormal);
+        celdaFecha.setCellValue(rsFecha);
+        celdaFecha.setCellStyle(styleHeader);
+        sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
+
+
+        Row rowEmpresa = sheet.createRow(rowNum++);
+        XSSFCell celdaEmpresa = (XSSFCell) rowEmpresa.createCell(0);
+        XSSFRichTextString rsEmpresa = new XSSFRichTextString();
+        rsEmpresa.append("Empresa: ", fontBold);
+        rsEmpresa.append(nombreEmpresa, fontNormal);
+        celdaEmpresa.setCellValue(rsEmpresa);
+        celdaEmpresa.setCellStyle(styleHeader);
+        sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+
+        Row rowEjercicioPeriodo = sheet.createRow(rowNum++);
+        XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
+        XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
+        rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
+        rsEjercicioPeriodo.append(incidenciasData.get("ejercicio") + "-" +
+                incidenciasData.get("periodo"), fontNormal);
+        celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
+        celdaEjercicioPeriodo.setCellStyle(styleHeader);
+        sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+
+        if (unArchivo) {
+            Row rowArchivo = sheet.createRow(rowNum++);
+            XSSFCell celdaArchivo = (XSSFCell) rowArchivo.createCell(0);
+            XSSFRichTextString rsArchivo = new XSSFRichTextString();
+            rsArchivo.append("Archivo: ", fontBold);
+            rsArchivo.append(fileNameForReport, fontNormal);
+            celdaArchivo.setCellValue(rsArchivo);
+            celdaArchivo.setCellStyle(styleHeader);
+            sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+        }
+
+        Row rowLegend = sheet.createRow(rowNum++);
+        XSSFCell legendCell = (XSSFCell) rowLegend.createCell(0);
+        XSSFRichTextString rsLeyenda = new XSSFRichTextString();
+        rsLeyenda.append("A continuación, se detallan los ", fontNormal);
+        rsLeyenda.append("errores ", fontBold);
+        rsLeyenda.append("o ", fontNormal);
+        rsLeyenda.append("inconsistencias ", fontBold);
+        rsLeyenda.append("en los archivos cargados. ", fontNormal);
+        legendCell.setCellValue(rsLeyenda);
+        legendCell.setCellStyle(styleContent);
+        sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
+
+        Row headerRow = sheet.createRow(rowNum);
+        XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
+        XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
+        XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
+
+        if (unArchivo) {
+            setCell(headerRow, 0, "#", styleNumeracion);
+            setCell(headerRow, 1, "Tipo de Error", styleHeaderTable);
+
+        } else {
+            setCell(headerRow, 0, "#", styleNumeracion);
+            setCell(headerRow, 1, "Archivo", styleHeaderTable);
+            setCell(headerRow, 2, "Tipo de Error", styleHeaderTable);
+        }
+        sheet.setColumnWidth(0, 4 * 256);
+        if (unArchivo) {
+            sheet.setColumnWidth(1, 160 * 256);
+        } else {
+            sheet.setColumnWidth(1, 80 * 256);
+            sheet.setColumnWidth(2, 80 * 256);
+        }
+        return rowNum + 1;
+    }
+
+    private void llenarHojasPaginadas(XSSFWorkbook workbook, List<Map<String, String>> incidencias,
+                                      Map<String, Object> incidenciasData, XSSFFont fontNormal,
+                                      XSSFFont fontBold, boolean unArchivo,
+                                      XSSFCellStyle styleHeaderTable, XSSFCellStyle styleNumeracion,
+                                      XSSFCellStyle styleIncidencias) {
+
+        int totalIncidencias = incidencias.size();
+        int sheetNum = 1;
+        XSSFSheet currentSheet = null;
+        int rowNum = 0;
+        int incidenceIndex = 1;
+
+        for (int i = 0; i < totalIncidencias; i++) {
+
+            if (i % 500 == 0) {
+
+
+                currentSheet = workbook.createSheet("XML-" + sheetNum);
+                sheetNum++;
+
+                rowNum = crearCabeceraDeHoja(
+                        currentSheet, workbook, incidenciasData,
+                        fontNormal, fontBold, unArchivo
+                );
+
+                incidenceIndex = 1;
+            }
+
+            Map<String, String> incidenciaMap = incidencias.get(i);
+            Row dataRow = currentSheet.createRow(rowNum++);
+
+            String archivo = incidenciaMap.get(CADENA_ARCHIVO);
+            String incidencia = incidenciaMap.get(CADENA_INCIDENCIA);
+            if (incidencia.startsWith(", ")) {
+                incidencia = incidencia.replaceFirst(",\\s*", "");
+            }
+            incidencia = Character.toUpperCase(incidencia.charAt(0)) + incidencia.substring(1);
+            XSSFRichTextString richTextIncidencia = createRichTextIncidencia(incidencia, fontNormal, fontBold);
+
+            if (unArchivo) {
+                setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleNumeracion);
+                XSSFCell incidenciaCell = (XSSFCell) dataRow.createCell(1);
+                incidenciaCell.setCellValue(richTextIncidencia);
+                incidenciaCell.setCellStyle(styleIncidencias);
+            } else {
+                setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleNumeracion);
+                setCell(dataRow, 1, archivo, styleIncidencias);
+                XSSFCell incidenciaCellVarios = (XSSFCell) dataRow.createCell(2);
+                incidenciaCellVarios.setCellValue(richTextIncidencia);
+                incidenciaCellVarios.setCellStyle(styleIncidencias);
+            }
         }
     }
 

@@ -35,7 +35,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         dcx.tipo_cambio,
         dx.producto,
         cc.nombre AS centro_de_costo,
-        dcx.estatus_sat,
         dcx.estatus,
         dx.subtotal,
         dx.descuento,
@@ -65,8 +64,8 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         AND (:producto IS NULL OR dx.producto LIKE CONCAT('%', :producto, '%'))
         AND (:centro IS NULL OR dx.id_centro_de_costo = :centro)
         AND (
-        (:filtrarNulos = FALSE AND (:estatus_sat IS NULL OR dcx.estatus_sat = :estatus_sat))
-        OR (:filtrarNulos = TRUE AND dcx.estatus_sat IS NULL)
+        (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
+        OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
         )
         ORDER BY  dcx.fecha_emision, dcx.id_catalogo_cfdi  
         """, nativeQuery = true)
@@ -75,7 +74,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
                                                  @Param("serieFolio") String serieFolio,@Param("emisor") String emisor,
                                                  @Param("uso") String uso, @Param("tipo") String tipo, @Param("metodo") String metodo,
                                                  @Param("formaPago") Integer formaPago, @Param("producto") String producto,
-                                                 @Param("centro") Integer centro, @Param("estatus_sat") Integer estatus_sat,
+                                                 @Param("centro") Integer centro, @Param("estatus") Integer estatus,
                                                  @Param("filtrarNulos") boolean filtrarNulos, Pageable pageable,
                                                  @Param("serie") String serie, @Param("folio") String folio);
 
