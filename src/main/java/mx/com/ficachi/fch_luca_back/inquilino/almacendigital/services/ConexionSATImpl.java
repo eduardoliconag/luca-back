@@ -55,7 +55,7 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /**
-     * Método para buscar credenciales (llave y certificado) de una empresa en el sistema.
+     * Méthod para buscar credenciales (llave y certificado) de una empresa en el sistema.
      *  <li>0 - Ambos archivos encontrados.</li>
      *  <li>4 - Error o archivos no encontrados.</li>
      */

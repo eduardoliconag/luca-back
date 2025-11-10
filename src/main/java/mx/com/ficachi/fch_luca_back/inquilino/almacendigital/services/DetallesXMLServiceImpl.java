@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
@@ -10,6 +11,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.Export
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemporalRedis;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -37,6 +39,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final DetallesXMLRepository detallesXMLRepository;
     private final ExportacionDetallesXMLRepository exportacionDetallesXMLRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
+    private final CentroDeCostoRepository centroDeCostoRepository;
     private final ClavesProductosServiciosRepository clavesProductosServiciosRepository;
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
@@ -49,14 +52,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                                   ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
                                   DatosCFDIXMLRepository datosCFDIXMLRepository,
                                   ClavesProductosServiciosRepository clavesProductosServiciosRepository,
-                                  ArchivoRepository archivoRepository, CacheTemporalRedis
-                                              cacheTemporalRedis) {
+                                  ArchivoRepository archivoRepository, CacheTemporalRedis cacheTemporalRedis,
+                                  CentroDeCostoRepository centroDeCostoRepository) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
         this.archivoRepository = archivoRepository;
         this.cacheTemporalRedis = cacheTemporalRedis;
+        this.centroDeCostoRepository = centroDeCostoRepository;
         this.detallesXMLServiceImplProxy = this;
     }
 
@@ -120,21 +124,23 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             fechaEmision = periodo + "-" + ejercicio;
             fechaTimbrado = fechaEmision;
         }
-        Page<Map<String, Object>> pageFormateado = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
-                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
+
         if (estatus != null && estatus == 3 ) {  // Si desea verificados
-            return adherirXmlTemporales(pageFormateado, 3);
+            return adherirXmlTemporales(3, pageable, fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+                    tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
         }
 
         if (estatus != null && estatus == 0 ) {  // Si desea cancelados
-            return adherirXmlTemporales(pageFormateado, 0);
+            return adherirXmlTemporales(0, pageable, fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+                    tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
         }
 
         if (estatus == null) {
-            return adherirXmlTemporales(pageFormateado, 5);
+            return adherirXmlTemporales(5, pageable, fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+                    tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
         }
 
-        return pageFormateado;
+        return null;
     }
 
 
@@ -607,14 +613,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
 
-
     /**
      * Metodo complementario de extraerDetalles, este adhiere los xml que han sido cambiado de estatus temporalmente en redis
-     * @param pageOriginal todos los detalles que se obtuvieron con los filtros
      * @param estadoFiltro los xml q se van a querer obtener
      * @return el page con todos los xml
      */
-    public Page<Map<String, Object>> adherirXmlTemporales(Page<Map<String, Object>> pageOriginal, int estadoFiltro) {
+    public Page<Map<String, Object>> adherirXmlTemporales(int estadoFiltro, Pageable pageable,
+                                                          String fechaEmision, String fechaTimbrado, String serieFolio, String emisor,
+                                                          String uso, String tipo, String metodo, Integer formaPago, String producto,
+                                                          Integer centro, Integer estatus, boolean filtrarNulos, String serie, String folio) {
+
+        Page<Map<String, Object>> pageOriginal = detallesXMLRepository.obtenerDetallesXML(fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
+
 
         List<Map<String, Object>> listOriginal = pageOriginal.getContent();
         Map<Long, Integer> mapaEstatusTemporales = new HashMap<>();
@@ -639,17 +650,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             idsYaEnPagina.add(idDeFila);
         }
         List<Long> idsPorAdherir = new ArrayList<>();
-        for (Long idTemporal : mapaEstatusTemporales.keySet()) {
-            if (!idsYaEnPagina.contains(idTemporal)) {idsPorAdherir.add(idTemporal);}
-        }
-        if (!idsPorAdherir.isEmpty()) {
-            List<Map<String, Object>> filasPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(idsPorAdherir);
-            for (Map<String, Object> filaNueva : filasPorAdherir) {
-                Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
-                Long idNuevo = ((Number) filaNuevaModificable.get("id_detalle_xml")).longValue();
-                Integer estatusTemp = mapaEstatusTemporales.get(idNuevo);
-                if (estatusTemp != null) {filaNuevaModificable.put(KEY_ESTATUS, estatusTemp);}
-                listaConsolidada.add(filaNuevaModificable);
+        long totalAdherido = 0;
+        if (pageable.getPageNumber() == 0) {
+            for (Long idTemporal : mapaEstatusTemporales.keySet()) {
+                if (!idsYaEnPagina.contains(idTemporal)) {idsPorAdherir.add(idTemporal);}
+            }
+            if (!idsPorAdherir.isEmpty()) {
+                List<Map<String, Object>> filasPorAdherir = detallesXMLRepository.obtenerDetalleDeVariosXML(idsPorAdherir, fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
+                        tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
+                for (Map<String, Object> filaNueva : filasPorAdherir) {
+                    Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
+                    Long idNuevo = ((Number) filaNuevaModificable.get("id_detalle_xml")).longValue();
+                    Integer estatusTemp = mapaEstatusTemporales.get(idNuevo);
+                    if (estatusTemp != null) {filaNuevaModificable.put(KEY_ESTATUS, estatusTemp);}
+                    listaConsolidada.add(filaNuevaModificable);
+                }
+                totalAdherido = idsPorAdherir.size();
             }
         }
         List<Map<String, Object>> listaFiltradaFinal;
@@ -672,10 +688,39 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                     })
                     .toList();
         }
+        long totalElements = (pageable.getPageNumber() == 0)
+                ? pageOriginal.getTotalElements() + totalAdherido
+                : pageOriginal.getTotalElements();
         return new PageImpl<>(
                 listaFiltradaFinal,
-                pageOriginal.getPageable(),
-                listaFiltradaFinal.size()
+                pageable,
+                totalElements
         );
+    }
+
+
+    @Transactional
+    @Override
+    public Map<String, Object> asignarCentroCostos(List<Long> idDetalleXML, Long idCentroCostos) {
+        if (idDetalleXML == null || idCentroCostos == null) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
+        }
+        if (!centroDeCostoRepository.existsById(idCentroCostos)) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese centro de costo");
+        }
+        if (detallesXMLRepository.countByIdInList(idDetalleXML) != idDetalleXML.size()) {
+            return Map.of(
+                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS,
+                    KEY_MENSAJE, "Algunos IDs no existen. Se esperaban " + idDetalleXML.size()
+            );
+        }
+        try {
+
+//            detallesXMLRepository.actualizarCentroDeCostoParaIds(idDetalleXML, idCentroCostos);
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage());
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        }
     }
 }

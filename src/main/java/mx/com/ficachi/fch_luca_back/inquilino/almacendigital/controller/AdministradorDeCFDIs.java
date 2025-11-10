@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -38,17 +39,19 @@ public class AdministradorDeCFDIs {
     private final EmpresaRepository empresaRepo;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final ArchivosDetallesXML archivosDetallesXML;
+    private final PeticionHTTP peticionHTTP;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
-                                ArchivosDetallesXML archivosDetallesXML) {
+                                ArchivosDetallesXML archivosDetallesXML, PeticionHTTP peticionHTTP) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
         this.generarArchivoPDF = generarArchivoPDF;
         this.archivosDetallesXML = archivosDetallesXML;
+        this.peticionHTTP = peticionHTTP;
     }
 
     /**
@@ -447,13 +450,7 @@ public class AdministradorDeCFDIs {
      */
     @GetMapping("/obtener-resultado")
     public ResponseEntity<?> revisarResultado() {
-        Map<String, Object> respuesta = conexionSATServ.existeResultado();
-
-        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.OK).body(respuesta);
-        }
-
-        return ResponseEntity.ok(respuesta);
+        return peticionHTTP.ejecutarPeticionHttp(conexionSATServ::existeResultado);
     }
 
     /**

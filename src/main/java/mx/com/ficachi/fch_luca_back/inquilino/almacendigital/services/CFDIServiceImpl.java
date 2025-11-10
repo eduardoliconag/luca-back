@@ -121,6 +121,7 @@ public class CFDIServiceImpl implements CFDIService{
             }
         });
 
+        logger.log(Level.INFO, "Key del proceso de subida: " + keyProceso);
         ConexionSATImpl.setHilo(keyProceso, hilo);
     }
 

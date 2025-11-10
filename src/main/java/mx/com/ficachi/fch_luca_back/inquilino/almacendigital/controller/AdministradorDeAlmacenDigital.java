@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import com.itextpdf.text.DocumentException;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
@@ -247,6 +248,13 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<?> cambiarEstatusXML(Long idXMLCambiarEstatus, Integer estatus) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.cambiarStatusRedis(idXMLCambiarEstatus, estatus)
+        );
+    }
+
+    @PatchMapping("/asignar-centro-costos")
+    public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
+        return peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.asignarCentroCostos(asignacion.getIdDetalleXML(), asignacion.getIdCentroCostos())
         );
     }
 }

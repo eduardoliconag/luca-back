@@ -28,4 +28,6 @@ public interface DetallesXMLService {
 
     Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML);
 
+    Map<String, Object> asignarCentroCostos(List<Long> idDetalleXML, Long idCentroCostos);
+
 }
