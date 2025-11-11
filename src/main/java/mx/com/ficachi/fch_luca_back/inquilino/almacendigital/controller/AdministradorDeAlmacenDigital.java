@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import com.itextpdf.text.DocumentException;
+import jakarta.validation.constraints.NotNull;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -77,7 +79,6 @@ public class AdministradorDeAlmacenDigital {
 
     /**
      * Metodo el cual obtiene los datos de un xml especifico
-     *
      * @param idDetalleXML el ID del xml del que se desea obtener sus datos
      * @return retorna los datos del xml en un map
      */
@@ -234,9 +235,9 @@ public class AdministradorDeAlmacenDigital {
     }
 
      /**
-     * Metodo para cambiar entre estatus
-     * @param idXMLCambiarEstatus el id de Detalles que se va a cambiar
-       @param estatus
+     * Metodo para cambiar entre estatus en redis
+     * @ param idXMLCambiarEstatus el id de Detalles que se va a cambiar
+       @ param estatus
         * 0=Cancelado
         * 1=Vigente
         * 2=Descartado
@@ -245,12 +246,23 @@ public class AdministradorDeAlmacenDigital {
      * @return CODIGOS DE ESTATUS
      */
     @PostMapping("/cambiar-estatus-xml")
-    public ResponseEntity<?> cambiarEstatusXML(Long idXMLCambiarEstatus, Integer estatus) {
+    public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json) {
+        List<Long> ids;
+        if (((Integer) json.get("estatus"))  == -1 ){
+            ids  = new ArrayList<>();
+        }else {
+            ids = ((List<Integer>) json.get("idXMLCambiarEstatus")).stream().map(Integer::longValue).toList();
+        }
         return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.cambiarStatusRedis(idXMLCambiarEstatus, estatus)
+                detallesXMLService.cambiarStatusRedis(ids, (Integer) json.get("estatus"))
         );
     }
 
+    /**
+     * Metodo que modifica el campo id_centro de costos de la DB
+     * Recibe la lista de ids y el id del CC
+     * @return mapas de estado
+     */
     @PatchMapping("/asignar-centro-costos")
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->

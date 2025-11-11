@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DetallesXMLRepository;
@@ -63,7 +62,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         this.centroDeCostoRepository = centroDeCostoRepository;
         this.detallesXMLServiceImplProxy = this;
     }
-
+    String textoIdDetalleXml = "id_detalle_xml";
     /**
      * Metodo que procesa los filtros para la búsqueda de detalles de xml para que se pueda hacer la consulta a la base de datos
      *
@@ -504,7 +503,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         consulta.put("metodoPago", cfdi.get("metodo_pago"));
         consulta.put("formaPago", cfdi.get("id_forma_pago"));
         consulta.put(DATOSCFDIXML_TOTAL, cfdi.get(DATOSCFDIXML_TOTAL));
-        consulta.put("centroCosto", cfdi.get(DATOSCFDIXML_TOTAL));
+        consulta.put("centroCosto", cfdi.get(DATOSCFDIXML_TOTAL));// TODO
 
         List<Map<String, Object>> productos = new ArrayList<>();
         for (int i = 0; i < detallesXML.size(); i++) {
@@ -514,19 +513,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 continue; // No coincide, lo ignoro
             }
             Map<String, Object> producto = new HashMap<>();
-            String cantidad = formatoCantidad.format(new BigDecimal(String.valueOf(detalle.get("cantidad"))));
             BigDecimal precioUnitario = new BigDecimal(String.valueOf(detalle.get("precio_unitario")));
             BigDecimal total = new BigDecimal(String.valueOf(detalle.get(DATOSCFDIXML_TOTAL)));
             String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle
                     .get("id_clave_producto_servicio").toString());
 
-            producto.put("#", i + 1);
-            producto.put("idDetalleXML", detalle.get("id_detalle_xml"));
+            producto.put("idDetalleXML", detalle.get(textoIdDetalleXml));
             producto.put(DETALLESXML_PRODUCTO, detalle.get(DETALLESXML_PRODUCTO));
             producto.put("claveDescripcion", claveDescripcion);
-            producto.put("cantidad", cantidad);
-            producto.put("precioU", "$ " + Utilities.formatoPesos.format(precioUnitario));
-            producto.put("totalProd", "$ " + Utilities.formatoPesos.format(total));
+            producto.put("cantidad", detalle.get("cantidad"));
+            producto.put("precioU", precioUnitario);
+            producto.put("totalProd", total);
             producto.put("descuento", detalle.get("descuento"));
             producto.put("centroCosto", detalle.get("id_centro_de_costo"));
             productos.add(producto);
@@ -576,42 +573,82 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * Metodo que añade los id de los xml a redis, para que si el
      * usuario cambia el estatus, muestre los xml de la DB y los que
      * que estan en redis durante esa sesion.
-     * @param idXMLCambiarEstatus
+     * @param listaIdXMLCambiarEstatus
+     *         * -1=Verificar t o d o s
      *         * 0=Cancelado
      *         * 1=Vigente
      *         * 2=Descartado
      *         * 3=Verificado
      *         * 4=Descartado y Cancelado
      * @return estatus
+     *
+     * Este metodo no es lo mas optimizado posble, puesto q se hacen consultas en un bucle for, se puede optimizar
      */
     @Override
-    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatus) {
-        if (idXMLCambiarEstatus == null || estatus == null) {
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
+    public Map<String, Object> cambiarStatusRedis(List<Long> listaIdXMLCambiarEstatus, Integer estatus) {
+        try {
+            if (estatus == -1 && listaIdXMLCambiarEstatus.isEmpty()) {
+                return cambiarEstatusTodos(3);
+            } else if (estatus ==1 && listaIdXMLCambiarEstatus.isEmpty()) {
+                return cambiarEstatusTodos(1);
+            }
+            if (listaIdXMLCambiarEstatus.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Lista vacia para estatus 0, 2, 3, 4 no es valida");
+            }
+            for (Long idXMLCambiarEstatus : listaIdXMLCambiarEstatus) {
+                if (idXMLCambiarEstatus == null) {
+                    return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
+                }
+                if (!datosCFDIXMLRepository.existsById(idXMLCambiarEstatus)) {
+                    return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
+                }
+                int estatusAnterior = 1;
+                if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 0)){
+                    estatusAnterior = 0;
+                } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 2)){
+                    estatusAnterior = 2;
+                } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 3)) {
+                    estatusAnterior = 3;
+                } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 4)) {
+                    estatusAnterior = 4;
+                } else {
+                    cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, null, estatus);
+                }
+                cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, estatusAnterior, estatus);
+            }
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage());
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
-        if (!datosCFDIXMLRepository.existsById(idXMLCambiarEstatus)) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
-        }
-        if (estatus>4 || estatus<0) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, MENSAJE_SNFORMATO);
-        }
-        int estatusAnterior = 1;
-        if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 0)){
-            estatusAnterior = 0;
-        } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 2)){
-            estatusAnterior = 2;
-        } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 3)) {
-            estatusAnterior = 3;
-        } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 4)) {
-            estatusAnterior = 4;
-        } else {
-            cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, null, estatus);
-        }
-        cacheTemporalRedis.moverEstatus(idXMLCambiarEstatus, estatusAnterior, estatus);
-
         logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
+
+    /**
+     * Metodo auxiliar que verifica todos los xml en la db y en redis con estatus 1
+     * @return estatus
+     */
+    private Map<String, Object> cambiarEstatusTodos(int estatus) {
+        try {
+                datosCFDIXMLRepository.obtenerIdsDetallesXMLVigentes().forEach(id -> {
+                    boolean estaCancelado = cacheTemporalRedis.contieneIdEnEstatus(id, 0);
+                    boolean estaDescartado = cacheTemporalRedis.contieneIdEnEstatus(id, 2);
+                    boolean estaDescYCanc = cacheTemporalRedis.contieneIdEnEstatus(id, 4);
+                    if (!(estaCancelado || estaDescartado || estaDescYCanc)) {
+                        cacheTemporalRedis.moverEstatus(id, null, estatus);
+                        if (estatus == 1) {
+                            cacheTemporalRedis.moverEstatus(id, 3, estatus);
+                        }
+                    }
+                });
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage());
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        }
+        logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Todos los productos vigentes han pasado a ser verificados ");
+    }
+
 
     /**
      * Metodo complementario de extraerDetalles, este adhiere los xml que han sido cambiado de estatus temporalmente en redis
@@ -643,7 +680,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         for (Map<String, Object> filaOriginal : listOriginal) {
             Map<String, Object> filaModificable = new HashMap<>(filaOriginal);
-            Long idDeFila = ((Number) filaModificable.get("id_detalle_xml")).longValue();
+            Long idDeFila = ((Number) filaModificable.get(textoIdDetalleXml)).longValue();
             Integer estatusTemporal = mapaEstatusTemporales.get(idDeFila);
             if (estatusTemporal != null) {filaModificable.put(KEY_ESTATUS, estatusTemporal);}
             listaConsolidada.add(filaModificable);
@@ -660,7 +697,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                         tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, pageable, serie, folio);
                 for (Map<String, Object> filaNueva : filasPorAdherir) {
                     Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
-                    Long idNuevo = ((Number) filaNuevaModificable.get("id_detalle_xml")).longValue();
+                    Long idNuevo = ((Number) filaNuevaModificable.get(textoIdDetalleXml)).longValue();
                     Integer estatusTemp = mapaEstatusTemporales.get(idNuevo);
                     if (estatusTemp != null) {filaNuevaModificable.put(KEY_ESTATUS, estatusTemp);}
                     listaConsolidada.add(filaNuevaModificable);
@@ -697,26 +734,30 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 totalElements
         );
     }
-
-
+    /**
+     * Metodo que modifica el campo id_centro de costos de la DB
+     * @param idDetalleXML la lista de ids que se van a actualizar
+     * @param idCentroCostos el id del centro de costo que se le asignara a los ids
+     * @return mapas de estado
+     */
     @Transactional
     @Override
     public Map<String, Object> asignarCentroCostos(List<Long> idDetalleXML, Long idCentroCostos) {
-        if (idDetalleXML == null || idCentroCostos == null) {
+        if (idDetalleXML == null || idCentroCostos == null || idDetalleXML.isEmpty()) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
         }
         if (!centroDeCostoRepository.existsById(idCentroCostos)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese centro de costo");
         }
-        if (detallesXMLRepository.countByIdInList(idDetalleXML) != idDetalleXML.size()) {
+        long idsEnDB = detallesXMLRepository.countByIdInList(idDetalleXML);
+        if (idsEnDB != idDetalleXML.size()) {
             return Map.of(
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS,
-                    KEY_MENSAJE, "Algunos IDs no existen. Se esperaban " + idDetalleXML.size()
-            );
+                    KEY_MENSAJE, "Algunos IDs no existen en la Base de datos. Se esperaban " + idDetalleXML.size() +
+                            " y solo hay " + idsEnDB + " en la base de datos");
         }
         try {
-
-//            detallesXMLRepository.actualizarCentroDeCostoParaIds(idDetalleXML, idCentroCostos);
+            detallesXMLRepository.actualizarCentroDeCostoParaIds(idDetalleXML, idCentroCostos);
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());

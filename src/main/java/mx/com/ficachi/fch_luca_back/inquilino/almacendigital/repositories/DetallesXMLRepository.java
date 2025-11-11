@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -157,14 +156,18 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     long countByIdInList(@Param("ids") List<Long> ids);
 
 
-//    @Modifying
-//    @Transactional
-//    @Query("UPDATE DetallesXML dx " +
-//            "SET dx.idCentroCosto = (SELECT cc FROM CentroDeCosto cc WHERE cc.idCentroDeCosto = :idCentroCostos)" +
-//            "WHERE dx.idDetalleXml IN :ids")
-//    void actualizarCentroDeCostoParaIds(
-//            @Param("ids") List<Long> ids,
-//            @Param("idCentroCostos") Long idCentroCostos
-//    );
+    @Modifying
+    @Transactional
+    @Query(value = """
+        UPDATE detalles_xml SET id_centro_de_costo = :idCentroCostos 
+        WHERE id_detalle_xml IN :ids
+""", nativeQuery = true)
+    void actualizarCentroDeCostoParaIds(
+            @Param("ids") List<Long> ids,
+            @Param("idCentroCostos") Long idCentroCostos
+    );
+
+
+
 
 }

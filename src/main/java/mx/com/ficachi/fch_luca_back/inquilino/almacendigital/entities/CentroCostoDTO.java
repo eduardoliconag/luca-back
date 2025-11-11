@@ -15,5 +15,4 @@ import java.util.List;
 public class CentroCostoDTO {
     private List<Long> idDetalleXML;
     private Long idCentroCostos;
-
 }

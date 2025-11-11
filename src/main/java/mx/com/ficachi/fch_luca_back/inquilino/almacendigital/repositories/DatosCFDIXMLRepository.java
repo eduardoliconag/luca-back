@@ -222,4 +222,9 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             where estatus = 1
             """, nativeQuery = true)
     List<Integer> obtenerListaCFDI(@Param("listaId") List<Integer> listaId);
+
+    @Query(value = "SELECT id_dato_cfdi_xml FROM datos_cfdi_xml WHERE estatus = 1", nativeQuery = true)
+    List<Long> obtenerIdsDetallesXMLVigentes();
+
+
 }
