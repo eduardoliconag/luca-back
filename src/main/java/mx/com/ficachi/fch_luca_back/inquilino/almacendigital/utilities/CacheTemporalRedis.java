@@ -1,13 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities;
 
-import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.SetOperations;
 import org.springframework.stereotype.Component;
 import java.io.Serializable;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 /**
  * Esta clase funciona para permitir guardar idsTemporales de xmls y sus estatus
@@ -62,7 +59,7 @@ public class CacheTemporalRedis implements Serializable{
         }
         return idsComoString.stream()
                 .map(Long::parseLong)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public boolean contieneIdEnEstatus(Long id, Integer estatus) {

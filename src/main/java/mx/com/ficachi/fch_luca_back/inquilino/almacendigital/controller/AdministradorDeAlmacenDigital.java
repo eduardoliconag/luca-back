@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import com.itextpdf.text.DocumentException;
-import jakarta.validation.constraints.NotNull;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
@@ -10,7 +9,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXM
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -27,7 +25,6 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -40,7 +37,6 @@ public class AdministradorDeAlmacenDigital {
     private final CatalogoFormaPagoService catalogoFormasPagoService;
     private final ArchivosDetallesXML archivosDetallesXML;
     private final GenerarArchivoPDF generarArchivoPDF;
-    private final ConsultaDePermisos consultaDePermisos;
     private final PeticionHTTP peticionHTTP;
 
 
@@ -48,14 +44,12 @@ public class AdministradorDeAlmacenDigital {
 
     public AdministradorDeAlmacenDigital(DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
-                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF,
-                                         ConsultaDePermisos consultaDePermisos, PeticionHTTP peticionHTTP) {
+                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF, PeticionHTTP peticionHTTP) {
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
         this.archivosDetallesXML = archivosDetallesXML;
         this.generarArchivoPDF = generarArchivoPDF;
-        this.consultaDePermisos = consultaDePermisos;
         this.peticionHTTP = peticionHTTP;
     }
 
@@ -268,5 +262,28 @@ public class AdministradorDeAlmacenDigital {
         return peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.asignarCentroCostos(asignacion.getIdDetalleXML(), asignacion.getIdCentroCostos(), asignacion.isAsignarTodos())
         );
+    }
+
+    @GetMapping("/detalle-producto")
+    public ResponseEntity<Map<String, Object>> obtenerDetalleProducto(
+            @RequestParam("idDetalleXML") Long idDetalleXML,
+            @RequestParam("pagina") int pagina) {
+        ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.getFacturaConProductoPaginado(idDetalleXML, pagina));
+        if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> body = respuestaDelHelper.getBody();
+            if (body != null && body.containsKey(KEY_RESULTADO)) {
+                return ResponseEntity.ok((Map<String, Object>) body.get(KEY_RESULTADO));
+            } else {
+                Map<String, Object> errorBody = Map.of(
+                        KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+                        KEY_MENSAJE, MENSAJE_ERROR_RESPUESTAMALFORMADA
+                );
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(errorBody);
+            }
+        } else {
+            return respuestaDelHelper;
+        }
     }
 }

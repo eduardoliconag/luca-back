@@ -30,4 +30,6 @@ public interface DetallesXMLService {
 
     Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos);
 
+    Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, int pageNo);
+
 }

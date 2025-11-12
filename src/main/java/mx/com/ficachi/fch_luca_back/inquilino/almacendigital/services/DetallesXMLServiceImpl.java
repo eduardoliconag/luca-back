@@ -11,11 +11,13 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemp
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +45,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
     private final CacheTemporalRedis cacheTemporalRedis;
+    private final RedisTemplate<String, Object> redisTemplate;
+
 
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
@@ -52,7 +56,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                                   DatosCFDIXMLRepository datosCFDIXMLRepository,
                                   ClavesProductosServiciosRepository clavesProductosServiciosRepository,
                                   ArchivoRepository archivoRepository, CacheTemporalRedis cacheTemporalRedis,
-                                  CentroDeCostoRepository centroDeCostoRepository) {
+                                  CentroDeCostoRepository centroDeCostoRepository, RedisTemplate<String, Object> redisTemplate) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
@@ -61,6 +65,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         this.cacheTemporalRedis = cacheTemporalRedis;
         this.centroDeCostoRepository = centroDeCostoRepository;
         this.detallesXMLServiceImplProxy = this;
+        this.redisTemplate = redisTemplate;
+
     }
     String textoIdDetalleXml = "id_detalle_xml";
     /**
@@ -122,6 +128,20 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         } else{
             fechaEmision = periodo + "-" + ejercicio;
             fechaTimbrado = fechaEmision;
+        }
+
+        String cacheKey = getCacheNavegacionKey();
+        List<Map<String, Object>> listaRedisCompleta;
+
+        if (page == 0) {
+            logger.log(Level.INFO, "Página 0. Regenerando caché: {0}", cacheKey);
+  //          listaRedisCompleta = this.calcularYGuardarListaMaestra(filtrosMap, cacheKey);
+        } else {
+            listaRedisCompleta = (List<Map<String, Object>>) redisTemplate.opsForValue().get(cacheKey);
+            if (listaRedisCompleta == null) {
+                logger.log(Level.WARNING, "Caché {0} no encontrado para página {1}. Recalculando...", new Object[]{cacheKey, page});
+                throw new RuntimeException("Tu sesión de filtros ha expirado. Por favor, reinicia la búsqueda.");
+            }
         }
 
         if (estatus != null && estatus == 3 ) {  // Si desea verificados
@@ -766,4 +786,56 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
+
+    public Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, int pageNo) {
+        if (idDetalleXML == null || idDetalleXML == 0) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Campo esta vacio");
+        }
+        try {
+            Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+            List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
+            int totalElementos = listaIdProductos.size();
+            if (pageNo < 0 || pageNo >= totalElementos) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE,
+                        "Página inválida: " + pageNo + ". Total de productos: " + totalElementos);
+            }
+            Long idProductoAMostrar = listaIdProductos.get(pageNo);
+            Map<String, Object> encabezado = datosCFDIXMLRepository.findEncabezadoFacturaById(idDato);
+            Map<String, Object> producto = detallesXMLRepository.findProductoDetalleById(idProductoAMostrar);
+            int pageSize = 1;
+            boolean isLast = (pageNo == (totalElementos - 1));
+            Map<String, Object> pageableInfo = new HashMap<>();
+            pageableInfo.put("pageNo", pageNo);
+            pageableInfo.put("pageSize", pageSize);
+            pageableInfo.put("totalElements", totalElementos);
+            pageableInfo.put("totalPages", totalElementos);
+            pageableInfo.put("last", isLast);
+
+            Map<String, Object> respuestaFinal = new HashMap<>(encabezado);
+            respuestaFinal.put("productos", List.of(producto));
+            respuestaFinal.put("pageable", pageableInfo);
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage());
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        }
+    }
+
+
+
+    /*************************************GENERACION TEMPORAL DE LISTA EN REDIS*******************************************/
+
+    private String getCacheNavegacionKey() {
+        String rfcUsuario = TenantContext.getCurrentTenant();
+        if (rfcUsuario == null || rfcUsuario.isEmpty()) {
+            throw new RuntimeException("No se pudo encontrar el RFC del usuario en el TenantContext");
+        }
+        return "navegacion:facturas:" + rfcUsuario;
+    }
+
+
+
+
+
+
 }

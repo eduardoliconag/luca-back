@@ -236,5 +236,19 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             """,nativeQuery = true)
     List<Long> obtenerIdsDetalles(@Param("id") Long id);
 
+    @Query(value = """
+        SELECT 
+            dcx.id_catalogo_uso_cfdi AS uso,
+            dcx.metodo_pago AS metodoPago,
+            dcx.fecha_emision AS fecha,
+            dcx.tipo_comprobante AS tipo,
+            dcx.total AS total,
+            dcx.total AS centroCosto, 
+            CONCAT(dcx.razon_social , ' - ', dcx.RFC_emisor) AS emisorRfc,
+            dcx.id_forma_pago AS formaPago
+        FROM datos_cfdi_xml dcx
+        WHERE dcx.id_dato_cfdi_xml = :idDatoCfdiXml
+        """, nativeQuery = true)
+    Map<String, Object> findEncabezadoFacturaById(@Param("idDatoCfdiXml") Long idDatoCfdiXml);
 
 }
