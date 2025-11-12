@@ -266,7 +266,7 @@ public class AdministradorDeAlmacenDigital {
     @PatchMapping("/asignar-centro-costos")
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.asignarCentroCostos(asignacion.getIdDetalleXML(), asignacion.getIdCentroCostos())
+                detallesXMLService.asignarCentroCostos(asignacion.getIdDetalleXML(), asignacion.getIdCentroCostos(), asignacion.isAsignarTodos())
         );
     }
 }

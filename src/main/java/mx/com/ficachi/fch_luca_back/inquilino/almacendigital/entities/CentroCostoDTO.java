@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import java.util.List;
 
 @Setter
 @Getter
@@ -13,6 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 
 public class CentroCostoDTO {
-    private List<Long> idDetalleXML;
+    private Long idDetalleXML;
     private Long idCentroCostos;
+    private boolean asignarTodos;
 }

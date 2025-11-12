@@ -742,26 +742,28 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     @Transactional
     @Override
-    public Map<String, Object> asignarCentroCostos(List<Long> idDetalleXML, Long idCentroCostos) {
-        if (idDetalleXML == null || idCentroCostos == null || idDetalleXML.isEmpty()) {
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, MENSAJE_VACIO);
+    public Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos) {
+        if (idDetalleXML == null || idCentroCostos == null || idDetalleXML == 0 ||  idCentroCostos == 0) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Algun campo esta vacio");
         }
         if (!centroDeCostoRepository.existsById(idCentroCostos)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese centro de costo");
         }
-        long idsEnDB = detallesXMLRepository.countByIdInList(idDetalleXML);
-        if (idsEnDB != idDetalleXML.size()) {
-            return Map.of(
-                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS,
-                    KEY_MENSAJE, "Algunos IDs no existen en la Base de datos. Se esperaban " + idDetalleXML.size() +
-                            " y solo hay " + idsEnDB + " en la base de datos");
+        if (!detallesXMLRepository.existsById(idDetalleXML)) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese cfdi");
         }
         try {
-            detallesXMLRepository.actualizarCentroDeCostoParaIds(idDetalleXML, idCentroCostos);
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+            if (asignarTodos){
+                Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+                List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
+                detallesXMLRepository.actualizarCentroDeCostoParaIds(listaIdProductos, idCentroCostos);
+             } else {
+                detallesXMLRepository.actualizarCentroDeCostoDeUnId(idDetalleXML, idCentroCostos);
+            }
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
 }

@@ -167,6 +167,22 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("idCentroCostos") Long idCentroCostos
     );
 
+    @Query(value = """
+            SELECT id_dato_cfdi_xml FROM detalles_xml where id_detalle_xml = :id;
+            """, nativeQuery = true)
+    Long getIdDatoCfdiXml(@Param("id" ) Long id);
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+        UPDATE detalles_xml SET id_centro_de_costo = :idCentroCostos 
+        WHERE id_detalle_xml = :id
+""", nativeQuery = true)
+    void actualizarCentroDeCostoDeUnId(
+            @Param("id") Long id,
+            @Param("idCentroCostos") Long idCentroCostos
+    );
+
 
 
 
