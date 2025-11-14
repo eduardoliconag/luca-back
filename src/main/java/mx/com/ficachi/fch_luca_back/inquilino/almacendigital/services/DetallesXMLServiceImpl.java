@@ -12,6 +12,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -718,21 +719,59 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Campo esta vacio");
         }
         try {
-            Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+            Long idDatoFacturaActual = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
             String cacheKey = getCacheNavegacionKey();
             List<Long> listaFacturas = obtenerListaDeFacturasDesdeCache(cacheKey);
-            System.out.println(listaFacturas.toString());
-            System.out.println("--------------------- " + listaFacturas.indexOf(idDato) + " ------------------------");
 
-            Map<String, Object> respuestaFinal = getFacturaConProductoPaginado(idDetalleXML, 0);
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal.get(KEY_RESULTADO));
+            if (listaFacturas.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Tu sesión de filtros ha expirado. Regresa a la lista.");
+            }
+            int indexActual = listaFacturas.indexOf(idDatoFacturaActual);
+            if (indexActual == -1) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
+            }
+
+            Long idFacturaAMostrar = idDatoFacturaActual;
+
+
+            if (izquierda) {
+                if (indexActual > 0) {
+                    idFacturaAMostrar = listaFacturas.get(indexActual - 1);
+                }
+
+            } else if (derecha) {
+                if (indexActual < (listaFacturas.size() - 1)) {
+                    idFacturaAMostrar = listaFacturas.get(indexActual + 1);
+                }
+            }
+
+
+            List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idFacturaAMostrar);
+            if (listaIdProductos.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura " + idFacturaAMostrar + " no tiene productos.");
+            }
+
+            System.out.println(listaFacturas.toString());
+            System.out.println("--------------------- " + listaFacturas.indexOf(idDatoFacturaActual) + " ------------------------");
+
+
+            Long idPrimerProducto = listaIdProductos.get(0);
+            int paginaProducto = 0;
+            Map<String, Object> respuesta = getFacturaConProductoPaginado(idPrimerProducto, paginaProducto);
+
+            if ((Integer) respuesta.get(KEY_ESTATUS) == CODIGO_EXITO) {
+                Map<String, Object> respuestaFinal =
+                        (Map<String, Object>) respuesta.get(KEY_RESULTADO);
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal);
+
+            } else {
+                return respuesta;
+            }
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
     }
-
-
 
 
     private List<Long> obtenerListaDeFacturasDesdeCache(String cacheKey) {
@@ -780,6 +819,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
 
         List<Map<String, Object>> listaLimpia = convertirAListaModificable(listaCompleta);
+        System.out.println("listaLimpia: " + listaLimpia.toString());
 
         List<Map<String, Object>> listaMaestraCompleta =
                 fusionarConRedis(listaLimpia,  filtrosMap, fechaEmision, fechaTimbrado, serie, folio, estatus);
@@ -797,7 +837,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * y la filtra para devolver la "copia fiel" que verá el front-end.
      */
     private List<Map<String, Object>> fusionarConRedis(List<Map<String, Object>> listOriginalDB, Map<String, Object> filtrosMap,
-                                                       String fechaEmision, String fechaTimbrado, String serie, String folio, Integer estatusBD) {
+                                                       String fechaEmision, String fechaTimbrado, String serie, String folio, Integer estatus) {
 
         Map<Long, Integer> mapaEstatusTemporales = cargarMapaEstatusTemporales();
 
@@ -813,7 +853,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         List<Map<String, Object>> listaConsolidada = new ArrayList<>(listaEnriquecida);
         listaConsolidada.addAll(filasAdheridas);
 
-        return filtrarListaFinal(listaConsolidada, estatusBD);
+        return filtrarListaFinal(listaConsolidada, estatus);
 
     }
 
@@ -866,8 +906,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * 3. ADHERIR: Encuentra IDs en Redis que no estaban en la lista de la BD,
      * los busca en la BD (aplicando los filtros) y los enriquece.
      */
-    private List<Map<String, Object>> adherirFilasFaltantes(Map<Long, Integer> mapaEstatusTemporales, Set<Long> idsYaProcesados,
-                                                            Map<String, Object> filtrosMap, String fechaEmision, String fechaTimbrado, String serie, String folio) {
+    private  List<Map<String, Object>> adherirFilasFaltantes(Map<Long, Integer> mapaEstatusTemporales, Set<Long> idsYaProcesados,
+                                                                     Map<String, Object> filtrosMap, String fechaEmision, String fechaTimbrado, String serie, String folio) {
 
         List<Map<String, Object>> filasAdheridas = new ArrayList<>();
         List<Long> idsPorAdherir = new ArrayList<>();
@@ -892,11 +932,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String producto = (String) filtrosMap.get("nombre");
         Integer centro = (Integer) filtrosMap.get("centro");
         boolean filtrarNulos = false;
-        Integer estatusBD = null;
+        Integer estatus = null;
 
         List<Map<String, Object>> filasEncontradas = detallesXMLRepository.obtenerDetalleDeVariosXML(
                 idsPorAdherir, fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
-                tipo, metodo, formaPago, producto, centro, estatusBD, filtrarNulos,
+                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos,
                 Pageable.unpaged(), serie, folio);
 
         for (Map<String, Object> filaNueva : filasEncontradas) {
