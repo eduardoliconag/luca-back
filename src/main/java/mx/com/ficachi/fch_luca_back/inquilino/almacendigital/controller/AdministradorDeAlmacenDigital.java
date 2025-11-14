@@ -267,7 +267,7 @@ public class AdministradorDeAlmacenDigital {
     @GetMapping("/detalle-producto")
     public ResponseEntity<Map<String, Object>> obtenerDetalleProducto(
             @RequestParam("idDetalleXML") Long idDetalleXML,
-            @RequestParam("pagina") int pagina) {
+            @RequestParam(name = "pagina", required = false) Integer pagina ) {
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.getFacturaConProductoPaginado(idDetalleXML, pagina));
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
@@ -309,6 +309,24 @@ public class AdministradorDeAlmacenDigital {
         } else {
             return respuestaDelHelper;
         }
+    }
+
+    @GetMapping("/estadisticas-lista")
+    public ResponseEntity<Map<String, Object>> obtenerEstadisticas() {
+
+        ResponseEntity<Map<String, Object>> resp = peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.obtenerEstadisticasCache()
+        );
+        if (resp.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> body = resp.getBody();
+            if (body != null && body.containsKey(KEY_RESULTADO)) {
+                return ResponseEntity.ok((Map<String, Object>) body.get(KEY_RESULTADO));
+            } else {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, MENSAJE_ERROR_RESPUESTAMALFORMADA));
+            }
+        }
+        return resp;
     }
 
 }

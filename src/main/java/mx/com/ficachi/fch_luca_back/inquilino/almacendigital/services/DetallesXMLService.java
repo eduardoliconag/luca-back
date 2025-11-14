@@ -18,11 +18,11 @@ public interface DetallesXMLService {
 
     ByteArrayInputStream comprimirArchivosExcel(List<ByteArrayInputStream> archivos, String nombreBase);
 
-    Map<String, String> mandarAMetodos (Map<String, Object> detallesXML);
+    Map<String, String> mandarAMetodos(Map<String, Object> detallesXML);
 
     Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro);
 
-    String descargarXML (Integer idDetalleXML);
+    String descargarXML(Integer idDetalleXML);
 
     Map<String, Object> obtenerDatosXML(int idDetalleXML);
 
@@ -30,8 +30,8 @@ public interface DetallesXMLService {
 
     Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos);
 
-    Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, int pageNo);
+    Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, Integer pagina);
 
     Map<String, Object> getDetalleFacturaPaginado(Long idDetalleXML, boolean izquierda, boolean derecha);
-
+    Map<String, Object> obtenerEstadisticasCache();
 }

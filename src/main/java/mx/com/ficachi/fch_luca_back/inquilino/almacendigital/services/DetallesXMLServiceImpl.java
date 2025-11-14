@@ -100,7 +100,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             serie = seriefolio[0];
             folio = seriefolio[1];
         }
-        /* Lista estatus UI:
+        /* Lista estatus:
         0 = cancelado
         3 = verificados
         5 = Todos los estatus */
@@ -599,7 +599,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 if (!datosCFDIXMLRepository.existsById(idXMLCambiarEstatus)) {
                     return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS);
                 }
-                int estatusAnterior = 1;
+                Integer estatusAnterior = 1;
                 if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 0)){
                     estatusAnterior = 0;
                 } else if (cacheTemporalRedis.contieneIdEnEstatus(idXMLCambiarEstatus, 2)){
@@ -625,19 +625,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * Metodo auxiliar que verifica todos los xml en la db y en redis con estatus 1
      * @return estatus
      */
-    private Map<String, Object> cambiarEstatusTodos(int estatus) {
+    private Map<String, Object> cambiarEstatusTodos(Integer estatus) {
         try {
-                datosCFDIXMLRepository.obtenerIdsDetallesXMLVigentes().forEach(id -> {
-                    boolean estaCancelado = cacheTemporalRedis.contieneIdEnEstatus(id, 0);
-                    boolean estaDescartado = cacheTemporalRedis.contieneIdEnEstatus(id, 2);
-                    boolean estaDescYCanc = cacheTemporalRedis.contieneIdEnEstatus(id, 4);
-                    if (!(estaCancelado || estaDescartado || estaDescYCanc)) {
-                        cacheTemporalRedis.moverEstatus(id, null, estatus);
-                        if (estatus == 1) {
-                            cacheTemporalRedis.moverEstatus(id, 3, estatus);
-                        }
+            datosCFDIXMLRepository.obtenerIdsDetallesXMLVigentes().forEach(id -> {
+                boolean estaCancelado = cacheTemporalRedis.contieneIdEnEstatus(id, 0);
+                boolean estaDescartado = cacheTemporalRedis.contieneIdEnEstatus(id, 2);
+                boolean estaDescYCanc = cacheTemporalRedis.contieneIdEnEstatus(id, 4);
+                if (!(estaCancelado || estaDescartado || estaDescYCanc)) {
+                    cacheTemporalRedis.moverEstatus(id, null, estatus);
+                    if (estatus == 1) {
+                        cacheTemporalRedis.moverEstatus(id, 3, estatus);
                     }
-                });
+                }
+            });
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
@@ -669,7 +669,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
                 List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
                 detallesXMLRepository.actualizarCentroDeCostoParaIds(listaIdProductos, idCentroCostos);
-             } else {
+            } else {
                 detallesXMLRepository.actualizarCentroDeCostoDeUnId(idDetalleXML, idCentroCostos);
             }
         } catch (Exception e) {
@@ -679,36 +679,51 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
 
-    public Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, int pageNo) {
+    public Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, Integer pagina) {
         if (idDetalleXML == null || idDetalleXML == 0) {
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Campo esta vacio");
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "El idDetalleXML es inválido");
         }
+
         try {
             Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+            if (idDato == null) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No se encontró la factura padre");
+            }
             List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
             int totalElementos = listaIdProductos.size();
-            if (pageNo < 0 || pageNo >= totalElementos) {
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE,
-                        "Página inválida: " + pageNo + ". Total de productos: " + totalElementos);
+            if (totalElementos == 0) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura no tiene productos.");
             }
-            Long idProductoAMostrar = listaIdProductos.get(pageNo);
+
+            int pageNoToShow;
+            if (pagina == null) {
+                int calculatedPage = listaIdProductos.indexOf(idDetalleXML);
+                if (calculatedPage == -1) {
+                    return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "El producto no pertenece a la factura.");
+                }
+                pageNoToShow = calculatedPage;
+
+            } else {
+                if (pagina < 0 || pagina >= totalElementos) {
+                    return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "Página inválida: " + pagina);
+                }
+                pageNoToShow = pagina;
+            }
+            Long idProductoAMostrar = listaIdProductos.get(pageNoToShow);
             Map<String, Object> encabezado = datosCFDIXMLRepository.findEncabezadoFacturaById(idDato);
             Map<String, Object> producto = detallesXMLRepository.findProductoDetalleById(idProductoAMostrar);
-            int pageSize = 1;
-            boolean isLast = (pageNo == (totalElementos - 1));
             Map<String, Object> pageableInfo = new HashMap<>();
-            pageableInfo.put("pageNo", pageNo);
-            pageableInfo.put("pageSize", pageSize);
+            pageableInfo.put("pageNo", pageNoToShow);
+            pageableInfo.put("pageSize", 1);
             pageableInfo.put("totalElements", totalElementos);
             pageableInfo.put("totalPages", totalElementos);
-            pageableInfo.put("last", isLast);
-
+            pageableInfo.put("last", (pageNoToShow == (totalElementos - 1)));
             Map<String, Object> respuestaFinal = new HashMap<>(encabezado);
             respuestaFinal.put("productos", List.of(producto));
             respuestaFinal.put("pageable", pageableInfo);
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal);
         } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage());
+            logger.log(Level.SEVERE, "Error en getFacturaConProductoPaginado", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
     }
@@ -751,7 +766,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura " + idFacturaAMostrar + " no tiene productos.");
             }
 
-            System.out.println(listaFacturas.toString());
+            // System.out.println(listaFacturas.toString());
             System.out.println("--------------------- " + listaFacturas.indexOf(idDatoFacturaActual) + " ------------------------");
 
 
@@ -819,7 +834,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
 
         List<Map<String, Object>> listaLimpia = convertirAListaModificable(listaCompleta);
-        System.out.println("listaLimpia: " + listaLimpia.toString());
 
         List<Map<String, Object>> listaMaestraCompleta =
                 fusionarConRedis(listaLimpia,  filtrosMap, fechaEmision, fechaTimbrado, serie, folio, estatus);
@@ -907,7 +921,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * los busca en la BD (aplicando los filtros) y los enriquece.
      */
     private  List<Map<String, Object>> adherirFilasFaltantes(Map<Long, Integer> mapaEstatusTemporales, Set<Long> idsYaProcesados,
-                                                                     Map<String, Object> filtrosMap, String fechaEmision, String fechaTimbrado, String serie, String folio) {
+                                                             Map<String, Object> filtrosMap, String fechaEmision, String fechaTimbrado, String serie, String folio) {
 
         List<Map<String, Object>> filasAdheridas = new ArrayList<>();
         List<Long> idsPorAdherir = new ArrayList<>();
@@ -954,19 +968,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     /**
      * 4. FILTRAR: Toma la lista consolidada y aplica el filtro final
-     * basado en la lógica de negocio (UI).
+     * basado en la lógica de negocio .
      */
-    private List<Map<String, Object>> filtrarListaFinal(List<Map<String, Object>> listaConsolidada, int estadoFiltroUi) {
+    private List<Map<String, Object>> filtrarListaFinal(List<Map<String, Object>> listaConsolidada, Integer estado) {
 
-        if (estadoFiltroUi == 5) {
+        if (estado == null) {
             return listaConsolidada;
         }
 
         Set<Integer> estatusPermitidos = new HashSet<>();
-        if (estadoFiltroUi == 0) {
+        if (estado == 0) {
             estatusPermitidos.addAll(Set.of(0, 2, 4));
         }
-        else if (estadoFiltroUi == 3) {
+        else if (estado == 3) {
             estatusPermitidos.addAll(Set.of(1, 3));
         }
 
@@ -1010,6 +1024,30 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return listaDeSoloLectura.stream()
                 .map(HashMap::new) // <-- La magia: new HashMap(filaOriginal)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, Object> obtenerEstadisticasCache() {
+        String cacheKey = getCacheNavegacionKey();
+        List<Map<String, Object>> listaMaestraCompleta =
+                (List<Map<String, Object>>) redisTemplate.opsForValue().get(cacheKey);
+        if (listaMaestraCompleta == null || listaMaestraCompleta.isEmpty()) {
+            Map<String, Object> statsVacias = Map.of("totalRegistros", 0, "totalVerificados", 0);
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, statsVacias);
+        }
+
+        int totalRegistros = listaMaestraCompleta.size();
+        long totalVerificados = listaMaestraCompleta.stream()
+                .filter(fila -> {
+                    Object estatusObj = fila.get(KEY_ESTATUS);
+                    if (estatusObj == null) return false;
+                    Integer estatusFinal = ((Number) estatusObj).intValue();
+                    return Integer.valueOf(3).equals(estatusFinal);
+                }).count();
+        Map<String, Object> jsonStats = new HashMap<>();
+        jsonStats.put("totalRegistros", totalRegistros);
+        jsonStats.put("totalVerificados", totalVerificados);
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, jsonStats);
     }
 
 }
