@@ -36,8 +36,7 @@ public class PeticionHTTP {
      * @return Un ResponseEntity que envuelve el Map de respuesta del servicio.
      *          Algo importante es que devuelve el estado, por lo que se debe de desenvolver el KEY_RESULTADO
      *          para obtener el registro, puede verse ObtenerEstadisticas en AlmacenDigital
-     *
-     *
+
      * Para que el metodo funcione correctamente, en el Service realizar las capturas necesarias y devolver
      * Map.of para que el switch las realice
      *
