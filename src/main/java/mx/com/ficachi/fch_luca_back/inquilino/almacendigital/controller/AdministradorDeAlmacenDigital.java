@@ -230,7 +230,7 @@ public class AdministradorDeAlmacenDigital {
 
      /**
      * Metodo para cambiar entre estatus en redis
-     * @ param idXMLCambiarEstatus el id de Detalles que se va a cambiar
+     * @ param idXMLCambiarEstatus el id de FACTURAS que se va a cambiar
        @ param estatus
         * 0=Cancelado
         * 1=Vigente
@@ -239,18 +239,25 @@ public class AdministradorDeAlmacenDigital {
         * 4=Descartado y Cancelado
      * @return CODIGOS DE ESTATUS
      */
-    @PostMapping("/cambiar-estatus-xml")
-    public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json) {
-        List<Long> ids;
-        if (((Integer) json.get("estatus"))  == -1 ){
-            ids  = new ArrayList<>();
-        }else {
-            ids = ((List<Integer>) json.get("idXMLCambiarEstatus")).stream().map(Integer::longValue).toList();
-        }
-        return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.cambiarStatusRedis(ids, (Integer) json.get("estatus"))
-        );
-    }
+     @PostMapping("/cambiar-estatus-xml")
+     public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json) {
+
+         try {
+             Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
+             Integer estatus = Integer.parseInt(json.get("estatus").toString());
+
+             return peticionHTTP.ejecutarPeticionHttp(() ->
+                     detallesXMLService.cambiarStatusRedis(id, estatus)
+             );
+         } catch (Exception e) {
+             logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
+         }
+
+
+     }
+
+
 
     /**
      * Metodo que modifica el campo id_centro de costos de la DB

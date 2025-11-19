@@ -573,7 +573,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * Metodo que añade los id de las facturas a redis, para que si el
      * usuario cambia el estatus, muestre los xml de la DB y los que
      * que estan en redis durante esa sesion.
-     * @param listaIdXMLCambiarEstatus
+     * @param idXMLCambiarEstatus
      *         * -1=Verificar t o d o s
      *         * 0=Cancelado
      *         * 1=Vigente
@@ -584,16 +584,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      *
      */
     @Override
-    public Map<String, Object> cambiarStatusRedis(List<Long> listaIdXMLCambiarEstatus, Integer nuevoEstatus) {
-        try {
-            Map<String, Object> validacion = validarYProcesarCasosEspeciales(listaIdXMLCambiarEstatus, nuevoEstatus);
-            if (validacion != null) {
-                return validacion;
-            }
+    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus) {
 
-            for (Long idFactura : listaIdXMLCambiarEstatus) {
-                procesarCambioDeEstatusPorFactura(idFactura, nuevoEstatus);
+        if (nuevoEstatus >4 || nuevoEstatus < 0) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4");
+        }
+        try {
+            if (idXMLCambiarEstatus == null) {
+                return cambiarEstatusTodos(nuevoEstatus);
             }
+            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus);
+
 
             logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
@@ -601,30 +602,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+
         }
     }
-
-
-    private Map<String, Object> validarYProcesarCasosEspeciales(List<Long> listaIds, Integer estatus) {
-
-        if (estatus == -1 && listaIds.isEmpty()) {
-            return cambiarEstatusTodos(3);
-        } else if (estatus == 1 && listaIds.isEmpty()) {
-            return cambiarEstatusTodos(1);
-        }
-
-        if (listaIds == null || listaIds.isEmpty()) {
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "La lista de facturas está vacía.");
-        }
-
-        if (estatus == null || estatus < 0 || estatus > 4) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus destino no es válido.");
-        }
-
-
-        return Collections.emptyMap();
-    }
-
     private void procesarCambioDeEstatusPorFactura(Long idFactura, Integer nuevoEstatus) {
 
         Integer estatusAnterior = obtenerEstatusAnterior(idFactura); // 0, 1, 2, 3, 4 o null
@@ -635,7 +615,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             cacheTemporalRedis.moverEstatus(idFactura, null, nuevoEstatus);
         }
     }
-
     private Integer obtenerEstatusAnterior(Long idFactura) {
         int[] estatusConocidos = {0, 1, 2, 3, 4};
 
@@ -646,31 +625,24 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
         return null;
     }
-
-
     /**
      * Metodo auxiliar que verifica todos los xml en la db y en redis con estatus 1
      * @return estatus
      */
-    private Map<String, Object> cambiarEstatusTodos(Integer estatus) {
+    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus) {
         try {
-            datosCFDIXMLRepository.obtenerIdsDetallesXMLVigentes().forEach(id -> {
-                boolean estaCancelado = cacheTemporalRedis.contieneIdEnEstatus(id, 0);
-                boolean estaDescartado = cacheTemporalRedis.contieneIdEnEstatus(id, 2);
-                boolean estaDescYCanc = cacheTemporalRedis.contieneIdEnEstatus(id, 4);
-                if (!(estaCancelado || estaDescartado || estaDescYCanc)) {
-                    cacheTemporalRedis.moverEstatus(id, null, estatus);
-                    if (estatus == 1) {
-                        cacheTemporalRedis.moverEstatus(id, 3, estatus);
-                    }
-                }
+            List<Long> ids = datosCFDIXMLRepository.obtenerIdsDetallesXMLVigentes();
+
+            ids.forEach(id -> {
+                Integer estatusActual = obtenerEstatusAnterior(id);
+                cacheTemporalRedis.moverEstatus(id, estatusActual, nuevoEstatus);
             });
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
         logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Todos los productos vigentes han pasado a ser verificados ");
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Todas las facturas han cambiado a estatus " +  nuevoEstatus);
     }
 
     /**
@@ -847,14 +819,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
         String metodo = (String) filtrosMap.get("metodo");
-        Integer formaPago = (Integer) filtrosMap.get("forma");
+        String formaPago = (String) filtrosMap.get("forma");
         String producto = (String) filtrosMap.get("nombre");
         Integer centro = (Integer) filtrosMap.get("centro");
         boolean filtrarNulos = false;
+        Integer forma = null;
+        if (formaPago != null){
+            forma = Integer.parseInt(formaPago);
+        }
 
-
-        List<Map<String, Object>> listaCompleta = detallesXMLRepository.obtenerTodosDetallesXML_SinPaginacion(fechaEmision, fechaTimbrado, busquedaAmbigua, emisor, uso,
-                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
+        List<Map<String, Object>> listaCompleta = datosCFDIXMLRepository.obtenerFacturasSinPaginacion(fechaEmision, fechaTimbrado, busquedaAmbigua, emisor, uso,
+                tipo, metodo, forma, producto, centro, estatus, filtrarNulos, serie, folio);
 
         List<Map<String, Object>> listaLimpia = convertirAListaModificable(listaCompleta);
 
@@ -920,7 +895,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         List<Map<String, Object>> listaEnriquecida = new ArrayList<>();
         for (Map<String, Object> filaOriginal : listOriginalDB) {
             Map<String, Object> filaModificable = new HashMap<>(filaOriginal);
-            Object idObj = filaModificable.get("idDatoCfdiXml");
+            Object idObj = filaModificable.get(textoIdDetalleXml);
             if (idObj == null) {
                 listaEnriquecida.add(filaModificable);
                 continue;
@@ -969,14 +944,33 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer centro = (Integer) filtrosMap.get("centro");
         boolean filtrarNulos = false;
         Integer estatus = null;
+        String busquedaAmbigua = null;
+        if (filtrosMap.containsKey(EXPORTACIONDETALLESXML_SERIE_FOLIO) && filtrosMap.get(EXPORTACIONDETALLESXML_SERIE_FOLIO) != null && filtrosMap.get(EXPORTACIONDETALLESXML_SERIE_FOLIO) != "") {
+            String serieFolioCompleto = filtrosMap.getOrDefault(EXPORTACIONDETALLESXML_SERIE_FOLIO, null).toString();
 
-        List<Map<String, Object>> filasEncontradas = detallesXMLRepository.obtenerFacturasPorIds(
-                idsPorAdherir, fechaEmision, fechaTimbrado, serieFolio, emisor, uso,
-                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos, serie, folio);
+            if (serieFolioCompleto.contains("-")){
+                String[] seriefolio = serieFolioCompleto.split("-");
+                serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
+                folio = seriefolio.length > 1 ? seriefolio[1].trim() : "";
+            }else {
+                busquedaAmbigua = serieFolioCompleto;
+            }
+        }
+
+        if (idsPorAdherir.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+
+
+        List<Map<String, Object>> filasEncontradas = datosCFDIXMLRepository.obtenerDatosCfdi(
+                idsPorAdherir, fechaEmision, fechaTimbrado, busquedaAmbigua, emisor, uso,
+                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos,
+                Pageable.unpaged(), serie, folio);
 
         for (Map<String, Object> filaNueva : filasEncontradas) {
             Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
-            Long idNuevo = ((Number) filaNuevaModificable.get("idDatoCfdiXml")).longValue();
+            Long idNuevo = ((Number) filaNuevaModificable.get(textoIdDetalleXml)).longValue();
             Integer estatusTemp = mapaEstatusTemporales.get(idNuevo);
 
             if (estatusTemp != null) {
@@ -996,7 +990,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         if (estado == null) {
             return listaConsolidada;
         }
-
         Set<Integer> estatusPermitidos = new HashSet<>();
         if (estado == 0) {
             estatusPermitidos.addAll(Set.of(0, 2, 4));
@@ -1004,8 +997,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         else if (estado == 3) {
             estatusPermitidos.addAll(Set.of(1, 3));
         }
-
-        // Filtra la lista
         return listaConsolidada.stream()
                 .filter(fila -> {
                     Object estatusObj = fila.get(KEY_ESTATUS);
@@ -1037,13 +1028,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     private List<Map<String, Object>> convertirAListaModificable(List<Map<String, Object>> listaDeSoloLectura) {
         if (listaDeSoloLectura == null) {
-            return new ArrayList<>(); // Devuelve lista vacía si es nulo
+            return new ArrayList<>();
         }
-
-        // Itera sobre cada mapa de solo lectura y crea una copia
-        // en un nuevo HashMap, que SÍ es serializable.
         return listaDeSoloLectura.stream()
-                .map(HashMap::new) // <-- La magia: new HashMap(filaOriginal)
+                .map(HashMap::new)
                 .collect(Collectors.toList());
     }
 
@@ -1056,7 +1044,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             Map<String, Object> statsVacias = Map.of("totalRegistros", 0, "totalVerificados", 0);
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, statsVacias);
         }
-
         int totalRegistros = listaMaestraCompleta.size();
         long totalVerificados = listaMaestraCompleta.stream()
                 .filter(fila -> {
