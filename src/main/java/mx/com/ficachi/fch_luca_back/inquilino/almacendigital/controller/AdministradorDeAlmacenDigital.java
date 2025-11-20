@@ -245,7 +245,6 @@ public class AdministradorDeAlmacenDigital {
          try {
              Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
              Integer estatus = Integer.parseInt(json.get("estatus").toString());
-
              return peticionHTTP.ejecutarPeticionHttp(() ->
                      detallesXMLService.cambiarStatusRedis(id, estatus)
              );
@@ -253,10 +252,18 @@ public class AdministradorDeAlmacenDigital {
              logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
              return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
          }
-
-
      }
 
+    @PostMapping("/verificar-masivo")
+    public ResponseEntity<Map<String, Object>> verificarFacturasMasivamente(
+            @RequestBody Map<String, Object> payload) {
+        List<Long> idsFacturas = ((List<Integer>) payload.get("ids")).stream()
+                .map(Integer::longValue)
+                .toList();
+        return peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.verificarFacturasMasivamente(idsFacturas)
+        );
+    }
 
 
     /**
@@ -296,11 +303,13 @@ public class AdministradorDeAlmacenDigital {
 
     @GetMapping("/detalle-factura")
     public ResponseEntity<Map<String, Object>> obtenerDetalleFactura(
-            @RequestParam("idDetalleXML") Long idDetalleXML,
+            @RequestParam("idFactura") Long idFactura,
             @RequestParam("derecha") boolean derecha,
             @RequestParam("izquierda") boolean izquierda) {
+
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.getDetalleFacturaPaginado(idDetalleXML, izquierda, derecha));
+                detallesXMLService.getDetalleFacturaPaginado(idFactura, izquierda, derecha));
+
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = respuestaDelHelper.getBody();
             if (body != null && body.containsKey(KEY_RESULTADO)) {
@@ -310,8 +319,7 @@ public class AdministradorDeAlmacenDigital {
                         KEY_ESTATUS, CODIGO_ERRORINESPERADO,
                         KEY_MENSAJE, MENSAJE_ERROR_RESPUESTAMALFORMADA
                 );
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body(errorBody);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorBody);
             }
         } else {
             return respuestaDelHelper;
