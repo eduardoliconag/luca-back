@@ -93,9 +93,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String serie = null;
         String folio = null;
         String busquedaAmbigua = null;
-        if (filtrosMap.containsKey(EXPORTACIONDETALLESXML_SERIE_FOLIO) && filtrosMap.get(EXPORTACIONDETALLESXML_SERIE_FOLIO) != null && filtrosMap.get(EXPORTACIONDETALLESXML_SERIE_FOLIO) != "") {
-            String serieFolioCompleto = filtrosMap.getOrDefault(EXPORTACIONDETALLESXML_SERIE_FOLIO, null).toString();
-
+        if (filtrosMap.containsKey("serieFolio") && filtrosMap.get("serieFolio") != null && filtrosMap.get("serieFolio") != "") {
+            String serieFolioCompleto = filtrosMap.getOrDefault("serieFolio", null).toString();
                 if (serieFolioCompleto.contains("-")){
                     String[] seriefolio = serieFolioCompleto.split("-");
                     serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
@@ -939,7 +938,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
         String metodo = (String) filtrosMap.get("metodo");
-        Integer formaPago = (Integer) filtrosMap.get(textoformaPago);
+
+        String formaPago = (String) filtrosMap.get("forma");
+        Integer forma = null;
+        if (formaPago != null){
+            forma = Integer.parseInt(formaPago);
+        }
+
+
         String producto = (String) filtrosMap.get("nombre");
         Integer centro = (Integer) filtrosMap.get("centro");
         boolean filtrarNulos = false;
@@ -965,12 +971,12 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         List<Map<String, Object>> filasEncontradas = datosCFDIXMLRepository.obtenerDatosCfdi(
                 idsPorAdherir, fechaEmision, fechaTimbrado, busquedaAmbigua, emisor, uso,
-                tipo, metodo, formaPago, producto, centro, estatus, filtrarNulos,
+                tipo, metodo, forma, producto, centro, estatus, filtrarNulos,
                 Pageable.unpaged(), serie, folio);
 
         for (Map<String, Object> filaNueva : filasEncontradas) {
             Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
-            Long idNuevo = ((Number) filaNuevaModificable.get(textoIdDetalleXml)).longValue();
+            Long idNuevo = ((Number) filaNuevaModificable.get("idDatoCfdiXml")).longValue();
             Integer estatusTemp = mapaEstatusTemporales.get(idNuevo);
 
             if (estatusTemp != null) {

@@ -142,14 +142,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         """, nativeQuery = true)
     Map<String, Object> findProductoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
 
-
-
-
-
-
-
-
-
     @Transactional(readOnly = true)
     @Query(value = """
     SELECT DISTINCT 
