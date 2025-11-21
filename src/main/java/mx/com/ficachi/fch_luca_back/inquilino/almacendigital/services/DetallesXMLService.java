@@ -24,11 +24,11 @@ public interface DetallesXMLService {
 
     String descargarXML(Integer idDetalleXML);
 
-    Map<String, Object> obtenerDatosXML(int idDetalleXML);
+    Map<String, Object> obtenerDatosXML(Long idDetalleXML);
 
     Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML);
 
-    Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos);
+    Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato);
 
     Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, Integer pagina);
 

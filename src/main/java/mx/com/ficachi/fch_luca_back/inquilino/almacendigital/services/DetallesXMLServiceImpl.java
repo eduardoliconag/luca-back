@@ -552,7 +552,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @param idDetalleXML el id del xml a mostrar
      * @return retorna un map con los datos del xml que se desea mostrar
      */
-    public Map<String, Object> obtenerDatosXML(int idDetalleXML) {
+    public Map<String, Object> obtenerDatosXML(Long idDetalleXML) {
         Map<String, Object> datosXml = new HashMap<>(datosCFDIXMLRepository.obtenerDatosVentanaXML(idDetalleXML));
         String tipo = String.valueOf(datosXml.get("tipo"));
         tipo = switch (tipo) {
@@ -655,19 +655,23 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     @Transactional
     @Override
-    public Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos) {
+    public Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato) {
         if (idDetalleXML == null || idCentroCostos == null || idDetalleXML == 0 ||  idCentroCostos == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Algun campo esta vacio");
         }
         if (!centroDeCostoRepository.existsById(idCentroCostos)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese centro de costo");
         }
-        if (!detallesXMLRepository.existsById(idDetalleXML)) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese cfdi");
-        }
         try {
+            Long idDato;
+            if (esDato) {
+                asignarTodos = true;
+                idDato = idDetalleXML;
+            } else {
+                idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+            }
             if (asignarTodos){
-                Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+
                 List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
                 detallesXMLRepository.actualizarCentroDeCostoParaIds(listaIdProductos, idCentroCostos);
             } else {
@@ -679,6 +683,12 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
+
+
+
+
+
+
 
     public Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, Integer pagina) {
         if (idDetalleXML == null || idDetalleXML == 0) {
@@ -712,6 +722,12 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }
             Long idProductoAMostrar = listaIdProductos.get(pageNoToShow);
             Map<String, Object> encabezado = datosCFDIXMLRepository.findEncabezadoFacturaById(idDato);
+
+
+
+            //encabezado.put("CentroCostoAsignado", 4);
+
+
             Map<String, Object> producto = detallesXMLRepository.findProductoDetalleById(idProductoAMostrar);
             Map<String, Object> pageableInfo = new HashMap<>();
             pageableInfo.put("pageNo", pageNoToShow);
@@ -787,22 +803,14 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
 
 
     private List<Long> obtenerListaDeFacturasDesdeCache(String cacheKey) {
-
-
         try {
-            Object jsonRedis = redisTemplate.opsForValue().get(cacheKey);
-            if (jsonRedis == null) {
-                logger.log(Level.WARNING, "Caché de navegación no encontrado: {0}", cacheKey);
-                return Collections.emptyList();
-            }
-            List<Map<String, Object>> listaCopiadaDeRedis = objectMapper.readValue(
-                    (String) jsonRedis, new TypeReference<>() {});
+            List<Map<String, Object>> listaCopiadaDeRedis = obtenerListaDesdeCache(cacheKey);
 
-            if (listaCopiadaDeRedis == null || listaCopiadaDeRedis.isEmpty()) {
-                logger.log(Level.WARNING, "Caché de navegación no encontrado o vacío: {0}", cacheKey);
+            if (listaCopiadaDeRedis.isEmpty()) {
                 return Collections.emptyList();
             }
             Set<Long> idsDeFacturaUnicos = new LinkedHashSet<>();
+
             for (Map<String, Object> filaProducto : listaCopiadaDeRedis) {
                 Object idObj = filaProducto.get("idDatoCfdiXml");
                 if (idObj != null) {
@@ -810,7 +818,7 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
                 }
             }
             return new ArrayList<>(idsDeFacturaUnicos);
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al deserializar caché para navegación", e);
             return List.of();
         }
@@ -1055,12 +1063,7 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
         try {
             String cacheKey = getCacheNavegacionKey();
 
-            Object jsonRedis = redisTemplate.opsForValue().get(cacheKey);
-            List<Map<String, Object>> listaMaestraCompleta = objectMapper.readValue(
-                    (String) jsonRedis,
-                    new TypeReference<>() {
-                    }
-            );
+            List<Map<String, Object>> listaMaestraCompleta = obtenerListaDesdeCache(cacheKey);
 
 
             if (listaMaestraCompleta == null || listaMaestraCompleta.isEmpty()) {
@@ -1079,11 +1082,44 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
             jsonStats.put("totalRegistros", totalRegistros);
             jsonStats.put("totalVerificados", totalVerificados);
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, jsonStats);
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al deserializar caché para navegación", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
     }
+
+
+    private List<Map<String, Object>> obtenerListaDesdeCache(String cacheKey) {
+        try {
+            Object dataRedis = redisTemplate.opsForValue().get(cacheKey);
+
+            if (dataRedis == null) {
+                logger.log(Level.WARNING, "Caché no encontrado o vacío: {0}", cacheKey);
+                return Collections.emptyList();
+            }
+            if (dataRedis instanceof String) {
+                return objectMapper.readValue(
+                        (String) dataRedis,
+                        new TypeReference<List<Map<String, Object>>>() {}
+                );
+            }
+            else if (dataRedis instanceof List) {
+                return (List<Map<String, Object>>) dataRedis;
+            }
+            else {
+                logger.log(Level.WARNING, "Formato inesperado en Redis ({0}). Intentando convertir...", dataRedis.getClass().getName());
+                return objectMapper.convertValue(
+                        dataRedis,
+                        new TypeReference<List<Map<String, Object>>>() {}
+                );
+            }
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error crítico al leer/deserializar de Redis: " + cacheKey, e);
+            return Collections.emptyList();
+        }
+    }
+
+
 
     @Override
     public Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas) {

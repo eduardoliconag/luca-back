@@ -77,7 +77,7 @@ public class AdministradorDeAlmacenDigital {
      * @return retorna los datos del xml en un map
      */
     @GetMapping("/obtener-datos-xml")
-    public ResponseEntity<Map<String, Object>> obtenerDatosXml(@RequestParam int idDetalleXML) {
+    public ResponseEntity<Map<String, Object>> obtenerDatosXml(@RequestParam Long idDetalleXML) {
         try {
             return ResponseEntity.ok().body(detallesXMLService.obtenerDatosXML(idDetalleXML));
         } catch (Exception e) {
@@ -274,7 +274,8 @@ public class AdministradorDeAlmacenDigital {
     @PatchMapping("/asignar-centro-costos")
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.asignarCentroCostos(asignacion.getIdDetalleXML(), asignacion.getIdCentroCostos(), asignacion.isAsignarTodos())
+                detallesXMLService.asignarCentroCostos(asignacion.getId(), asignacion.getIdCentroCostos(),
+                        asignacion.isAsignarTodos(), asignacion.isEsDato())
         );
     }
 

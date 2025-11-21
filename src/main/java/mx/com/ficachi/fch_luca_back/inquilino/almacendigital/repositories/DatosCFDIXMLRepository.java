@@ -194,18 +194,20 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
            """, nativeQuery = true)
     List<Integer> obtenerCFDIsConAdvertencia(@Param("id") Integer id);
 
-    @Transactional (readOnly = true)
+    @Transactional(readOnly = true)
     @Query(value = """
-            SELECT Coalesce(razon_social, nombre_completo) as emisor,
-            RFC_emisor as rfc, dcx.total,
-            Concat(cuc.id_catalogo_uso_cfdi, ' - ', cuc.descripcion) as uso,
-            tipo_comprobante as tipo, id_moneda 
-            from datos_cfdi_xml dcx
-            join fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-            join detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-            where id_detalle_xml = :id
-           """, nativeQuery = true)
-    Map<String, Object> obtenerDatosVentanaXML(@Param("id") Integer id);
+        SELECT 
+            COALESCE(dcx.razon_social, dcx.nombre_completo) as emisor,
+            dcx.RFC_emisor as rfc, 
+            dcx.total,
+            CONCAT(cuc.id_catalogo_uso_cfdi, ' - ', cuc.descripcion) as uso,
+            dcx.tipo_comprobante as tipo, 
+            dcx.id_moneda 
+        FROM datos_cfdi_xml dcx
+        JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+        WHERE dcx.id_dato_cfdi_xml = :id
+       """, nativeQuery = true)
+    Map<String, Object> obtenerDatosVentanaXML(@Param("id") Long id);
 
     @Transactional (readOnly = true)
     @Query(value = """
@@ -235,11 +237,20 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Query(value = """
         SELECT 
             dcx.id_catalogo_uso_cfdi AS uso,
+            dcx.id_dato_cfdi_xml AS idDato,
             dcx.metodo_pago AS metodoPago,
             dcx.fecha_emision AS fecha,
             dcx.tipo_comprobante AS tipo,
             dcx.total AS total,
-            dcx.total AS centroCosto, 
+            (SELECT 
+                    CASE 
+                        WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios'
+                        ELSE MAX(c2.nombre) 
+                    END
+                FROM detalles_xml d2
+                LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
+                WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            ) AS centro_de_costo,
             CONCAT(dcx.razon_social , ' - ', dcx.RFC_emisor) AS emisorRfc,
             dcx.id_forma_pago AS formaPago
         FROM datos_cfdi_xml dcx
@@ -271,7 +282,15 @@ SELECT
         dcx.id_forma_pago,
         dcx.tipo_cambio,
         dx.producto,
-        cc.nombre AS centro_de_costo,
+        (SELECT 
+                CASE 
+                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios'
+                    ELSE MAX(c2.nombre) 
+                END
+            FROM detalles_xml d2
+            LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
+            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        ) AS centro_de_costo,
         dcx.subtotal,
         dcx.descuento,
         dcx.total,
@@ -282,8 +301,18 @@ SELECT
         dcx.impuesto_retenido_ieps,
         dcx.impuesto_retenido_isr,
         dcx.impuestos_retenido_local,
-        
-        dcx.advertencia
+        dcx.advertencia,
+
+        (SELECT 
+            CASE 
+                WHEN COUNT(DISTINCT d5.producto) > 1 THEN 'Varios Productos'
+                ELSE MAX(d5.producto) 
+            END
+            FROM detalles_xml d5
+            WHERE d5.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        ) AS productos
+
+
     FROM datos_cfdi_xml dcx
     LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
         AND dx.id_detalle_xml = (
@@ -369,7 +398,15 @@ SELECT
         dcx.id_forma_pago,
         dcx.tipo_cambio,
         dx.producto,
-        cc.nombre AS centro_de_costo,
+        (SELECT 
+                CASE 
+                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios'
+                    ELSE MAX(c2.nombre) 
+                END
+            FROM detalles_xml d2
+            LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
+            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        ) AS centro_de_costo,
         dcx.subtotal,
         dcx.descuento,
         dcx.total,
@@ -380,7 +417,16 @@ SELECT
         dcx.impuesto_retenido_ieps,
         dcx.impuesto_retenido_isr,
         dcx.impuestos_retenido_local,
-        dcx.advertencia
+        dcx.advertencia,
+
+        (SELECT 
+            CASE 
+                WHEN COUNT(DISTINCT d5.producto) > 1 THEN 'Varios Productos'
+                ELSE MAX(d5.producto) 
+            END
+            FROM detalles_xml d5
+            WHERE d5.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        ) AS productos
         
     FROM datos_cfdi_xml dcx
     LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
