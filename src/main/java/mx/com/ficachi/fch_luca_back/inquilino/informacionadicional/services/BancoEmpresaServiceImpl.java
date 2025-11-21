@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_CAPITAL_NOMBRE;
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CADENA_ESTADO;
 
 @Service
 public class BancoEmpresaServiceImpl implements BancoEmpresaService{
@@ -39,14 +40,22 @@ public class BancoEmpresaServiceImpl implements BancoEmpresaService{
                     bancoEmpresaRepo.existPorNombreBancoEmpresa(nom) > 0)){
                 resultado.put(CADENA_CAPITAL_NOMBRE, 3);
         }
+
+        Long idExistente = bancoEmpresaRepo.getIdBancoEmpresa(nom, rSocial);
+        resultado.put("idGenerado",  idExistente);
+
+
         
         if(resultado.get(CADENA_CAPITAL_NOMBRE).equals(0) && resultado.get("RazonSocial").equals(0)){
             BancoEmpresa nuevo = new BancoEmpresa();
 
             nuevo.setNombre(nom);
             nuevo.setRazonSocial(rSocial);
-            bancoEmpresaRepo.save(nuevo);
-            resultado.put("Estado", 0);
+            BancoEmpresa bancoGuardado = bancoEmpresaRepo.save(nuevo);
+            resultado.put(CADENA_ESTADO, 0);
+            resultado.put("idGenerado", bancoGuardado.getIdBancoEmpresa());
+            resultado.put(CADENA_CAPITAL_NOMBRE, bancoGuardado.getNombre());
+            resultado.put("RazonSocial", bancoGuardado.getRazonSocial());
         }
         return resultado;
     }

@@ -66,4 +66,18 @@ public interface BancoEmpresaRepository extends JpaRepository<BancoEmpresa, Long
             SELECT nombre FROM bancos_empresa WHERE id_banco_empresa = :id
             """, nativeQuery = true)
     String getNombreBancoEmpresa(@Param("id") Long id );
+
+
+
+    @Query( value = """
+            SELECT id_banco_empresa 
+                FROM bancos_empresa 
+                WHERE nombre = :nombre
+                    OR razon_social = :razon
+            """, nativeQuery = true)
+    Long getIdBancoEmpresa(@Param("nombre")  String nombre,
+                           @Param("razon") String razon);
+
+
+
 }

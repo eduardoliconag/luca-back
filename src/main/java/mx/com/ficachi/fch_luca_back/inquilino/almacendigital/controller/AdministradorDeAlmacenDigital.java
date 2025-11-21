@@ -254,6 +254,11 @@ public class AdministradorDeAlmacenDigital {
          }
      }
 
+    /**
+     * Metodo que sirve para verificar varias facturas
+     * @param payload lista de ids de facturas
+     * @return mapa de estados
+     */
     @PostMapping("/verificar-masivo")
     public ResponseEntity<Map<String, Object>> verificarFacturasMasivamente(
             @RequestBody Map<String, Object> payload) {
@@ -279,6 +284,12 @@ public class AdministradorDeAlmacenDigital {
         );
     }
 
+    /**
+     * Metodo que devuelve los detalles del producto y su encabezado de la factura, con pageable
+     * @param idDetalleXML id del producto a consultar
+     * @param pagina pagina a checar
+     * @return Datos del producto
+     */
     @GetMapping("/detalle-producto")
     public ResponseEntity<Map<String, Object>> obtenerDetalleProducto(
             @RequestParam("idDetalleXML") Long idDetalleXML,
@@ -302,6 +313,14 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
+    /**
+     * Metodo que devuelve los datos de la factura con pagina 0, para ingresar directamente en las facturas y despues
+     *  checar sus producto con detalle-producto
+     * @param idFactura el id de la factura a ver
+     * @param derecha si se quiere ver la factura anterior
+     * @param izquierda si se quiere ver la faactura siguiente
+     * @return dats de la factura y producto principal
+     */
     @GetMapping("/detalle-factura")
     public ResponseEntity<Map<String, Object>> obtenerDetalleFactura(
             @RequestParam("idFactura") Long idFactura,
@@ -327,6 +346,10 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
+    /**
+     * Metodo que devuelve la lista de verificados y de registros totales tanto en DB como en Redis
+     * @return conteo
+     */
     @GetMapping("/estadisticas-lista")
     public ResponseEntity<Map<String, Object>> obtenerEstadisticas() {
 
