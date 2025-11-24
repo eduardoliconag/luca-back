@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static java.util.Arrays.stream;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
@@ -72,8 +73,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         this.redisTemplate = redisTemplate;
 
     }
-    String textoIdDetalleXml = "id_detalle_xml";
     String textoformaPago = "formaPago";
+    String seriefolioStr = "serieFolio";
+
     /**
      * Metodo que procesa los filtros para la búsqueda de detalles de xml para que se pueda hacer la consulta a la base de datos
      *
@@ -96,8 +98,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String serie = null;
         String folio = null;
         String busquedaAmbigua = null;
-        if (filtrosMap.containsKey("serieFolio") && filtrosMap.get("serieFolio") != null && filtrosMap.get("serieFolio") != "") {
-            String serieFolioCompleto = filtrosMap.getOrDefault("serieFolio", null).toString();
+        if (filtrosMap.containsKey(seriefolioStr) && filtrosMap.get(seriefolioStr) != null && filtrosMap.get(seriefolioStr) != "") {
+            String serieFolioCompleto = filtrosMap.getOrDefault(seriefolioStr, null).toString();
                 if (serieFolioCompleto.contains("-")){
                     String[] seriefolio = serieFolioCompleto.split("-");
                     serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
@@ -520,7 +522,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             String claveDescripcion = clavesProductosServiciosRepository.obtenerClaveDescripcion(detalle
                     .get("id_clave_producto_servicio").toString());
 
-            producto.put("idDetalleXML", detalle.get(textoIdDetalleXml));
+            producto.put("idDetalleXML", detalle.get("id_detalle_xml"));
             producto.put(DETALLESXML_PRODUCTO, detalle.get(DETALLESXML_PRODUCTO));
             producto.put("claveDescripcion", claveDescripcion);
             producto.put("cantidad", detalle.get("cantidad"));
@@ -685,11 +687,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-
-
-
-
-
     public Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, Integer pagina) {
         if (idDetalleXML == null || idDetalleXML == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "El idDetalleXML es inválido");
@@ -713,7 +710,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                     return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "El producto no pertenece a la factura.");
                 }
                 pageNoToShow = calculatedPage;
-
             } else {
                 if (pagina < 0 || pagina >= totalElementos) {
                     return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "Página inválida: " + pagina);
@@ -721,21 +717,20 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 pageNoToShow = pagina;
             }
             Long idProductoAMostrar = listaIdProductos.get(pageNoToShow);
-            Map<String, Object> encabezado = datosCFDIXMLRepository.findEncabezadoFacturaById(idDato);
+            //Map<String, Object> encabezado = datosCFDIXMLRepository.findEncabezadoFacturaById(idDato);
 
 
-
-            //encabezado.put("CentroCostoAsignado", 4);
-
-
-            Map<String, Object> producto = detallesXMLRepository.findProductoDetalleById(idProductoAMostrar);
+            Map<String, Object> productoDB = detallesXMLRepository.findProductoDetalleById(idProductoAMostrar);
+            Map<String, Object> producto = new HashMap<>(Map.copyOf(productoDB));
+            producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProductoAMostrar));
+            producto.put("centroDeCostos", detallesXMLRepository.findProductoCentroCostoDetalleById(idProductoAMostrar));
             Map<String, Object> pageableInfo = new HashMap<>();
             pageableInfo.put("pageNo", pageNoToShow);
-            pageableInfo.put("pageSize", 1);
+            pageableInfo.put("pageSize", 5);
             pageableInfo.put("totalElements", totalElementos);
             pageableInfo.put("totalPages", totalElementos);
             pageableInfo.put("last", (pageNoToShow == (totalElementos - 1)));
-            Map<String, Object> respuestaFinal = new HashMap<>(encabezado);
+            Map<String, Object> respuestaFinal = new HashMap<>();
             respuestaFinal.put("productos", List.of(producto));
             respuestaFinal.put("pageable", pageableInfo);
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal);
@@ -757,6 +752,7 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
         String cacheKey = getCacheNavegacionKey();
         List<Long> listaFacturasMaestra = obtenerListaDeFacturasDesdeCache(cacheKey);
 
+        System.out.println(listaFacturasMaestra.toString());
         if (listaFacturasMaestra == null || listaFacturasMaestra.isEmpty()) {
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Sesión expirada. Regresa a la lista.");
         }
@@ -771,10 +767,8 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
             if (indexActual > 0) {
                 idFacturaAMostrar = listaFacturasMaestra.get(indexActual - 1);
             }
-        } else if (derecha) {
-            if (indexActual < (listaFacturasMaestra.size() - 1)) {
+        } else if (derecha && indexActual < (listaFacturasMaestra.size() - 1)) {
                 idFacturaAMostrar = listaFacturasMaestra.get(indexActual + 1);
-            }
         }
 
 
@@ -823,9 +817,6 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
             return List.of();
         }
     }
-
-
-
 
     private String getCacheNavegacionKey() {
         String rfcUsuario = TenantContext.getCurrentTenant();
@@ -918,7 +909,7 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
         List<Map<String, Object>> listaEnriquecida = new ArrayList<>();
         for (Map<String, Object> filaOriginal : listOriginalDB) {
             Map<String, Object> filaModificable = new HashMap<>(filaOriginal);
-            Object idObj = filaModificable.get(textoIdDetalleXml);
+            Object idObj = filaModificable.get("idDatoCfdiXml");
             if (idObj == null) {
                 listaEnriquecida.add(filaModificable);
                 continue;
@@ -957,7 +948,6 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
 
         logger.log(Level.INFO, "Adhiriendo {0} IDs de Redis que coinciden con el filtro", idsPorAdherir.size());
 
-        String serieFolio = (String) filtrosMap.get("serieFolio");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
@@ -972,8 +962,8 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
         boolean filtrarNulos = false;
         Integer estatus = null;
         String busquedaAmbigua = null;
-        if (filtrosMap.containsKey("serieFolio") && filtrosMap.get("serieFolio") != null && filtrosMap.get("serieFolio") != "") {
-            String serieFolioCompleto = filtrosMap.getOrDefault("serieFolio", null).toString();
+        if (filtrosMap.containsKey(seriefolioStr) && filtrosMap.get(seriefolioStr) != null && filtrosMap.get(seriefolioStr) != "") {
+            String serieFolioCompleto = filtrosMap.getOrDefault(seriefolioStr, null).toString();
             if (serieFolioCompleto.contains("-")){
                 String[] seriefolio = serieFolioCompleto.split("-");
                 serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
@@ -1104,17 +1094,19 @@ public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boole
                 );
             }
             else if (dataRedis instanceof List) {
+                logger.log(Level.INFO, "Lista obtenida correctamente: {0}", cacheKey);
                 return (List<Map<String, Object>>) dataRedis;
             }
             else {
                 logger.log(Level.WARNING, "Formato inesperado en Redis ({0}). Intentando convertir...", dataRedis.getClass().getName());
                 return objectMapper.convertValue(
                         dataRedis,
-                        new TypeReference<List<Map<String, Object>>>() {}
+                        new TypeReference<>() {
+                        }
                 );
             }
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error crítico al leer/deserializar de Redis: " + cacheKey, e);
+            logger.log(Level.SEVERE, "Error crítico al leer/deserializar de Redis:", e);
             return Collections.emptyList();
         }
     }

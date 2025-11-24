@@ -180,15 +180,15 @@ public class AdministradorDeAlmacenDigital {
      * Endpoint que lee un CFDI en formato XML, lo lee, parsea y genera un archivo PDF, en donde con los datos del CFDI
      * genera un archivo de su representación con el formato de la Empresa
      *
-     * @param idDetalleXML el ID del xml del cual se desea obtener su representación, se obtiene un integer, se consulta el Archivo guardado
+     * @param idDatoCFDIXML el ID del xml del cual se desea obtener su representación, se obtiene un integer, se consulta el Archivo guardado
      *                     en el servidor para poder leerlo
      * @return retorna un archivo PDF con la representación del CFDI con el formato de Ficachi y un estatus 200 o un mensaje de error en caso de que algo llegue a fallar
      * @throws IOException tira una IOException en caso de que algo relacionado con la lectura del CFDI salga mal
      */
     @GetMapping("/consultar-representacion")
-    public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDetalleXML) throws IOException {
+    public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDatoCFDIXML) throws IOException {
         try {
-            CFDI cfdi = archivosDetallesXML.obtenerDatosCDFDI(idDetalleXML);
+            CFDI cfdi = archivosDetallesXML.obtenerDatosCDFDI(idDatoCFDIXML);
             byte[] pdfBytes = generarArchivoPDF.generarPDFRepresentacion(cfdi);
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_PDF);

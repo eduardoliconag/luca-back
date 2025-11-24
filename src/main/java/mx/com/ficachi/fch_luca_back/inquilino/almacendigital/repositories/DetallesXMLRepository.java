@@ -126,21 +126,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("idCentroCostos") Long idCentroCostos
     );
 
-    @Query(value = """
-        SELECT 
-            dx.id_detalle_xml AS idDetalleXML,
-            dx.producto AS producto,
-            dx.id_clave_producto_servicio AS claveDescripcion, 
-            dx.cantidad AS cantidad,
-            dx.precio_unitario AS precioU, 
-            dx.descuento AS descuento,
-            dx.total AS totalProd, 
-            cc.nombre AS centroCosto
-        FROM detalles_xml dx
-        LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
-        WHERE dx.id_detalle_xml = :idDetalleXML
-        """, nativeQuery = true)
-    Map<String, Object> findProductoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
+
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -210,4 +196,46 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("serie") String serie,
             @Param("folio") String folio
     );
+
+
+    @Query(value = """
+        SELECT 
+            id_detalle_xml AS idDetalleXML,
+            producto AS producto,
+            id_clave_producto_servicio AS claveDescripcion, 
+            cantidad AS cantidad,
+            precio_unitario AS precioU, 
+            descuento AS descuento,
+            total AS totalProd
+            
+        FROM detalles_xml 
+        WHERE id_detalle_xml = :idDetalleXML
+        """, nativeQuery = true)
+    Map<String, Object> findProductoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
+
+
+    @Query(value = """
+        SELECT 
+            SUM(impuesto_trasladado_iva+impuesto_trasladado_ieps) AS trasladado,
+            SUM(impuesto_retenido_iva+impuesto_retenido_isr+impuesto_retenido_ieps) AS retenido,
+            descuento,
+            subtotal,
+            total
+        FROM detalles_xml
+        WHERE id_detalle_xml = :idDetalleXML
+        """, nativeQuery = true)
+    Map<String, Object> findProductoTotalDetalleById(@Param("idDetalleXML") Long idDetalleXML);
+
+
+    @Query(value = """
+            SELECT
+        		cc.nombre AS nombre,
+                cc.id_centro_de_costo AS id
+            FROM detalles_xml dx
+            LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
+            WHERE dx.id_detalle_xml = :idDetalleXML
+        """, nativeQuery = true)
+    Map<String, Object> findProductoCentroCostoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
+
+
 }

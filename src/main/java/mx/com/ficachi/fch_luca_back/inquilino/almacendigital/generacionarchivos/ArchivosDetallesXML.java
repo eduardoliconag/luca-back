@@ -385,7 +385,7 @@ public class ArchivosDetallesXML {
 
         for (int i = 0; i < totalIncidencias; i++) {
 
-            if (i % 500 == 0) {
+            if (i % 4 == 0) {  //todo cambiar a 500
 
 
                 currentSheet = workbook.createSheet("XML-" + sheetNum);
@@ -650,13 +650,14 @@ public class ArchivosDetallesXML {
     /**
      * Metodo con el cual se consulta, se lee y se mappea el CFDI en formato XML para poder exportarlo
      * y generar la representación
-     * @param idDetalleXML el ID del xml del cual se desea mappear sus datos
+     * @param idDatoCFDIXML el ID del xml del cual se desea mappear sus datos
      * @return retorna el CFDI en formato XML
      * @throws IOException tira una IOException en caso de que algo relacionado con la lectura del CFDI salga mal
      */
-    public CFDI obtenerDatosCDFDI(int idDetalleXML) throws IOException {
+    public CFDI obtenerDatosCDFDI(int idDatoCFDIXML) throws IOException {
         XmlMapper mapeoDeXML = new XmlMapper();
-        int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
+        //int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
+
         String idCatalogoCFDI = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatoCFDIXML);
         idCatalogoCFDI = idCatalogoCFDI + ".xml";
         Integer idArchivo =archivoRepository.archivoExistente(idCatalogoCFDI);
