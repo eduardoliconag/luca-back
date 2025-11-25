@@ -98,7 +98,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("folio") String folio
     );
 
-
     @Modifying
     @Transactional
     @Query(value = """
@@ -125,8 +124,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("id") Long id,
             @Param("idCentroCostos") Long idCentroCostos
     );
-
-
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -197,7 +194,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("folio") String folio
     );
 
-
     @Query(value = """
         SELECT 
             id_detalle_xml AS idDetalleXML,
@@ -207,12 +203,12 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             precio_unitario AS precioU, 
             descuento AS descuento,
             total AS totalProd
-            
         FROM detalles_xml 
-        WHERE id_detalle_xml = :idDetalleXML
-        """, nativeQuery = true)
-    Map<String, Object> findProductoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
-
+        WHERE id_detalle_xml IN (:idsDetalleXML)
+        ORDER BY id_detalle_xml
+    """, nativeQuery = true)
+    List<Map<String, Object>> findProductosByIds(
+            @Param("idsDetalleXML") List<Long> idsDetalleXML);
 
     @Query(value = """
         SELECT 
@@ -225,7 +221,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         WHERE id_detalle_xml = :idDetalleXML
         """, nativeQuery = true)
     Map<String, Object> findProductoTotalDetalleById(@Param("idDetalleXML") Long idDetalleXML);
-
 
     @Query(value = """
             SELECT

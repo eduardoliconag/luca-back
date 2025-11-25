@@ -488,5 +488,30 @@ SELECT
 
 
 
+    @Query(value = """
+        SELECT
+            id_dato_cfdi_xml AS idDatoXML,
+            DATE_FORMAT(fecha_emision, '%d-%m-%Y') as fecha,
+            id_catalogo_uso_cfdi as uso,
+            id_forma_pago as formaPago,
+            total as total,
+            tipo_comprobante as tipo,
+            metodo_pago as pago
+        FROM datos_cfdi_xml
+        WHERE id_dato_cfdi_xml = :idDatoXML
+        ORDER BY id_dato_cfdi_xml
+        """, nativeQuery = true)
+    Map<String, Object> findFacturabyId(@Param("idDatoXML") Long idDatoXML);
 
+    @Query(value = """
+        SELECT
+            SUM(impuestos_trasladado_iva+impuesto_trasladado_ieps+impuestos_trasladado_local) AS trasladado,
+            SUM(impuestos_retenido_iva+impuesto_retenido_isr+impuesto_retenido_ieps+impuestos_retenido_local) AS retenido,
+            descuento AS descuentoTotal,
+            subtotal,
+            total
+        FROM datos_cfdi_xml
+        WHERE id_dato_cfdi_xml = :idDatoXML
+        """, nativeQuery = true)
+    Map<String, Object> facturaTotalDetalleById(@Param("idDatoXML") Long idDatoXML);
 }

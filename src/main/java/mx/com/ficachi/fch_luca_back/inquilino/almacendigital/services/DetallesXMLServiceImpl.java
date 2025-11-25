@@ -687,113 +687,112 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-    public Map<String, Object> getFacturaConProductoPaginado(Long idDetalleXML, Integer pagina) {
-        if (idDetalleXML == null || idDetalleXML == 0) {
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "El idDetalleXML es inválido");
+    public Map<String, Object> getFacturaConProductoPaginado(Long idDatoXML, Integer pagina) {
+
+        List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDatoXML);
+        int totalElementos = listaIdProductos.size();
+
+        if (totalElementos == 0) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura no tiene productos.");
         }
 
-        try {
-            Long idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
-            if (idDato == null) {
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No se encontró la factura padre");
-            }
-            List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
-            int totalElementos = listaIdProductos.size();
-            if (totalElementos == 0) {
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura no tiene productos.");
-            }
+        int pageSize = 5;
+        int fromIndex = pagina * pageSize;
+        int toIndex = Math.min(fromIndex + pageSize, totalElementos);
 
-            int pageNoToShow;
-            if (pagina == null) {
-                int calculatedPage = listaIdProductos.indexOf(idDetalleXML);
-                if (calculatedPage == -1) {
-                    return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "El producto no pertenece a la factura.");
-                }
-                pageNoToShow = calculatedPage;
+        if (fromIndex >= totalElementos) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "Página fuera de rango.");
+        }
+
+        List<Long> idsPagina = listaIdProductos.subList(fromIndex, toIndex);
+
+        List<Map<String, Object>> productosDB = detallesXMLRepository.findProductosByIds(idsPagina);
+
+        List<Map<String, Object>> productos = new ArrayList<>();
+        for (Map<String, Object> fila : productosDB) {
+            productos.add(new HashMap<>(fila));
+        }
+
+        for (Map<String, Object> producto : productos) {
+            Integer s = (Integer) producto.get("idDetalleXML");
+            Long idProducto = s.longValue();
+            producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProducto));
+            Map<String, Object> cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
+            if (!(cc.get("id") == null) && !(cc.get("nombre") == null)){
+                producto.put("centroDeCostos", cc);
             } else {
-                if (pagina < 0 || pagina >= totalElementos) {
-                    return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "Página inválida: " + pagina);
-                }
-                pageNoToShow = pagina;
+                producto.put("centroDeCostos", null);
             }
-            Long idProductoAMostrar = listaIdProductos.get(pageNoToShow);
-            //Map<String, Object> encabezado = datosCFDIXMLRepository.findEncabezadoFacturaById(idDato);
-
-
-            Map<String, Object> productoDB = detallesXMLRepository.findProductoDetalleById(idProductoAMostrar);
-            Map<String, Object> producto = new HashMap<>(Map.copyOf(productoDB));
-            producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProductoAMostrar));
-            producto.put("centroDeCostos", detallesXMLRepository.findProductoCentroCostoDetalleById(idProductoAMostrar));
-            Map<String, Object> pageableInfo = new HashMap<>();
-            pageableInfo.put("pageNo", pageNoToShow);
-            pageableInfo.put("pageSize", 5);
-            pageableInfo.put("totalElements", totalElementos);
-            pageableInfo.put("totalPages", totalElementos);
-            pageableInfo.put("last", (pageNoToShow == (totalElementos - 1)));
-            Map<String, Object> respuestaFinal = new HashMap<>();
-            respuestaFinal.put("productos", List.of(producto));
-            respuestaFinal.put("pageable", pageableInfo);
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal);
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en getFacturaConProductoPaginado", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("totalElementos", totalElementos);
+        respuesta.put("totalPaginas", (int) Math.ceil(totalElementos / 5.0));
+        respuesta.put("paginaActual", pagina);
+        respuesta.put("productos", productos);
+
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuesta);
     }
+
 
 @Override
-public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha) {
-
-    if (idFacturaActual == null || idFacturaActual == 0) {
-        return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "ID de factura vacío");
-    }
-
-    try {
-
-        String cacheKey = getCacheNavegacionKey();
-        List<Long> listaFacturasMaestra = obtenerListaDeFacturasDesdeCache(cacheKey);
-
-        System.out.println(listaFacturasMaestra.toString());
-        if (listaFacturasMaestra == null || listaFacturasMaestra.isEmpty()) {
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Sesión expirada. Regresa a la lista.");
+    public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha) {
+        if (idFacturaActual == null || idFacturaActual == 0) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "ID de factura vacío");
         }
-        int indexActual = listaFacturasMaestra.indexOf(idFacturaActual);
+        try{
+
+            String cacheKey = getCacheNavegacionKey();
+            List<Long> listaFacturasMaestra = obtenerListaDeFacturasDesdeCache(cacheKey);
+            System.out.println(listaFacturasMaestra.toString());
+
+//            String cacheKey = getCacheNavegacionKey();
+//            System.out.println("KEY: " + cacheKey);
+//
+//            Object raw = redisTemplate.opsForValue().get(cacheKey);
+//            System.out.println("RAW: " + raw);
+//            System.out.println("TYPE: " + (raw == null ? "null" : raw.getClass()));
+//
+//            List<Long> listaFacturasMaestra = obtenerListaDeFacturasDesdeCache(cacheKey);
+//            System.out.println("LISTA PROCESADA: " + listaFacturasMaestra);
+
+
+            if (listaFacturasMaestra == null || listaFacturasMaestra.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Sesión expirada. Regresa a la lista.");
+            }
+            int indexActual = listaFacturasMaestra.indexOf(idFacturaActual);
             if (indexActual == -1) {
                 return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
             }
 
-        Long idFacturaAMostrar = idFacturaActual;
+            Long idFacturaAMostrar = idFacturaActual;
 
-        if (izquierda) {
-            if (indexActual > 0) {
-                idFacturaAMostrar = listaFacturasMaestra.get(indexActual - 1);
+            if (izquierda) {
+                if (indexActual > 0) {
+                    idFacturaAMostrar = listaFacturasMaestra.get(indexActual - 1);
+                }
+                if (indexActual == 0) {
+
+                    idFacturaAMostrar = listaFacturasMaestra.get(listaFacturasMaestra.size() - 1);
+                }
+            } else if (derecha){
+                if (indexActual < (listaFacturasMaestra.size() - 1)) {
+                    idFacturaAMostrar = listaFacturasMaestra.get(indexActual + 1);
+                }
+                if (indexActual == (listaFacturasMaestra.size() - 1)) {
+                    idFacturaAMostrar = listaFacturasMaestra.get(0);
+                }
             }
-        } else if (derecha && indexActual < (listaFacturasMaestra.size() - 1)) {
-                idFacturaAMostrar = listaFacturasMaestra.get(indexActual + 1);
+
+            Map<String, Object> facturaDB = datosCFDIXMLRepository.findFacturabyId(idFacturaAMostrar);
+            Map<String, Object> factura = new HashMap<>(Map.copyOf(facturaDB));
+            factura.put("detalleTotal", datosCFDIXMLRepository.facturaTotalDetalleById(idFacturaAMostrar));
+
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, factura);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error en navegación", e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
-
-
-        List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idFacturaAMostrar);
-        if (listaIdProductos.isEmpty()) {
-             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura " + idFacturaAMostrar + " no tiene productos.");
-        }
-
-        Long idPrimerProducto = listaIdProductos.get(0);
-        int paginaProducto = 0;
-        Map<String, Object> respuesta = getFacturaConProductoPaginado(idPrimerProducto, paginaProducto);
-
-
-        if (respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
-             Map<String, Object> respuestaFinal = (Map<String, Object>) respuesta.get(KEY_RESULTADO);
-             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuestaFinal);
-        } else {
-            return respuesta;
-        }
-
-    } catch (Exception e) {
-        logger.log(Level.SEVERE, "Error en navegación", e);
-        return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
     }
-}
 
 
     private List<Long> obtenerListaDeFacturasDesdeCache(String cacheKey) {

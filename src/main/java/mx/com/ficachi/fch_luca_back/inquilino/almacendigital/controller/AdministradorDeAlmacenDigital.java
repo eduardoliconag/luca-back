@@ -286,16 +286,16 @@ public class AdministradorDeAlmacenDigital {
 
     /**
      * Metodo que devuelve los detalles del producto y su encabezado de la factura, con pageable
-     * @param idDetalleXML id del producto a consultar
+     * @param idDatoXML id del producto a consultar
      * @param pagina pagina a checar
      * @return Datos del producto
      */
     @GetMapping("/detalle-producto")
     public ResponseEntity<Map<String, Object>> obtenerDetalleProducto(
-            @RequestParam("idDetalleXML") Long idDetalleXML,
+            @RequestParam("idDatoXML") Long idDatoXML,
             @RequestParam(name = "pagina", required = false) Integer pagina ) {
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.getFacturaConProductoPaginado(idDetalleXML, pagina));
+                detallesXMLService.getFacturaConProductoPaginado(idDatoXML, pagina));
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = respuestaDelHelper.getBody();
             if (body != null && body.containsKey(KEY_RESULTADO)) {
