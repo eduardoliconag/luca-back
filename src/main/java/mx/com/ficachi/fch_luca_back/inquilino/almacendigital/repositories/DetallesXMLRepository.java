@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
+import org.opensaml.xmlsec.signature.P;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -209,6 +211,27 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     """, nativeQuery = true)
     List<Map<String, Object>> findProductosByIds(
             @Param("idsDetalleXML") List<Long> idsDetalleXML);
+
+
+
+
+    @Query(value = """
+        SELECT
+            id_detalle_xml AS idDetalleXML,
+            producto AS producto,
+            id_clave_producto_servicio AS claveDescripcion,
+            cantidad AS cantidad,
+            precio_unitario AS precioU,
+            descuento AS descuento,
+            total AS totalProd
+            FROM detalles_xml
+        WHERE id_dato_cfdi_xml = :idDato
+        AND (:producto IS NULL OR producto LIKE CONCAT('%', :producto ,'%'))
+
+    """, nativeQuery = true)
+    List<Map<String, Object>> findProductos(
+            @Param("idDato") Long idDato,
+            @Param("producto") String producto);
 
     @Query(value = """
         SELECT 

@@ -666,13 +666,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Transactional
     @Override
     public Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato) {
-        if (idDetalleXML == null || idCentroCostos == null || idDetalleXML == 0 ||  idCentroCostos == 0) {
+        if (idDetalleXML == null ||  idDetalleXML == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Algun campo esta vacio");
         }
-        if (!centroDeCostoRepository.existsById(idCentroCostos)) {
+        if (idCentroCostos!=null &&!centroDeCostoRepository.existsById(idCentroCostos)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe ese centro de costo");
         }
         try {
+
             Long idDato;
             if (esDato) {
                 asignarTodos = true;
@@ -695,50 +696,52 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-    public Map<String, Object> getFacturaConProductoPaginado(Long idDatoXML, Integer pagina) {
+    public Map<String, Object> getFacturaConProductoPaginado(Long idDatoXML, Integer pagina, String filtroProducto) {
 
-        List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDatoXML);
-        int totalElementos = listaIdProductos.size();
+        try {
+            List<Map<String, Object>> productosDB = detallesXMLRepository.findProductos(idDatoXML, filtroProducto);
+            int total = productosDB.size();
+            int pageSize = 5;
 
-        if (totalElementos == 0) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "La factura no tiene productos.");
-        }
-
-        int pageSize = 5;
-        int fromIndex = pagina * pageSize;
-        int toIndex = Math.min(fromIndex + pageSize, totalElementos);
-
-        if (fromIndex >= totalElementos) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "Página fuera de rango.");
-        }
-
-        List<Long> idsPagina = listaIdProductos.subList(fromIndex, toIndex);
-
-        List<Map<String, Object>> productosDB = detallesXMLRepository.findProductosByIds(idsPagina);
-
-        List<Map<String, Object>> productos = new ArrayList<>();
-        for (Map<String, Object> fila : productosDB) {
-            productos.add(new HashMap<>(fila));
-        }
-
-        for (Map<String, Object> producto : productos) {
-            Integer s = (Integer) producto.get(constidDetalleXML);
-            Long idProducto = s.longValue();
-            producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProducto));
-            Map<String, Object> cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
-            if ((cc.get("id") != null) && (cc.get(constnombre) != null)){
-                producto.put("centroDeCostos", cc);
-            } else {
-                producto.put("centroDeCostos", null);
+            if (total == 0){
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No se encontraron productos con esos filtros");
             }
-        }
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("totalElementos", totalElementos);
-        respuesta.put("totalPaginas", (int) Math.ceil(totalElementos / 5.0));
-        respuesta.put("paginaActual", pagina);
-        respuesta.put("productos", productos);
 
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuesta);
+            if (pagina == null || pagina < 0) pagina = 0;
+
+            int from = pagina * pageSize;
+
+            if (from >= total) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Pagina fuera de rango");
+            }
+            int to = Math.min(from + pageSize, total);
+            List<Map<String, Object>> productos = new ArrayList<>();
+            for (Map<String, Object> fila : productosDB.subList(from, to)){
+                productos.add(new HashMap<>(fila));
+            }
+
+            for (Map<String, Object> producto : productos) {
+                Integer s = (Integer) producto.get(constidDetalleXML);
+                Long idProducto = s.longValue();
+                producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProducto));
+                Map<String, Object> cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
+                if (cc.get("id") != null && cc.get(constnombre) != null) {
+                    producto.put("centroDeCostos", cc);
+                } else {
+                    producto.put("centroDeCostos", null);
+                }
+            }
+            Map<String, Object> respuesta = new HashMap<>();
+            respuesta.put("totalElementos", total);
+            respuesta.put("totalPaginas", (int) Math.ceil(total / 5.0));
+            respuesta.put("paginaActual", pagina);
+            respuesta.put("productos", productos);
+
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuesta);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage());
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        }
     }
 
 
