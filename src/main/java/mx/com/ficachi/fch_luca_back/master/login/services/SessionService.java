@@ -38,6 +38,7 @@ public class SessionService {
     UsuarioRepository usuarioRepo;
 
     private static final String USER_SESSION_PREFIX = "user_session:";
+    private static final String USER_CACHE_PREFIX = "user_cache:";
     private static final String MAIN = ":main";
     private static final String TEMPORAL = ":temporal";
     private static final String ULTIMO_TEMPORAL = ":ultimo_temporal";
@@ -319,6 +320,7 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + FUSION);
         redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
         redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
+        eliminarCacheRedis(email);
         eliminarTknRecp(email);
     }
 
@@ -326,6 +328,7 @@ public class SessionService {
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + TEMPORAL);
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + MAIN);
         redisTemplate.delete(USER_SESSION_PREFIX + email + uuid + FUSION);
+        eliminarCacheRedis(email);
         if (fullLogout) {
             redisTemplate.delete(USER_SESSION_PREFIX + email + ZONA_HORARIA);
             redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
@@ -335,6 +338,13 @@ public class SessionService {
             // Logout de una sola sesión => quitar solo ese uuid de la lista
             removeSession(email, uuid);
         }
+    }
+
+    private void eliminarCacheRedis(String email) {
+        redisTemplate.delete("test");
+        redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant());
+        redisTemplate.delete(redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*"));
+
     }
 
     /**

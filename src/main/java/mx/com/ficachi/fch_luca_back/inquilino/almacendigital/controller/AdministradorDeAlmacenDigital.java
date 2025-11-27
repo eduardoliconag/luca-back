@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
 
 import com.itextpdf.text.DocumentException;
+import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
@@ -60,10 +61,10 @@ public class AdministradorDeAlmacenDigital {
      * @return retorna la lista paginada de los detalles de los xml
      */
     @PutMapping("/obtener-lista-xml")
-    public ResponseEntity<?> obtenerXmls(@RequestBody String filtros) {
+    public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
 
         try {
-            return ResponseEntity.ok().body(detallesXMLService.obtenerDetallesXML(filtros).getContent());
+            return ResponseEntity.ok().body(detallesXMLService.obtenerDetallesXML(filtros, request).getContent());
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,
@@ -240,13 +241,14 @@ public class AdministradorDeAlmacenDigital {
      * @return CODIGOS DE ESTATUS
      */
      @PostMapping("/cambiar-estatus-xml")
-     public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json) {
+     public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json,
+                                                HttpServletRequest request) {
 
          try {
              Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
              Integer estatus = Integer.parseInt(json.get("estatus").toString());
              return peticionHTTP.ejecutarPeticionHttp(() ->
-                     detallesXMLService.cambiarStatusRedis(id, estatus)
+                     detallesXMLService.cambiarStatusRedis(id, estatus,request)
              );
          } catch (Exception e) {
              logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
@@ -261,12 +263,13 @@ public class AdministradorDeAlmacenDigital {
      */
     @PostMapping("/verificar-masivo")
     public ResponseEntity<Map<String, Object>> verificarFacturasMasivamente(
-            @RequestBody Map<String, Object> payload) {
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
         List<Long> idsFacturas = ((List<Integer>) payload.get("ids")).stream()
                 .map(Integer::longValue)
                 .toList();
         return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.verificarFacturasMasivamente(idsFacturas)
+                detallesXMLService.verificarFacturasMasivamente(idsFacturas, request)
         );
     }
 
@@ -369,5 +372,23 @@ public class AdministradorDeAlmacenDigital {
         }
         return resp;
     }
+
+
+    @GetMapping("/guardado-automatico")
+    public ResponseEntity<?> guardadoAutomatico() {
+        return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::guardadoAutomatico);
+    }
+
+    @GetMapping("/finalizar-modulo")
+    public ResponseEntity<?> finalizarModulo() {
+        return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::finalizar);
+    }
+
+    @GetMapping("/descartar-cambios")
+    public ResponseEntity<?> descartar() {
+        return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::descartarCambios);
+    }
+
+
 
 }

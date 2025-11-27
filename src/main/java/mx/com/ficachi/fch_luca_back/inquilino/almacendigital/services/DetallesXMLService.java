@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -10,7 +11,7 @@ import java.util.Map;
 
 @Service
 public interface DetallesXMLService {
-    Page<Map<String, Object>> obtenerDetallesXML(String filtros) throws JsonProcessingException;
+    Page<Map<String, Object>> obtenerDetallesXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
     List<Map<String, Object>> preprocesamientoCFDI(String filtro);
 
@@ -26,7 +27,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> obtenerDatosXML(Long idDetalleXML);
 
-    Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML);
+    Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML, HttpServletRequest request);
 
     Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato);
 
@@ -36,5 +37,12 @@ public interface DetallesXMLService {
 
     Map<String, Object> obtenerEstadisticasCache();
 
-    Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas);
+    Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request);
+
+    Map<String, Object> guardadoAutomatico();
+
+    Map<String, Object> finalizar();
+
+    Map<String, Object> descartarCambios();
+
 }
