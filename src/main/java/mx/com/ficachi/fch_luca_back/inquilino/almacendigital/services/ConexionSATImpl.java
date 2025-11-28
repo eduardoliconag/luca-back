@@ -35,6 +35,7 @@ public class ConexionSATImpl implements ConexionSAT{
     private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Map<String,Object>> resultadosHilos = new ConcurrentHashMap<>();
     private static final Map<String, String> procesosErrores = new ConcurrentHashMap<>();
+    private static boolean esCancelacion = false;
     private static final int LIMITE_BOTS = 5;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
@@ -107,7 +108,7 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /**
-     * Método para subir credenciales del SAT (.key y .cer).
+     * Méthod para subir credenciales del SAT (.key y .cer).
      * @param llave Archivo .key.
      * @param certificado Archivo .cer.
      * @return
@@ -271,16 +272,17 @@ public class ConexionSATImpl implements ConexionSAT{
                 }
             } else {
                 // Bot activo pero aun sin resultados
-                return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO);
+                return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Bot activo pero aun sin resultados");
             }
         }
 
         // No hay resultados ni bot activo
         if (!hayResultados) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No hay resultados ni bot activo");
         }
 
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado);
+        Map<String, Object> eliminacionResultados = eliminarResultados();
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado, "Resultados eliminados?", eliminacionResultados.get(KEY_ESTATUS));
     }
 
     public Map<String, Object> eliminarResultados() {
@@ -335,17 +337,21 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> validacionesBot() {
         String rfc = TenantContext.getCurrentRfc();
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, TenantContext.getCurrentUser());
+        System.out.println(procesosErrores.toString());
+        System.out.println(resultadosHilos.toString());
 
         if(rfc.equals(CADENA_GENERAL)){ // Cuando la BD en uso es 'BD_GENERAL'
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR, "Debes seleccionar una empresa valida.");
         }
 
-        if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
+        String errorProceso = procesosErrores.get(key);
+
+        if( errorProceso != null && !errorProceso.contains("El bot no concluyo su proceso") ){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR, "Hay un mensaje de error sin consultar");
         }
 
         if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_ERROR, "Existen resultados sin consultar");
+           return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_ERROR, "Existen resultados sin consultar");
         }
 
         if(sessionServ.isBotLoggedIn(rfc)){ // La empresa actual ya esta ejecutando un bot.
@@ -455,7 +461,14 @@ public class ConexionSATImpl implements ConexionSAT{
                 procesosActivos.remove(keyProceso);
                 procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                         botId, MENSAJE_ERROR_BOT));
-                logger.log(Level.SEVERE, String.format(LOGGER_ERROR_IOBOT, botId, e.getMessage()), e);
+                if (esCancelacion) {
+                    procesosErrores.clear();
+                    resultadosHilos.clear();
+                    logger.log(Level.INFO, "El bot fue cancelado");
+                }else {
+                    logger.log(Level.SEVERE, String.format(LOGGER_ERROR_IOBOT, botId, e.getMessage()), e);
+                }
+
 
             } catch (InterruptedException e) {
                 // Manejo de interrupciones del hilo
@@ -539,9 +552,14 @@ public class ConexionSATImpl implements ConexionSAT{
             int exitCode = process.waitFor();
 
             // Si el código de salida es diferente a 0, indicar un error
-            if (exitCode != 0) {
+            if (exitCode != 0 && esCancelacion == false) {
                 logger.log(Level.SEVERE, LOGGER_ERROR_NOCONTROLADOBOT, botId + ": " + exitCode);
                 throw new InterruptedException("Error inesperado. Inténtelo nuevamente.");
+            } else if (exitCode != 0 && esCancelacion == true) {
+                procesosErrores.clear();
+                resultadosHilos.clear();
+                logger.log(Level.INFO, "Bot cancelado (%s): %s", botId + ": " + exitCode);
+                esCancelacion = false;
             }
 
         } finally {
@@ -679,8 +697,10 @@ public class ConexionSATImpl implements ConexionSAT{
      */
     @Override
     public Map<String, Object> detenerBot() {
+        esCancelacion = true;
         String rfc = TenantContext.getCurrentRfc();
         Map<String, Object> botInfo = sessionServ.getInfoBot(rfc);
+
 
         if(botInfo.isEmpty()){
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
@@ -690,10 +710,23 @@ public class ConexionSATImpl implements ConexionSAT{
         String id = botInfo.get(CADENA_IDBOT).toString();
         String correoActual = TenantContext.getCurrentUser();
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, id, correoActual);
+        String idMaps = rfc + "@" +correoActual;
+        logger.log(Level.INFO, "Llave de maps", idMaps);
+        System.out.println(resultadosHilos.toString());
+        System.out.println(procesosErrores.toString());
+        procesosErrores.clear();
+        resultadosHilos.clear();
+
 
         if(!procesosActivos.containsKey(keyProceso)){
             logger.log(Level.INFO, LOGGER_ERROR_DETENERBOTNOPROPIO,
                     new Object[]{correoActual, id});
+            procesosErrores.remove(keyProceso); //CDJ201230AG6@jgonzalez@ficachisoluciones.mx
+            resultadosHilos.remove(id);         //CDJ201230AG6@jgonzalez@ficachisoluciones.mx
+            procesosErrores.remove(idMaps);
+            resultadosHilos.remove(idMaps);
+            procesosErrores.clear();
+            resultadosHilos.clear();
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
                     KEY_ESTATUS, CODIGO_VACIO);
         }
@@ -705,6 +738,10 @@ public class ConexionSATImpl implements ConexionSAT{
                 Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
                 sessionServ.eliminarBotDescarga(rfc, null);
                 procesosErrores.remove(keyProceso);
+                procesosErrores.remove(idMaps);
+                resultadosHilos.remove(idMaps);
+                procesosErrores.clear();
+                resultadosHilos.clear();
                 proceso.destroy();
                 if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
                     proceso.destroyForcibly(); // Forzar si no se detuvo
@@ -716,6 +753,9 @@ public class ConexionSATImpl implements ConexionSAT{
                 iniciarSubidaBot(rfc, String.valueOf(botInfo.get("month")),
                         String.valueOf(botInfo.get("year")), botId);
 
+                procesosErrores.clear();
+                resultadosHilos.clear();
+
                 return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
                         KEY_ESTATUS, CODIGO_EXITO);
             } catch (InterruptedException e) {
@@ -725,6 +765,12 @@ public class ConexionSATImpl implements ConexionSAT{
                         KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             }
         } else {
+            procesosErrores.remove(keyProceso);
+            resultadosHilos.remove(id);
+            procesosErrores.remove(idMaps);
+            resultadosHilos.remove(idMaps);
+            procesosErrores.clear();
+            resultadosHilos.clear();
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
         }
