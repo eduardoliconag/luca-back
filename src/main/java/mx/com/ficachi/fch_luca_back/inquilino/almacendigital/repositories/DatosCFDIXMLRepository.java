@@ -282,15 +282,16 @@ SELECT
         dcx.id_forma_pago,
         dcx.tipo_cambio,
         dx.producto,
-        (SELECT 
-                CASE 
-                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios'
-                    ELSE MAX(c2.nombre) 
+        (SELECT
+                CASE
+                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
+                    ELSE MAX(c2.nombre)
                 END
             FROM detalles_xml d2
             LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
             WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
         ) AS centro_de_costo,
+        dx.id_centro_de_costo AS idCentroCosto,
         dcx.subtotal,
         dcx.descuento,
         dcx.total,
@@ -398,15 +399,16 @@ SELECT
         dcx.id_forma_pago,
         dcx.tipo_cambio,
         dx.producto,
-        (SELECT 
-                CASE 
-                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios'
-                    ELSE MAX(c2.nombre) 
+        (SELECT
+                CASE
+                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
+                    ELSE MAX(c2.nombre)
                 END
             FROM detalles_xml d2
             LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
             WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
         ) AS centro_de_costo,
+        dx.id_centro_de_costo AS idCentroCosto,
         dcx.subtotal,
         dcx.descuento,
         dcx.total,
@@ -496,7 +498,11 @@ SELECT
             id_forma_pago as formaPago,
             total as total,
             tipo_comprobante as tipo,
-            metodo_pago as pago
+            metodo_pago as pago,
+                        RFC_emisor as rfcEmisor,
+                        CASE WHEN razon_social IS NOT NULL AND razon_social <> ''
+                        THEN razon_social
+                        ELSE nombre_completo END AS emisor
         FROM datos_cfdi_xml
         WHERE id_dato_cfdi_xml = :idDatoXML
         ORDER BY id_dato_cfdi_xml

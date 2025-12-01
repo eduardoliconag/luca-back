@@ -10,6 +10,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionH
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -496,25 +497,26 @@ public class AdministradorDeCFDIs {
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
                 }
                 case 2:{
-                    ByteArrayInputStream xlsxBytes = archivosDetallesXML.generarReporteIncidenciasExcel(incidenciasData);
-                    if (xlsxBytes == null) {
-                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-                    }
-                    // Convertir ByteArrayInputStream a byte[]
-                    byte[] xlsxByteArray = new byte[xlsxBytes.available()];
-                    int bytesRead = xlsxBytes.read(xlsxByteArray);
-                    if (bytesRead != xlsxByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
+                    Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
+
+                    if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+
+                    ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get("stream");
+                    String fileName = (String) resultado.get("fileName");
+                    MediaType contentType = (MediaType) resultado.get("contentType");
+
+                    InputStreamResource resource = new InputStreamResource(stream);
 
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_XLSX;
-                    filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_XLSX);
-                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, filename);
+                    headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
 
                     return ResponseEntity.ok()
-                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")
-                            .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                            .body(xlsxByteArray);
+                            .headers(headers)
+                            .contentType(contentType)
+                            .body(resource);
+
                 }
+
                 case 3:{
                     ByteArrayInputStream txtBytes = archivosDetallesXML.generarReporteIncidenciasTXT(incidenciasData);
                     if (txtBytes == null) {
@@ -592,23 +594,24 @@ public class AdministradorDeCFDIs {
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
                 }
                 case 2:{
-                    ByteArrayInputStream xlsxBytes = archivosDetallesXML.generarReporteIncidenciasExcel(incidenciasData);
-                    if (xlsxBytes == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+                    Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
+
+                    if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+
+                    ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get("stream");
+                    String fileName = (String) resultado.get("fileName");
+                    MediaType contentType = (MediaType) resultado.get("contentType");
 
                     // Convertir ByteArrayInputStream a byte[]
-                    byte[] xlsxByteArray = new byte[xlsxBytes.available()];
-                    int bytesRead = xlsxBytes.read(xlsxByteArray);
-                    if (bytesRead != xlsxByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
-
+                    InputStreamResource resource = new InputStreamResource(stream);
 
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_XLSX;
-                    filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_XLSX);
-                    headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, filename);
+                    headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+                    headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, fileName);
                     return ResponseEntity.ok()
-                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")
-                            .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                            .body(xlsxByteArray);
+                            .headers(headers)
+                            .contentType(contentType)
+                            .body(resource);
                 }
                 case 3:{
                     ByteArrayInputStream txtBytes = archivosDetallesXML.generarReporteIncidenciasTXT(incidenciasData);

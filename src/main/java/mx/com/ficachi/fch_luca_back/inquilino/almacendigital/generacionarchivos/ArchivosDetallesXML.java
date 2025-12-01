@@ -17,6 +17,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.Empresa
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.*;
+import org.springframework.http.MediaType;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -48,6 +51,10 @@ public class ArchivosDetallesXML {
     private final CatalogoUsoCFDIRepository catalogoUsoCFDIRepository;
     private final SpringTemplateEngine templateEngine;
     java.util.logging.Logger logger = Logger.getLogger(ArchivosDetallesXML.class.getName());
+
+    private static final int MAX_FILAS_POR_HOJA = 4;  //todo cambiar a 500
+    private static final int MAX_HOJAS_POR_ARCHIVO = 10;
+    private static final int MAX_REGISTROS_POR_ARCHIVO = MAX_FILAS_POR_HOJA * MAX_HOJAS_POR_ARCHIVO;
 
 
     @Autowired
@@ -382,23 +389,16 @@ public class ArchivosDetallesXML {
         XSSFSheet currentSheet = null;
         int rowNum = 0;
         int incidenceIndex = 1;
-
         for (int i = 0; i < totalIncidencias; i++) {
-
-            if (i % 4 == 0) {  //todo cambiar a 500
-
-
+            if (i % MAX_FILAS_POR_HOJA == 0) {
                 currentSheet = workbook.createSheet("XML-" + sheetNum);
                 sheetNum++;
-
                 rowNum = crearCabeceraDeHoja(
                         currentSheet, workbook, incidenciasData,
                         fontNormal, fontBold, unArchivo
                 );
-
                 incidenceIndex = 1;
             }
-
             Map<String, String> incidenciaMap = incidencias.get(i);
             Row dataRow = currentSheet.createRow(rowNum++);
 
@@ -424,6 +424,94 @@ public class ArchivosDetallesXML {
             }
         }
     }
+
+    /**
+     * Genera el reporte. Si son > 5000 registros (10 hojas), genera un ZIP con múltiples Excels.
+     */
+    public Map<String, Object> generarTipoReporteIncidenciasExcel(Map<String, Object> incidenciasData) {
+        try {
+            List<Map<String, String>> todasLasIncidencias =
+                    (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+
+            int totalRegistros = todasLasIncidencias.size();
+            if (totalRegistros <= MAX_REGISTROS_POR_ARCHIVO) {
+                byte[] excelBytes = generarBytesDeUnExcel(todasLasIncidencias, incidenciasData);
+                return Map.of(
+                        "stream", new ByteArrayInputStream(excelBytes),
+                        "fileName", NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_XLSX,
+                        "contentType", MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                );
+            }
+
+            else {
+                List<byte[]> listaDeArchivosExcel = new ArrayList<>();
+
+                for (int i = 0; i < totalRegistros; i += MAX_REGISTROS_POR_ARCHIVO) {
+                    int fin = Math.min(i + MAX_REGISTROS_POR_ARCHIVO, totalRegistros);
+                    List<Map<String, String>> subLista = todasLasIncidencias.subList(i, fin);
+                    byte[] archivoBytes = generarBytesDeUnExcel(subLista, incidenciasData);
+                    listaDeArchivosExcel.add(archivoBytes);
+                }
+
+                ByteArrayInputStream zipStream = empaquetarEnZip(listaDeArchivosExcel);
+                return Map.of(
+                        "stream", zipStream,
+                        "fileName", NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_ZIP,
+                        "contentType", MediaType.parseMediaType("application/zip")
+                );
+            }
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al generar reporte: " + e.getMessage(), e);
+            return null;
+        }
+    }
+
+
+    private byte[] generarBytesDeUnExcel(List<Map<String, String>> incidencias, Map<String, Object> incidenciasData) throws IOException {
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            Set<String> archivosUnicos = (Set<String>) incidenciasData.get(CADENA_ARCHIVO);
+            boolean unArchivo = archivosUnicos != null && archivosUnicos.size() == 1;
+
+            XSSFFont fontNormal = workbook.createFont();
+            fontNormal.setBold(false);
+            XSSFFont fontBold = workbook.createFont();
+            fontBold.setBold(true);
+
+            XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
+            XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
+            XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
+            XSSFCellStyle styleIncidencias = generarIncidenciasStyle(workbook);
+            llenarHojasPaginadas(
+                    workbook, incidencias, incidenciasData,
+                    fontNormal, fontBold, unArchivo,
+                    styleHeaderTable, styleNumeracion, styleIncidencias
+            );
+
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+
+    private ByteArrayInputStream empaquetarEnZip(List<byte[]> archivosExcel) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            for (int i = 0; i < archivosExcel.size(); i++) {
+                ZipEntry entry = new ZipEntry("Reporte_Parte_" + (i + 1) + ".xlsx");
+                zos.putNextEntry(entry);
+                zos.write(archivosExcel.get(i));
+                zos.closeEntry();
+            }
+            zos.finish();
+
+        }
+        return new ByteArrayInputStream(baos.toByteArray());
+    }
+
 
     /**
      * Metodo el cual se encarga de llenar las celdas con la información de las incidencias
