@@ -31,7 +31,7 @@ public class EmailController {
     }
 
     /**
-     * Este método confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
+     * Este Method confirma si un codigo de verificacion es igual al que se encuentra en la base de datos
      */
     @PostMapping("/validation-code")
     public ResponseEntity<?> compareCode(@RequestBody String request, HttpServletResponse response) {

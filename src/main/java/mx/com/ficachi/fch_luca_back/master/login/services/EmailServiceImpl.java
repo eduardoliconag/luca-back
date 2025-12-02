@@ -218,7 +218,7 @@ public class EmailServiceImpl implements EmailService {
      * <li>4 - El usuario con el correo proporcionado no existe.</li>
      */
     @Override
-    public Integer resetPassword(String password, HttpServletResponse response) { // Método de reseteo de contraseña
+    public Integer resetPassword(String password, HttpServletResponse response) { // Method de reseteo de contraseña
         Optional<Usuario> usuarioOptional = usuarioRepo.findPorCorreo(TenantContext.getCurrentUser());
         int validCurrent = ComDatosGen.comprobarCadenaPassword(password);
 

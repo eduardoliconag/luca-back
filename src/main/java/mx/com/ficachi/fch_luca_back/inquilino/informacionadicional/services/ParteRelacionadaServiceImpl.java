@@ -181,7 +181,7 @@ public class ParteRelacionadaServiceImpl implements ParteRelacionadaService{
     }
 
     /**
-     * Método que sirve de filtro para determinar que tipo de parte relacionada es y extraer la información del json.
+     * Method que sirve de filtro para determinar que tipo de parte relacionada es y extraer la información del json.
      * @param json Contiene los nuevos datos para la actualización.
      */
     @Override

@@ -795,6 +795,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
             Map<String, Object> facturaDB = datosCFDIXMLRepository.findFacturabyId(idFacturaAMostrar);
             Map<String, Object> factura = new HashMap<>(Map.copyOf(facturaDB));
+            Long idPrimerProducto = datosCFDIXMLRepository.findFirstProducto(idFacturaAMostrar);
+            factura.put("centroCosto", datosCFDIXMLRepository.findCentroCostoFactura(idPrimerProducto));
             factura.put("detalleTotal", datosCFDIXMLRepository.facturaTotalDetalleById(idFacturaAMostrar));
 
             return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, factura);

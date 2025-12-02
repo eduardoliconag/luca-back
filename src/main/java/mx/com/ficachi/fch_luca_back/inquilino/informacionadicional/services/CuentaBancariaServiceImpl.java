@@ -45,7 +45,7 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
     }
 
     /**
-     * Método compartido para dar de alta o actualizar una cuenta bancaria despues de cumplir unos filtros.
+     * Method compartido para dar de alta o actualizar una cuenta bancaria despues de cumplir unos filtros.
      * @param alias Alias a asignar.
      * @param cuenta Cuenta a asignar.
      * @param idBanco Identificador del banco a asignar.
@@ -127,7 +127,7 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
     }
 
     /**
-     * Reutilizando otro método más algunas validaciones extra se encarga de actualizar la cuenta bancaria.
+     * Reutilizando otro Method más algunas validaciones extra se encarga de actualizar la cuenta bancaria.
      * @param id Identificador de la cuenta bancaria a actualizar.
      * @param alias Alias a asignar.
      * @param cuenta Cuenta a asignar.

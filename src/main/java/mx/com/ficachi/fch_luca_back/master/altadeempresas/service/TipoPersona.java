@@ -4,7 +4,7 @@ public enum TipoPersona {
         Fisica,   // Persona física
         Moral;    // Persona moral
 
-    // Método para convertir String a TipoPersona sin importar mayúsculas/minúsculas
+    // Method para convertir String a TipoPersona sin importar mayúsculas/minúsculas
     public static TipoPersona fromString(String tipo) {
         if (tipo != null) {
             for (TipoPersona t : TipoPersona.values()) {

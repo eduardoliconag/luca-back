@@ -100,7 +100,7 @@ public class SpringSecurityConfig {
     }
 
     /**
-     * Método para validar quien tiene acceso al sistema.
+     * Method para validar quien tiene acceso al sistema.
      */
     @Bean
     CorsConfigurationSource corsConfigurationSource() {

@@ -1111,7 +1111,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         }
     }
 
-    // Método auxiliar para establecer el valor y estilo de una celda
+    // Method auxiliar para establecer el valor y estilo de una celda
     private void setCellValueAndStyle(Row row, Integer cellIndex, String value, CellStyle style) {
         Cell cell = row.createCell(cellIndex);
         cell.setCellValue(value);
@@ -1119,7 +1119,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     /**
-     * Método principal que se encarga de importar empresas a la BD.
+     * Method principal que se encarga de importar empresas a la BD.
      * @param inputStream Hoja de calculo que contiene la información necesaria para dar de alta empresas.
      */
     @Override
@@ -1179,7 +1179,7 @@ public class EmpresaServiceImpl implements EmpresaService{
     }
 
     /**
-     * Método que solo se ejecuta si la fila que paso todos los filtros con exito.
+     * Method que solo se ejecuta si la fila que paso todos los filtros con exito.
      * @param fila Fila de la hoja de calculo que contiene toda la información necesaria.
      */
     private void prepararObjetosParaAltaExcel(Row fila) {

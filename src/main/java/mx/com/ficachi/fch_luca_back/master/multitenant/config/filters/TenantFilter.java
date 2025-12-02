@@ -113,7 +113,7 @@ public class TenantFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Método para enviar una respuesta de error en formato JSON.
+     * Method para enviar una respuesta de error en formato JSON.
      */
     private void sendErrorResponse(HttpServletResponse response, int statusCode, String message) throws IOException {
         response.setStatus(statusCode);

@@ -234,29 +234,6 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             """,nativeQuery = true)
     List<Long> obtenerIdsDetalles(@Param("id") Long id);
 
-    @Query(value = """
-        SELECT 
-            dcx.id_catalogo_uso_cfdi AS uso,
-            dcx.id_dato_cfdi_xml AS idDato,
-            dcx.metodo_pago AS metodoPago,
-            dcx.fecha_emision AS fecha,
-            dcx.tipo_comprobante AS tipo,
-            dcx.total AS total,
-            (SELECT 
-                    CASE 
-                        WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios'
-                        ELSE MAX(c2.nombre) 
-                    END
-                FROM detalles_xml d2
-                LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
-                WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-            ) AS centro_de_costo,
-            CONCAT(dcx.razon_social , ' - ', dcx.RFC_emisor) AS emisorRfc,
-            dcx.id_forma_pago AS formaPago
-        FROM datos_cfdi_xml dcx
-        WHERE dcx.id_dato_cfdi_xml = :idDatoCfdiXml
-        """, nativeQuery = true)
-    Map<String, Object> findEncabezadoFacturaById(@Param("idDatoCfdiXml") Long idDatoCfdiXml);
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -302,16 +279,7 @@ SELECT
         dcx.impuesto_retenido_ieps,
         dcx.impuesto_retenido_isr,
         dcx.impuestos_retenido_local,
-        dcx.advertencia,
-
-        (SELECT 
-            CASE 
-                WHEN COUNT(DISTINCT d5.producto) > 1 THEN 'Varios Productos'
-                ELSE MAX(d5.producto) 
-            END
-            FROM detalles_xml d5
-            WHERE d5.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        ) AS productos
+        dcx.advertencia
 
 
     FROM datos_cfdi_xml dcx
@@ -419,16 +387,7 @@ SELECT
         dcx.impuesto_retenido_ieps,
         dcx.impuesto_retenido_isr,
         dcx.impuestos_retenido_local,
-        dcx.advertencia,
-
-        (SELECT 
-            CASE 
-                WHEN COUNT(DISTINCT d5.producto) > 1 THEN 'Varios Productos'
-                ELSE MAX(d5.producto) 
-            END
-            FROM detalles_xml d5
-            WHERE d5.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        ) AS productos
+        dcx.advertencia
         
     FROM datos_cfdi_xml dcx
     LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
@@ -520,4 +479,41 @@ SELECT
         WHERE id_dato_cfdi_xml = :idDatoXML
         """, nativeQuery = true)
     Map<String, Object> facturaTotalDetalleById(@Param("idDatoXML") Long idDatoXML);
+
+
+    @Query(value = """
+            SELECT id_detalle_xml
+            FROM detalles_xml
+            WHERE id_dato_cfdi_xml = :idDatoXML
+            ORDER BY id_detalle_xml ASC
+            LIMIT 1
+        """, nativeQuery = true)
+    Long findFirstProducto(@Param("idDatoXML") Long idDatoXML);
+
+
+    @Query(value = """
+                    SELECT
+                        (SELECT
+                            CASE
+                                WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
+                                ELSE MAX(c2.nombre)
+                            END
+            				FROM detalles_xml d2
+            				LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
+            				WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            			) AS centro_de_costo,
+                        cc.id_centro_de_costo
+                    FROM datos_cfdi_xml dcx
+            		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            			AND dx.id_detalle_xml = (
+            				SELECT MIN(d2.id_detalle_xml)
+            				FROM detalles_xml d2
+            				WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            			)
+            		LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
+                    WHERE id_detalle_xml = :idDatoXML
+        """, nativeQuery = true)
+    Map<String, Object> findCentroCostoFactura(@Param("idDatoXML") Long idDatoXML);
+
+
 }

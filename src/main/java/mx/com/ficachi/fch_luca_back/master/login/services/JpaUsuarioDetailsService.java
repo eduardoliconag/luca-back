@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class JpaUsuarioDetailsService implements UserDetailsService { // UserDetailsService hereda método loadUserByUsername
+public class JpaUsuarioDetailsService implements UserDetailsService { // UserDetailsService hereda Method loadUserByUsername
 
 	private final UsuarioRepository repository;
 
