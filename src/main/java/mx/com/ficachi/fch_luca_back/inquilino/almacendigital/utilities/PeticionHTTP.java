@@ -51,6 +51,9 @@ public class PeticionHTTP {
                 case CODIGO_EXITO -> {
                     return ResponseEntity.ok().body(respuesta);
                 }
+                case CODIGO_MULTIESTADO -> {
+                    return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+                }
                 case CODIGO_SNPERMISOS -> {
                     return ResponseEntity.status(HttpStatus.FORBIDDEN).body(respuesta);
                 }

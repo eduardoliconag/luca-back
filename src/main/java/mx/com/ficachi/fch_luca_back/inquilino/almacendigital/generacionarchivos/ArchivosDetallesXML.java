@@ -83,17 +83,15 @@ public class ArchivosDetallesXML {
      */
     public List<ByteArrayInputStream> exportarDetallesXMLPorLotes(List<Map<String, Object>> detallesXML) {
         List<ByteArrayInputStream> archivos = new ArrayList<>();
-        int filasPorHoja = 500;
-        int hojasPorArchivo = 10;
-        int filasPorArchivo = filasPorHoja * hojasPorArchivo;
+
         int totalRegistros = detallesXML.size();
-        int totalArchivos = (int) Math.ceil((double) totalRegistros / filasPorArchivo);
+        int totalArchivos = (int) Math.ceil((double) totalRegistros / MAX_REGISTROS_POR_ARCHIVO);
 
         for (int archivoIndex = 0; archivoIndex < totalArchivos; archivoIndex++) {
-            int inicioArchivo = archivoIndex * filasPorArchivo;
-            int finArchivo = Math.min(inicioArchivo + filasPorArchivo, totalRegistros);
+            int inicioArchivo = archivoIndex * MAX_REGISTROS_POR_ARCHIVO;
+            int finArchivo = Math.min(inicioArchivo + MAX_REGISTROS_POR_ARCHIVO, totalRegistros);
             List<Map<String, Object>> registrosArchivo = detallesXML.subList(inicioArchivo, finArchivo);
-            archivos.add(exportarDetallesXML(registrosArchivo, filasPorHoja));
+            archivos.add(exportarDetallesXML(registrosArchivo, MAX_FILAS_POR_HOJA));
 
         }
         return archivos;

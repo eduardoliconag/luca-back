@@ -17,6 +17,8 @@ public final class Constantes {
     public static final int CODIGO_SNCOINCIDENCIASREDIS = 6;
     public static final int CODIGO_SNPERMISOS = -1;
 
+    public static final int CODIGO_MULTIESTADO = 7;
+
     // MENSAJES PARA EL ESTATUS DE LAS RESPUESTAS DE LAS APIs
     public static final String MENSAJE_EXITO = "Operación realizada con éxito.";
     public static final String MENSAJE_VACIO = "La solicitud contiene campos obligatorios vacíos o nulos.";

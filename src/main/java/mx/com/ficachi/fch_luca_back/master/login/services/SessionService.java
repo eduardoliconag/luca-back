@@ -383,7 +383,6 @@ public class SessionService {
     }
 
     public String getTempToken(String email) {
-
         return (String) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + email + TEMPORAL);
     }
 

@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenService;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
@@ -30,6 +31,8 @@ public class ConexionSATImpl implements ConexionSAT{
     private final SessionService sessionServ;
     private final EmpresaRepository empresaRepo;
     private final CFDIService cfdiServ;
+    private final CFDIGuardadoServiceImpl  cfdiGuardadoService;
+
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
@@ -49,10 +52,11 @@ public class ConexionSATImpl implements ConexionSAT{
         return resultadosHilos.get(key);
     }
 
-    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ) {
+    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ, CFDIGuardadoServiceImpl cfdiGuardadoService) {
         this.sessionServ = sessionServ;
         this.empresaRepo = empresaRepo;
         this.cfdiServ = cfdiServ;
+        this.cfdiGuardadoService = cfdiGuardadoService;
     }
 
     /**
@@ -333,27 +337,26 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> validacionesBot() {
         String rfc = TenantContext.getCurrentRfc();
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, TenantContext.getCurrentUser());
-        System.out.println(procesosErrores.toString());
-        System.out.println(resultadosHilos.toString());
+        logger.log(Level.INFO, "Errores de proceso: ", procesosErrores.toString());
 
         if(rfc.equals(CADENA_GENERAL)){ // Cuando la BD en uso es 'BD_GENERAL'
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR, "Debes seleccionar una empresa valida.");
         }
 
 
-        if(esCancelacion){
-            eliminarResultados();
-            esCancelacion = false;
-            resultadosHilos.clear();
-            procesosErrores.clear();
-        }
+//        if(esCancelacion){
+//            eliminarResultados();
+//            esCancelacion = false;
+//            resultadosHilos.clear();
+//            procesosErrores.clear();
+//        }
 
         if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR, "Hay un mensaje de error sin consultar");
+            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar");
         }
 
         if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
-           return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_ERROR, "Existen resultados sin consultar");
+           return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Existen resultados sin consultar");
         }
 
         if(sessionServ.isBotLoggedIn(rfc)){ // La empresa actual ya esta ejecutando un bot.
@@ -361,11 +364,11 @@ public class ConexionSATImpl implements ConexionSAT{
             String error = "Su empresa ya se encuentra usando un bot en el periodo <strong>%s</strong> y ejercicio <strong>%s</strong>.";
             String mes = obtenerNombreMes((Integer) info.get(CADENA_MONTH));
             String year = info.get(CADENA_YEAR).toString();
-            return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_ERROR, String.format(error, mes, year));
+            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, String.format(error, mes, year));
         }
 
         if((procesosActivos.size() + hilosActivos.size()) >= LIMITE_BOTS){ // El limite de bots que soporta el sistema ya se alcanzo.
-            return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_ERROR, "Se ha alcanzado el limite de bots activos.");
+            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Se ha alcanzado el limite de bots activos.");
         }
 
         return Map.of(KEY_ESTATUS, CODIGO_EXITO); // Se puede crear un nuevo bot.
@@ -687,7 +690,7 @@ public class ConexionSATImpl implements ConexionSAT{
      */
     @Override
     public Map<String, Object> detenerBot() {
-        esCancelacion = true;
+
         String rfc = TenantContext.getCurrentRfc();
         Map<String, Object> botInfo = sessionServ.getInfoBot(rfc);
 
@@ -784,6 +787,7 @@ public class ConexionSATImpl implements ConexionSAT{
             tarea.cancel(true);
             eliminarHiloPorId(keyHilo);
             sessionServ.eliminarRegistrosBot(rfc, null);
+            logger.log(Level.INFO, "El bot ha sido detenido correctamente.");
             return Map.of(KEY_MENSAJE, "El bot (" + idBot + ") ha sido detenido correctamente.",
                     KEY_ESTATUS, CODIGO_EXITO);
         } else {

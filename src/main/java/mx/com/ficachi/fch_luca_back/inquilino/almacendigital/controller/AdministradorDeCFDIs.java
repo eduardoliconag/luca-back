@@ -391,7 +391,7 @@ public class AdministradorDeCFDIs {
         Map<String, Object> respuesta = conexionSATServ.detenerHiloPorId();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(respuesta);
         }
         return ResponseEntity.ok(respuesta);
     }
