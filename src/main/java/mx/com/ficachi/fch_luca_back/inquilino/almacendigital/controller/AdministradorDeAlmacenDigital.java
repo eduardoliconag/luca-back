@@ -359,8 +359,7 @@ public class AdministradorDeAlmacenDigital {
     @GetMapping("/estadisticas-lista")
     public ResponseEntity<Map<String, Object>> obtenerEstadisticas() {
 
-        ResponseEntity<Map<String, Object>> resp = peticionHTTP.ejecutarPeticionHttp(detallesXMLService::obtenerEstadisticasCache
-        );
+        ResponseEntity<Map<String, Object>> resp = peticionHTTP.ejecutarPeticionHttp(detallesXMLService::obtenerEstadisticasCache);
         if (resp.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = resp.getBody();
             if (body != null && body.containsKey(KEY_RESULTADO)) {

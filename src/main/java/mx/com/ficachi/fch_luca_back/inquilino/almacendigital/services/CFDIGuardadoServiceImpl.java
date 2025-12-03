@@ -54,24 +54,32 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @param idUsuario Identificador del usuario del solicitante.
      * @param totalAux Cantidad total de archivos recibidos usado en caso de que ningún archivo sea valido.
      */
-    @Transactional(rollbackFor = Exception.class)
+  //  @Transactional(rollbackFor = Exception.class)   -> SE LE QUITO EL ROLLBACK
     public void guardarCFDIsProcesadosConRollback(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
                                                   String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos) {
+
+
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
 
         if(archivosProcesados.isEmpty()) sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
         int total = archivosProcesados.size();
 
         for (CFDIProcesado procesado : archivosProcesados) {
+
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
+
             String uuidOriginal = procesado.getUuid();
             try {
-
                 CFDI cfdi = procesado.getCfdi();
                 guardarCatalogodeCFDI(uuidOriginal, false);
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
                 cfdi.setIdUsuarioGeneral(idUsuario);
                 guardarDatosCFDI(cfdi, procesado.getAdvertencias());
                 guardarRelaciones(cfdi, uuidOriginal);
-
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
                     archivosInvalidos.addAll(procesado.getMensajeError());
                 } else {
@@ -80,16 +88,20 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 }
 
 
-            } catch (RedisSystemException errorRedis) { // Este catch atrapa la exepción de detención manual.
-                throw new RedisSystemException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal,
-                        errorRedis.getMessage()), errorRedis.getCause());
+            } catch (Exception e) {
+                // Solo si NO fue cancelación
+                if (!Thread.currentThread().isInterrupted()) {
+                    sessionServ.registerSubidaBot(-1, 0, 0, botId);
+                }
 
-            } catch (Exception e) { // Aqui se atrapa cualquier otra excepción ocurrida por la lectura de los CFDIs.
-                sessionServ.registerSubidaBot(-1, 0, 0, botId);
-                throw new IllegalArgumentException(String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal,
-                        e.getMessage()));
-            } finally {
-                sessionServ.registerSubidaBot(99, total, totalAux, botId);
+                throw new IllegalArgumentException(
+                        String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, e.getMessage())
+                );
+            }
+            finally {
+                if (!Thread.currentThread().isInterrupted()) {
+                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
+                }
             }
         }
     }
