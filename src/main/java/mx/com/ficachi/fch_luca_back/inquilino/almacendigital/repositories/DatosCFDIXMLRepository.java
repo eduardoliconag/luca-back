@@ -457,6 +457,7 @@ SELECT
             id_forma_pago as formaPago,
             total as total,
             tipo_comprobante as tipo,
+            id_moneda as moneda,
             metodo_pago as pago,
                         RFC_emisor as rfcEmisor,
                         CASE WHEN razon_social IS NOT NULL AND razon_social <> ''
@@ -474,7 +475,8 @@ SELECT
             SUM(impuestos_retenido_iva+impuesto_retenido_isr+impuesto_retenido_ieps+impuestos_retenido_local) AS retenido,
             descuento AS descuentoTotal,
             subtotal,
-            total
+            total,
+            id_moneda AS moneda
         FROM datos_cfdi_xml
         WHERE id_dato_cfdi_xml = :idDatoXML
         """, nativeQuery = true)

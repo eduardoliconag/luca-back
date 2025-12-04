@@ -216,16 +216,18 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
 
     @Query(value = """
-        SELECT
-            id_detalle_xml AS idDetalleXML,
-            producto AS producto,
-            id_clave_producto_servicio AS claveDescripcion,
-            cantidad AS cantidad,
-            precio_unitario AS precioU,
-            descuento AS descuento,
-            total AS totalProd
-            FROM detalles_xml
-        WHERE id_dato_cfdi_xml = :idDato
+		SELECT
+            dx.id_detalle_xml AS idDetalleXML,
+            dx.producto AS producto,
+            dx.id_clave_producto_servicio AS claveDescripcion,
+            dx.cantidad AS cantidad,
+            dx.precio_unitario AS precioU,
+            dx.descuento AS descuento,
+            dx.total AS totalProd,
+            dcx.id_moneda
+		FROM datos_cfdi_xml dcx
+		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE dcx.id_dato_cfdi_xml = :idDato
         AND (:producto IS NULL OR producto LIKE CONCAT('%', :producto ,'%'))
 
     """, nativeQuery = true)
@@ -234,14 +236,16 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("producto") String producto);
 
     @Query(value = """
-        SELECT 
-            SUM(impuesto_trasladado_iva+impuesto_trasladado_ieps) AS trasladado,
-            SUM(impuesto_retenido_iva+impuesto_retenido_isr+impuesto_retenido_ieps) AS retenido,
-            descuento,
-            subtotal,
-            total
-        FROM detalles_xml
-        WHERE id_detalle_xml = :idDetalleXML
+            SELECT
+                    SUM(dx.impuesto_trasladado_iva+dx.impuesto_trasladado_ieps) AS trasladado,
+                    SUM(dx.impuesto_retenido_iva+dx.impuesto_retenido_isr+dx.impuesto_retenido_ieps) AS retenido,
+                    dx.descuento,
+                    dx.subtotal,
+                    dx.total,
+                    dcx.id_moneda
+                FROM datos_cfdi_xml dcx
+        		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+                WHERE id_detalle_xml = :idDetalleXML
         """, nativeQuery = true)
     Map<String, Object> findProductoTotalDetalleById(@Param("idDetalleXML") Long idDetalleXML);
 

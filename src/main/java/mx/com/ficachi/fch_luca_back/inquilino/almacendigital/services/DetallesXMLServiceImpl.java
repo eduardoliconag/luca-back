@@ -713,7 +713,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             int pageSize = 5;
 
             if (total == 0){
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No se encontraron productos con esos filtros");
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, Map.of());
             }
 
             if (pagina == null || pagina < 0) pagina = 0;
