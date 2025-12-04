@@ -12,6 +12,7 @@ import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantCon
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
 import org.json.JSONObject;
+import org.springframework.data.redis.RedisSystemException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -98,7 +99,7 @@ public class CFDIServiceImpl implements CFDIService{
                 sessionServ.registerBot(rfc, botId, month, year);
                 procesarArchivos(archivosTemporales, solicitud, archivosProcesados,
                                     archivosValidos, archivosInvalidos, key, botId);
-                cfdiGuardadoServ.guardarCFDIsProcesadosConRollback(archivosProcesados, archivosValidos,
+                cfdiGuardadoServ.guardarCFDIsProcesados(archivosProcesados, archivosValidos,
                                             botId, idUsuario, archivosTemporales.size(), archivosInvalidos);
                 cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
                 ConexionSATImpl.setResultado(key, body);

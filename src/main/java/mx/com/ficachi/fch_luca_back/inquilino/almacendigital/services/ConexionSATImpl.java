@@ -693,7 +693,6 @@ public class ConexionSATImpl implements ConexionSAT{
 
         String rfc = TenantContext.getCurrentRfc();
         Map<String, Object> botInfo = sessionServ.getInfoBot(rfc);
-
         if(botInfo.isEmpty()){
             return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
                     KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);

@@ -274,18 +274,18 @@ public class AdministradorDeAlmacenDigital {
     }
 
 
-    /**
-     * Metodo que modifica el campo id_centro de costos de la DB
-     * Recibe la lista de ids y el id del CC
-     * @return mapas de estado
-     */
-    @PatchMapping("/asignar-centro-costos")
-    public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
-        return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.asignarCentroCostos(asignacion.getId(), asignacion.getIdCentroCostos(),
-                        asignacion.isAsignarTodos(), asignacion.isEsDato())
-        );
-    }
+//    /**
+//     * Metodo que modifica el campo id_centro de costos de la DB
+//     * Recibe la lista de ids y el id del CC
+//     * @return mapas de estado
+//     */
+//    @PatchMapping("/asignar-centro-costos")
+//    public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
+//        return peticionHTTP.ejecutarPeticionHttp(() ->
+//                detallesXMLService.asignarCentroCostos(asignacion.getIdDetalle(), asignacion.getIdCentroCostos(),
+//                        asignacion.getAsignarTodos(), asignacion.getEsDato())
+//        );
+//    }
 
     /**
      * Metodo que devuelve los detalles del producto y su encabezado de la factura, con pageable
@@ -374,8 +374,10 @@ public class AdministradorDeAlmacenDigital {
 
 
     @GetMapping("/guardado-automatico")
-    public ResponseEntity<?> guardadoAutomatico() {
-        return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::guardadoAutomatico);
+    public ResponseEntity<?> guardadoAutomatico(@RequestBody (required = false )List<CentroCostoDTO> asignacion) {
+        return peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.guardadoAutomatico(asignacion)
+        );
     }
 
     @GetMapping("/finalizar-modulo")
@@ -387,7 +389,5 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<?> descartar() {
         return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::descartarCambios);
     }
-
-
 
 }

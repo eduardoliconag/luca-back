@@ -518,4 +518,28 @@ SELECT
     Map<String, Object> findCentroCostoFactura(@Param("idDatoXML") Long idDatoXML);
 
 
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE datos_cfdi_xml
+            SET estatus = :estatus
+            WHERE id_dato_cfdi_xml IN :listaIds;
+        """, nativeQuery = true)
+    void modificarVariosEstatus(@Param("listaIds") List<Long> listaIds,
+                                @Param("estatus") Integer estatus);
+
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+		SELECT
+            dx.id_detalle_xml AS idDetalleXML
+		FROM datos_cfdi_xml dcx
+		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE dcx.id_dato_cfdi_xml = :idDato
+        """, nativeQuery = true)
+    List<Long> obtenerIdsProductosDeFactura(@Param("idDato") Long idDato);
+
+
+
 }

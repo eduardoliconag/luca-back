@@ -55,7 +55,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @param totalAux Cantidad total de archivos recibidos usado en caso de que ningún archivo sea valido.
      */
   //  @Transactional(rollbackFor = Exception.class)   -> SE LE QUITO EL ROLLBACK
-    public void guardarCFDIsProcesadosConRollback(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
+    public void guardarCFDIsProcesados(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
                                                   String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos) {
 
 

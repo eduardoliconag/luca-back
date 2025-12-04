@@ -12,8 +12,9 @@ import lombok.Setter;
 @AllArgsConstructor
 
 public class CentroCostoDTO {
-    private Long id;
-    private Long idCentroCostos;
-    private boolean asignarTodos;
-    private boolean esDato;
+    private Long idDetalle;
+    private Long idDato;
+    private Long idCentroCosto;
+    private Boolean asignarTodos;
+    private Boolean esDato;
 }

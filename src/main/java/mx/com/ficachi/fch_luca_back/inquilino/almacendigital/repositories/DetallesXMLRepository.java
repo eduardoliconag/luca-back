@@ -103,7 +103,8 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     @Modifying
     @Transactional
     @Query(value = """
-        UPDATE detalles_xml SET id_centro_de_costo = :idCentroCostos 
+        UPDATE detalles_xml 
+        SET id_centro_de_costo = :idCentroCostos 
         WHERE id_detalle_xml IN :ids
 """, nativeQuery = true)
     void actualizarCentroDeCostoParaIds(
@@ -259,5 +260,15 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         """, nativeQuery = true)
     Map<String, Object> findProductoCentroCostoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
 
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE detalles_xml
+            SET id_centro_de_costo = 15
+            WHERE id_detalle_xml = 1;
+        """, nativeQuery = true)
+    void cambiarCentroCosto(@Param("idCentroCosto") Long idCentroCosto,
+                            @Param("idDetalle") Long idDetalle);
 
 }

@@ -8,7 +8,7 @@ import java.util.List;
 @Service
 public interface CFDIGuardadoService {
 
-    void guardarCFDIsProcesadosConRollback(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
+    void guardarCFDIsProcesados(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
                                            String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos);
 
 }
