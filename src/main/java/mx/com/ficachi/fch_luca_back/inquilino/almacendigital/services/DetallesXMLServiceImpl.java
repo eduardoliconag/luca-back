@@ -1135,13 +1135,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     @Override
     public Map<String, Object> guardadoAutomatico(List<CentroCostoDTO> asignacion) {
-
-
-
+        Map<String, Object> respuesta = Map.of();
         try {
-
             if (asignacion != null) {
-                guardarCentrosCosto(asignacion);
+                respuesta = new HashMap<>(guardarCentrosCosto(asignacion));
+                logger.log(Level.INFO, "Centros de costo guardados");
             }
             guardarEstatusRedisADB();
             String email = TenantContext.getCurrentUser();
@@ -1149,7 +1147,12 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if (keys != null && !keys.isEmpty()) {
                 redisTemplate.delete(keys);
             }
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+            if (!respuesta.containsKey(KEY_MENSAJE)) {
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+            }
+            respuesta.put(KEY_MENSAJE, "Estatus guardados");
+            return respuesta;
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al guardar", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
@@ -1157,27 +1160,44 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     @Override
-    public Map<String, Object> finalizar() {
-        // GUARDAR EN LA DB LO DE REDIS (LLAMAR A GUARDADO AUTOMATICO)
-        guardarEstatusRedisADB();
-
-        String email = TenantContext.getCurrentUser();
-        redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
-        Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*");
-        if (keys != null && !keys.isEmpty()) {
-            redisTemplate.delete(keys);
+    public Map<String, Object> finalizar(List<CentroCostoDTO> asignacion) {
+        Map<String, Object> respuesta = Map.of();
+        try {
+            if (asignacion != null) {
+                respuesta = new HashMap<>(guardarCentrosCosto(asignacion));
+                logger.log(Level.INFO, "Centros de costo guardados");
+            }
+            guardarEstatusRedisADB();
+            //borrar cache
+            String email = TenantContext.getCurrentUser();
+            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*");
+            redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
+            if (keys != null && !keys.isEmpty()) {
+                redisTemplate.delete(keys);
+            }
+            if (!respuesta.containsKey(KEY_MENSAJE)) {
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+            }
+            respuesta.put(KEY_MENSAJE, "Estatus guardados");
+            return respuesta;
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al guardar", e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
 
     @Override
     public Map<String, Object> descartarCambios() {
-
-        String email = TenantContext.getCurrentUser();
-        redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
-        Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*");
-        if (keys != null && !keys.isEmpty()) {
-            redisTemplate.delete(keys);
+        try {
+            String email = TenantContext.getCurrentUser();
+            redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant());
+            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*");
+            if (keys != null && !keys.isEmpty()) {
+                redisTemplate.delete(keys);
+            }
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al descartar", e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
     }
@@ -1194,9 +1214,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         logger.log(Level.INFO, "Estatus guardados correctamente");
     }
 
-    private void guardarCentrosCosto(List<CentroCostoDTO> asignacion) {
+    private Map<String, Object> guardarCentrosCosto(List<CentroCostoDTO> asignacion) {
+        Map<String, Object> respuesta = new HashMap<>();
+        int contador = 1;
         for (CentroCostoDTO item : asignacion) {
+            if (item.getIdCentroCosto()!=null &&!centroDeCostoRepository.existsById(item.getIdCentroCosto())) {
+                respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
+                respuesta.put(KEY_MENSAJE+"_"+contador, "No existe el centro de costo " + item.getIdCentroCosto());
+                contador++;
+                continue;
+            }
             if (item.getIdDetalle() != null && item.getIdDato() == null){ // es producto
+
+
                 detallesXMLRepository.cambiarCentroCosto(item.getIdCentroCosto(), item.getIdDetalle());
             }
             if (item.getIdDato() != null && item.getIdDetalle() == null){ //  es factura
@@ -1204,6 +1234,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 detallesXMLRepository.actualizarCentroDeCostoParaIds(productos, item.getIdCentroCosto());
             }
         }
+        if (respuesta.isEmpty()){
+            respuesta.put(KEY_ESTATUS, CODIGO_EXITO);
+        }
+        return respuesta;
     }
-
 }

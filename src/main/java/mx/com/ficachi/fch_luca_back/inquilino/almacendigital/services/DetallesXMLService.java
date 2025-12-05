@@ -42,7 +42,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> guardadoAutomatico(List<CentroCostoDTO> asignacion);
 
-    Map<String, Object> finalizar();
+    Map<String, Object> finalizar(List<CentroCostoDTO> asignacion);
 
     Map<String, Object> descartarCambios();
 

@@ -265,8 +265,8 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     @Transactional
     @Query(value = """
             UPDATE detalles_xml
-            SET id_centro_de_costo = 15
-            WHERE id_detalle_xml = 1;
+            SET id_centro_de_costo = :idCentroCosto
+            WHERE id_detalle_xml = :idDetalle;
         """, nativeQuery = true)
     void cambiarCentroCosto(@Param("idCentroCosto") Long idCentroCosto,
                             @Param("idDetalle") Long idDetalle);

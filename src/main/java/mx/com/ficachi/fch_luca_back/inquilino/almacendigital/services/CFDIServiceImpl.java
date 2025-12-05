@@ -348,6 +348,7 @@ public class CFDIServiceImpl implements CFDIService{
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
             boolean esValido = true;
 
+            //Si el archivo ya se encuentra cargado en el almacen Digital
             if(datosCFDIXMLRepo.existPorUUID(uuidOriginal) != 0 && !esConsulta){
                 procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                         MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE));
@@ -355,24 +356,27 @@ public class CFDIServiceImpl implements CFDIService{
                 esValido = false;
             }
 
+            // El RFC Receptor del XML no correspondiente con el de la Empresa.
             if(!cfdi.getReceptor().getRfc().equals(rfc)){
                 procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                         MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR));
                 esValido = false;
             }
 
+            // La versión del XML es diferente a la actual.
             if(!cfdi.getVersion().equals(CADENA_VERSION4)){
                 procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                         MENSAJE_ERROR_CONCATENADO_CFDI_VERSION));
                 esValido = false;
             }
 
+            //No coincide con el periodo solicitado
             if(!fecha.substring(0, 4).equals(year)){
                 procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                         MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO));
                 esValido = false;
             }
-
+            //No coincide con el periodo solicitado
             if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
                 procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
                         MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO ));
