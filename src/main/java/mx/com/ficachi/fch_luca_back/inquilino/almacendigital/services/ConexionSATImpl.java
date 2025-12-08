@@ -1,7 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenService;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
@@ -31,14 +30,12 @@ public class ConexionSATImpl implements ConexionSAT{
     private final SessionService sessionServ;
     private final EmpresaRepository empresaRepo;
     private final CFDIService cfdiServ;
-    private final CFDIGuardadoServiceImpl  cfdiGuardadoService;
 
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Map<String,Object>> resultadosHilos = new ConcurrentHashMap<>();
     private static final Map<String, String> procesosErrores = new ConcurrentHashMap<>();
-    private static boolean esCancelacion = false;
     private static final int LIMITE_BOTS = 5;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
@@ -52,11 +49,10 @@ public class ConexionSATImpl implements ConexionSAT{
         return resultadosHilos.get(key);
     }
 
-    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ, CFDIGuardadoServiceImpl cfdiGuardadoService) {
+    public ConexionSATImpl(SessionService sessionServ, EmpresaRepository empresaRepo, CFDIService cfdiServ ) {
         this.sessionServ = sessionServ;
         this.empresaRepo = empresaRepo;
         this.cfdiServ = cfdiServ;
-        this.cfdiGuardadoService = cfdiGuardadoService;
     }
 
     /**
@@ -344,19 +340,12 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
 
-//        if(esCancelacion){
-//            eliminarResultados();
-//            esCancelacion = false;
-//            resultadosHilos.clear();
-//            procesosErrores.clear();
-//        }
-
         if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
             return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar");
         }
 
         if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
-           return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Existen resultados sin consultar");
+           return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Existen resultados sin consultar. \n Por favor recarga la pagina");
         }
 
         if(sessionServ.isBotLoggedIn(rfc)){ // La empresa actual ya esta ejecutando un bot.
@@ -550,7 +539,12 @@ public class ConexionSATImpl implements ConexionSAT{
             int exitCode = process.waitFor();
 
             // Si el código de salida es diferente a 0, indicar un error
-            if (exitCode != 0) {
+            if (exitCode == 1) {
+                logger.log(Level.INFO, "Bot cancelado, exitCode %s", exitCode);
+            }
+
+            // Si el código de salida es diferente a 0, indicar un error
+            if (exitCode != 0 && exitCode != 1) {
                 logger.log(Level.SEVERE, LOGGER_ERROR_NOCONTROLADOBOT, exitCode);
                 throw new InterruptedException("Error inesperado. Inténtelo nuevamente.");
             }
@@ -628,8 +622,15 @@ public class ConexionSATImpl implements ConexionSAT{
         String line;
         while ((line = errorReader.readLine()) != null) {
             logger.severe(line);
-            if(line.startsWith("$") || line.contains("$$$") || line.contains("Execution context was destroyed, most likely because of a navigation.")){
+            if (line.startsWith("$")
+                    || line.contains("$$$")
+                    || line.toLowerCase().contains("execution context was destroyed")
+                    || line.toLowerCase().contains("protocol error")
+                    || line.toLowerCase().contains("protocoltimeout")
+                        ) {
+
                 errorBuilder = new StringBuilder(MENSAJE_ERROR_ERRORGENERAL);
+                break;
             }else {
                 errorBuilder.append(line);
             }

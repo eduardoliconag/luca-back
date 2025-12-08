@@ -18,7 +18,7 @@ public class CatalogoFormaPagoServiceImpl implements CatalogoFormaPagoService {
     }
 
     public Page<Map<String, Object>> catalogoFormasPago(String filtro, int page) {
-        Pageable pageRequest = PageRequest.of(page, 10);
+        Pageable pageRequest = PageRequest.of(page, 20);
         return catalogoFormaPagoRepository.obtenerFormasPago(filtro, pageRequest);
     }
 }

@@ -372,7 +372,11 @@ public class AdministradorDeAlmacenDigital {
         return resp;
     }
 
-
+    /**
+     * Method que guarda los estatus almacenados en redis en la base de datos, asi como obtiene los centros de costo y los guarda
+     * @param asignacion Lista de centros de costo
+     * @return Map de estatus
+     */
     @PostMapping("/guardado-automatico")
     public ResponseEntity<?> guardadoAutomatico(@RequestBody (required = false )List<CentroCostoDTO> asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
@@ -380,6 +384,11 @@ public class AdministradorDeAlmacenDigital {
         );
     }
 
+    /**
+     * Method que guarda  el cache de redis, lo elimina y guarda los centros de costo en la DB
+     * @param asignacion Lista de centros de costo
+     * @return Map de estatus
+     */
     @PostMapping("/finalizar-modulo")
     public ResponseEntity<?> finalizarModulo(@RequestBody(required = false) List<CentroCostoDTO> asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
@@ -387,6 +396,10 @@ public class AdministradorDeAlmacenDigital {
         );
     }
 
+    /**
+     * Borra lo almacenado en redis
+     * @return Map de estatus
+     */
     @GetMapping("/descartar-cambios")
     public ResponseEntity<?> descartar() {
         return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::descartarCambios);

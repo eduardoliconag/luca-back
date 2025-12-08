@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ClavesProductosServiciosRepository;
@@ -104,17 +103,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         boolean esEmision = diaEmision != null;
         String serie = null;
         String folio = null;
-        String busquedaAmbigua = null;
-        if (filtrosMap.containsKey(seriefolioStr) && filtrosMap.get(seriefolioStr) != null && filtrosMap.get(seriefolioStr) != "") {
-            String serieFolioCompleto = filtrosMap.getOrDefault(seriefolioStr, null).toString();
-                if (serieFolioCompleto.contains("-")){
-                    String[] seriefolio = serieFolioCompleto.split("-");
-                    serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
-                    folio = seriefolio.length > 1 ? seriefolio[1].trim() : "";
-                }else {
-                    busquedaAmbigua = serieFolioCompleto;
-                }
-        }
+        Map<String, String> mapBusquedaAmbigua = esBusquedaAmbigua(filtrosMap, serie, folio);
+        String busquedaAmbigua = mapBusquedaAmbigua.get("busquedaAmbigua");
+        serie =  mapBusquedaAmbigua.get("serie");
+        folio =  mapBusquedaAmbigua.get("folio");
+
         /* Lista estatus:
         0 = cancelado
         3 = verificados
@@ -149,7 +142,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             String tknFusion = "user_session:" + email + uuid + ":fusion";
             Long ttlTknFusion = Objects.requireNonNull(redisTemplate.getExpire(tknFusion, TimeUnit.SECONDS));
             if (ttlTknFusion < 1199) {
-                redisTemplate.expire(tknFusion, 3600, TimeUnit.SECONDS);
+                redisTemplate.expire(tknFusion, 1500, TimeUnit.SECONDS);
             }
             redisTemplate.opsForValue().set(cacheKey, json, ttlTknFusion, TimeUnit.SECONDS);
             logger.log(Level.INFO, "Caché guardado. {0} IDs en total.", listaCompletaRedis.size());
@@ -976,17 +969,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer centro = (Integer) filtrosMap.get("centro");
         boolean filtrarNulos = false;
         Integer estatus = null;
-        String busquedaAmbigua = null;
-        if (filtrosMap.containsKey(seriefolioStr) && filtrosMap.get(seriefolioStr) != null && filtrosMap.get(seriefolioStr) != "") {
-            String serieFolioCompleto = filtrosMap.getOrDefault(seriefolioStr, null).toString();
-            if (serieFolioCompleto.contains("-")){
-                String[] seriefolio = serieFolioCompleto.split("-");
-                serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
-                folio = seriefolio.length > 1 ? seriefolio[1].trim() : "";
-            }else {
-                busquedaAmbigua = serieFolioCompleto;
-            }
-        }
+        Map<String, String> mapBusquedaAmbigua = esBusquedaAmbigua(filtrosMap, serie, folio);
+        String busquedaAmbigua = mapBusquedaAmbigua.get("busquedaAmbigua");
+        serie =  mapBusquedaAmbigua.get("serie");
+        folio =  mapBusquedaAmbigua.get("folio");
+
 
         if (idsPorAdherir.isEmpty()) {
             return Collections.emptyList();
@@ -1009,6 +996,26 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return filasAdheridas;
     }
 
+    private Map<String, String> esBusquedaAmbigua(Map<String, Object> filtrosMap, String serie, String folio){
+        String busquedaAmbigua = null;
+        if (filtrosMap.containsKey(seriefolioStr) && filtrosMap.get(seriefolioStr) != null && filtrosMap.get(seriefolioStr) != "") {
+            String serieFolioCompleto = filtrosMap.getOrDefault(seriefolioStr, null).toString();
+            if (serieFolioCompleto.contains("-")){
+                String[] seriefolio = serieFolioCompleto.split("-");
+                serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
+                folio = seriefolio.length > 1 ? seriefolio[1].trim() : "";
+            }else {
+                busquedaAmbigua = serieFolioCompleto;
+            }
+        }
+        Map<String, String> mapBusquedaAmbigua = new HashMap<>();
+        mapBusquedaAmbigua.put("busquedaAmbigua", busquedaAmbigua);
+        mapBusquedaAmbigua.put("serie", serie);
+        mapBusquedaAmbigua.put("folio", folio);
+
+        return mapBusquedaAmbigua;
+    }
+
     /**
      * 4. FILTRAR: Toma la lista consolidada y aplica el filtro final
      * basado en la lógica de negocio .
@@ -1020,7 +1027,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
         Set<Integer> estatusPermitidos = new HashSet<>();
         if (estado == 0) {
-            estatusPermitidos.addAll(Set.of(0, 2, 4));
+            estatusPermitidos.addAll(Set.of(0));
         }
         else if (estado == 3) {
             estatusPermitidos.addAll(Set.of(1, 3));
