@@ -283,7 +283,7 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.asignarCentroCostos(asignacion.getIdDetalle(), asignacion.getIdCentroCosto(),
-                        asignacion.getAsignarTodos(), asignacion.getEsDato())
+                        asignacion.getAsignarTodos(), asignacion.getEsDato(), asignacion.getConfirmar())
         );
     }
 

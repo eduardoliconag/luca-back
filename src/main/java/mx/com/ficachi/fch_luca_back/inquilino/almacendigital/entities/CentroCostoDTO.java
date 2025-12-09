@@ -17,4 +17,5 @@ public class CentroCostoDTO {
     private Long idCentroCosto;
     private Boolean asignarTodos;
     private Boolean esDato;
+    private Boolean confirmar;
 }

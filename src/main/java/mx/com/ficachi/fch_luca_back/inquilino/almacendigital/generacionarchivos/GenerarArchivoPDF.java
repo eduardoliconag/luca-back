@@ -1225,7 +1225,7 @@ public class GenerarArchivoPDF {
         for (Integer id : idIncidencias) {
             String nombreArchivoXML = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
             if (nombreArchivoXML == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
-            archivo = new File(FilesPath.pathGenerator(nombreArchivo.replace("\\", "/")));
+            archivo = new File(FilesPath.pathGenerator(nombreArchivoXML.replace("\\", "/")));
             listaArchivosIncidencias.add(archivo);
             nombreArchivos.add(nombreArchivoXML);
         }

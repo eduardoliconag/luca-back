@@ -341,7 +341,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
 
         if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
-            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar");
+            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar.\n Por favor recarga la pagina");
         }
 
         if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.

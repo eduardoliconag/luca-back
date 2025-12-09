@@ -470,6 +470,9 @@ public class AdministradorDeCFDIs {
     /**
      * Metodo que lee los archivos recién descargados y subidos por el usuario o el bot para generar reportes de incidencias de los CFDI.
      * El usuario tiene la opción de descargar el reporte de uno o varios archivos en formato PDF, Excel o TXT.
+     *
+     * Estas incidencias son las que salen despeus de subir a la DB xml
+     *
      * @param tipoReporte El tipo de reporte a generar, este puede ser:
      *                    1: PDF
      *                    2: Excel
@@ -584,7 +587,7 @@ public class AdministradorDeCFDIs {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
 
             switch (tipoReporte) {
-                case 1: {
+                case 1: { //TODO checar si si devuelve los errores
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(true, periodo, ejercicio, idDetalleXML);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
@@ -593,7 +596,7 @@ public class AdministradorDeCFDIs {
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
                 }
-                case 2:{
+                case 2:{ //TODO repite dos veces el problema jsjsj
                     Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
 
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();

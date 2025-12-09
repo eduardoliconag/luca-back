@@ -669,7 +669,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     @Transactional
     @Override
-    public Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato) {
+    public Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato, boolean confirmar) {
         if (idDetalleXML == null ||  idDetalleXML == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "Algun campo esta vacio");
         }
@@ -789,15 +789,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }
 
             Map<String, Object> facturaDB = datosCFDIXMLRepository.findFacturabyId(idFacturaAMostrar);
-            Map<String, Object> factura = new HashMap<>(Map.copyOf(facturaDB));
+            Map<String, Object> factura = new HashMap<>(facturaDB);
+
             Long idPrimerProducto = datosCFDIXMLRepository.findFirstProducto(idFacturaAMostrar);
             factura.put("centroCosto", datosCFDIXMLRepository.findCentroCostoFactura(idPrimerProducto));
             factura.put("detalleTotal", datosCFDIXMLRepository.facturaTotalDetalleById(idFacturaAMostrar));
 
+
             return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, factura);
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en navegación", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+            logger.log(Level.SEVERE, "Error en navegación");
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Error en navegacion");
         }
     }
 

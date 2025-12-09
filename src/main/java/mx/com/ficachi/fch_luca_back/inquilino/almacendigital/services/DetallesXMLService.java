@@ -30,7 +30,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML, HttpServletRequest request);
 
-    Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato);
+    Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato, boolean confirmar);
 
     Map<String, Object> getFacturaConProductoPaginado(Long idDatoXML, Integer pagina, String filtroProducto);
 
