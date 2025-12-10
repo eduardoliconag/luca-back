@@ -579,6 +579,7 @@ public class AdministradorDeCFDIs {
      *                    3: TXT
      * @return retorna el reporte en un archivo PDF, Excel o TXT según el tipo de reporte seleccionado
      */
+    //TODO envolver con tipo
     @GetMapping("/descargar-incidencias_archivos_guardados")
     public ResponseEntity<?> descargarIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) {
         try {
@@ -652,6 +653,7 @@ public class AdministradorDeCFDIs {
     @GetMapping("/exportar-incidencias-todos-xml")
     public ResponseEntity<?> exportarIncidenciasTodosXml(String periodo, String ejercicio) {
         try{
+            Map<String, Object> respuesta = new  HashMap<>();
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo( periodo, ejercicio);
             if(incidenciasData == null)
                 return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_MENSAJE, "No se encontraron incidencias"));
@@ -667,10 +669,7 @@ public class AdministradorDeCFDIs {
             HttpHeaders headers = new HttpHeaders();
             headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
             headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, fileName);
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .contentType(contentType)
-                    .body(resource);
+            return ResponseEntity.ok().headers(headers).contentType(contentType).body(resource);
         } catch (Exception e ){
             logger.log(Level.SEVERE, String.format("Error generating excel report: %s", e.getMessage()));
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);

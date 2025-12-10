@@ -1032,7 +1032,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             estatusPermitidos.addAll(Set.of(0));
         }
         else if (estado == 3) {
-            estatusPermitidos.addAll(Set.of(1, 3));
+            estatusPermitidos.addAll(Set.of(1,3));
         }
         return listaConsolidada.stream()
                 .filter(fila -> {
