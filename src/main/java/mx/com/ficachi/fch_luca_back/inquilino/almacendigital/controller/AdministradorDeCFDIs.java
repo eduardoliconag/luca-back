@@ -596,7 +596,7 @@ public class AdministradorDeCFDIs {
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
                 }
-                case 2:{ //TODO repite dos veces el problema jsjsj
+                case 2:{
                     Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
 
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
@@ -641,6 +641,44 @@ public class AdministradorDeCFDIs {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
+
+    /**
+     * Endpoint para generar un reporte de todas las incidencias de la fecha seleccionada
+     * @param periodo mes
+     * @param ejercicio año
+     * @return xlsx o zip
+     */
+    @GetMapping("/exportar-incidencias-todos-xml")
+    public ResponseEntity<?> exportarIncidenciasTodosXml(String periodo, String ejercicio) {
+        try{
+            Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo( periodo, ejercicio);
+            if(incidenciasData == null)
+                return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_MENSAJE, "No se encontraron incidencias"));
+
+
+            Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
+            if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get("stream");
+            String fileName = (String) resultado.get("fileName");
+            MediaType contentType = (MediaType) resultado.get("contentType");
+            // Convertir ByteArrayInputStream a byte[]
+            InputStreamResource resource = new InputStreamResource(stream);
+            HttpHeaders headers = new HttpHeaders();
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+            headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, fileName);
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentType(contentType)
+                    .body(resource);
+        } catch (Exception e ){
+            logger.log(Level.SEVERE, String.format("Error generating excel report: %s", e.getMessage()));
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+
+
 
     /**
      * Aqui se hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional

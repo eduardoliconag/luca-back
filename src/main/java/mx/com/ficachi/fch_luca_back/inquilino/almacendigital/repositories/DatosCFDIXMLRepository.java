@@ -190,9 +190,22 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
            SELECT dcx.id_dato_cfdi_xml FROM datos_cfdi_xml dcx
            join detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
            where advertencia = 1
-           and (:id is null or dx.id_detalle_xml = :id)
+           and (:id is null or dcx.id_dato_cfdi_xml = :id)
            """, nativeQuery = true)
     List<Integer> obtenerCFDIsConAdvertencia(@Param("id") Integer id);
+
+
+
+    @Transactional (readOnly = true)
+    @Query(value = """
+        SELECT dcx.id_dato_cfdi_xml
+           FROM datos_cfdi_xml dcx
+           JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+           WHERE advertencia = 1
+                      and (dcx.fecha_emision LIKE (:fecha))
+           """, nativeQuery = true)
+    List<Integer> obtenerCFDIsConAdvertenciaPeriodoEjercicio(@Param("fecha") String fecha);
+
 
     @Transactional(readOnly = true)
     @Query(value = """

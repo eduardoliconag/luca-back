@@ -1239,7 +1239,7 @@ public class GenerarArchivoPDF {
             CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes[10].replace(".xml", ""), solicitud, true);
             listaDeIncidencias.addAll(procesado.getMensajeError());
         }
-
+        incidencias = new ArrayList<>();
         for (String mensaje : listaDeIncidencias) {
             Map<String, String> incidenciaPorArchivo = new HashMap<>();
 
@@ -1272,9 +1272,80 @@ public class GenerarArchivoPDF {
         }
         this.ejercicio = ejercicio;
         this.periodo = periodo;
-        this.incidencias = listaIncidencias;
+        this.incidencias = incidencias;
         if (archivosUnicos.size() == 1) this.nombreArchivo = archivosUnicos.iterator().next();
 
         return Collections.emptyMap();
     }
+
+
+    /**
+     * Obtiene las incidencias de unicamente la fecha  seleccionada
+     * @param periodo mes
+     * @param ejercicio año
+     * @return lista de incidencias
+     */
+    public Map<String, Object> obtenerIncidenciasEjercicioPeriodo(String periodo, String ejercicio) throws IOException {
+        List<Map<String, String>> listaIncidencias = new ArrayList<>();
+        List<File> listaArchivosIncidencias = new ArrayList<>();
+        List<String> nombreArchivos = new ArrayList<>();
+        List<String> listaDeIncidencias = new ArrayList<>();
+        Set<String> archivosUnicos = new HashSet<>();
+        File archivo;
+        String fecha = ejercicio.trim() + "-"+ periodo.trim() + "%";
+        List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertenciaPeriodoEjercicio(fecha);
+
+        for (Integer id : idIncidencias) {
+            String nombreArchivoXML = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
+            if (nombreArchivoXML == null) throw new FileNotFoundException("No se encontro el archivo: " + id);
+            archivo = new File(FilesPath.pathGenerator(nombreArchivoXML.replace("\\", "/")));
+            listaArchivosIncidencias.add(archivo);
+            nombreArchivos.add(nombreArchivoXML);
+        }
+
+        for (int i = 0; i < listaArchivosIncidencias.size(); i++) {
+            String nombre = nombreArchivos.get(i).replace("\\", "/");
+            nombre = nombre.replace(".xml", "");
+            String[] nombrePartes = nombre.split("/");
+            File file = listaArchivosIncidencias.get(i);
+            SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(periodo, ejercicio, TenantContext.getCurrentRfc());
+            CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes[10].replace(".xml", ""), solicitud, true);
+            listaDeIncidencias.addAll(procesado.getMensajeError());
+        }
+
+        List<Map<String, String>> incidencias = new ArrayList<>();
+        for (String mensaje : listaDeIncidencias) {
+            Map<String, String> incidenciaPorArchivo = new HashMap<>();
+
+            int startIndexArchivo = mensaje.toLowerCase().indexOf("<strong>") + 1;
+            int endIndexArchivo = mensaje.toLowerCase().indexOf("</strong>");
+
+            nombreArchivo = "N/A";
+            if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
+                nombreArchivo = mensaje.substring(startIndexArchivo + 7, endIndexArchivo);
+            }
+
+            archivosUnicos.add(nombreArchivo);
+            incidenciaPorArchivo.put(CADENA_ARCHIVO, nombreArchivo);
+
+            String incidencia = "";
+            if (endIndexArchivo != -1 && endIndexArchivo + 8 < mensaje.length()) {
+                incidencia = mensaje.substring(endIndexArchivo + 9).trim();
+            }
+
+            incidenciaPorArchivo.put(CADENA_INCIDENCIA, incidencia);
+            incidencias.add(incidenciaPorArchivo);
+        }
+        Map<String, Object> incidenciasMap = new HashMap<>();
+        incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
+        incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
+        incidenciasMap.put(CADENA_EJERCICIO, ejercicio);
+        incidenciasMap.put(CADENA_PERIODO, periodo);
+        return incidenciasMap;
+
+    }
+
+
+
+
 }

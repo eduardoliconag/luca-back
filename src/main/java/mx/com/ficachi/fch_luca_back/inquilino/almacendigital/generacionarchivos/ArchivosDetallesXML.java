@@ -52,7 +52,7 @@ public class ArchivosDetallesXML {
     private final SpringTemplateEngine templateEngine;
     java.util.logging.Logger logger = Logger.getLogger(ArchivosDetallesXML.class.getName());
 
-    private static final int MAX_FILAS_POR_HOJA = 4;  //todo cambiar a 500
+    private static final int MAX_FILAS_POR_HOJA = 1;  //todo cambiar a 500
     private static final int MAX_HOJAS_POR_ARCHIVO = 10;
     private static final int MAX_REGISTROS_POR_ARCHIVO = MAX_FILAS_POR_HOJA * MAX_HOJAS_POR_ARCHIVO;
 
@@ -428,8 +428,7 @@ public class ArchivosDetallesXML {
      */
     public Map<String, Object> generarTipoReporteIncidenciasExcel(Map<String, Object> incidenciasData) {
         try {
-            List<Map<String, String>> todasLasIncidencias =
-                    (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+            List<Map<String, String>> todasLasIncidencias = (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
 
             int totalRegistros = todasLasIncidencias.size();
             if (totalRegistros <= MAX_REGISTROS_POR_ARCHIVO) {
