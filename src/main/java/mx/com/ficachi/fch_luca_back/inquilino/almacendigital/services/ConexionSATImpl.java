@@ -821,6 +821,10 @@ public class ConexionSATImpl implements ConexionSAT{
         resultadosHilos.remove(key);
     }
 
+
+
+
+
     //    /**
 //     * Obtenemos el token del SAT por medio de nuestras credenciales
 //     * @param certificado Certificado ya desencriptado,

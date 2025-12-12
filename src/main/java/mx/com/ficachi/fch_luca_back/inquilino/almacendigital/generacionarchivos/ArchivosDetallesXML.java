@@ -52,7 +52,7 @@ public class ArchivosDetallesXML {
     private final SpringTemplateEngine templateEngine;
     java.util.logging.Logger logger = Logger.getLogger(ArchivosDetallesXML.class.getName());
 
-    private static final int MAX_FILAS_POR_HOJA = 1;  //todo cambiar a 500
+    private static final int MAX_FILAS_POR_HOJA = 100;  //todo cambiar a 500
     private static final int MAX_HOJAS_POR_ARCHIVO = 10;
     private static final int MAX_REGISTROS_POR_ARCHIVO = MAX_FILAS_POR_HOJA * MAX_HOJAS_POR_ARCHIVO;
 
@@ -450,7 +450,9 @@ public class ArchivosDetallesXML {
                     listaDeArchivosExcel.add(archivoBytes);
                 }
 
-                ByteArrayInputStream zipStream = empaquetarEnZip(listaDeArchivosExcel);
+                String anio = incidenciasData.get("ejercicio").toString();
+                String mes = incidenciasData.get("periodo").toString();
+                ByteArrayInputStream zipStream = empaquetarEnZip(listaDeArchivosExcel, anio, mes);
                 return Map.of(
                         "stream", zipStream,
                         "fileName", NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_ZIP,
@@ -494,11 +496,11 @@ public class ArchivosDetallesXML {
     }
 
 
-    private ByteArrayInputStream empaquetarEnZip(List<byte[]> archivosExcel) throws IOException {
+    private ByteArrayInputStream empaquetarEnZip(List<byte[]> archivosExcel, String anio, String mes) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             for (int i = 0; i < archivosExcel.size(); i++) {
-                ZipEntry entry = new ZipEntry("Reporte_Parte_" + (i + 1) + ".xlsx");
+                ZipEntry entry = new ZipEntry("IncidenciasXML_" + mes + "-" + anio + "_" + (i + 1) + ".xlsx");
                 zos.putNextEntry(entry);
                 zos.write(archivosExcel.get(i));
                 zos.closeEntry();

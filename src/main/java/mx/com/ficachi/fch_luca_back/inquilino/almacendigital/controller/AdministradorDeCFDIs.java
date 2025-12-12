@@ -579,7 +579,6 @@ public class AdministradorDeCFDIs {
      *                    3: TXT
      * @return retorna el reporte en un archivo PDF, Excel o TXT según el tipo de reporte seleccionado
      */
-    //TODO envolver con tipo
     @GetMapping("/descargar-incidencias_archivos_guardados")
     public ResponseEntity<?> descargarIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) {
         try {
@@ -588,7 +587,7 @@ public class AdministradorDeCFDIs {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
 
             switch (tipoReporte) {
-                case 1: { //TODO checar si si devuelve los errores
+                case 1: {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(true, periodo, ejercicio, idDetalleXML);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
@@ -655,8 +654,13 @@ public class AdministradorDeCFDIs {
         try{
             Map<String, Object> respuesta = new  HashMap<>();
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo( periodo, ejercicio);
-            if(incidenciasData == null)
+
+            Object valArchivos = incidenciasData.get("archivo");
+            Object valIncidencias = incidenciasData.get("Incidencia");
+            if(incidenciasData == null || valArchivos.equals("Vacio") || valIncidencias.equals("Vacio")){
                 return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_MENSAJE, "No se encontraron incidencias"));
+
+            }
 
 
             Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);

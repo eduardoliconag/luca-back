@@ -148,7 +148,7 @@ public class AdministradorDeAlmacenDigital {
         if (archivosExcel.size() > 1) {
             archivo = detallesXMLService.comprimirArchivosExcel(archivosExcel, nombreArchivo);
             extension = EXTENSION_ZIP;
-            contentType = MediaType.APPLICATION_OCTET_STREAM;
+            contentType = MediaType.parseMediaType("application/zip");
         } else {
             archivo = archivosExcel.get(0);
             extension = EXTENSION_XLSX;

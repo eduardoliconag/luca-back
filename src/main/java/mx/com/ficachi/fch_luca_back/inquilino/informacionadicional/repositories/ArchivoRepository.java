@@ -58,6 +58,7 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
             join datos_cfdi_xml dcx ON a.nombre = CONCAT(dcx.id_catalogo_cfdi, '.xml')
             join detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
             where dcx.id_dato_cfdi_xml = :id
+            LIMIT 1
             """, nativeQuery = true)
     String obtenerRutaArchivoPorDatoCFDIXML(@Param("id") Integer id);
 }

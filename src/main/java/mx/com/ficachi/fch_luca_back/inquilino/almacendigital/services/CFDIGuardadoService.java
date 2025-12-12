@@ -9,6 +9,6 @@ import java.util.List;
 public interface CFDIGuardadoService {
 
     void guardarCFDIsProcesados(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
-                                           String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos);
+                                           String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos, boolean esSubida);
 
 }

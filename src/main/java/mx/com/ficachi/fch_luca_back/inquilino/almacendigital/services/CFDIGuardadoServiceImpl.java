@@ -51,7 +51,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
   //  @Transactional(rollbackFor = Exception.class)   -> SE LE QUITO EL ROLLBACK
     public void guardarCFDIsProcesados(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
-                                                  String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos) {
+                                                  String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos, boolean esSubida) {
 
 
         if (Thread.currentThread().isInterrupted()) {
@@ -76,7 +76,10 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 guardarDatosCFDI(cfdi, procesado.getAdvertencias());
                 guardarRelaciones(cfdi, uuidOriginal);
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
-                    archivosInvalidos.addAll(procesado.getMensajeError());
+
+                    if (esSubida){
+                        archivosInvalidos.addAll(procesado.getMensajeError()); //todo agregar campo de si es subida
+                    }
                 } else {
                     archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO,
                             procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);

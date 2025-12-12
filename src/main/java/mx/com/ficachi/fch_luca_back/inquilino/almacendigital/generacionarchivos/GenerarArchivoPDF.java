@@ -1310,7 +1310,10 @@ public class GenerarArchivoPDF {
             File file = listaArchivosIncidencias.get(i);
             SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(periodo, ejercicio, TenantContext.getCurrentRfc());
             CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes[10].replace(".xml", ""), solicitud, true);
-            listaDeIncidencias.addAll(procesado.getMensajeError());
+            if (!procesado.getMensajeError().isEmpty()){
+                listaDeIncidencias.addAll(procesado.getMensajeError());
+            }
+
         }
 
         List<Map<String, String>> incidencias = new ArrayList<>();
@@ -1337,10 +1340,16 @@ public class GenerarArchivoPDF {
             incidencias.add(incidenciaPorArchivo);
         }
         Map<String, Object> incidenciasMap = new HashMap<>();
-        incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
-        incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
         incidenciasMap.put(CADENA_EJERCICIO, ejercicio);
         incidenciasMap.put(CADENA_PERIODO, periodo);
+
+        if (incidencias.isEmpty() && archivosUnicos.isEmpty()) {
+            incidenciasMap.put(CADENA_INCIDENCIA, "Vacio");
+            incidenciasMap.put(CADENA_ARCHIVO, "Vacio");
+        }else {
+            incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
+            incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
+        }
         return incidenciasMap;
 
     }

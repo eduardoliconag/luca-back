@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -1082,14 +1083,19 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, Map.of("totalRegistros", 0, "totalVerificados", 0));
             }
             int totalRegistros = listaMaestraCompleta.size();
+            AtomicBoolean tieneIncidencias = new AtomicBoolean(false);
             long totalVerificados = listaMaestraCompleta.stream()
                     .filter(fila -> {
                         Object estatusObj = fila.get(KEY_ESTATUS);
                         if (estatusObj == null) return false;
                         Integer estatusFinal = ((Number) estatusObj).intValue();
+                        Object adverObj = fila.get(DATOSCFDIXML_ADVERTENCIA);
+                        Integer adverFinal = ((Number) adverObj).intValue();
+                        if (adverFinal != 0) tieneIncidencias.set(true);
                         return Integer.valueOf(3).equals(estatusFinal);
                     }).count();
             Map<String, Object> jsonStats = new HashMap<>();
+            jsonStats.put("tieneIncidencias", tieneIncidencias);
             jsonStats.put("totalRegistros", totalRegistros);
             jsonStats.put("totalVerificados", totalVerificados);
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, jsonStats);
