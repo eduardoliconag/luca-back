@@ -32,6 +32,8 @@ public interface DetallesXMLService {
 
     Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato, boolean confirmar);
 
+    public Map<String, Object> verificarExistenciaCentroCostos(Long id, Boolean esFactura, Long idCentroCosto);
+
     Map<String, Object> getFacturaConProductoPaginado(Long idDatoXML, Integer pagina, String filtroProducto);
 
     Map<String, Object> getDetalleFacturaPaginado(Long idDetalleXML, boolean izquierda, boolean derecha);
@@ -40,9 +42,9 @@ public interface DetallesXMLService {
 
     Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request);
 
-    Map<String, Object> guardadoAutomatico(List<CentroCostoDTO> asignacion);
+    Map<String, Object> guardadoAutomatico();
 
-    Map<String, Object> finalizar(List<CentroCostoDTO> asignacion);
+    Map<String, Object> finalizar();
 
     Map<String, Object> descartarCambios();
 

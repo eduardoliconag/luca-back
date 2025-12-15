@@ -679,25 +679,66 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
         try {
 
-            Long idDato;
-            if (esDato) {
-                asignarTodos = true;
-                idDato = idDetalleXML;
-            } else {
-                idDato = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
-            }
-            if (asignarTodos){
+            List<Long> idsAfectados = new ArrayList<>();
 
-                List<Long> listaIdProductos = datosCFDIXMLRepository.obtenerIdsDetalles(idDato);
-                detallesXMLRepository.actualizarCentroDeCostoParaIds(listaIdProductos, idCentroCostos);
+            if (esDato) {
+                idsAfectados = datosCFDIXMLRepository.obtenerIdsDetalles(idDetalleXML);
+
+            } else if (asignarTodos) {
+                Long idDatoPadre = detallesXMLRepository.getIdDatoCfdiXml(idDetalleXML);
+                idsAfectados = datosCFDIXMLRepository.obtenerIdsDetalles(idDatoPadre);
+
             } else {
-                detallesXMLRepository.actualizarCentroDeCostoDeUnId(idDetalleXML, idCentroCostos);
+                idsAfectados.add(idDetalleXML);
             }
+
+            List<CentroCostoDTO> listaCambios = new ArrayList<>();
+
+            Long valorCentroCosto = (idCentroCostos != null && idCentroCostos > 0) ? idCentroCostos : null;
+
+            for (Long idDetalle : idsAfectados) {
+                listaCambios.add(new CentroCostoDTO(idDetalle, valorCentroCosto));
+            }
+
+            if (!listaCambios.isEmpty()) {
+                cacheTemporalRedis.guardarCentrosCosto(listaCambios);
+                logger.log(Level.INFO, "Se adhirieron {0} cambios de CC en Redis", listaCambios.size());
+            }
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+    }
+
+
+
+    public Map<String, Object> verificarExistenciaCentroCostos(Long id, Boolean esFactura, Long idCentroCosto){
+        try {
+            if (esFactura == null || id == null || id == 0) {return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Algun campo esta vacio");}
+            if (esFactura) {
+                List<Long> centrosCostoFactura = detallesXMLRepository.findCentrosCostobyDato(id);
+                for (Long idcentroCostoProducto : centrosCostoFactura) {
+
+                    if (idcentroCostoProducto == null){
+                        continue;
+                    }
+                    if (idcentroCostoProducto != idCentroCosto)
+                        return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "La factura seleccionada tiene almenos un centro de costo distinto al que quiere asignar");
+                }
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Es posible asignar centro de costo");
+            } else {
+                Long centroCostoDetalle = detallesXMLRepository.findCentrosCostobyDetalle(id);
+                if (centroCostoDetalle != idCentroCosto && centroCostoDetalle != null)
+                    return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "El producto seleccionado tiene un centro de costo distinto al que quiere asignar");
+
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Es posible asignar centro de costo");
+            }
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, e.getMessage());
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        }
     }
 
 
@@ -1149,13 +1190,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     @Override
-    public Map<String, Object> guardadoAutomatico(List<CentroCostoDTO> asignacion) {
+    public Map<String, Object> guardadoAutomatico() {
         Map<String, Object> respuesta = Map.of();
         try {
-            if (asignacion != null) {
-                respuesta = new HashMap<>(guardarCentrosCosto(asignacion));
-                logger.log(Level.INFO, "Centros de costo guardados");
-            }
+            respuesta = new HashMap<>(guardarCentrosCostoDB());
             guardarEstatusRedisADB();
             String email = TenantContext.getCurrentUser();
             Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*");
@@ -1175,13 +1213,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     @Override
-    public Map<String, Object> finalizar(List<CentroCostoDTO> asignacion) {
+    public Map<String, Object> finalizar() {
         Map<String, Object> respuesta = Map.of();
         try {
-            if (asignacion != null) {
-                respuesta = new HashMap<>(guardarCentrosCosto(asignacion));
-                logger.log(Level.INFO, "Centros de costo guardados");
-            }
+            respuesta = new HashMap<>(guardarCentrosCostoDB());
             guardarEstatusRedisADB();
             //borrar cache
             String email = TenantContext.getCurrentUser();
@@ -1229,29 +1264,35 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         logger.log(Level.INFO, "Estatus guardados correctamente");
     }
 
-    private Map<String, Object> guardarCentrosCosto(List<CentroCostoDTO> asignacion) {
-        Map<String, Object> respuesta = new HashMap<>();
-        int contador = 1;
-        for (CentroCostoDTO item : asignacion) {
-            if (item.getIdCentroCosto()!=null &&!centroDeCostoRepository.existsById(item.getIdCentroCosto())) {
-                respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
-                respuesta.put(KEY_MENSAJE+"_"+contador, "No existe el centro de costo " + item.getIdCentroCosto());
-                contador++;
-                continue;
+    @Transactional
+    protected Map<String, Object> guardarCentrosCostoDB() {
+        int cambiosAplicados = 0;
+        try {
+             List<CentroCostoDTO> listaRedis = cacheTemporalRedis.obtenerListaCentrosCostosRedis();
+            if (listaRedis.isEmpty()) {
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "La lista en redis estaba vacía.");
             }
-            if (item.getIdDetalle() != null && item.getIdDato() == null){ // es producto
 
+            for (CentroCostoDTO cambio : listaRedis) {
+                Long idDetalle = cambio.getIdDetalle();
+                Long idCentroCosto = cambio.getIdCentroCosto(); // Puede ser null si se desasignó
 
-                detallesXMLRepository.cambiarCentroCosto(item.getIdCentroCosto(), item.getIdDetalle());
+                // Validación de existencia (Opcional, pero recomendada)
+                if (idDetalle != null) {
+                    // Llamamos a tu repositorio existente
+                    detallesXMLRepository.actualizarCentroDeCostoDeUnId(idDetalle, idCentroCosto);
+                    cambiosAplicados++;
+                }
             }
-            if (item.getIdDato() != null && item.getIdDetalle() == null){ //  es factura
-                List<Long> productos = datosCFDIXMLRepository.obtenerIdsProductosDeFactura(item.getIdDato());
-                detallesXMLRepository.actualizarCentroDeCostoParaIds(productos, item.getIdCentroCosto());
-            }
+            cacheTemporalRedis.borrarListaCentrosCostosRedis();
+
+        }catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al aplicar cambios de Redis: " + e.getMessage(), e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Error al guardar: " + e.getMessage());
         }
-        if (respuesta.isEmpty()){
-            respuesta.put(KEY_ESTATUS, CODIGO_EXITO);
-        }
-        return respuesta;
+        return Map.of(
+                KEY_ESTATUS, CODIGO_EXITO,
+                KEY_MENSAJE, "Se aplicaron " + cambiosAplicados + " cambios correctamente."
+        );
     }
 }

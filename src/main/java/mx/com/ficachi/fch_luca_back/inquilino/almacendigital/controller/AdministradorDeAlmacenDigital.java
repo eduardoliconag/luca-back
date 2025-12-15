@@ -283,8 +283,16 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
         return peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.asignarCentroCostos(asignacion.getIdDetalle(), asignacion.getIdCentroCosto(),
-                        asignacion.getAsignarTodos(), asignacion.getEsDato(), asignacion.getConfirmar())
+                        asignacion.getAsignarTodos(), asignacion.getEsDato(), false)
         );
+    }
+
+
+
+
+    @GetMapping("/checar-centro-costos")
+    public ResponseEntity<?> checarCentroCostos(@RequestParam Long id, @RequestParam Boolean esFactura,@RequestParam Long idCentroCosto) {
+        return peticionHTTP.ejecutarPeticionHttp(() -> detallesXMLService.verificarExistenciaCentroCostos(id, esFactura, idCentroCosto));
     }
 
     /**
@@ -373,27 +381,21 @@ public class AdministradorDeAlmacenDigital {
     }
 
     /**
-     * Method que guarda los estatus almacenados en redis en la base de datos, asi como obtiene los centros de costo y los guarda
-     * @param asignacion Lista de centros de costo
+     * Method que guarda los estatus almacenados en redis en la base de datos, asi como los centros de costo y los guarda
      * @return Map de estatus
      */
     @PostMapping("/guardado-automatico")
-    public ResponseEntity<?> guardadoAutomatico(@RequestBody (required = false )List<CentroCostoDTO> asignacion) {
-        return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.guardadoAutomatico(asignacion)
-        );
+    public ResponseEntity<?> guardadoAutomatico() {
+        return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::guardadoAutomatico);
     }
 
     /**
      * Method que guarda  el cache de redis, lo elimina y guarda los centros de costo en la DB
-     * @param asignacion Lista de centros de costo
      * @return Map de estatus
      */
     @PostMapping("/finalizar-modulo")
-    public ResponseEntity<?> finalizarModulo(@RequestBody(required = false) List<CentroCostoDTO> asignacion) {
-        return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.finalizar(asignacion)
-        );
+    public ResponseEntity<?> finalizarModulo() {
+        return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::finalizar);
     }
 
     /**

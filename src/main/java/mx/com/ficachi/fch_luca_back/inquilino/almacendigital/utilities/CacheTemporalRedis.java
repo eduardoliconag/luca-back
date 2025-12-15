@@ -1,6 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -18,6 +22,7 @@ public class CacheTemporalRedis implements Serializable {
 
     private static final List<Integer> TODOS_LOS_ESTATUS = List.of(0, 1, 2, 3, 4);
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final SetOperations<String, String> setOps;
     private final RedisTemplate<String, String> redisTemplate;
 
@@ -29,6 +34,11 @@ public class CacheTemporalRedis implements Serializable {
     private String getKeyForStatus(Integer estatus) {
         String correo = TenantContext.getCurrentUser();
         return "user_cache:" + correo + ":estatusTemporal:" + estatus;
+    }
+
+    private String getKeyForCentroCostos() {
+        String correo = TenantContext.getCurrentUser();
+        return "user_cache:" + correo + ":listaCentroCostos:";
     }
 
     public void moverEstatus(Long id, Integer estatusAnterior, Integer estatusNuevo, HttpServletRequest request) {
@@ -60,11 +70,6 @@ public class CacheTemporalRedis implements Serializable {
 
 
     }
-
-//    public void removerEstatus(Long id, Integer estatus) {
-//        String key = getKeyForStatus(estatus);
-//        setOps.remove(key, id.toString());
-//    }
 
     public List<Long> obtenerIdsPorEstatus(Integer estatus) {
 
@@ -108,51 +113,62 @@ public class CacheTemporalRedis implements Serializable {
 
         return mapa;
     }
-//
-//    public Long getTTLMasAlto() {
-//        String key0 = getKeyForStatus(0);
-//        String key1 = getKeyForStatus(1);
-//        String key2 = getKeyForStatus(2);
-//        String key3 = getKeyForStatus(3);
-//        String key4 = getKeyForStatus(4);
-//
-//        Long ttlCache0 = redisTemplate.getExpire(key0, TimeUnit.SECONDS);
-//        Long ttlCache1 = redisTemplate.getExpire(key1, TimeUnit.SECONDS);
-//        Long ttlCache2 = redisTemplate.getExpire(key2, TimeUnit.SECONDS);
-//        Long ttlCache3 = redisTemplate.getExpire(key3, TimeUnit.SECONDS);
-//        Long ttlCache4 = redisTemplate.getExpire(key4, TimeUnit.SECONDS);
-//
-//        return Math.max(ttlCache4, Math.max(Math.max(ttlCache0, ttlCache1),  Math.max(ttlCache2, ttlCache3)));
-//    }
-//
-//    public boolean estaVacio() {
-//        String correo = TenantContext.getCurrentUser();
-//        Set<String> keys = redisTemplate.keys("user_session:" + correo + ":estatusTemporal:*");
-//        return keys == null || keys.isEmpty();
-//    }
-//
-//    public void limpiarCache() {
-//        String correo = TenantContext.getCurrentUser();
-//        Set<String> keys = redisTemplate.keys("user_session:" + correo + ":estatusTemporal:*");
-//        if (keys != null && !keys.isEmpty()) {
-//            redisTemplate.delete(keys);
-//        }
-//    }
-//
-//    public boolean contieneId( Long id) {
-//
-//        String idStr = id.toString();
-//
-//        for (Integer estatus : TODOS_LOS_ESTATUS) {
-//            String key = getKeyForStatus(estatus);
-//
-//            Boolean existe = setOps.isMember(key, idStr);
-//            if (Boolean.TRUE.equals(existe)) {
-//                return true;
-//            }
-//        }
-//
-//        return false;
-//    }
+
+
+    public void guardarCentrosCosto(List<CentroCostoDTO> cambios){
+        String keyRedis = getKeyForCentroCostos();
+
+        List<CentroCostoDTO> listaActual = new ArrayList<>();
+
+        Object jsonGuardado = redisTemplate.opsForValue().get(keyRedis);
+        if (jsonGuardado != null) {
+            try {
+                listaActual = objectMapper.readValue(
+                        jsonGuardado.toString(),
+                        new TypeReference<List<CentroCostoDTO>>(){}
+                );
+            } catch (Exception e) {
+                listaActual = new ArrayList<>();
+            }
+        }
+        Map<Long, Long> mapaFusion = new HashMap<>();
+        for (CentroCostoDTO centroCosto : listaActual) {
+            mapaFusion.put(centroCosto.getIdDetalle(), centroCosto.getIdCentroCosto());
+        }
+        for (CentroCostoDTO dto : cambios) {
+            mapaFusion.put(dto.getIdDetalle(), dto.getIdCentroCosto());
+        }
+        List<CentroCostoDTO> listaFinal = new ArrayList<>();
+        mapaFusion.forEach((k, v) -> listaFinal.add(new CentroCostoDTO(k, v)));
+
+        try {
+            String jsonParaGuardar = objectMapper.writeValueAsString(listaFinal);
+            redisTemplate.opsForValue().set(keyRedis, jsonParaGuardar, 1500, TimeUnit.SECONDS);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    public List<CentroCostoDTO> obtenerListaCentrosCostosRedis() throws JsonProcessingException {
+        String keyRedis = getKeyForCentroCostos();
+
+        if (!redisTemplate.hasKey(keyRedis)) {
+            return List.of();
+        }
+        String jsonGuardado = (String) redisTemplate.opsForValue().get(keyRedis);
+
+        return objectMapper.readValue(
+                jsonGuardado,
+                new TypeReference<List<CentroCostoDTO>>(){}
+        );
+    }
+
+    public void borrarListaCentrosCostosRedis() {
+        String keyRedis = getKeyForCentroCostos();
+        redisTemplate.delete(keyRedis);
+    }
+
 
 }

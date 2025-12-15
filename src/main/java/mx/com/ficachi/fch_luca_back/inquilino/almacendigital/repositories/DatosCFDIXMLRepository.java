@@ -553,6 +553,4 @@ SELECT
         """, nativeQuery = true)
     List<Long> obtenerIdsProductosDeFactura(@Param("idDato") Long idDato);
 
-
-
 }
