@@ -265,15 +265,13 @@ public class ArchivosDetallesXML {
             fontBold.setBold(true);
 
             XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
-            XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
             XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
             XSSFCellStyle styleIncidencias = generarIncidenciasStyle(workbook);
 
 
             llenarHojasPaginadas(
                     workbook, incidencias, incidenciasData,
-                    fontNormal, fontBold, unArchivo,
-                    styleHeaderTable, styleNumeracion, styleIncidencias
+                    fontNormal, fontBold, unArchivo, styleNumeracion, styleIncidencias
             );
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
@@ -378,8 +376,7 @@ public class ArchivosDetallesXML {
 
     private void llenarHojasPaginadas(XSSFWorkbook workbook, List<Map<String, String>> incidencias,
                                       Map<String, Object> incidenciasData, XSSFFont fontNormal,
-                                      XSSFFont fontBold, boolean unArchivo,
-                                      XSSFCellStyle styleHeaderTable, XSSFCellStyle styleNumeracion,
+                                      XSSFFont fontBold, boolean unArchivo, XSSFCellStyle styleNumeracion,
                                       XSSFCellStyle styleIncidencias) {
 
         int totalIncidencias = incidencias.size();
@@ -481,13 +478,11 @@ public class ArchivosDetallesXML {
             fontBold.setBold(true);
 
             XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
-            XSSFCellStyle styleHeaderTable = generarHeaderTableStyle(workbook, fontBold, headerTableColor);
             XSSFCellStyle styleNumeracion = generarNumeracionStyle(workbook, fontBold, headerTableColor);
             XSSFCellStyle styleIncidencias = generarIncidenciasStyle(workbook);
             llenarHojasPaginadas(
                     workbook, incidencias, incidenciasData,
-                    fontNormal, fontBold, unArchivo,
-                    styleHeaderTable, styleNumeracion, styleIncidencias
+                    fontNormal, fontBold, unArchivo, styleNumeracion, styleIncidencias
             );
 
             workbook.write(out);
@@ -512,49 +507,6 @@ public class ArchivosDetallesXML {
     }
 
 
-    /**
-     * Metodo el cual se encarga de llenar las celdas con la información de las incidencias
-     * @param incidencias Lista que contiene la información de las incidencias formateadas en un Map
-     * @param sheet Hoja en la cual se llenan las celdas
-     * @param fontNormal la fuente normal que se utiliza en el documento
-     * @param fontBold la fuente en negrita que se utiliza en el documento
-     * @param unArchivo booleano que indica si se esta generando el reporte para un solo archivo o varios
-     * @param workbook Libro en el cual se llenan las celdas
-     */
-    private void llenarCeldasIncidencias(List<Map<String, String>> incidencias, XSSFSheet sheet,
-                                         XSSFFont fontNormal, XSSFFont fontBold, boolean unArchivo,
-                                         Workbook workbook) {
-        int incidenceIndex = 1;
-        int rowNum;
-        rowNum = unArchivo ? 6 :5;
-        XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 132, (byte) 151, (byte) 176}, null);
-        XSSFCellStyle styleHeaderTable = generarHeaderTableStyle((XSSFWorkbook) workbook, fontBold, headerTableColor);
-        XSSFCellStyle styleIncidencias = generarIncidenciasStyle((XSSFWorkbook) workbook);
-        for (Map<String, String> incidenciaMap : incidencias) {
-            Row dataRow = sheet.createRow(rowNum++);
-            String archivo = incidenciaMap.get(CADENA_ARCHIVO);
-            String incidencia = incidenciaMap.get(CADENA_INCIDENCIA);
-            if (incidencia.startsWith(", ")) {
-                incidencia = incidencia.replaceFirst(",\\s*", "");
-            }
-            incidencia = Character.toUpperCase(incidencia.charAt(0)) + incidencia.substring(1);
-
-            XSSFRichTextString richTextIncidencia = createRichTextIncidencia(incidencia, fontNormal, fontBold);
-
-            if (unArchivo) {
-                setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleHeaderTable);
-                XSSFCell incidenciaCell = (XSSFCell) dataRow.createCell(1);
-                incidenciaCell.setCellValue(richTextIncidencia);
-                incidenciaCell.setCellStyle(styleIncidencias);
-            } else {
-                setCell(dataRow, 0, String.valueOf(incidenceIndex++), styleHeaderTable);
-                setCell(dataRow, 1, archivo, styleIncidencias);
-                XSSFCell incidenciaCellVarios = (XSSFCell) dataRow.createCell(2);
-                incidenciaCellVarios.setCellValue(richTextIncidencia);
-                incidenciaCellVarios.setCellStyle(styleIncidencias);
-            }
-        }
-    }
 
     /**
      * Metodo el cual se encarga de crear un objeto de tipo XSSFRichTextString con el texto de la incidencia

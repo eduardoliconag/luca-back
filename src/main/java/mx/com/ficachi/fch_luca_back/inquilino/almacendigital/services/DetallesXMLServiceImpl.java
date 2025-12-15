@@ -728,13 +728,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                         return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "La factura seleccionada tiene almenos un centro de costo distinto al que quiere asignar");
                 }
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Es posible asignar centro de costo");
-            } else {
+            }
                 Long centroCostoDetalle = detallesXMLRepository.findCentrosCostobyDetalle(id);
                 if (centroCostoDetalle != idCentroCosto && centroCostoDetalle != null)
                     return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "El producto seleccionado tiene un centro de costo distinto al que quiere asignar");
 
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Es posible asignar centro de costo");
-            }
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());

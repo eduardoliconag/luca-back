@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 

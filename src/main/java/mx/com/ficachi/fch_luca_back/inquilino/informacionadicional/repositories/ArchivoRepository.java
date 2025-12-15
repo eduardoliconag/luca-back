@@ -36,7 +36,7 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT id_archivo FROM archivos WHERE nombre LIKE CONCAT('%',  :nombre , '%')
+            SELECT id_archivo FROM archivos WHERE nombre LIKE CONCAT('%',  :nombre , '%') LIMIT 1
             """, nativeQuery = true)
     Integer archivoExistente(@Param("nombre") String nombre);
 
@@ -48,7 +48,7 @@ public interface ArchivoRepository  extends JpaRepository<Archivo, Long > {
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT Concat(ruta, nombre) FROM fch_luca_cdj201230ag6.archivos where nombre = :nombre
+            SELECT Concat(ruta, nombre) FROM fch_luca_cdj201230ag6.archivos where nombre = :nombre LIMIT 1
             """, nativeQuery = true)
     String obtenerRutaArchivoPorNombre(@Param("nombre") String nombre);
 

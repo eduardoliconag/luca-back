@@ -45,6 +45,7 @@ public class PeticionHTTP {
      */
     public ResponseEntity<Map<String, Object>> ejecutarPeticionHttp(Supplier<Map<String, Object>> servicioALlamar) {
         try {
+            //logger.info("Ejecutando peticion HTTP " + servicioALlamar.get());
             Map<String, Object> respuesta = servicioALlamar.get();
             int estatus = (int) respuesta.get(KEY_ESTATUS);
             switch (estatus){
