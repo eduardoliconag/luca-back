@@ -133,6 +133,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         String cacheKey = getCacheNavegacionKey();
         List<Map<String, Object>> listaCompletaRedis;
 
+
+
         if (page == 0) {
             logger.log(Level.INFO, "Página 0 detectada. Regenerando caché de navegación: {0}", cacheKey);
             listaCompletaRedis = calcularListaCompletaRedis(filtrosMap, fechaEmision, fechaTimbrado,  estatus, serie, folio, busquedaAmbigua);
@@ -157,7 +159,97 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 throw new IllegalStateException("Tu sesión de filtros ha expirado. Por favor, reinicia la búsqueda.");
             }
         }
+
+        boolean hayCambiosCC = cacheTemporalRedis.existenCambiosCentroCostos();
+        if (hayCambiosCC) {
+            cambiarCentrosCostos(listaCompletaRedis);
+        }
         return paginarListaEnMemoria(listaCompletaRedis, pageable);
+    }
+
+    public interface ProductoProyeccion {
+        Long getIdDetalle();      // ID del Producto
+        Long getIdDato();         // ID de la Factura Padre
+        Long getIdCentroCosto();  // ID del CC actual en BD
+    }
+
+
+    private void cambiarCentrosCostos(List<Map<String, Object>> listaOriginalDB) {
+
+        try {
+            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
+
+            List<Long> idsFacturas = new ArrayList<>();
+            for (Map<String, Object> fila : listaOriginalDB) {
+                Object idObj = fila.get("idDatoCfdiXml"); // ID de la Factura
+                if (idObj != null) idsFacturas.add(((Number) idObj).longValue());
+            }
+            List<ProductoProyeccion> todosLosProductos = detallesXMLRepository.findDatosCentroCosto(idsFacturas);
+
+            if (todosLosProductos == null) {
+                todosLosProductos = Collections.emptyList();
+            }
+
+
+            Map<Long, List<ProductoProyeccion>> productosPorFactura = todosLosProductos.stream()
+                    .filter(Objects::nonNull)
+                    .filter(prod -> prod.getIdDato() != null)
+                    .collect(Collectors.groupingBy(ProductoProyeccion::getIdDato));
+
+            Map<Long, Long> resultadoCalculado = new HashMap<>();
+            final Long ID_VARIOS = -1L;
+
+
+            productosPorFactura.forEach((idFactura, listaProductos) -> {
+                Set<Long> ccsEncontrados = new HashSet<>();
+
+                for (ProductoProyeccion prod : listaProductos) {
+                    Long idDetalle = prod.getIdDetalle();
+
+                    Long ccReal = null;
+                    if (cambiosRedis != null && cambiosRedis.containsKey(idDetalle)) {
+                        ccReal = cambiosRedis.get(idDetalle);
+                    } else {
+                        ccReal = prod.getIdCentroCosto();
+                    }
+                    if (ccReal != null) {
+                        ccsEncontrados.add(ccReal);
+                    } else {
+                        ccsEncontrados.add(0L);
+                    }
+                }
+
+                if (ccsEncontrados.isEmpty() || (ccsEncontrados.size() == 1 && ccsEncontrados.contains(0L))) {
+                    resultadoCalculado.put(idFactura, null);
+                } else if (ccsEncontrados.size() == 1) {
+                    resultadoCalculado.put(idFactura, ccsEncontrados.iterator().next());
+                } else {
+                    resultadoCalculado.put(idFactura, ID_VARIOS);
+                }
+            });
+
+
+            for (Map<String, Object> filaFactura : listaOriginalDB) {
+                Long idFactura = ((Number) filaFactura.get("idDatoCfdiXml")).longValue();
+                if (resultadoCalculado.containsKey(idFactura)) {
+                    Long nuevoEstado = resultadoCalculado.get(idFactura);
+
+                    if (ID_VARIOS.equals(nuevoEstado)) {
+                        filaFactura.put("idCentroCosto", null);
+                        filaFactura.put("centro_de_costo", "Varios");
+                    } else {
+                        filaFactura.put("idCentroCosto", nuevoEstado);
+                        String nombreCC = detallesXMLRepository.findNombreCentroCosto(nuevoEstado);
+                        filaFactura.put("centro_de_costo", (nuevoEstado == null) ? null : nombreCC);
+                    }
+                }
+            }
+
+
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al fusionar centros de costo de Redis", e);
+        }
     }
 
 
@@ -930,7 +1022,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         List<Map<String, Object>> listaConsolidada = new ArrayList<>(listaEnriquecida);
         listaConsolidada.addAll(filasAdheridas);
 
-        return filtrarListaFinal(listaConsolidada, estatus);
+        List<Map<String, Object>> listaFinal = filtrarListaFinal(listaConsolidada, estatus);
+
+
+        return listaFinal;
 
     }
 

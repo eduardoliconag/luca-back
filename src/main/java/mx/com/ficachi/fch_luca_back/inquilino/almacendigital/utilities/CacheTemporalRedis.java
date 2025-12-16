@@ -165,10 +165,43 @@ public class CacheTemporalRedis implements Serializable {
         );
     }
 
+
+    public Map<Long, Long> obtenerMapCentrosCostosRedis() throws JsonProcessingException {
+        String keyRedis = getKeyForCentroCostos();
+        if (!redisTemplate.hasKey(keyRedis)) {
+            return new HashMap<>();
+        }
+
+        String jsonGuardado = (String) redisTemplate.opsForValue().get(keyRedis);
+        if (jsonGuardado == null || jsonGuardado.isEmpty()) {
+            return new HashMap<>();
+        }
+        List<CentroCostoDTO> listaRedis = objectMapper.readValue(
+                jsonGuardado,
+                new TypeReference<List<CentroCostoDTO>>(){}
+        );
+        Map<Long, Long> mapaResultado = new HashMap<>();
+        for (CentroCostoDTO dto : listaRedis) {
+            if (dto.getIdDetalle() != null) {
+                mapaResultado.put(dto.getIdDetalle(), dto.getIdCentroCosto());
+            }
+        }
+        return mapaResultado;
+    }
+
+
+
+
     public void borrarListaCentrosCostosRedis() {
         String keyRedis = getKeyForCentroCostos();
         redisTemplate.delete(keyRedis);
     }
 
-
+    public boolean existenCambiosCentroCostos(){
+        String keyRedis = getKeyForCentroCostos();
+        if (!redisTemplate.hasKey(keyRedis)) {
+            return false;
+        } else
+            return true;
+    }
 }

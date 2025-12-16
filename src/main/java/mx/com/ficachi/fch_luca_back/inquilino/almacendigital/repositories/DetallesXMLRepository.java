@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLServiceImpl;
 import org.opensaml.xmlsec.signature.P;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -288,5 +289,24 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         WHERE id_detalle_xml = :idDetalle
         """, nativeQuery = true)
     Long findCentrosCostobyDetalle(@Param("idDetalle") Long idDetalle);
+
+
+    @Query(value = """
+        SELECT id_detalle_xml AS idDetalle,
+        	id_dato_cfdi_xml AS idDato,
+        	id_centro_de_costo AS idCentroCosto
+        FROM detalles_xml
+        WHERE id_dato_cfdi_xml IN :idDato
+        """, nativeQuery = true)
+    List<DetallesXMLServiceImpl.ProductoProyeccion> findDatosCentroCosto(@Param("idDato") List<Long> idDato);
+
+
+    @Query(value = """
+        SELECT nombre
+        FROM centros_de_costos
+        WHERE id_centro_de_costo = :idCentroCosto
+        """, nativeQuery = true)
+    String findNombreCentroCosto(@Param("idCentroCosto") Long idCentroCosto);
+
 
 }
