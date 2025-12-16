@@ -300,6 +300,15 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         """, nativeQuery = true)
     List<DetallesXMLServiceImpl.ProductoProyeccion> findDatosCentroCosto(@Param("idDato") List<Long> idDato);
 
+    @Query(value = """
+        SELECT id_detalle_xml AS idDetalle,
+        	id_dato_cfdi_xml AS idDato,
+        	id_centro_de_costo AS idCentroCosto
+        FROM detalles_xml
+        WHERE id_dato_cfdi_xml = :idDato
+        """, nativeQuery = true)
+    List<DetallesXMLServiceImpl.ProductoProyeccion> findDatosCentroCostoParaDetalleFactura(@Param("idDato") Long idDato);
+
 
     @Query(value = """
         SELECT nombre

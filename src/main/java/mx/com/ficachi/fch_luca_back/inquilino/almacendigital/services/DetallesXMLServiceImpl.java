@@ -862,7 +862,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 Integer s = (Integer) producto.get(constidDetalleXML);
                 Long idProducto = s.longValue();
                 producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProducto));
-                Map<String, Object> cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
+                Map<String, Object> cc = new HashMap<>();
+                if (cacheTemporalRedis.existenCambiosCentroCostos()){
+                    Long idCentroCosto = obtenerCentroCostoDeRedis(idProducto);
+
+                    if (idCentroCosto == null){
+                      cc.put("id", null);
+                      cc.put("nombre", null);
+                    } else if (idCentroCosto == -1){
+                        cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
+                    } else {
+                        cc.put("id", idCentroCosto);
+                        cc.put("nombre", detallesXMLRepository.findNombreCentroCosto(idCentroCosto));
+                    }
+                } else {
+                    cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
+                }
                 if (cc.get("id") != null && cc.get(constnombre) != null) {
                     producto.put("centroDeCostos", cc);
                 } else {
@@ -881,6 +896,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
     }
+
+
+
+    public Long obtenerCentroCostoDeRedis(Long idProducto) {
+        try {
+            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
+
+            if (cambiosRedis != null && cambiosRedis.containsKey(idProducto)) {
+                return cambiosRedis.get(idProducto);
+            }
+
+        } catch (Exception e) {
+            logger.severe("Error al leer Redis para producto individual: " + e.getMessage());
+        }
+        return -1L;
+    }
+
+
+
 
 
 @Override
@@ -926,8 +960,31 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             Map<String, Object> factura = new HashMap<>(facturaDB);
 
             Long idPrimerProducto = datosCFDIXMLRepository.findFirstProducto(idFacturaAMostrar);
-            factura.put("centroCosto", datosCFDIXMLRepository.findCentroCostoFactura(idPrimerProducto));
             factura.put("detalleTotal", datosCFDIXMLRepository.facturaTotalDetalleById(idFacturaAMostrar));
+
+            if (cacheTemporalRedis.existenCambiosCentroCostos()){
+                Map<String, Object> datosCentroCostoRedis =  new HashMap<>();
+                String nombreCentroCosto = "";
+
+                Long idCentroCosto = obtenerCentroCostoResumido(idFacturaAMostrar);
+                if (idCentroCosto == null){
+                    nombreCentroCosto = null;
+                } else {
+                    if (idCentroCosto > 0) {
+                        nombreCentroCosto = detallesXMLRepository.findNombreCentroCosto(idCentroCosto);
+                    }
+                    if (idCentroCosto == -1){
+                        idCentroCosto = null;
+                        nombreCentroCosto = "Varios";
+                    }
+                }
+                datosCentroCostoRedis.put("centro_de_costo", nombreCentroCosto);
+                datosCentroCostoRedis.put("id_centro_de_costo", idCentroCosto);
+                factura.put("centroCosto", datosCentroCostoRedis);
+
+            } else {
+                factura.put("centroCosto", datosCFDIXMLRepository.findCentroCostoFactura(idPrimerProducto));
+            }
 
 
             return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, factura);
@@ -936,6 +993,44 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Error en navegacion");
         }
     }
+
+    public Long obtenerCentroCostoResumido(Long idFactura) {
+        try {
+            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
+
+            List<ProductoProyeccion> productos = detallesXMLRepository.findDatosCentroCostoParaDetalleFactura(idFactura);
+
+            if (productos.isEmpty()) return null;
+
+            Set<Long> ccsEncontrados = new HashSet<>();
+            final Long ID_VARIOS = -1L;
+
+            for (ProductoProyeccion prod : productos) {
+                Long idDetalle = prod.getIdDetalle();
+                Long ccFinal;
+                if (cambiosRedis.containsKey(idDetalle)) {
+                    ccFinal = cambiosRedis.get(idDetalle);
+                } else {
+                    ccFinal = prod.getIdCentroCosto();
+                }
+                if (ccFinal != null) {
+                    ccsEncontrados.add(ccFinal);
+                } else {
+                    ccsEncontrados.add(0L);
+                }
+            }
+            if (ccsEncontrados.size() > 1) {
+                return ID_VARIOS;
+            }
+            Long unicoId = ccsEncontrados.iterator().next();
+            return (unicoId == 0L) ? null : unicoId;
+        } catch (Exception e) {
+            logger.severe("Error calculando CC resumen: " + e.getMessage());
+            return null;
+        }
+    }
+
+
 
 
     private List<Long> obtenerListaDeFacturasDesdeCache() {
@@ -1298,7 +1393,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if (!respuesta.containsKey(KEY_MENSAJE)) {
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
             }
-            respuesta.put(KEY_MENSAJE, "Estatus guardados");
+            respuesta.put(KEY_MENSAJE, "Datos guardados");
             return respuesta;
 
         } catch (Exception e) {
@@ -1323,7 +1418,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if (!respuesta.containsKey(KEY_MENSAJE)) {
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
             }
-            respuesta.put(KEY_MENSAJE, "Estatus guardados");
+            respuesta.put(KEY_MENSAJE, "Datos guardados");
             return respuesta;
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al guardar", e);
@@ -1385,6 +1480,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             logger.log(Level.SEVERE, "Error al aplicar cambios de Redis: " + e.getMessage(), e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Error al guardar: " + e.getMessage());
         }
+        logger.log(Level.INFO, "Centros de costo guardados correctamente");
         return Map.of(
                 KEY_ESTATUS, CODIGO_EXITO,
                 KEY_MENSAJE, "Se aplicaron " + cambiosAplicados + " cambios correctamente."
