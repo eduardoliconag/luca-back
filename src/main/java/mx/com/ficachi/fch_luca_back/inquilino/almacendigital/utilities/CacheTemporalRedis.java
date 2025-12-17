@@ -38,7 +38,8 @@ public class CacheTemporalRedis implements Serializable {
 
     private String getKeyForCentroCostos() {
         String correo = TenantContext.getCurrentUser();
-        return "user_cache:" + correo + ":listaCentroCostos:";
+        String empresa = TenantContext.getCurrentTenant();
+        return "user_cache:" + correo + ":listaCentroCostos:" + empresa;
     }
 
     public void moverEstatus(Long id, Integer estatusAnterior, Integer estatusNuevo, HttpServletRequest request) {

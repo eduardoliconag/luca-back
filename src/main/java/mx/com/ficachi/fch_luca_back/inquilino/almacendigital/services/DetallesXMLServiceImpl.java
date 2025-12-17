@@ -806,30 +806,44 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
 
 
-    public Map<String, Object> verificarExistenciaCentroCostos(Long id, Boolean esFactura, Long idCentroCosto){
+    public Map<String, Object> verificarExistenciaCentroCostos(Long id, Boolean esFactura, Long idCentroCostoNuevo) {
         try {
-            if (esFactura == null || id == null || id == 0) {return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Algun campo esta vacio");}
-            if (esFactura) {
-                List<Long> centrosCostoFactura = detallesXMLRepository.findCentrosCostobyDato(id);
-                for (Long idcentroCostoProducto : centrosCostoFactura) {
+            if (esFactura == null || id == null || id == 0) {return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Algún campo está vacío");}
 
-                    if (idcentroCostoProducto == null){
-                        continue;
+            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
+
+            if (esFactura) {
+                List<ProductoProyeccion> productos = detallesXMLRepository.findDatosCentroCostoParaDetalleFactura(id);
+                for (ProductoProyeccion prod : productos) {
+                    Long idDetalle = prod.getIdDetalle();
+                    Long ccActualEnDB = prod.getIdCentroCosto();
+                    Long ccEfectivo;
+                    if (cambiosRedis != null && cambiosRedis.containsKey(idDetalle)) {
+                        ccEfectivo = cambiosRedis.get(idDetalle);
+                    } else {
+                        ccEfectivo = ccActualEnDB;
                     }
-                    if (idcentroCostoProducto != idCentroCosto)
-                        return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "La factura seleccionada tiene almenos un centro de costo distinto al que quiere asignar");
+                    if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
+                        return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
+                                "La factura tiene al menos un producto con un centro de costo distinto asignado (posiblemente en cambios pendientes).");
+                    }
                 }
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Es posible asignar centro de costo");
             }
-                Long centroCostoDetalle = detallesXMLRepository.findCentrosCostobyDetalle(id);
-                if (centroCostoDetalle != idCentroCosto && centroCostoDetalle != null)
-                    return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE, "El producto seleccionado tiene un centro de costo distinto al que quiere asignar");
-
+            else {
+                Long ccEfectivo = detallesXMLRepository.findCentrosCostobyDetalle(id);
+                if (cambiosRedis != null && cambiosRedis.containsKey(id)) {
+                    ccEfectivo = cambiosRedis.get(id);
+                }
+                if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
+                    return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
+                            "El producto tiene un centro de costo distinto ya asignado.");
+                }
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Es posible asignar centro de costo");
-
+            }
         } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage());
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+            logger.log(Level.SEVERE, "Error verificando existencia CC", e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
     }
 
