@@ -112,7 +112,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(usuario.isEmpty()){
             return Collections.emptyList();
         }
-        if(usuario.get().getTipoUsuario().equals(USUARIOGENERAL_TIPOUSUARIO_FABRICA)){
+        if(usuario.get().getTipoUsuario().equals("Administrador")){  //TODO quitar esto, solo debe de ver a las que fueron asignados
             return empresaRepository.obtenerEmpresasSNValidar(filtro, pageable).getContent();
         } else {
             return empresaRepository.obtenerEmpresasValidar(filtro, usuario.get().getIdUsuario(), pageable).getContent();

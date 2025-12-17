@@ -121,12 +121,12 @@ public class UsuarioServiceImpl implements UsuarioService {
     public Object guardarUsuario(Usuario usuario)  throws MessagingException{
         if (usuario == null ||  usuario.getCorreo() == null || usuario.getNombre() == null ||
                 usuario.getPrimerApellido() == null) return 1;
-        if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 ||
+        if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 || //TODO comprobar las validaciones
                 (usuario.getNombres() != null && ComDatosGen.comprobarCadenas(usuario.getNombres()) != 0) ||
                 ComDatosGen.comprobarCadenas(usuario.getPrimerApellido())  != 0||
                 (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0
                 )) return 2;
-        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;
+        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 1) return 3;  //TODO checar, pq si esta en edicion es normal q haya 1 en la DB
 
         String password = Generar.generarPassword();
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
