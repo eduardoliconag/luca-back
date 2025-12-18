@@ -71,6 +71,7 @@ public class EmailServiceImpl implements EmailService {
         }
         Context context = new Context();
         Optional<Usuario> usuario = usuarioRepo.findPorCorreo(destinatario);
+        logger.log(Level.INFO, "Correo encontrado: {0}", usuario.get().getCorreo());
 
         if (usuario.isPresent()) {
             if (sessionServ.isUserLoggedIn(destinatario, false)) {
@@ -103,6 +104,7 @@ public class EmailServiceImpl implements EmailService {
                 usuarioRepo.save(usuarioUpdate);
 
                 javaMailSender.send(mailMessage); // Envío de email
+                logger.log(Level.INFO, "Correo enviado: ");
                 sessionServ.registerSessionRecp(destinatario, usuarioUpdate.getNombre()); // Activamos o Actualizamos en redis el tokenRecuperacion.
                 return CODIGO_EXITO;
 

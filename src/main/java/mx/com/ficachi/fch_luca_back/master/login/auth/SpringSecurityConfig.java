@@ -86,7 +86,7 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, pattern).permitAll()
                 .requestMatchers("/login", "/fch-luca/login").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/ws/**", "/ws-sockjs/**", "/app/**", "/topic/**").permitAll()
+//                .requestMatchers("/ws/**", "/ws-sockjs/**", "/app/**", "/topic/**").permitAll()
                 .anyRequest().authenticated()
                 .and()
                 .addFilter(jwtAuthenticationFilter(authenticationManager)) // Usar el Bean de JwtAuthenticationFilter
@@ -106,7 +106,7 @@ public class SpringSecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:4200", "http://192.168.80.57:4300", "http://192.168.81.129:4200"));
-        config.setAllowedOriginPatterns(List.of("*"));
+        //config.setAllowedOriginPatterns(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);
