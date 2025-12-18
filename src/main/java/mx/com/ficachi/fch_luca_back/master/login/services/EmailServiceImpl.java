@@ -104,7 +104,7 @@ public class EmailServiceImpl implements EmailService {
                 usuarioRepo.save(usuarioUpdate);
 
                 javaMailSender.send(mailMessage); // Envío de email
-                logger.log(Level.INFO, "Correo enviado: ");
+                logger.log(Level.INFO, "Correo enviado: " + codigoCadena);
                 sessionServ.registerSessionRecp(destinatario, usuarioUpdate.getNombre()); // Activamos o Actualizamos en redis el tokenRecuperacion.
                 return CODIGO_EXITO;
 
