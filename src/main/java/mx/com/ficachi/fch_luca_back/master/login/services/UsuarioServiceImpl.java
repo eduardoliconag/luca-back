@@ -126,7 +126,7 @@ public class UsuarioServiceImpl implements UsuarioService {
                 ComDatosGen.comprobarCadenas(usuario.getPrimerApellido())  != 0||
                 (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0
                 )) return 2;
-        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 1) return 3;  //TODO checar, pq si esta en edicion es normal q haya 1 en la DB
+        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;  //TODO checar, pq si esta en edicion es normal q haya 1 en la DB
 
         String password = Generar.generarPassword();
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
