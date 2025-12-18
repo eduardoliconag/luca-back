@@ -41,6 +41,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION);
+
+        if (header == null || header.isBlank()) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         String reqUri = request.getRequestURI();
 
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;

@@ -152,7 +152,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         } else {
 
             String json = (String) redisTemplate.opsForValue().get(cacheKey);
-            listaCompletaRedis = objectMapper.readValue(json, new TypeReference<>() {});
+            listaCompletaRedis = objectMapper.readValue(json, new TypeReference<>() {}); //
 
             if (listaCompletaRedis == null) {
                 logger.log(Level.WARNING, "Caché {0} no encontrado para página {1}. Recalculando...", new Object[]{cacheKey, page});
