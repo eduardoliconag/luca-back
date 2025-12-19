@@ -695,9 +695,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Override
     public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, HttpServletRequest request) {
 
-        if (nuevoEstatus >4 || nuevoEstatus < 0) {
-            return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4");
-        }
         try {
             if (idXMLCambiarEstatus == null) {
                 return cambiarEstatusTodos(nuevoEstatus, request);
@@ -1449,6 +1446,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if (keys != null && !keys.isEmpty()) {
                 redisTemplate.delete(keys);
             }
+            cacheTemporalRedis.borrarListaCentrosCostosRedis();
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al descartar", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());

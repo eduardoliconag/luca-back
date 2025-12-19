@@ -452,7 +452,11 @@ public class AdministradorDeCFDIs {
      */
     @GetMapping("/obtener-resultado")
     public ResponseEntity<?> revisarResultado() {
-        return peticionHTTP.ejecutarPeticionHttp(conexionSATServ::existeResultado);
+        try{
+            return ResponseEntity.ok(conexionSATServ.existeResultado());
+        }catch(Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
     }
 
     /**

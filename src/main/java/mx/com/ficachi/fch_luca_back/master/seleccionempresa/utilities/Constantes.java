@@ -529,6 +529,7 @@ public final class Constantes {
     public static final String CADENA_GRUPO = "grupo";
     public static final String CADENA_CAPITAL_GRUPO = "Grupo";
     public static final String CADENA_GRUPOS = "grupos";
+    public static final String CADENA_IDENTIFICACIONXML = "identificacionDeXml";
     public static final String CADENA_GRUPOEMPRESA = "grupo_empresa";
     public static final String CADENA_IDBOT = "idBot";
     public static final String CADENA_INICIO = "inicio";
@@ -573,11 +574,18 @@ public final class Constantes {
     public static final String CADENA_YEAR = "year";
     public static final String CADENA_PERMISOS= "permisos";
     public static final String CADENA_CONFIGURACION= "configuracion";
+    public static final String CADENA_ALMACENDIGITAL = "almacenDigital";
     public static final String CADENA_EMPRESAS= "empresas";
     public static final String CADENA_CONSULTA= "consulta";
     public static final String CADENA_CREAR= "crear";
     public static final String CADENA_EDITAR= "editar";
     public static final String CADENA_ELIMINAR = "eliminar";
+    public static final String CADENA_VERIFICAR= "verificar";
+    public static final String CADENA_CANCELAR = "cancelar";
+    public static final String CADENA_VIGENTE= "vigenciar";
+    public static final String CADENA_DESCARTAR =  "descartar";
+    public  static final String CADENA_DESCARTARYCANCELAR =  "descartarYcancelar";
+    public static final String CADENA_ASIGNARCENTRO_DE_COSTOS = "asignarCentroCosto";
     public static final String CADENA_CENTRO_DE_COSTOS = "centroDeCostos";
     public static final String CADENA_CUENTAS_BANCARIAS = "cuentasBancarias";
     public static final String CADENA_PARTES_RELACIONADAS = "partesRelacionadas";

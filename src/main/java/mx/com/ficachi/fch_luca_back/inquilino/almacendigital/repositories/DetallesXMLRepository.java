@@ -26,7 +26,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT id_dato_cfdi_xml from detalles_xml where id_dato_cfdi_xml = :id
+            SELECT id_dato_cfdi_xml from datos_cfdi_xml where id_dato_cfdi_xml = :id LIMIT 1
             """, nativeQuery = true)
     int cosnultarIdDatoCFDI(@Param("id") long id);
 

@@ -284,7 +284,6 @@ public class SessionService {
      */
     public void registerSubidaBot(int porcentaje, int ubicacion, int total, String id) {
         String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, porcentaje, ubicacion, total);
-
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + SUBIDA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }

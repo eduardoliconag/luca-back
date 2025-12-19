@@ -5,11 +5,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Generar;
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,6 +34,9 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final EmailService emailServ;
     private final SessionService sessionService;
+
+    Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
+
 
     public UsuarioServiceImpl(UsuarioRepository usuarioRepository, EmailService emailServ, SessionService sessionService) {
         this.usuarioRepository = usuarioRepository;
@@ -126,7 +133,7 @@ public class UsuarioServiceImpl implements UsuarioService {
                 ComDatosGen.comprobarCadenas(usuario.getPrimerApellido())  != 0||
                 (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0
                 )) return 2;
-        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;  //TODO checar, pq si esta en edicion es normal q haya 1 en la DB
+        if (usuarioRepository.existsPorCorreo(usuario.getCorreo()) > 0) return 3;
 
         String password = Generar.generarPassword();
         usuario.setPassword(BCrypt.hashpw(password, BCrypt.gensalt(14)));
@@ -135,7 +142,14 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setNombre(usuario.getNombre().trim());
         usuarioRepository.save(usuario);
         TenantContext.regresarALastTenant();
-        emailServ.sendMailNewUser(usuario.getCorreo(), password);
+
+        try {
+            emailServ.sendMailNewUser(usuario.getCorreo(), password);
+        }catch (SMTPAddressFailedException e){
+            logger.log(Level.WARNING, e.getMessage());
+            return 0;
+        }
+
         return 0; //se guardo correctamente
     }
 
@@ -309,6 +323,18 @@ public class UsuarioServiceImpl implements UsuarioService {
                     default -> datosPermisos.put(KEY_ESTATUS, CODIGO_EXISTENTE);
                 }
             }
+
+            if (modulo.equals(CADENA_ALMACENDIGITAL)) {
+                permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_ALMACENDIGITAL);
+                switch (submodulo) {
+                    case CADENA_IDENTIFICACIONXML ->
+                            datosPermisos = (Map<String, Object>) permisosUsuario.get(CADENA_IDENTIFICACIONXML);
+
+                    default -> datosPermisos.put(KEY_ESTATUS, CODIGO_EXISTENTE);
+                }
+            }
+
+
         }catch (Exception e) {
             throw new IllegalArgumentException("Error al obtener los permisos del usario: " + TenantContext.getCurrentUser() + ":  " + e.getMessage());
         }

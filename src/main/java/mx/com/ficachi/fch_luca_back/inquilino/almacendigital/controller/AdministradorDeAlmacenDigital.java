@@ -10,6 +10,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXM
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -39,19 +40,23 @@ public class AdministradorDeAlmacenDigital {
     private final ArchivosDetallesXML archivosDetallesXML;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final PeticionHTTP peticionHTTP;
+    private final ConsultaDePermisos consultaDePermisos;
+
 
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
     public AdministradorDeAlmacenDigital(DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
-                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF, PeticionHTTP peticionHTTP) {
+                                         ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF, PeticionHTTP peticionHTTP,
+                                         ConsultaDePermisos consultaDePermisos) {
         this.detallesXMLService = detallesXMLService;
         this.catalogoUsosCFDIService = catalogoUsosCFDIService;
         this.catalogoFormasPagoService = catalogoFormasPagoService;
         this.archivosDetallesXML = archivosDetallesXML;
         this.generarArchivoPDF = generarArchivoPDF;
         this.peticionHTTP = peticionHTTP;
+        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**
@@ -247,6 +252,26 @@ public class AdministradorDeAlmacenDigital {
          try {
              Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
              Integer estatus = Integer.parseInt(json.get("estatus").toString());
+             if (estatus >4 || estatus < 0) {
+                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                         KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
+             }
+
+             String accion = "";
+             switch (estatus) {
+                 case 0 -> accion = CADENA_CANCELAR;
+                 case 1 -> accion = CADENA_VIGENTE;
+                 case 2 -> accion = CADENA_DESCARTAR;
+                 case 3 -> accion = CADENA_VERIFICAR;
+                 case 4 -> accion = CADENA_DESCARTARYCANCELAR;
+             }
+             boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, accion);
+             if(!permisoAcceso){
+                 Map<String, Object> body = new HashMap<>();
+                 body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+                 body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+             }
              return peticionHTTP.ejecutarPeticionHttp(() ->
                      detallesXMLService.cambiarStatusRedis(id, estatus,request)
              );
@@ -265,6 +290,16 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<Map<String, Object>> verificarFacturasMasivamente(
             @RequestBody Map<String, Object> payload,
             HttpServletRequest request) {
+
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, CADENA_VERIFICAR);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
+
         List<Long> idsFacturas = ((List<Integer>) payload.get("ids")).stream()
                 .map(Integer::longValue)
                 .toList();
@@ -281,6 +316,17 @@ public class AdministradorDeAlmacenDigital {
      */
     @PatchMapping("/asignar-centro-costos")
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
+
+        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, CADENA_ASIGNARCENTRO_DE_COSTOS);
+        if(!permisoAcceso){
+            Map<String, Object> body = new HashMap<>();
+            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
+
+
         return peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.asignarCentroCostos(asignacion.getIdDetalle(), asignacion.getIdCentroCosto(),
                         asignacion.getAsignarTodos(), asignacion.getEsDato(), false)
