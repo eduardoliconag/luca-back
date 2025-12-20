@@ -342,6 +342,7 @@ public class SessionService {
     private void eliminarCacheRedis(String email) {
         redisTemplate.delete("test");
         redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant());
+        redisTemplate.delete("user_cache:" + email + ":listaCentroCostos:" + TenantContext.getCurrentTenant());
         redisTemplate.delete(redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*"));
 
     }

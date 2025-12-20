@@ -413,9 +413,9 @@ public class DarDeAltaController {
         long idCliente;
         Integer idUsuario;
         try {
-            idUsuario = (Integer) datosMap.get("id_usuario_general");
             idCliente = (Integer) datosMap.get(CLIENTE_ID);
             datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
+            idUsuario = (Integer) datosMap.get("id_usuario_general");
             asignacionEmpresas= (Map<String, Object>) datosMap.get("empresas");
             permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
             datosMap.put("id_usuario_general", idUsuario);

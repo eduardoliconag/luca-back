@@ -112,7 +112,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         if(usuario.isEmpty()){
             return Collections.emptyList();
         }
-        if(usuario.get().getTipoUsuario().equals(USUARIOGENERAL_TIPOUSUARIO_FABRICA)){  //TODO
+        if(usuario.get().getTipoUsuario().equals(USUARIOGENERAL_TIPOUSUARIO_FABRICA)){
             return empresaRepository.obtenerEmpresasSNValidar(filtro, pageable).getContent();
         } else {
             return empresaRepository.obtenerEmpresasValidar(filtro, usuario.get().getIdUsuario(), pageable).getContent();
