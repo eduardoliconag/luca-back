@@ -39,6 +39,9 @@ public class ConexionSATImpl implements ConexionSAT{
     private static final int LIMITE_BOTS = 5;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+    private String lastIdBot = "";
+
+
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
 
@@ -304,11 +307,19 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> seguirProceso(boolean isDescarga) {
         String rfc = TenantContext.getCurrentRfc();
 
+        Integer porcentaje = sessionServ.getPorcentajeBotSubida(lastIdBot);
+        if (porcentaje >= 99) {
+            lastIdBot = "";
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, 100, isDescarga ? CADENA_DESCARGADOS :
+                    DATOSCFDIXML_TOTAL, 0, CADENA_UBICACION, 0);
+        }
+
         if(!sessionServ.isBotLoggedIn(rfc)){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe un bot activo de tu empresa.");
         }
 
         String idBot = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
+        lastIdBot = idBot;
 
         Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_PORCENTAJE);
@@ -321,7 +332,6 @@ public class ConexionSATImpl implements ConexionSAT{
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
                     (isDescarga ? "descargando" : "subiendo") + " nada.");
         }
-
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
                 DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia);
     }

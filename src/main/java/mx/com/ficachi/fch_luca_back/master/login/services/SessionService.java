@@ -440,6 +440,24 @@ public class SessionService {
         return Collections.emptyMap();
     }
 
+
+    public int getPorcentajeBotSubida(String id) {
+
+        if (Objects.equals(id, ""))
+            return -2;
+
+        String key = USER_SESSION_PREFIX + id + SUBIDA;
+        Object value = redisTemplate.opsForValue().get(key);
+        if (value != null) {
+            String[] partes = value.toString().split(CARACTER_ARROBA);
+            return Integer.parseInt(partes[0]);
+        } else {
+            logger.log(Level.SEVERE, "No se encontró el bot.");
+        }
+        return -1;
+    }
+
+
     public Map<String, Object> getAvanceDescargaBot(String id) {
         String key = USER_SESSION_PREFIX + id + DESCARGA;
         Object value = redisTemplate.opsForValue().get(key);
