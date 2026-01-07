@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.XmlPadreDT
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,8 +18,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
     @Transactional(readOnly = true)
     @Query(value = """
-            
-            
             
             SELECT
                     dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
@@ -35,21 +34,67 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.metodo_pago,
                     dcx.id_forma_pago as forma_pago,
                     dcx.subtotal AS importe,
-                    dcx.id_moneda as moneda,
-                    (
-            			SELECT COUNT(id_catalogo_cfdi) FROM jerarquia_cfdi WHERE id_catalogo_cfdi_superior = UUID
-                    ) AS cantidad_jerarquia
+                    dcx.id_moneda as moneda
             
             	FROM datos_cfdi_xml dcx
                 JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
                 WHERE
-                tipo_comprobante = "I" AND
-                dcx.estatus = 3
+            		dcx.estatus = 3
+                    AND (:emisor IS NULL
+                        OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                        OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                    )
+                    AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+                    AND (:tipo IS NULL OR dcx.tipo_comprobante = :tipo)
+                    AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+            		AND (:forma IS NULL OR dcx.id_forma_pago = :forma)
+            
                 ORDER BY dcx.fecha_emision ASC
             
+            """, nativeQuery = true)
+    List<Map<String, Object>> obtenerListaXML(@Param("emisor") String emisor,
+                                      @Param("uso") String uso,
+                                      @Param("tipo") String tipo,
+                                      @Param("metodo") String metodo,
+                                      @Param("forma") String forma);
+
+
+
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            
+            SELECT
+                    dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+                    dcx.id_catalogo_cfdi AS UUID,
+            
+                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
+                    CONCAT_WS(' - ',
+                        CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
+                        THEN dcx.nombre_completo
+                        ELSE dcx.razon_social END,
+                        dcx.RFC_emisor
+                    ) AS emisor_RFC,
+            		cuc.id_catalogo_uso_cfdi AS uso,
+                    dcx.tipo_comprobante,
+                    dcx.metodo_pago,
+                    dcx.id_forma_pago as forma_pago,
+                    dcx.subtotal AS abono,
+                    dcx.id_moneda as moneda,
+                    j.id_catalogo_cfdi_superior AS uuidPadre
             
             
+            	FROM datos_cfdi_xml dcx
+                JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+                JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+                WHERE
+            		(dcx.tipo_comprobante = "P" OR  dcx.tipo_comprobante = "E" )
+            
+                    AND j.id_catalogo_cfdi_superior IN (:uuidsPadres)
+                    AND dcx.estatus = 3
+            
+                ORDER BY dcx.fecha_emision ASC
             
             """, nativeQuery = true)
-    List<XmlPadreDTO> obtenerListaXML(@Param("id") long id);  // TODO AÑADIR FILTROS
+    List<Map<String, Object>> obtenerHijosXML(@Param("uuidsPadres") List<String> uuidsPadres);
 }

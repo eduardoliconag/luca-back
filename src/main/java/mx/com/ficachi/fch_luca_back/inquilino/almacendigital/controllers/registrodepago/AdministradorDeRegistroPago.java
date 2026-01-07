@@ -7,12 +7,10 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionH
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -42,8 +40,9 @@ public class AdministradorDeRegistroPago {
      * @param filtros Es un map con los filtros para la busqueda
      * @return retorna la lista
      */
-    @PutMapping("/obtener-lista-xml")
+    @GetMapping("/obtener-lista-xml")
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
+        logger.log(Level.INFO, "/obtener-lista-xml");
         if (filtros.isEmpty())
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
@@ -54,6 +53,42 @@ public class AdministradorDeRegistroPago {
                     e.getMessage(), KEY_RESULTADO, Collections.emptyList()));
         }
     }
+
+    @PostMapping("/cambiar-estatus-xml")
+    public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json,
+                                               HttpServletRequest request) {
+    logger.log(Level.INFO, "/cambiar-estatus-xml");
+        try {
+            Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
+            Integer estatus = Integer.parseInt(json.get("estatus").toString());
+            if (estatus >4 || estatus < 0) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                        KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
+            }
+//            String accion = "";
+//            switch (estatus) {
+//                case 0 -> accion = CADENA_CANCELAR;
+//                case 1 -> accion = CADENA_VIGENTE;
+//                case 2 -> accion = CADENA_DESCARTAR;
+//                case 3 -> accion = CADENA_VERIFICAR;
+//                case 4 -> accion = CADENA_DESCARTARYCANCELAR;
+//            }
+//            boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, accion);
+//            if(!permisoAcceso){
+//                Map<String, Object> body = new HashMap<>();
+//                body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+//                body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+//                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+//            }
+            return peticionHTTP.ejecutarPeticionHttp(() ->
+                    registroPagoService.cambiarStatusRedis(id, estatus,request)
+            );
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
+        }
+    }
+
 
 
 

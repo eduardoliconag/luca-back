@@ -5,13 +5,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
 public interface RegistroPagoService {
 
-    Page<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+    List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
-
+    Map<String, Object> cambiarStatusRedis(Long id, Integer estatus, HttpServletRequest request);
 
 }
