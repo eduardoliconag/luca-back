@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.TiposRelacionCFDI;
 import org.springframework.data.jpa.repository.JpaRepository;

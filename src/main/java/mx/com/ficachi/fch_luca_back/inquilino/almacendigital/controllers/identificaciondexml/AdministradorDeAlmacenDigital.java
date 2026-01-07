@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml;
 
 import com.itextpdf.text.DocumentException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -6,7 +6,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.DetallesXMLService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
@@ -41,8 +41,6 @@ public class AdministradorDeAlmacenDigital {
     private final GenerarArchivoPDF generarArchivoPDF;
     private final PeticionHTTP peticionHTTP;
     private final ConsultaDePermisos consultaDePermisos;
-
-
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 

@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,10 +1,7 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.DetallesXMLServiceImpl;
-import org.opensaml.xmlsec.signature.P;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.DetallesXMLServiceImpl;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

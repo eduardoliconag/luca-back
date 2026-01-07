@@ -1,33 +1,12 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller.AdministradorDeAlmacenDigital;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.PostMapping;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_ERRORINESPERADO;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_EXITO;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_SNCOINCIDENCIAS;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_SNCOINCIDENCIASREDIS;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_SNFORMATO;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_SNPERMISOS;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.CODIGO_VACIO;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_ERROR;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_ESTATUS;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_MENSAJE;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.KEY_RESULTADO;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_ERROR_PERMISOS;
 
 @Component
 public class Utilities {

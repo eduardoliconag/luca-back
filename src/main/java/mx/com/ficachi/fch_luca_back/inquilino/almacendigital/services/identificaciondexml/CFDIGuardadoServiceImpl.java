@@ -1,7 +1,10 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.*;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.CatalogoCFDIRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DetallesXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.JerarquiaCFDIRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;

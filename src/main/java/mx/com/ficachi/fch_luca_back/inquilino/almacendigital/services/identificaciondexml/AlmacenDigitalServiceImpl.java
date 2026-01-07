@@ -1,6 +1,5 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml;
 
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.controller.DarDeAltaController;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import org.json.JSONObject;
 

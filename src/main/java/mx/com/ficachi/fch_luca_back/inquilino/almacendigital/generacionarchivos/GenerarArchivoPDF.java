@@ -7,10 +7,10 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import jakarta.annotation.PostConstruct;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.DatosCFDIXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.TiposRelacionCFDIRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.TiposRelacionCFDIRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIServiceImpl.convertirFileAInputStream;
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIServiceImpl.convertirFileAInputStream;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service

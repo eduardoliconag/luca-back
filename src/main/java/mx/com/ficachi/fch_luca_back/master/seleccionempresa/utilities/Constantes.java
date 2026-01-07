@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -117,6 +118,38 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_USUARIO_NO_ACTIVO= "El usuario no se encuentra loggeado.";
     public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
+
+    // Mapas de estado con su mensaje
+
+    public static final  Map<String, Object> MAP_EXITO = Map.of(
+            KEY_ESTATUS, CODIGO_EXITO,
+            KEY_MENSAJE, MENSAJE_EXITO
+    );
+    public static final  Map<String, Object> MAP_ERROR_VACIO = Map.of(
+            KEY_ESTATUS, CODIGO_VACIO,
+            KEY_MENSAJE, MENSAJE_VACIO
+    );
+    public static final  Map<String, Object> MAP_ERROR_SNFORMATO = Map.of(
+            KEY_ESTATUS, CODIGO_SNFORMATO,
+            KEY_MENSAJE, MENSAJE_SNFORMATO
+    );
+    public static final  Map<String, Object> MAP_ERROR_EXISTENTE = Map.of(
+            KEY_ESTATUS, CODIGO_EXISTENTE,
+            KEY_MENSAJE, MENSAJE_EXISTENTE
+    );
+    public static final  Map<String, Object> MAP_ERROR_SNCOINCIDENCIAS = Map.of(
+            KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS,
+            KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS
+    );
+    public static final  Map<String, Object> MAP_ERROR_SNCOINCIDENCIASREDIS = Map.of(
+            KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS,
+            KEY_MENSAJE, MENSAJE_SNCOINCIDENCIASREDIS
+    );
+
+    public static final  Map<String, Object> MAP_SNPERMISOS = Map.of(
+            KEY_ESTATUS, CODIGO_SNPERMISOS,
+            KEY_MENSAJE, MENSAJE_SNPERMISOS
+    );
 
 
     // Mensajes concatenados
@@ -298,6 +331,17 @@ public final class Constantes {
     public static final String DATOSCFDIXML_LUGAR_EXPEDICION = "lugar_expedicion";
     public static final String DATOSCFDIXML_TIPO_CAMBIO = "tipo_cambio";
     public static final String DATOSCFDIXML_ADVERTENCIA = "advertencia";
+
+    // Llaves usadas para la entidad REGISTROPAGO
+    public static final String REGISTROPAGO_ID = "id_registro_pago";
+    public static final String REGISTROPAGO_MONTOPAGO = "monto_pago";
+    public static final String REGISTROPAGO_FECHAPAGO = "fecha_pago";
+    public static final String REGISTROPAGO_TIPO = "tipo";
+    public static final String REGISTROPAGO_ESTATUSSAT = "estatus_sat";
+    public static final String REGISTROPAGO_ESTATUS = "estatus";
+    public static final String REGISTROPAGO_ADVERTENCIA = "advertencia";
+
+
 
     // Llaves usadas para la entidad 'DETALLESXML'
     public static final String DETALLESXML_CANTIDAD = "cantidad";

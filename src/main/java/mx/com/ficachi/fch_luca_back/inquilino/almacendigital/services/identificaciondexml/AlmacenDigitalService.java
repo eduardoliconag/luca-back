@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml;
 
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;

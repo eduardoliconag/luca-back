@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

@@ -1,0 +1,82 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+
+@Setter
+@Getter
+@Entity
+@Table(name="registro_pago")
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class RegistroPago {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = REGISTROPAGO_ID)
+    @JsonProperty(REGISTROPAGO_ID)
+    private Integer idRegistroPago;
+
+    @NotNull
+    @Column(name=USUARIOGENERAL_ID)
+    @JsonProperty(USUARIOGENERAL_ID)
+    private Integer idUsuarioGeneral;
+
+    @NotNull
+    @Column(name=DATOSCFDIXML_ID)
+    @JsonProperty(DATOSCFDIXML_ID)
+    private Integer idDatoCfdiXml;
+
+    @Column(name=FORMAPAGO_ID)
+    @JsonProperty(FORMAPAGO_ID)
+    private Integer idFormaPago;
+
+    @Column(name = CUENTABANCARIA_ID)
+    @JsonProperty(CUENTABANCARIA_ID)
+    private Integer idCuentaBancaria;
+
+    @NotNull
+    @Column(name=REGISTROPAGO_MONTOPAGO)
+    @JsonProperty(REGISTROPAGO_MONTOPAGO)
+    private BigDecimal MontoPago;
+
+    @NotNull
+    @Column(name=REGISTROPAGO_FECHAPAGO)
+    @JsonProperty(REGISTROPAGO_FECHAPAGO)
+    private Timestamp fechaPago;
+
+    @NotNull
+    @Column(name = REGISTROPAGO_TIPO)
+    @JsonProperty(REGISTROPAGO_TIPO)
+    private String tipoRegistroPago;
+
+    // 'Estatus Oficial del SAT donde:1= Vigente, 0=Cancelado'
+    @NotNull
+    @Column(name = REGISTROPAGO_ESTATUSSAT)
+    @JsonProperty(REGISTROPAGO_ESTATUSSAT)
+    private String estatusSat;
+
+    // Estatus que tiene el XML en el ERP donde: 0=Cancelado, 1=Vigente, 2=Descartado, 4=Descartado y Cancelado
+    @NotNull
+    @Column(name = REGISTROPAGO_ESTATUS)
+    @JsonProperty(REGISTROPAGO_ESTATUS)
+    private String estatus;
+
+    // Campo que indicará si al subir el XML mostró una de las advertencias configuradas. Donde 1=Sí y 0=No
+    @Column(name = REGISTROPAGO_ADVERTENCIA)
+    @JsonProperty(REGISTROPAGO_ADVERTENCIA)
+    private String advertencia;
+
+
+
+
+
+}

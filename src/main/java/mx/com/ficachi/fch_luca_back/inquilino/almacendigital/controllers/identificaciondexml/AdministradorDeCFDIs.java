@@ -1,11 +1,11 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controller;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml;
 
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.CFDIService;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.ConexionSAT;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSAT;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;

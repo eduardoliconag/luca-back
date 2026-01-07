@@ -1,0 +1,17 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+
+@Service
+public interface RegistroPagoService {
+
+    Page<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+
+
+
+}
