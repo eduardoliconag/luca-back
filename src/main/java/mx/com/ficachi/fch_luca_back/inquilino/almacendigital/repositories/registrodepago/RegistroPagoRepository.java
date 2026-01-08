@@ -86,6 +86,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.id_forma_pago as forma_pago,
                     dcx.subtotal AS abono,
                     dcx.id_moneda as moneda,
+                    dcx.estatus,
                     j.id_catalogo_cfdi_superior AS uuidPadre
             
             	FROM datos_cfdi_xml dcx

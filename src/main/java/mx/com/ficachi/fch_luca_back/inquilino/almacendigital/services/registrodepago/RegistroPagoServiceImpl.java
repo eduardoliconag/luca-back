@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.registrodepago.RegistroPagoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemporalRedis;
+import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +31,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     private final CacheTemporalRedis cacheTemporalRedis;
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
+    private final UsuarioRepository usuarioRepository;
 
     Logger logger = Logger.getLogger(RegistroPagoServiceImpl.class.getName());
 
@@ -36,11 +39,13 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     public RegistroPagoServiceImpl(RegistroPagoRepository registroPagoRepository,
                                    CacheTemporalRedis cacheTemporalRedis,
                                    RedisTemplate redisTemplate,
-                                   ObjectMapper objectMapper) {
+                                   ObjectMapper objectMapper,
+                                   UsuarioRepository usuarioRepository) {
         this.registroPagoRepository = registroPagoRepository;
         this.cacheTemporalRedis = cacheTemporalRedis;
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
+        this.usuarioRepository = usuarioRepository;
     }
 
     /**
@@ -79,6 +84,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
 
         List<Map<String, Object>> listaFinal = unirPadresEHijos(listaXml, listaHijos);
+        //guardarAbonos(listaHijos);
 
         return listaFinal;
     }
@@ -168,6 +174,42 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         }
     }
 
+
+    private void guardarAbonos(List<Map<String, Object>> hijos){
+        for (Map<String, Object> mapaHijo : hijos) {
+            System.out.println("########################################");
+            Long idUsuarioActual = usuarioRepository.findIDPorCorreo(TenantContext.getCurrentUser());
+            System.out.println(idUsuarioActual);
+            System.out.println(mapaHijo.get("idDatoCfdiXml"));
+            System.out.println(mapaHijo.get("forma_pago"));
+
+            // cuenta bancaria NO LA TOCAMOS
+
+
+            System.out.println(mapaHijo.get("tipo_comprobante"));
+            if (mapaHijo.get("tipo_comprobante").equals('I')) {
+                System.out.println(mapaHijo.get("importe"));
+                System.out.println(mapaHijo.get("abono"));
+
+            }
+            if (mapaHijo.get("tipo_comprobante") == "P") {
+                System.out.println(mapaHijo.get("abono"));
+            }
+            if (mapaHijo.get("tipo_comprobante").equals('E')) {
+                System.out.println(mapaHijo.get("importe"));
+                System.out.println(mapaHijo.get("abono"));
+            }
+
+            // fecha pago
+            System.out.println("XML"); // Tipo
+            System.out.println(mapaHijo.get("estatus"));
+            System.out.println("1"); // estatus Sat
+            System.out.println("0");// advertencia
+
+
+
+        }
+    }
 
     /**
      * Metodo que cambia el estatus de una factura y lo guarda en cache
