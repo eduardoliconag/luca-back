@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,13 +43,21 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         this.objectMapper = objectMapper;
     }
 
-
+    /**
+     * Metodo que se encarga de devolver la lista de facturas
+     * @param filtros que se aplicaran a la consulta SQL
+     * @param request para cuestion de servicio
+     * @return Lista de facturas y sus hijos
+     * @throws JsonProcessingException s
+     */
     @Override
     public List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
-
+// TODO hacer pageable
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
+        String ejercicio = (String) filtrosMap.get("ejercicio");
+        String periodo = (String) filtrosMap.get("periodo");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
         String tipo = (String) filtrosMap.get("tipo");
@@ -56,8 +65,10 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         String forma =  (String) filtrosMap.get("forma");
         Pageable pageable = PageRequest.of(page, 50);
 
+        String fechaEmision = periodo + "-" + ejercicio;
 
-        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(emisor, uso, "I", metodo, forma);
+
+        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(emisor, uso, "I", metodo, forma, fechaEmision);
         List<Map<String, Object>> listaXml = hacerModificable(listaOriginal);
 
         List<String> listaUuidsPadres = listaXml.stream()
@@ -89,6 +100,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
+
+                    calcularSaldoYAbonos(padre, susHijos);
+
                     return padre;
                 })
                 .toList();
@@ -97,8 +111,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
     /**
      * Metodo helper que hace una lista traida de consulta SQL
-     * @param listaOriginal
-     * @return
+     * @param listaOriginal lista padre
+     * @return lista modificable
      */
     private List<Map<String, Object>> hacerModificable(List<Map<String, Object>> listaOriginal) {
         return  listaOriginal.stream()
@@ -108,6 +122,60 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 .toList();
     }
 
+
+    /**
+     * Metodo helper que se encarga de calcular el saldo y abono que tiene un cfdi respecto a sus hijos
+     * @param padre lista de padres
+     * @param hijos lista de hijos
+     */
+    private void calcularSaldoYAbonos(Map<String, Object> padre, List<Map<String, Object>> hijos) {
+        BigDecimal sumaAbonoHijos = BigDecimal.ZERO;
+        int cantidadAbonos = 0;
+        for (Map<String, Object> mapaHijo : hijos) {
+            BigDecimal abono = (BigDecimal)  mapaHijo.get("abono");
+            Character tipo =  (Character)  mapaHijo.get("tipo_comprobante");
+            if (abono != null) {
+
+                if (tipo.equals('I')) {
+                    sumaAbonoHijos = sumaAbonoHijos.subtract(abono);
+                    mapaHijo.put("importe", abono);
+                    mapaHijo.remove("abono");
+                }
+                if (tipo.equals('P')) {
+                    sumaAbonoHijos = sumaAbonoHijos.subtract(abono);
+                }
+                if (tipo.equals('E')) {
+                    sumaAbonoHijos = sumaAbonoHijos.add(abono);
+                    if (abono.compareTo(BigDecimal.ZERO) == 1) {
+                        abono = abono.multiply(BigDecimal.valueOf(-1));
+                    }
+                    mapaHijo.put("importe", abono);
+
+                    mapaHijo.remove("abono");
+                }
+            }
+            cantidadAbonos++;
+        }
+        padre.put("abono", sumaAbonoHijos);
+        padre.put("cantidadAbonos", cantidadAbonos);
+
+        BigDecimal importe = (BigDecimal) padre.get("importe");
+        if (importe != null) {
+            BigDecimal saldo = (BigDecimal) importe.subtract(sumaAbonoHijos);
+
+            padre.put("saldo", padre.get("importe"));
+            padre.put("importe", saldo);
+        }
+    }
+
+
+    /**
+     * Metodo que cambia el estatus de una factura y lo guarda en cache
+     * @param idXMLCambiarEstatus el xml que se cambio el estatus
+     * @param estatusNuevo el estatus que se le pondra
+     * @param request auxiliar para identificar sesiones
+     * @return mapa de estado
+     */
     @Override
     public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusNuevo, HttpServletRequest request) {
         try {
@@ -120,7 +188,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             }
 
             logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+            return MAP_EXITO;
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);

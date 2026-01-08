@@ -40,7 +40,7 @@ public class AdministradorDeRegistroPago {
      * @param filtros Es un map con los filtros para la busqueda
      * @return retorna la lista
      */
-    @GetMapping("/obtener-lista-xml")
+    @PutMapping("/obtener-lista-xml")
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
         logger.log(Level.INFO, "/obtener-lista-xml");
         if (filtros.isEmpty())
@@ -88,9 +88,5 @@ public class AdministradorDeRegistroPago {
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
         }
     }
-
-
-
-
 
 }

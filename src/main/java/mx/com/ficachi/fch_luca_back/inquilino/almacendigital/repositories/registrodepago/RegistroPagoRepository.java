@@ -34,12 +34,16 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.metodo_pago,
                     dcx.id_forma_pago as forma_pago,
                     dcx.subtotal AS importe,
-                    dcx.id_moneda as moneda
+                    dcx.id_moneda as moneda,
+                    dcx.estatus AS estatus                    
             
             	FROM datos_cfdi_xml dcx
                 JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
                 WHERE
-            		dcx.estatus = 3
+                            
+                    (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
+                    
+            		AND dcx.estatus = 3
                     AND (:emisor IS NULL
                         OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
                         OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
@@ -56,7 +60,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                                       @Param("uso") String uso,
                                       @Param("tipo") String tipo,
                                       @Param("metodo") String metodo,
-                                      @Param("forma") String forma);
+                                      @Param("forma") String forma,
+                                              @Param("fechaEmision") String fechaEmision);
 
 
 
@@ -83,14 +88,11 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.id_moneda as moneda,
                     j.id_catalogo_cfdi_superior AS uuidPadre
             
-            
             	FROM datos_cfdi_xml dcx
                 JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
                 JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
-                WHERE
-            		(dcx.tipo_comprobante = "P" OR  dcx.tipo_comprobante = "E" )
-            
-                    AND j.id_catalogo_cfdi_superior IN (:uuidsPadres)
+                WHERE            
+                    j.id_catalogo_cfdi_superior IN (:uuidsPadres)
                     AND dcx.estatus = 3
             
                 ORDER BY dcx.fecha_emision ASC
