@@ -10,6 +10,8 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemp
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -106,9 +108,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
-
                     calcularSaldoYAbonos(padre, susHijos);
-
                     return padre;
                 })
                 .toList();
@@ -180,12 +180,10 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             System.out.println("########################################");
             Long idUsuarioActual = usuarioRepository.findIDPorCorreo(TenantContext.getCurrentUser());
             System.out.println(idUsuarioActual);
-            System.out.println(mapaHijo.get("idDatoCfdiXml"));
+            System.out.println(mapaHijo.get("idDatoCfdiXml")); // xml inferior
             System.out.println(mapaHijo.get("forma_pago"));
 
             // cuenta bancaria NO LA TOCAMOS
-
-
             System.out.println(mapaHijo.get("tipo_comprobante"));
             if (mapaHijo.get("tipo_comprobante").equals('I')) {
                 System.out.println(mapaHijo.get("importe"));
@@ -205,6 +203,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             System.out.println(mapaHijo.get("estatus"));
             System.out.println("1"); // estatus Sat
             System.out.println("0");// advertencia
+
 
 
 
@@ -251,5 +250,22 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             }
         }
         return null;
+    }
+
+
+    /**
+     * Metodo que devuelve la lista de cuentas bancarias que tiene la empresa en un pageable
+     * @param page el numero de pagina a consultar
+     * @return la pagina consultada
+     */
+    public Map<String, Object> obtenerCuentasBancarias(int page) {
+        Pageable pageable = PageRequest.of(page, 10);
+        Page<Map<String, Object>> pageCuentasBancarias = registroPagoRepository.obtenerCuentasBancarias(pageable);
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("contenido", pageCuentasBancarias.getContent());
+        respuesta.put("total_paginas", pageCuentasBancarias.getTotalPages());
+        respuesta.put("total_elementos", pageCuentasBancarias.getTotalElements());
+        respuesta.put("pagina_actual", page);
+        return respuesta;
     }
 }

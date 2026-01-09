@@ -2,6 +2,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.regis
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.XmlPadreDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -100,4 +102,21 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerHijosXML(@Param("uuidsPadres") List<String> uuidsPadres);
+
+
+    @Query(value = """
+        SELECT 
+            id_cuenta_bancaria AS id,
+            CONCAT_WS(' *', alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS etiqueta
+        FROM cuentas_bancarias
+        """,
+            countQuery = """
+            SELECT COUNT(*) 
+            FROM cuentas_bancarias
+        """,
+            nativeQuery = true)
+    Page<Map<String, Object>> obtenerCuentasBancarias(Pageable pageable);
+
+
+
 }

@@ -15,4 +15,6 @@ public interface RegistroPagoService {
 
     Map<String, Object> cambiarStatusRedis(Long id, Integer estatus, HttpServletRequest request);
 
+    Map<String, Object> obtenerCuentasBancarias(int page);
+
 }

@@ -89,4 +89,14 @@ public class AdministradorDeRegistroPago {
         }
     }
 
+
+    @GetMapping("/obtener-cuentas-bancarias")
+    public ResponseEntity<?> obtenerCuentasBancarias(@RequestParam("page") Integer page) {
+        logger.log(Level.INFO, "/obtener-cuentas-bancarias");
+        try {
+            return ResponseEntity.ok().body(registroPagoService.obtenerCuentasBancarias(page));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
 }
