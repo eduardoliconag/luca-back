@@ -13,6 +13,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.DateServer
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.util.List;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -77,6 +78,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
                 cfdi.setIdUsuarioGeneral(idUsuario);
                 guardarDatosCFDI(cfdi, procesado.getAdvertencias());
+                System.out.println("check");
                 guardarRelaciones(cfdi, uuidOriginal);
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
 
@@ -148,47 +150,76 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private void guardarDatosCFDI(CFDI cfdi, int incidencias) {
 
         DatosCFDIXML nuevo = new DatosCFDIXML();
+
         String uuidActual = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
+
         String moneda = cfdi.getMoneda();
         BigDecimal tipoCambio = cfdi.getTipoCambio() != null ? cfdi.getTipoCambio() : BigDecimal.ZERO;
-        Integer lugarExpedicion = cfdi.getLugarExpedicion() ;
-        String regimenFiscal = cfdi.getEmisor().getRegimen();
-        Integer idRegimenFiscal = tipoRegimenServ.obtenerIdTipoRegimen(regimenFiscal);
         nuevo.setIdCatalogoCfdi(uuidActual);
         nuevo.setIdMoneda(moneda);
-        nuevo.setLugarExpedicion(lugarExpedicion);
+        nuevo.setLugarExpedicion(cfdi.getLugarExpedicion());
         nuevo.setTipoCambio(tipoCambio);
+
+        // Regimen y Usuario
+        String regimenFiscal = cfdi.getEmisor().getRegimen();
+        Integer idRegimenFiscal = tipoRegimenServ.obtenerIdTipoRegimen(regimenFiscal);
         nuevo.setIdTipoRegimen(idRegimenFiscal);
+        nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
+        nuevo.setIdArchivo(cfdi.getIdArchivo());
+
+        // Datos Fiscales Generales
         nuevo.setMetodoPago(cfdi.getMetodoPago());
         nuevo.setIdFormaPago(cfdi.getFormaPago());
-        nuevo.setIdArchivo(cfdi.getIdArchivo());
         nuevo.setIdCatalogoUsoCFDI(cfdi.getReceptor().getUsoCFDI());
-        nuevo.setIdUsuarioGeneral(cfdi.getIdUsuarioGeneral());
+
+        // --- FECHAS ---
+        // Fecha Emisión: Cuándo se generó el XML
         nuevo.setFechaEmision(cfdi.getFecha());
+        // Fecha Timbrado: Cuándo lo certificó
         nuevo.setFechaTimbrado(cfdi.getComplemento().getTimbreFiscalDigital().getFechaTimbrado());
-        nuevo.setAdvertencia(incidencias);
+        // Fecha Alta: Cuándo se sube al sistema
         nuevo.setFechaAlta(dateServer.getNTPDateTimestamp());
+
+        if ("P".equals(cfdi.getTipoDeComprobante())) {
+            try {
+                Complemento comp = cfdi.getComplemento();
+                if (comp != null && comp.getPagos() != null && !comp.getPagos().getPago().isEmpty()) {
+                    String fechaSat = comp.getPagos().getPago().get(0).getFechaPago();
+                    if (fechaSat != null) {
+                        nuevo.setFechapago(Timestamp.valueOf(fechaSat.replace("T", " ")));
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Advertencia: No se pudo extraer fecha de pago del UUID " + uuidActual);
+            }
+        }
+
+        nuevo.setAdvertencia(incidencias);
         nuevo.setRfcEmisor(cfdi.getEmisor().getRfc());
+
+        // Lógica de Nombre/Razón Social
         if(tipoRegimenServ.obtenerPorFisica(cfdi.getEmisor().getRegimen(), 0).isEmpty()){
             nuevo.setRazonSocial(cfdi.getEmisor().getNombre());
         } else {
             nuevo.setNombreCompleto(cfdi.getEmisor().getNombre());
         }
+
         nuevo.setRfcReceptor(cfdi.getReceptor().getRfc());
-        nuevo.setTotal(cfdi.getTotal());
+
+        nuevo.setTotal(cfdi.getTotal()); // En P será 0
+        nuevo.setSubtotal(cfdi.getSubTotal()); // En P será 0
+
         nuevo.setEstatusSat(jerarquiaCFDIRepo.validarRelacionPorUUID(uuidActual));
         nuevo.setEstatus(nuevo.getEstatusSat());
         nuevo.setSerie(cfdi.getSerie());
         nuevo.setFolio(cfdi.getFolio());
         nuevo.setTipoComprobante(cfdi.getTipoDeComprobante());
-        nuevo.setMetodoPago(cfdi.getMetodoPago());
-        nuevo.setSubtotal(cfdi.getSubTotal());
-        Impuestos imps = cfdi.getImpuestos();
 
+        // Impuestos Globales (Nodo Raíz)
+        Impuestos imps = cfdi.getImpuestos();
         if(imps != null){
             Retencion reten = imps.getRetencion();
             Traslado trasl = imps.getTrasladado();
-
             if(reten != null){
                 nuevo.setImpuestoRetenidoIsr(reten.getIsr());
                 nuevo.setImpuestosRetenidoIva(reten.getIva());
@@ -199,8 +230,9 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
             }
         }
-        ImpuestosLocales impsLoc = cfdi.getComplemento().getImpuestosLocales();
 
+        // Impuestos Locales (Complemento)
+        ImpuestosLocales impsLoc = cfdi.getComplemento().getImpuestosLocales();
         if(impsLoc != null){
             BigDecimal retLoc = impsLoc.getTotaldeRetenciones();
             BigDecimal trasLoc = impsLoc.getTotaldeTraslados();
@@ -208,9 +240,11 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             if(retLoc != null) nuevo.setImpuestosRetenidoLocal(retLoc);
             if(trasLoc != null) nuevo.setImpuestosTrasladadoLocal(trasLoc);
         }
-
         if(cfdi.getDescuento() != null) nuevo.setDescuento(cfdi.getDescuento());
+
+        // Guardamos la entidad principal
         datosCFDIXMLRepo.save(nuevo);
+        // Llamamos a los detalles (que ya arreglamos para manejar Pagos vs Conceptos)
         guardarDetallesXML(cfdi, nuevo.getIdDatoCfdiXml());
     }
 
@@ -220,40 +254,112 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @param id Identificador del objeto DatosCFDIXML.
      */
     private void guardarDetallesXML(CFDI cfdi, Long id) {
-        cfdi.getConcepto().getValores().forEach(ccpt -> {
-            DetallesXML nuevo = new DetallesXML();
 
-            nuevo.setIdDatoCfdiXml(id);
-            nuevo.setProducto(ccpt.getDescripcion());
-            nuevo.setIdUnidadMedida(ccpt.getClaveUnidad());
-            nuevo.setIdClaveProductoServicio(ccpt.getClaveProdServ());
-            nuevo.setCantidad(ccpt.getCantidad());
-            nuevo.setPrecioUnitario(ccpt.getValorUnitario());
-            nuevo.setSubtotal(ccpt.getSubTotal());
-            Impuestos imps = ccpt.getImpuestos();
+        if ("P".equals(cfdi.getTipoDeComprobante())) {
 
-            if(ccpt.getDescuento() != null)nuevo.setDescuento(ccpt.getDescuento());
+            Complemento complemento = cfdi.getComplemento();
+            if (complemento != null && complemento.getPagos() != null) {
+                List<Pago> listaPagos = complemento.getPagos().getPago();
 
+                if (listaPagos != null) {
+                    for (Pago pago : listaPagos) {
+                        DetallesXML nuevo = new DetallesXML();
+                        nuevo.setIdDatoCfdiXml(id);
 
-            if(imps != null){
-                Retencion reten = imps.getRetencion();
-                Traslado trasl = imps.getTrasladado();
+                        String desc = "Pago";
+                        nuevo.setProducto(desc);
 
-                if(trasl != null){
-                    nuevo.setImpuestoTrasladadoIva(trasl.getIva());
-                    nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
-                }
-                if(reten != null){
-                    nuevo.setImpuestoTrasladadoIva(reten.getIva());
-                    nuevo.setImpuestoRetenidoIsr(reten.getIsr());
-                    nuevo.setImpuestoTrasladadoIeps(reten.getIeps());
+                        nuevo.setIdClaveProductoServicio("84111506");
+                        nuevo.setIdUnidadMedida("ACT"); // Unidad "Actividad"
+                        nuevo.setCantidad(BigDecimal.ONE);
+
+                        nuevo.setPrecioUnitario(pago.getMonto());
+                        nuevo.setSubtotal(pago.getMonto());
+                        nuevo.setTotal(pago.getMonto());
+
+                        ImpuestosP impuestosPago = pago.getImpuestosP();
+
+                        if (impuestosPago != null) {
+                            // --- A. Traslados ---
+                            if (impuestosPago.getTrasladosP() != null && impuestosPago.getTrasladosP().getTrasladoP() != null) {
+                                for (TrasladoP t : impuestosPago.getTrasladosP().getTrasladoP()) {
+
+                                    if ("002".equals(t.getImpuestoP())) {
+                                        BigDecimal ivaActual = nuevo.getImpuestoTrasladadoIva() != null ? nuevo.getImpuestoTrasladadoIva() : BigDecimal.ZERO;
+                                        nuevo.setImpuestoTrasladadoIva(ivaActual.add(t.getImporteP()));
+                                    }
+                                    if ("003".equals(t.getImpuestoP())) {
+                                        BigDecimal iepsActual = nuevo.getImpuestoTrasladadoIeps() != null ? nuevo.getImpuestoTrasladadoIeps() : BigDecimal.ZERO;
+                                        nuevo.setImpuestoTrasladadoIeps(iepsActual.add(t.getImporteP()));
+                                    }
+                                }
+                            }
+
+                            // --- B. Retenciones ---
+                            if (impuestosPago.getRetencionesP() != null && impuestosPago.getRetencionesP().getRetencionP() != null) {
+                                for (RetencionP r : impuestosPago.getRetencionesP().getRetencionP()) {
+
+                                    // 1. ISR (Impuesto 001)
+                                    if ("001".equals(r.getImpuestoP())) {
+                                        BigDecimal isrActual = nuevo.getImpuestoRetenidoIsr() != null ? nuevo.getImpuestoRetenidoIsr() : BigDecimal.ZERO;
+                                        nuevo.setImpuestoRetenidoIsr(isrActual.add(r.getImporteP()));
+                                    }
+
+                                    // 2. IVA Retenido (Impuesto 002)
+                                    if ("002".equals(r.getImpuestoP())) {
+                                        BigDecimal ivaRetActual = nuevo.getImpuestoRetenidoIva() != null ? nuevo.getImpuestoRetenidoIva() : BigDecimal.ZERO;
+                                        nuevo.setImpuestoRetenidoIva(ivaRetActual.add(r.getImporteP()));
+                                    }
+
+                                    // 3. IEPS Retenido (Impuesto 003)
+                                    if ("003".equals(r.getImpuestoP())) {
+                                        BigDecimal iepsRetActual = nuevo.getImpuestoRetenidoIeps() != null ? nuevo.getImpuestoRetenidoIeps() : BigDecimal.ZERO;
+                                        nuevo.setImpuestoRetenidoIeps(iepsRetActual.add(r.getImporteP()));
+                                    }
+                                }
+                            }
+
+                                    detallesXMLRepo.save(nuevo);
+                                }
+                            }
+                        }
+                        return;
+                    }
+
+                    cfdi.getConcepto().getValores().forEach(ccpt -> {
+                        DetallesXML nuevo = new DetallesXML();
+
+                        nuevo.setIdDatoCfdiXml(id);
+                        nuevo.setProducto(ccpt.getDescripcion());
+                        nuevo.setIdUnidadMedida(ccpt.getClaveUnidad());
+                        nuevo.setIdClaveProductoServicio(ccpt.getClaveProdServ());
+                        nuevo.setCantidad(ccpt.getCantidad());
+                        nuevo.setPrecioUnitario(ccpt.getValorUnitario());
+                        nuevo.setSubtotal(ccpt.getSubTotal());
+
+                        Impuestos imps = ccpt.getImpuestos();
+
+                        if (ccpt.getDescuento() != null) nuevo.setDescuento(ccpt.getDescuento());
+
+                        if (imps != null) {
+                            Retencion reten = imps.getRetencion();
+                            Traslado trasl = imps.getTrasladado();
+
+                            if (trasl != null) {
+                                nuevo.setImpuestoTrasladadoIva(trasl.getIva());
+                                nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
+                            }
+                            if (reten != null) {
+                                nuevo.setImpuestoRetenidoIsr(reten.getIsr());
+                                nuevo.setImpuestoRetenidoIva(reten.getIva());
+                                nuevo.setImpuestoTrasladadoIeps(reten.getIeps());
+                            }
+                        }
+                        nuevo.setTotal(ccpt.getTotal());
+                        detallesXMLRepo.save(nuevo);
+                    });
                 }
             }
-            nuevo.setTotal(ccpt.getTotal());
-            detallesXMLRepo.save(nuevo);
-        });
-
-    }
 
     /**
      * Se verifica el tipo de comprobante para luego comprobar si cuenta con relaciones, donde en caso de ser así se

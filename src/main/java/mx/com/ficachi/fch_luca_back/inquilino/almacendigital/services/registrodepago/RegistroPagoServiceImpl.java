@@ -5,13 +5,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.registrodepago.RegistroPagoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemporalRedis;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -81,13 +81,13 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         List<String> listaUuidsPadres = listaXml.stream()
                 .map(p -> (String) p.get("UUID"))
                 .toList();
-
         List<Map<String, Object>> listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres);
 
-
         List<Map<String, Object>> listaFinal = unirPadresEHijos(listaXml, listaHijos);
-        //guardarAbonos(listaHijos);
 
+        guardarPagos(listaFinal);
+
+        System.out.println("cjheck");
         return listaFinal;
     }
 
@@ -106,6 +106,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 .map(padre -> {
                     String uuidDelPadreActual = (String) padre.get("UUID");
                     List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
+
+                    susHijos.forEach(hijo -> hijo.put("id_dato_cfdi_xml_padre", padre.get("idDatoCfdiXml")));
+
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
                     calcularSaldoYAbonos(padre, susHijos);
@@ -175,40 +178,70 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     }
 
 
-    private void guardarAbonos(List<Map<String, Object>> hijos){
-        for (Map<String, Object> mapaHijo : hijos) {
-            System.out.println("########################################");
-            Long idUsuarioActual = usuarioRepository.findIDPorCorreo(TenantContext.getCurrentUser());
-            System.out.println(idUsuarioActual);
-            System.out.println(mapaHijo.get("idDatoCfdiXml")); // xml inferior
-            System.out.println(mapaHijo.get("forma_pago"));
 
-            // cuenta bancaria NO LA TOCAMOS
-            System.out.println(mapaHijo.get("tipo_comprobante"));
-            if (mapaHijo.get("tipo_comprobante").equals('I')) {
-                System.out.println(mapaHijo.get("importe"));
-                System.out.println(mapaHijo.get("abono"));
 
-            }
-            if (mapaHijo.get("tipo_comprobante") == "P") {
-                System.out.println(mapaHijo.get("abono"));
-            }
-            if (mapaHijo.get("tipo_comprobante").equals('E')) {
-                System.out.println(mapaHijo.get("importe"));
-                System.out.println(mapaHijo.get("abono"));
+    private void guardarPagos(List<Map<String, Object>> listaCompleta) {
+
+        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+
+
+        for (Map<String, Object> padre : listaCompleta) {
+            List<Map<String, Object>> hijos = (List<Map<String, Object>>) padre.get("cfdis_relacionados");
+
+            if(hijos.isEmpty()){
+                continue;
             }
 
-            // fecha pago
-            System.out.println("XML"); // Tipo
-            System.out.println(mapaHijo.get("estatus"));
-            System.out.println("1"); // estatus Sat
-            System.out.println("0");// advertencia
+
+            for (Map<String, Object> hijo : hijos) {
+                RegistroPago registroPago = new RegistroPago();
+                registroPago.setIdUsuarioGeneral(idUsuario);
+                registroPago.setIdDatoCfdiXml(Long.parseLong(padre.get("idDatoCfdiXml").toString()));
+                registroPago.setIdDatoCfdiXmlInferior(Long.parseLong(hijo.get("idDatoCfdiXml").toString()));
+                registroPago.setIdFormaPago(Long.parseLong(hijo.get("forma_pago").toString()));
+                // Cuenta bancaria queda vacia por default
+
+                if (hijo.get("tipo_comprobante").equals("P")) {
+                    registroPago.setMontoPago(parseToBigDecimal(hijo.get("abono")));
+                } else {
+                    registroPago.setMontoPago(parseToBigDecimal(hijo.get("importe")));
+                }
+                if (padre.get("fecha_pago") != null) {
+                    registroPago.setFechaPago(padre.get("fecha_pago").toString());
+                }
+
+                registroPago.setTipoRegistroPago("XML");
+                registroPago.setEstatusSat(padre.get("estatus_sat").toString());
+                registroPago.setEstatus(padre.get("estatus").toString());
+                registroPago.setAdvertencia("0"); //TODO checar la logica para poner advertencias
+
+                System.out.println(registroPago);
+                registroPagoRepository.save(registroPago);
+            }
+
 
 
 
 
         }
+
+
+
+
     }
+
+
+    private BigDecimal parseToBigDecimal(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value instanceof BigDecimal) {
+            return (BigDecimal) value; // Si ya es BigDecimal, solo hacemos el cast
+        }
+        // Si es String o cualquier otro tipo, usamos la representación en cadena
+        return new BigDecimal(String.valueOf(value));
+    }
+
 
     /**
      * Metodo que cambia el estatus de una factura y lo guarda en cache

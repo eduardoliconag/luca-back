@@ -310,6 +310,7 @@ public final class Constantes {
     public static final String DATOSCFDIXML_FECHAALTA = "fecha_alta";
     public static final String DATOSCFDIXML_FECHAEMISION = "fecha_emision";
     public static final String DATOSCFDIXML_FECHATIMBRADO = "fecha_timbrado";
+    public static final String DATOSCFDIXML_FECHAPAGO = "fecha_pago";
     public static final String DATOSCFDIXML_FOLIO = "folio";
     public static final String DATOSCFDIXML_ID = "id_dato_cfdi_xml";
     public static final String DATOSCFDIXML_IMPUESTORETENIDOIEPS = "impuesto_retenido_ieps";
@@ -334,6 +335,7 @@ public final class Constantes {
 
     // Llaves usadas para la entidad REGISTROPAGO
     public static final String REGISTROPAGO_ID = "id_registro_pago";
+    public static final String REGISTROPAGO_IDDATOFDIINFERIOR = "id_dato_cfdi_xml_inferior";
     public static final String REGISTROPAGO_MONTOPAGO = "monto_pago";
     public static final String REGISTROPAGO_FECHAPAGO = "fecha_pago";
     public static final String REGISTROPAGO_TIPO = "tipo";

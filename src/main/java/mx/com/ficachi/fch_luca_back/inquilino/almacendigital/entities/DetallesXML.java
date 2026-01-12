@@ -44,6 +44,12 @@ public class DetallesXML {
     @JsonProperty ( CLAVEPRODUCTOSERVICIO_ID)
     private String idClaveProductoServicio;
 
+
+    @Column(name = MONEDA_ID)
+    @JsonProperty ( MONEDA_ID)
+    private String idMoneda;
+
+
     @NotNull
     @Column(name = DETALLESXML_CANTIDAD)
     @JsonProperty ( DETALLESXML_CANTIDAD)

@@ -53,4 +53,9 @@ public class Pago {
     @JacksonXmlProperty(isAttribute = true,localName = PAGO_MONTO)
     private BigDecimal monto;
 
+    @JacksonXmlProperty(localName = "ImpuestosP")
+    private ImpuestosP impuestosP;
+
+
+
 }

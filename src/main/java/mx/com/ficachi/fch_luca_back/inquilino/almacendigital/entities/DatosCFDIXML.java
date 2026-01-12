@@ -69,6 +69,10 @@ public class DatosCFDIXML {
     @JsonProperty ( DATOSCFDIXML_FECHAALTA)
     private Timestamp fechaAlta;
 
+    @Column( name = DATOSCFDIXML_FECHAPAGO)
+    @JsonProperty ( DATOSCFDIXML_FECHAPAGO)
+    private Timestamp fechapago;
+
     @Column(name = MORAL_RAZONSOCIAL)
     @JsonProperty ( MORAL_RAZONSOCIAL)
     private String razonSocial;

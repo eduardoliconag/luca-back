@@ -23,35 +23,38 @@ public class RegistroPago {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = REGISTROPAGO_ID)
     @JsonProperty(REGISTROPAGO_ID)
-    private Integer idRegistroPago;
+    private Long idRegistroPago;
 
     @NotNull
     @Column(name=USUARIOGENERAL_ID)
     @JsonProperty(USUARIOGENERAL_ID)
-    private Integer idUsuarioGeneral;
+    private Long idUsuarioGeneral;
 
     @NotNull
     @Column(name=DATOSCFDIXML_ID)
     @JsonProperty(DATOSCFDIXML_ID)
-    private Integer idDatoCfdiXml;
+    private Long idDatoCfdiXml;
+
+    @Column (name = REGISTROPAGO_IDDATOFDIINFERIOR)
+    @JsonProperty(REGISTROPAGO_IDDATOFDIINFERIOR)
+    private Long idDatoCfdiXmlInferior;
 
     @Column(name=FORMAPAGO_ID)
     @JsonProperty(FORMAPAGO_ID)
-    private Integer idFormaPago;
+    private Long idFormaPago;
 
     @Column(name = CUENTABANCARIA_ID)
     @JsonProperty(CUENTABANCARIA_ID)
-    private Integer idCuentaBancaria;
+    private Long idCuentaBancaria;
 
     @NotNull
     @Column(name=REGISTROPAGO_MONTOPAGO)
     @JsonProperty(REGISTROPAGO_MONTOPAGO)
     private BigDecimal MontoPago;
 
-    @NotNull
     @Column(name=REGISTROPAGO_FECHAPAGO)
     @JsonProperty(REGISTROPAGO_FECHAPAGO)
-    private Timestamp fechaPago;
+    private String fechaPago;
 
     @NotNull
     @Column(name = REGISTROPAGO_TIPO)

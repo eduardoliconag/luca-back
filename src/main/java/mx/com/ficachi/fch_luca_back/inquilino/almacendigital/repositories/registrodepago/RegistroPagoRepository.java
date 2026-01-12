@@ -17,6 +17,10 @@ import java.util.Map;
 @Repository
 public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long> {
 
+    boolean existsByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(Long idPadre, Long idHijo);
+
+
+
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -25,6 +29,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
                     dcx.id_catalogo_cfdi AS UUID,
                     DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
+                    DATE_FORMAT(dcx.fecha_pago, '%d-%m-%Y') as fecha_pago,
+                                
                     CONCAT_WS(' - ',
                         CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
                         THEN dcx.nombre_completo
@@ -37,6 +43,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.id_forma_pago as forma_pago,
                     dcx.subtotal AS importe,
                     dcx.id_moneda as moneda,
+                    dcx.estatus_sat AS estatus_sat,  
                     dcx.estatus AS estatus                    
             
             	FROM datos_cfdi_xml dcx
@@ -64,7 +71,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                                       @Param("metodo") String metodo,
                                       @Param("forma") String forma,
                                               @Param("fechaEmision") String fechaEmision);
-
 
 
 
@@ -105,6 +111,15 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
 
     @Query(value = """
+        SELECT id_usuario_general 
+        FROM fch_luca_general.usuario_general
+        WHERE correo = :email;
+        """, nativeQuery = true)
+    Long obtenerIdByEmail(@Param("email") String email);
+
+
+
+    @Query(value = """
         SELECT 
             id_cuenta_bancaria AS id,
             CONCAT_WS(' *', alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS etiqueta
@@ -116,6 +131,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         """,
             nativeQuery = true)
     Page<Map<String, Object>> obtenerCuentasBancarias(Pageable pageable);
+
+
 
 
 
