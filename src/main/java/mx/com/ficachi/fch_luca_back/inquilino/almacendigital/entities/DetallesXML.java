@@ -97,4 +97,25 @@ public class DetallesXML {
     @Column(name = DATOSCFDIXML_IDCENTROCOSTOS)
     @JsonProperty ( DATOSCFDIXML_IDCENTROCOSTOS)
     private Long idCentroCosto;
+
+    @Column(name = DETALLESXML_FECHAPAGO)
+    @JsonProperty ( DETALLESXML_FECHAPAGO)
+    private String fechapago;
+
+    @Column(name = DETALLESXML_FORMAPAGO)
+    @JsonProperty ( DETALLESXML_FORMAPAGO)
+    private String formaPago;
+
+    @Column(name = DETALLESXML_METODOPAGO)
+    @JsonProperty ( DETALLESXML_METODOPAGO)
+    private String metodoPago;
+
+    @Column(name = DETALLESXML_MONTO)
+    @JsonProperty ( DETALLESXML_MONTO)
+    private BigDecimal montoPago = BigDecimal.ZERO;
+
+    @Column(name = DETALLESXML_IDDATOPAGO)
+    @JsonProperty ( DETALLESXML_IDDATOPAGO)
+    private Long idDatoPago;
+
 }

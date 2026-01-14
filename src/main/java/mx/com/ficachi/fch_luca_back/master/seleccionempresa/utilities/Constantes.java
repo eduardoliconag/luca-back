@@ -333,6 +333,21 @@ public final class Constantes {
     public static final String DATOSCFDIXML_TIPO_CAMBIO = "tipo_cambio";
     public static final String DATOSCFDIXML_ADVERTENCIA = "advertencia";
 
+    // Llaves usadas para la entidad DATOSPAGO
+    public static final String DATOSPAGO_ID = "id_dato_pago";
+    public static final String DATOSPAGO_IDDATOSCFDIXML = "id_dato_cfdi_xml";
+    public static final String DATOSPAGO_METODO_PAGO = "metodo_pago";
+    public static final String DATOSPAGO_FECHAPAGO = "fecha_pago";
+    public static final String DATOSPAGO_FORMAPAGO = "id_forma_pago";
+    public static final String DATOSPAGO_MONEDA = "id_moneda";
+    public static final String DATOSPAGO_MONTO = "monto_pago";
+    public static final String DATOSPAGO_IMPUESTORETENIDOIEPS = "impuesto_retenido_ieps";
+    public static final String DATOSPAGO_IMPUESTOSRETENIDOIVA = "impuesto_retenido_iva";
+    public static final String DATOSPAGO_IMPUESTOSTRASLADADOIVA = "impuesto_trasladado_iva";
+    public static final String DATOSPAGO_IMPUESTOTRASLADADOIEPS = "impuesto_trasladado_ieps";
+    public static final String DATOSPAGO_TOTAL = "total";
+
+
     // Llaves usadas para la entidad REGISTROPAGO
     public static final String REGISTROPAGO_ID = "id_registro_pago";
     public static final String REGISTROPAGO_IDDATOFDIINFERIOR = "id_dato_cfdi_xml_inferior";
@@ -352,6 +367,12 @@ public final class Constantes {
     public static final String DETALLESXML_IMPUESTOTRASLADADOIVA = "impuesto_trasladado_iva";
     public static final String DETALLESXML_PRECIOUNITARIO = "precio_unitario";
     public static final String DETALLESXML_PRODUCTO = "producto";
+    public static final String DETALLESXML_FECHAPAGO = "fecha_pago";
+    public static final String DETALLESXML_FORMAPAGO = "id_forma_pago";
+    public static final String DETALLESXML_METODOPAGO = "metodo_pago";
+    public static final String DETALLESXML_MONTO = "monto_pago";
+    public static final String DETALLESXML_IDDATOPAGO = "id_dato_pago";
+
 
     // Claves para la entidad 'DOMICILIO'
     public static final String DOMICILIO_CALLE = "calle";
@@ -537,6 +558,8 @@ public final class Constantes {
     public static final String PAGO_TIPO_CAMBIO_P = "TipoCambioP";
     public static final String PAGO_FORMA_DE_PAGO_P = "FormaDePagoP";
     public static final String PAGO_MONTO = "Monto";
+    public static final String PAGO_IMPUESTOS = "ImpuestosP";
+    public static final String PAGO_CADENA = "CadenaPago";
 
     // Llaves compartidas.
     public static final String CADENA_ACTUAL = "actual";

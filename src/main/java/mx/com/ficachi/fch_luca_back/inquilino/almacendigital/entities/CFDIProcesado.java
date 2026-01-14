@@ -2,6 +2,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
 
 import lombok.Getter;
 import lombok.Setter;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
+
 import java.util.List;
 
 @Setter

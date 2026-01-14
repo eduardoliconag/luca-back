@@ -85,9 +85,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         List<Map<String, Object>> listaFinal = unirPadresEHijos(listaXml, listaHijos);
 
-        guardarPagos(listaFinal);
+        //guardarPagos(listaFinal);
 
-        System.out.println("cjheck");
+        System.out.println("check");
         return listaFinal;
     }
 
@@ -111,7 +111,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
-                    calcularSaldoYAbonos(padre, susHijos);
                     return padre;
                 })
                 .toList();
@@ -129,52 +128,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     return (Map<String, Object>) new HashMap<>(filaOriginal);
                 })
                 .toList();
-    }
-
-
-    /**
-     * Metodo helper que se encarga de calcular el saldo y abono que tiene un cfdi respecto a sus hijos
-     * @param padre lista de padres
-     * @param hijos lista de hijos
-     */
-    private void calcularSaldoYAbonos(Map<String, Object> padre, List<Map<String, Object>> hijos) {
-        BigDecimal sumaAbonoHijos = BigDecimal.ZERO;
-        int cantidadAbonos = 0;
-        for (Map<String, Object> mapaHijo : hijos) {
-            BigDecimal abono = (BigDecimal)  mapaHijo.get("abono");
-            Character tipo =  (Character)  mapaHijo.get("tipo_comprobante");
-            if (abono != null) {
-
-                if (tipo.equals('I')) {
-                    sumaAbonoHijos = sumaAbonoHijos.subtract(abono);
-                    mapaHijo.put("importe", abono);
-                    mapaHijo.remove("abono");
-                }
-                if (tipo.equals('P')) {
-                    sumaAbonoHijos = sumaAbonoHijos.subtract(abono);
-                }
-                if (tipo.equals('E')) {
-                    sumaAbonoHijos = sumaAbonoHijos.add(abono);
-                    if (abono.compareTo(BigDecimal.ZERO) == 1) {
-                        abono = abono.multiply(BigDecimal.valueOf(-1));
-                    }
-                    mapaHijo.put("importe", abono);
-
-                    mapaHijo.remove("abono");
-                }
-            }
-            cantidadAbonos++;
-        }
-        padre.put("abono", sumaAbonoHijos);
-        padre.put("cantidadAbonos", cantidadAbonos);
-
-        BigDecimal importe = (BigDecimal) padre.get("importe");
-        if (importe != null) {
-            BigDecimal saldo = (BigDecimal) importe.subtract(sumaAbonoHijos);
-
-            padre.put("saldo", padre.get("importe"));
-            padre.put("importe", saldo);
-        }
     }
 
 
@@ -198,7 +151,12 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 registroPago.setIdUsuarioGeneral(idUsuario);
                 registroPago.setIdDatoCfdiXml(Long.parseLong(padre.get("idDatoCfdiXml").toString()));
                 registroPago.setIdDatoCfdiXmlInferior(Long.parseLong(hijo.get("idDatoCfdiXml").toString()));
-                registroPago.setIdFormaPago(Long.parseLong(hijo.get("forma_pago").toString()));
+                try{
+                    Long fPago = Long.parseLong(hijo.get("forma_pago").toString());
+                    registroPago.setIdFormaPago(fPago);
+                }catch (NullPointerException e){
+
+                }
                 // Cuenta bancaria queda vacia por default
 
                 if (hijo.get("tipo_comprobante").equals("P")) {
@@ -206,7 +164,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 } else {
                     registroPago.setMontoPago(parseToBigDecimal(hijo.get("importe")));
                 }
-                if (padre.get("fecha_pago") != null) {
+                if (padre.get("fecha_pago") != null) { // TODO la fecha de pago, sera la misma del padre para los hijos?
                     registroPago.setFechaPago(padre.get("fecha_pago").toString());
                 }
 
@@ -215,7 +173,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 registroPago.setEstatus(padre.get("estatus").toString());
                 registroPago.setAdvertencia("0"); //TODO checar la logica para poner advertencias
 
-                System.out.println(registroPago);
+                System.out.println(registroPago.toString());
                 registroPagoRepository.save(registroPago);
             }
 

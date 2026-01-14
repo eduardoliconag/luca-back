@@ -5,6 +5,10 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.conceptos.Concepto;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CfdiRelacionado;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CfdiRelacionados;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
@@ -163,7 +167,7 @@ public class CFDIServiceImpl implements CFDIService{
             logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
             try {
-                Thread.sleep(1000); // Espera de 1 segundo entre cada archivo
+                Thread.sleep(100);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt(); // Respetar la interrupción del hilo
                 return;

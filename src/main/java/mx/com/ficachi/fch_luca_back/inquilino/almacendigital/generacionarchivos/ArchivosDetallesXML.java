@@ -3,7 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import lombok.Getter;
 import lombok.Setter;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
