@@ -16,12 +16,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.LocalTime;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -67,28 +69,49 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         String periodo = (String) filtrosMap.get("periodo");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
-        String tipo = (String) filtrosMap.get("tipo");
         String metodo =  (String) filtrosMap.get("metodo");
         String forma =  (String) filtrosMap.get("forma");
         Pageable pageable = PageRequest.of(page, 50);
 
-        String fechaEmision = periodo + "-" + ejercicio;
+        List<LocalDateTime> fechas = buscarPorMes(ejercicio, periodo);
+        LocalDateTime fechaInicio = fechas.get(0);
+        LocalDateTime fechaFin = fechas.get(1);
 
 
-        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(emisor, uso, "I", metodo, forma, fechaEmision);
+
+        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(emisor, uso, metodo, forma, fechaInicio, fechaFin);
+
+        if (listaOriginal.isEmpty()) {
+            return new ArrayList<>();
+        }
+
         List<Map<String, Object>> listaXml = hacerModificable(listaOriginal);
 
         List<String> listaUuidsPadres = listaXml.stream()
                 .map(p -> (String) p.get("UUID"))
+                .filter(uuid -> uuid != null && !uuid.isEmpty())
                 .toList();
+
         List<Map<String, Object>> listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres);
+
+
 
         List<Map<String, Object>> listaFinal = unirPadresEHijos(listaXml, listaHijos);
 
-        //guardarPagos(listaFinal);
+        guardarPagos(listaFinal);
 
         System.out.println("check");
         return listaFinal;
+    }
+
+    public List<LocalDateTime> buscarPorMes(String anio, String mes) {
+        int year = anio != null ? Integer.parseInt(anio) : 0;
+        int month = mes != null ? Integer.parseInt(mes) : 0;
+
+        YearMonth anioMes = YearMonth.of(year, month);
+        LocalDateTime fechaInicio = anioMes.atDay(1).atStartOfDay();
+        LocalDateTime fechaFin = anioMes.atEndOfMonth().atTime(LocalTime.MAX);
+        return List.of(fechaInicio, fechaFin);
     }
 
 
@@ -102,15 +125,18 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Map<String, List<Map<String, Object>>> mapaHijosPorPadre = hijos.stream()
                 .map(HashMap::new)
                 .collect(Collectors.groupingBy(hijo -> (String) hijo.get("uuidPadre")));
+
         return padres.stream()
                 .map(padre -> {
                     String uuidDelPadreActual = (String) padre.get("UUID");
+
                     List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
 
                     susHijos.forEach(hijo -> hijo.put("id_dato_cfdi_xml_padre", padre.get("idDatoCfdiXml")));
 
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
+
                     return padre;
                 })
                 .toList();
@@ -133,72 +159,67 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
 
 
-    private void guardarPagos(List<Map<String, Object>> listaCompleta) {
-
+    @Transactional
+    protected void guardarPagos(List<Map<String, Object>> listaCompleta) {
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
 
-
+        if (listaCompleta == null || listaCompleta.isEmpty()) {
+            return;
+        }
         for (Map<String, Object> padre : listaCompleta) {
-            List<Map<String, Object>> hijos = (List<Map<String, Object>>) padre.get("cfdis_relacionados");
-
-            if(hijos.isEmpty()){
+            if (!padre.containsKey("cfdis_relacionados") || padre.get("cfdis_relacionados") == null) {
                 continue;
             }
-
+            List<Map<String, Object>> hijos = (List<Map<String, Object>>) padre.get("cfdis_relacionados");
 
             for (Map<String, Object> hijo : hijos) {
-                RegistroPago registroPago = new RegistroPago();
+
+                Long idPadre = parseToLong(padre.get("idDatoCfdiXml"));
+                Long idHijo = parseToLong(hijo.get("idDatoCfdiXml"));
+
+                RegistroPago registroPago = registroPagoRepository
+                        .findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(idPadre, idHijo)
+                        .orElse(new RegistroPago()); // Si no existe, crea una instancia vacía
+
                 registroPago.setIdUsuarioGeneral(idUsuario);
-                registroPago.setIdDatoCfdiXml(Long.parseLong(padre.get("idDatoCfdiXml").toString()));
-                registroPago.setIdDatoCfdiXmlInferior(Long.parseLong(hijo.get("idDatoCfdiXml").toString()));
-                try{
-                    Long fPago = Long.parseLong(hijo.get("forma_pago").toString());
-                    registroPago.setIdFormaPago(fPago);
-                }catch (NullPointerException e){
+                registroPago.setIdDatoCfdiXml(idPadre);
+                registroPago.setIdDatoCfdiXmlInferior(idHijo);
 
-                }
-                // Cuenta bancaria queda vacia por default
-
-                if (hijo.get("tipo_comprobante").equals("P")) {
-                    registroPago.setMontoPago(parseToBigDecimal(hijo.get("abono")));
-                } else {
-                    registroPago.setMontoPago(parseToBigDecimal(hijo.get("importe")));
-                }
-                if (padre.get("fecha_pago") != null) { // TODO la fecha de pago, sera la misma del padre para los hijos?
-                    registroPago.setFechaPago(padre.get("fecha_pago").toString());
-                }
-
-                registroPago.setTipoRegistroPago("XML");
-                registroPago.setEstatusSat(padre.get("estatus_sat").toString());
-                registroPago.setEstatus(padre.get("estatus").toString());
-                registroPago.setAdvertencia("0"); //TODO checar la logica para poner advertencias
-
-                System.out.println(registroPago.toString());
+                registroPago.setIdFormaPago(parseToLong(hijo.get("forma_pago")));
+                registroPago.setMontoPago(parseToBigDecimal(hijo.get("monto")));
+                registroPago.setFechaPago(parseToTimestamp(hijo.get("fecha_pago")));
+                registroPago.setTipoRegistroPago("xml");
+                registroPago.setEstatusSat(String.valueOf(hijo.get("estatus_sat")));
+                registroPago.setEstatus(String.valueOf(hijo.get("estatus")));
+                registroPago.setAdvertencia(String.valueOf(hijo.get("advertencia")));
                 registroPagoRepository.save(registroPago);
             }
-
-
-
-
-
         }
+    }
 
-
-
-
+    /**
+     * Metodos Helper para mapear bien los datos
+     * @param obj objeto a parear
+     * @return devolucion en su tipo
+     */
+    private Long parseToLong(Object obj) {
+        return obj != null ? Long.valueOf(obj.toString()) : null;
+    }
+    private BigDecimal parseToBigDecimal(Object obj) {
+        return obj != null ? new BigDecimal(obj.toString()) : BigDecimal.ZERO;
+    }
+    private Timestamp parseToTimestamp(Object obj) {
+        if (obj == null) return null;
+        if (obj instanceof Timestamp) return (Timestamp) obj;
+        try {
+            return Timestamp.valueOf(obj.toString());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
 
-    private BigDecimal parseToBigDecimal(Object value) {
-        if (value == null) {
-            return BigDecimal.ZERO;
-        }
-        if (value instanceof BigDecimal) {
-            return (BigDecimal) value; // Si ya es BigDecimal, solo hacemos el cast
-        }
-        // Si es String o cualquier otro tipo, usamos la representación en cadena
-        return new BigDecimal(String.valueOf(value));
-    }
+
 
 
     /**

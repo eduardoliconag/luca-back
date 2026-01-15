@@ -330,7 +330,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
     private void calcularImpuestosDePago(DetallesXML nuevo, ImpuestosP impuestosPago) {
         if (impuestosPago != null) {
-            // --- A. Traslados ---
             if (impuestosPago.getTrasladosP() != null && impuestosPago.getTrasladosP().getTrasladoP() != null) {
                 for (TrasladoP t : impuestosPago.getTrasladosP().getTrasladoP()) {
                     if ("002".equals(t.getImpuestoP())) { // IVA

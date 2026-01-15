@@ -54,7 +54,7 @@ public class RegistroPago {
 
     @Column(name=REGISTROPAGO_FECHAPAGO)
     @JsonProperty(REGISTROPAGO_FECHAPAGO)
-    private String fechaPago;
+    private Timestamp fechaPago;
 
     @NotNull
     @Column(name = REGISTROPAGO_TIPO)
@@ -78,6 +78,26 @@ public class RegistroPago {
     @JsonProperty(REGISTROPAGO_ADVERTENCIA)
     private String advertencia;
 
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{");
+        sb.append("\"idRegistroPago\": ").append(idRegistroPago).append(", ");
+        sb.append("\"idUsuarioGeneral\": ").append(idUsuarioGeneral).append(", ");
+        sb.append("\"idDatoCfdiXml\": ").append(idDatoCfdiXml).append(", ");
+        sb.append("\"idDatoCfdiXmlInferior\": ").append(idDatoCfdiXmlInferior).append(", ");
+        sb.append("\"idFormaPago\": ").append(idFormaPago).append(", ");
+        sb.append("\"idCuentaBancaria\": ").append(idCuentaBancaria).append(", ");
+        sb.append("\"MontoPago\": ").append(MontoPago).append(", ");
+        sb.append("\"fechaPago\": \"").append(fechaPago).append("\", "); // Entre comillas por ser fecha
+        sb.append("\"tipoRegistroPago\": \"").append(tipoRegistroPago).append("\", ");
+        sb.append("\"estatusSat\": \"").append(estatusSat).append("\", ");
+        sb.append("\"estatus\": \"").append(estatus).append("\", ");
+        sb.append("\"advertencia\": \"").append(advertencia).append("\"");
+        sb.append("}");
+        return sb.toString();
+    }
 
 
 
