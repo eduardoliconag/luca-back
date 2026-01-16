@@ -17,4 +17,6 @@ public interface RegistroPagoService {
 
     Map<String, Object> obtenerCuentasBancarias(int page);
 
+    Map<String, Object> guardarCambios(List<Map<String, Object>> cambios);
+
 }

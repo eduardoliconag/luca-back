@@ -35,7 +35,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     private final CacheTemporalRedis cacheTemporalRedis;
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
-    private final UsuarioRepository usuarioRepository;
 
     Logger logger = Logger.getLogger(RegistroPagoServiceImpl.class.getName());
 
@@ -43,13 +42,11 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     public RegistroPagoServiceImpl(RegistroPagoRepository registroPagoRepository,
                                    CacheTemporalRedis cacheTemporalRedis,
                                    RedisTemplate redisTemplate,
-                                   ObjectMapper objectMapper,
-                                   UsuarioRepository usuarioRepository) {
+                                   ObjectMapper objectMapper) {
         this.registroPagoRepository = registroPagoRepository;
         this.cacheTemporalRedis = cacheTemporalRedis;
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
-        this.usuarioRepository = usuarioRepository;
     }
 
     /**
@@ -61,49 +58,59 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      */
     @Override
     public List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
-// TODO hacer pageable
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
+
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
+        int size = 30;
+
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
         String metodo =  (String) filtrosMap.get("metodo");
         String forma =  (String) filtrosMap.get("forma");
-        Pageable pageable = PageRequest.of(page, 50);
-
+        Pageable pageable = PageRequest.of(page, size);
         List<LocalDateTime> fechas = buscarPorMes(ejercicio, periodo);
         LocalDateTime fechaInicio = fechas.get(0);
         LocalDateTime fechaFin = fechas.get(1);
 
 
+        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(
+                uso, metodo, forma, emisor, fechaInicio, fechaFin, pageable
+        );
 
-        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(uso, metodo, forma, emisor, fechaInicio, fechaFin);
-        if (listaOriginal.isEmpty()) {
+        if (listaOriginal.isEmpty() && page > 0) {
             return new ArrayList<>();
         }
 
         List<Map<String, Object>> listaXml = hacerModificable(listaOriginal);
-        List<String> listaUuidsPadres = listaXml.stream().map(p -> (String) p.get("UUID")).filter(Objects::nonNull).toList();
 
-        List<Map<String, Object>> listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor, fechaInicio, fechaFin);
+        List<String> listaUuidsPadres = listaXml.stream()
+                .map(p -> (String) p.get("UUID"))
+                .filter(Objects::nonNull)
+                .toList();
 
+        List<Map<String, Object>> listaHijos = new ArrayList<>();
         if (!listaUuidsPadres.isEmpty()) {
             listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor, fechaInicio, fechaFin);
         }
 
         List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaHijos));
 
-        guardarPagos(listaFinal);
 
-        List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
 
-        if (!listaHuerfanos.isEmpty()) {
-            // Los preparamos para que se vean bien en la tabla
-            List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
-            listaFinal.addAll(huerfanosProcesados);
+        // TODO manejar los huerfanos para ponerlos al final del scrolleo ( de momento esta para q se muestren en la primara pagina )
+        if (page == 0) {
+            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
+            if (!listaHuerfanos.isEmpty()) {
+                List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
+
+                listaFinal.addAll(huerfanosProcesados);
+            }
         }
+
+        guardarPagos(listaFinal);
 
         return listaFinal;
     }
@@ -173,16 +180,21 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     private List<Map<String, Object>> prepararHuerfanos(List<Map<String, Object>> huerfanos) {
         return huerfanos.stream()
                 .map(h -> {
-                    Map<String, Object> huerfano = new HashMap<>(h);
-                    return huerfano;
+                    return (Map<String, Object>) new HashMap<String, Object>(h);
                 })
                 .toList();
     }
 
 
+    /**
+     * Method encargado de guardar los registros de pago q no han sido guardados anteriormente y que vienen bien
+      * @param listaCompleta lista que contiene la informaciono de los pagos
+     */
     @Transactional
     protected void guardarPagos(List<Map<String, Object>> listaCompleta) {
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+
+        // TODO: buscar si ya tiene una cuenta bancaria asignada (checar si ya lo hace)
 
         if (listaCompleta == null || listaCompleta.isEmpty()) {
             return;
@@ -200,7 +212,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
                 RegistroPago registroPago = registroPagoRepository
                         .findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(idPadre, idHijo)
-                        .orElse(new RegistroPago()); // Si no existe, crea una instancia vacía
+                        .orElse(new RegistroPago());
 
                 registroPago.setIdUsuarioGeneral(idUsuario);
                 registroPago.setIdDatoCfdiXml(idPadre);
@@ -301,4 +313,78 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         respuesta.put("pagina_actual", page);
         return respuesta;
     }
+
+
+    /**
+     * Metodo que permite obtener el JSON enviado por front para guardar los abonos realizados
+     * @param cambios json de abono realizado con formato
+     *
+     *     {
+     *         "id_dato_cfdi_padre": 505,
+     *         "id_dato_hijo": null,
+     *         "id_forma_pago": "01",
+     *         "id_cuenta_bancaria": 12,
+     *         "fecha_pago": "YYYY-MM-DD HH:MM:SS",
+     *         "advertencia": 1,
+     *         "monto_pago": 1500.50
+     *     },
+     *
+     *
+     * @return mapa de estados
+     */
+    @Override
+    public Map<String, Object> guardarCambios(List<Map<String, Object>> cambios){
+
+        for (Map<String, Object> cambio : cambios) {
+            Long idDatoPadre = Long.parseLong(cambio.get("id_dato_cfdi_padre").toString());
+            Long idDatoHijo = Long.parseLong(cambio.get("id_dato_hijo").toString());
+            Long idFormaPago = Long.parseLong(cambio.get("id_forma_pago").toString());
+            Long idCuentaBancaria = Long.parseLong(cambio.get("id_cuenta_bancaria").toString());
+            Timestamp fechaPago = parseToTimestamp(cambio.get("fecha_pago"));
+            String advertencia = cambio.get("advertencia").toString();
+            BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
+
+            RegistroPago registroPago = new RegistroPago();
+            registroPago.setIdDatoCfdiXml(idDatoPadre);
+            registroPago.setIdDatoCfdiXmlInferior(idDatoHijo);
+            registroPago.setIdFormaPago(idFormaPago);
+            registroPago.setIdCuentaBancaria(idCuentaBancaria);
+            registroPago.setFechaPago(fechaPago);
+            registroPago.setAdvertencia(advertencia);
+            registroPago.setMontoPago(monto);
+
+            System.out.println(registroPago.toString());
+
+            logger.log(Level.INFO, "Registro Pago registrado: {0}", registroPago);
+
+        }
+
+
+
+        return MAP_EXITO;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }

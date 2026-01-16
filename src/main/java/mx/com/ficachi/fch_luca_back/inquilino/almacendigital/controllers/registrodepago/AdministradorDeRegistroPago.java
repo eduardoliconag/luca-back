@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.registrodepago;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago.RegistroPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -99,4 +101,44 @@ public class AdministradorDeRegistroPago {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
         }
     }
+
+
+    @PostMapping("/guardar-cambios")
+    public ResponseEntity<?> guardarCambios(@RequestBody List<Map<String, Object>> cambios) {
+        logger.log(Level.INFO, "/guardar-cambios");
+        if (cambios.isEmpty())
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
+
+
+        try {
+            return peticionHTTP.ejecutarPeticionHttp(() -> registroPagoService.guardarCambios(cambios));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }

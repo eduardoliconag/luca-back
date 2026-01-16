@@ -78,9 +78,10 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             @Param("uso") String uso,
             @Param("metodo") String metodo,
             @Param("forma") String forma,
-            @Param("emisor") String emisor, // Ahora solo afecta al EXISTS
+            @Param("emisor") String emisor,
             @Param("fechaInicio") LocalDateTime fechaInicio,
-            @Param("fechaFin") LocalDateTime fechaFin);
+            @Param("fechaFin") LocalDateTime fechaFin,
+            Pageable pageable);
 
 
 
