@@ -423,19 +423,19 @@ public class CFDIServiceImpl implements CFDIService{
                         MENSAJE_ERROR_CONCATENADO_CFDI_VERSION));
                 esValido = false;
             }
-
-            //No coincide con el periodo solicitado
-            if(!fecha.substring(0, 4).equals(year)){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                        MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO));
-                esValido = false;
-            }
-            //No coincide con el periodo solicitado
-            if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
-                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-                        MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO ));
-                esValido = false;
-            }
+// TODO: DESCOMENTAR PARA PODER SUBIR POR MES
+//            //No coincide con el periodo solicitado
+//            if(!fecha.substring(0, 4).equals(year)){
+//                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+//                        MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO));
+//                esValido = false;
+//            }
+//            //No coincide con el periodo solicitado
+//            if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
+//                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
+//                        MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO ));
+//                esValido = false;
+//            }
 
             if(!esValido) return procesado;
             List<String> erroresProcesado = new ArrayList<>();

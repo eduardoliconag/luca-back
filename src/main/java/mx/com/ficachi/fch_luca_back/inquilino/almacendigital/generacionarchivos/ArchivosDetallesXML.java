@@ -52,7 +52,7 @@ public class ArchivosDetallesXML {
     private final SpringTemplateEngine templateEngine;
     java.util.logging.Logger logger = Logger.getLogger(ArchivosDetallesXML.class.getName());
 
-    private static final int MAX_FILAS_POR_HOJA = 100;  //todo cambiar a 500
+    private static final int MAX_FILAS_POR_HOJA = 500;  //todo cambiar a 500
     private static final int MAX_HOJAS_POR_ARCHIVO = 10;
     private static final int MAX_REGISTROS_POR_ARCHIVO = MAX_FILAS_POR_HOJA * MAX_HOJAS_POR_ARCHIVO;
 

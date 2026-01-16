@@ -24,106 +24,177 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
     @Transactional(readOnly = true)
     @Query(value = """
-            
-            
-            SELECT
-                    dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
-                    dcx.id_catalogo_cfdi AS UUID,
-                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
-                    CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo ELSE dcx.razon_social END AS emisor_nombre,
-                    dcx.RFC_emisor AS emisor_RFC,
-            		cuc.id_catalogo_uso_cfdi AS uso,
-                    dcx.tipo_comprobante,
-                    dcx.metodo_pago,
-                    dcx.id_forma_pago as forma_pago,
-                    dcx.total AS importe,
-                    dcx.id_moneda as moneda,
-                    dcx.estatus AS estatus
-            
-            
-            
-            
-            	FROM datos_cfdi_xml dcx
-                JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-                WHERE
-                            
-                    
-                    
-            		dcx.estatus = 3
-                    AND (:emisor IS NULL
-                        OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-                        OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-                    )
-                    AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
-                    AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-            		AND (:forma IS NULL OR dcx.id_forma_pago = :forma)
-                            
-                    AND (:fechaInicio IS NULL OR dcx.fecha_emision BETWEEN :fechaInicio AND :fechaFin)
-            
-                ORDER BY dcx.fecha_emision ASC
-            
-            """, nativeQuery = true)
-    List<Map<String, Object>> obtenerListaXML(@Param("emisor") String emisor,
-                                      @Param("uso") String uso,
-                                      @Param("metodo") String metodo,
-                                      @Param("forma") String forma,
-                                              @Param("fechaInicio") LocalDateTime fechaInicio,
-                                              @Param("fechaFin") LocalDateTime fechaFin);
+    SELECT
+            dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+            dcx.id_catalogo_cfdi AS UUID,
+            DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
+            CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo ELSE dcx.razon_social END AS emisor_nombre,
+            dcx.RFC_emisor AS emisor_RFC,
+            cuc.id_catalogo_uso_cfdi AS uso,
+            dcx.tipo_comprobante,
+            dcx.metodo_pago,
+            dcx.id_forma_pago as forma_pago,
+            dcx.total AS importe,
+            dcx.id_moneda as moneda,
+            dcx.estatus AS estatus
+
+    FROM datos_cfdi_xml dcx
+    JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+    
+    WHERE
+        dcx.estatus = 3
+        -- A. FILTROS EXCLUSIVOS DEL PADRE (Uso y Method)
+        AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+        -- B. LA REGLA DE VISIBILIDAD (Padre visible por sí mismo O por sus hijos)
+        AND (
+            (
+               -- OPCIÓN 1: El Padre cumple por sus propios méritos (Solo Fecha)
+               (:fechaInicio IS NULL OR dcx.fecha_emision BETWEEN :fechaInicio AND :fechaFin)
+               AND :forma IS NULL 
+               AND :emisor IS NULL
+            ) OR (
+               -- OPCIÓN 2: Tiene un Hijo que cumple con (Fecha, Forma, Emisor)
+               EXISTS (
+                   SELECT 1 
+                   FROM jerarquia_cfdi j_sub
+                   JOIN datos_cfdi_xml child_sub ON child_sub.id_catalogo_cfdi = j_sub.id_catalogo_cfdi
+                   LEFT JOIN datos_pago dp_sub ON dp_sub.id_dato_cfdi_xml = child_sub.id_dato_cfdi_xml
+                   WHERE j_sub.id_catalogo_cfdi_superior = dcx.id_catalogo_cfdi 
+                   AND child_sub.estatus = 3
+                   AND (:forma IS NULL OR IF(child_sub.tipo_comprobante = 'P', dp_sub.id_forma_pago, child_sub.id_forma_pago) = :forma)
+                   AND (:fechaInicio IS NULL OR IF(child_sub.tipo_comprobante = 'P', dp_sub.fecha_pago, child_sub.fecha_emision) BETWEEN :fechaInicio AND :fechaFin)
+                   AND (:emisor IS NULL 
+                        OR CONCAT(child_sub.razon_social, ' - ', child_sub.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                        OR CONCAT(child_sub.nombre_completo, ' - ', child_sub.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                   )
+               )
+            )
+        )
+
+    ORDER BY dcx.fecha_emision ASC
+""", nativeQuery = true)
+    List<Map<String, Object>> obtenerListaXML(
+            @Param("uso") String uso,
+            @Param("metodo") String metodo,
+            @Param("forma") String forma,
+            @Param("emisor") String emisor, // Ahora solo afecta al EXISTS
+            @Param("fechaInicio") LocalDateTime fechaInicio,
+            @Param("fechaFin") LocalDateTime fechaFin);
 
 
 
     @Transactional(readOnly = true)
     @Query(value = """
-            
-            
             SELECT
                 dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
                 dcx.id_catalogo_cfdi AS UUID,
                 j.id_catalogo_cfdi_superior AS uuidPadre,
                 dcx.tipo_comprobante AS tipo_comprobante,
-            
-            
+        
                 CASE
                     WHEN dcx.tipo_comprobante = 'P' THEN dp.id_forma_pago
                     ELSE dcx.id_forma_pago
                 END AS forma_pago,
-            
+        
                 IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
-            
                 dcx.estatus AS estatus,
                 DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision,
-            
                 IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago,
-            
                 IF (j.id_catalogo_cfdi_superior IS NOT NULL, "VINCULADO", "PENDIENTE") AS estatus_vinculacion,
-            
+        
                 CASE
                     WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
                     ELSE dcx.razon_social
                 END AS emisor_nombre,
                 dcx.RFC_emisor AS emisor_rfc,
-            
+        
                 IF (dcx.tipo_comprobante = "P", dp.monto_pago, dcx.total) AS monto,
-            
+        
                 dcx.estatus_sat,
                 dcx.advertencia
-            
+        
             FROM datos_cfdi_xml dcx
             LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
             LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+            
             WHERE dcx.estatus = 3
-            
-            -- VALIDAR BUSQUEDA DE HUERFANOS
             AND j.id_catalogo_cfdi_superior IS NOT NULL
-            
             AND j.id_catalogo_cfdi_superior IN (:uuidsPadres)
+        
             
+            AND (:forma IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.id_forma_pago, dcx.id_forma_pago) = :forma)
+            AND (:fechaInicio IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision) BETWEEN :fechaInicio AND :fechaFin)
+            AND (:emisor IS NULL 
+                OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+            )
+        
             ORDER BY dcx.fecha_emision ASC;
-            
-            
-            
-            """, nativeQuery = true)
-    List<Map<String, Object>> obtenerHijosXML(@Param("uuidsPadres") List<String> uuidsPadres);
+""", nativeQuery = true)
+    List<Map<String, Object>> obtenerHijosXML(
+            @Param("uuidsPadres") List<String> uuidsPadres,
+            @Param("forma") String forma,
+            @Param("emisor") String emisor,
+            @Param("fechaInicio") LocalDateTime fechaInicio,
+            @Param("fechaFin") LocalDateTime fechaFin
+    );
+
+
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+    SELECT
+        dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+        dcx.id_catalogo_cfdi AS UUID,
+        
+        DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision), '%d-%m-%Y') as fecha_emision,
+        
+        CASE 
+            WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo 
+            ELSE dcx.razon_social 
+        END AS emisor_nombre,
+        
+        dcx.RFC_emisor AS emisor_RFC,
+        'N/A' AS uso,
+        dcx.tipo_comprobante,
+        'N/A' AS metodo_pago,
+        CASE 
+            WHEN dcx.tipo_comprobante = 'P' THEN dp.id_forma_pago 
+            ELSE dcx.id_forma_pago 
+        END as forma_pago,
+        
+        IF (dcx.tipo_comprobante = "P", dp.monto_pago, dcx.total) AS importe,
+        
+        IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
+        
+        dcx.estatus AS estatus,
+        "HUERFANO" AS estatus_vinculacion
+
+    FROM datos_cfdi_xml dcx
+    LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+    LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+    
+    WHERE
+        dcx.estatus = 3
+        AND dcx.tipo_comprobante IN ('P', 'E') 
+        AND (j.id_catalogo_cfdi_superior IS NULL OR j.id_catalogo_cfdi_superior = '')
+        AND (:forma IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.id_forma_pago, dcx.id_forma_pago) = :forma)
+        AND (:fechaInicio IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision) BETWEEN :fechaInicio AND :fechaFin)
+        AND (:emisor IS NULL 
+            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+        )
+    ORDER BY dcx.fecha_emision ASC
+""", nativeQuery = true)
+    List<Map<String, Object>> obtenerHuerfanos(
+            @Param("forma") String forma,
+            @Param("emisor") String emisor,
+            @Param("fechaInicio") LocalDateTime fechaInicio,
+            @Param("fechaFin") LocalDateTime fechaFin
+    );
+
+
 
 
     @Query(value = """

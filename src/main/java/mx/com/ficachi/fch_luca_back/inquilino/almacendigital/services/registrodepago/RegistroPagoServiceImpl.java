@@ -79,31 +79,41 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
 
 
-        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(emisor, uso, metodo, forma, fechaInicio, fechaFin);
-
+        List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(uso, metodo, forma, emisor, fechaInicio, fechaFin);
         if (listaOriginal.isEmpty()) {
             return new ArrayList<>();
         }
 
         List<Map<String, Object>> listaXml = hacerModificable(listaOriginal);
+        List<String> listaUuidsPadres = listaXml.stream().map(p -> (String) p.get("UUID")).filter(Objects::nonNull).toList();
 
-        List<String> listaUuidsPadres = listaXml.stream()
-                .map(p -> (String) p.get("UUID"))
-                .filter(uuid -> uuid != null && !uuid.isEmpty())
-                .toList();
+        List<Map<String, Object>> listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor, fechaInicio, fechaFin);
 
-        List<Map<String, Object>> listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres);
+        if (!listaUuidsPadres.isEmpty()) {
+            listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor, fechaInicio, fechaFin);
+        }
 
-
-
-        List<Map<String, Object>> listaFinal = unirPadresEHijos(listaXml, listaHijos);
+        List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaHijos));
 
         guardarPagos(listaFinal);
 
-        System.out.println("check");
+        List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
+
+        if (!listaHuerfanos.isEmpty()) {
+            // Los preparamos para que se vean bien en la tabla
+            List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
+            listaFinal.addAll(huerfanosProcesados);
+        }
+
         return listaFinal;
     }
 
+    /**
+     * Metodo que devuelve el periodo de un periodo especificado
+     * @param anio ejerciio
+     * @param mes periodo
+     * @return map de Tiempos
+     */
     public List<LocalDateTime> buscarPorMes(String anio, String mes) {
         int year = anio != null ? Integer.parseInt(anio) : 0;
         int month = mes != null ? Integer.parseInt(mes) : 0;
@@ -157,6 +167,17 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     }
 
 
+    /**
+     * method auxiliar para que el huerfano tenga la estructura de un Padre (sin hijos).
+     */
+    private List<Map<String, Object>> prepararHuerfanos(List<Map<String, Object>> huerfanos) {
+        return huerfanos.stream()
+                .map(h -> {
+                    Map<String, Object> huerfano = new HashMap<>(h);
+                    return huerfano;
+                })
+                .toList();
+    }
 
 
     @Transactional
