@@ -163,11 +163,15 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 IF (dcx.tipo_comprobante = "P", dp.monto_pago, dcx.total) AS monto,
         
                 dcx.estatus_sat,
-                dcx.advertencia
+                dcx.advertencia,
+                rp.id_cuenta_bancaria AS cuenta_bancaria_id,
+                cb.alias AS cuenta_bancaria_alias
         
             FROM datos_cfdi_xml dcx
             LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
             LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+            LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior
+            LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
             
             WHERE dcx.estatus = 3
             AND j.id_catalogo_cfdi_superior IS NOT NULL

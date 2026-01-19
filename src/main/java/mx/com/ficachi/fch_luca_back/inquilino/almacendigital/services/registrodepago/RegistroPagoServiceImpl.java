@@ -62,7 +62,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         });
 
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
-        int size = 30;
+        int size = 1000;
 
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
@@ -206,9 +206,10 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             padreNulo.remove("cuenta_bancaria_id");
             padreNulo.remove("cuenta_bancaria_alias");
             padreNulo.remove("cfdis_relacionados");
-            map.put("cuenta_bancaria_id", 1);
-            map.put("cuenta_bancaria_alias", "PRUEBA, DESPUES JALAR DE RP"); //TODO BUSCAR SI YA TIENE UNA CUENTA BANCARIA ASIGNADA
-            padreNulo.put("cfdis_relacionados", map);
+            map.put("cuenta_bancaria_id", null);
+            map.put("cuenta_bancaria_alias", null); //TODO BUSCAR SI YA TIENE UNA CUENTA BANCARIA ASIGNADA
+            map.put("uuidPadre", "empty1");
+            padreNulo.put("cfdis_relacionados", List.of(map));
             listaHuerfanos.add(padreNulo);
         }
         return listaHuerfanos.stream()
