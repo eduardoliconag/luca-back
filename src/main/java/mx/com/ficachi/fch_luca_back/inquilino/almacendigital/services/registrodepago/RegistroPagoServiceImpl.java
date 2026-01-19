@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.registrodepago.RegistroPagoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemporalRedis;
-import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -59,7 +58,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     @Override
     public List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
         ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
+        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {
+        });
 
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
         int size = 30;
@@ -68,13 +68,20 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         String periodo = (String) filtrosMap.get("periodo");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
-        String metodo =  (String) filtrosMap.get("metodo");
-        String forma =  (String) filtrosMap.get("forma");
+        String metodo = (String) filtrosMap.get("metodo");
+        String forma = (String) filtrosMap.get("forma");
         Pageable pageable = PageRequest.of(page, size);
         List<LocalDateTime> fechas = buscarPorMes(ejercicio, periodo);
         LocalDateTime fechaInicio = fechas.get(0);
         LocalDateTime fechaFin = fechas.get(1);
 
+
+        long totalPadres = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor, fechaInicio, fechaFin);
+        int ultimaPaginaDePadres = (totalPadres == 0) ? 0 : (int) ((totalPadres - 1) / size);
+        if (page > ultimaPaginaDePadres) {
+            return new ArrayList<>();
+        }
+        System.out.println("PAGINA: " + ultimaPaginaDePadres);
 
         List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(
                 uso, metodo, forma, emisor, fechaInicio, fechaFin, pageable
@@ -100,12 +107,11 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
 
 
-        // TODO manejar los huerfanos para ponerlos al final del scrolleo ( de momento esta para q se muestren en la primara pagina )
-        if (page == 0) {
+        if (page == ultimaPaginaDePadres) {
             List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
+
             if (!listaHuerfanos.isEmpty()) {
                 List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
-
                 listaFinal.addAll(huerfanosProcesados);
             }
         }
@@ -153,6 +159,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
+                    padre.put("cantidadAbonos", 0);  // TODO, MODIFICAR PARA Q CUENTE LOS TIPO ABONO RELACIONADOS A
 
                     return padre;
                 })
@@ -177,10 +184,36 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     /**
      * method auxiliar para que el huerfano tenga la estructura de un Padre (sin hijos).
      */
-    private List<Map<String, Object>> prepararHuerfanos(List<Map<String, Object>> huerfanos) {
-        return huerfanos.stream()
+    private List<Map<String, Object>> prepararHuerfanos(List<Map<String, Object>> lista) {
+        List<Map<String, Object>> huerfanos = hacerModificable(lista);
+        Map<String, Object> padreNulo = new HashMap<>();
+        padreNulo.put("idDatoCfdiXml", null);
+        padreNulo.put("UUID", "empty1");
+        padreNulo.put("tipo_comprobante", null);
+        padreNulo.put("emisor_nombre", null);
+        padreNulo.put("emisor_rfc", null);
+        padreNulo.put("uso", null);
+        padreNulo.put("metodo_pago", null);
+        padreNulo.put("forma_pago", null);
+        padreNulo.put("importe", null);
+        padreNulo.put("moneda", null);
+        padreNulo.put("estatus", null);
+        padreNulo.put("fecha_emision", "");
+        padreNulo.put("conteo_relacionados", null);
+        padreNulo.put("cantidadAbonos", null);
+        List<Map<String, Object>> listaHuerfanos = new ArrayList<>();
+        for (Map<String, Object> map : huerfanos) {
+            padreNulo.remove("cuenta_bancaria_id");
+            padreNulo.remove("cuenta_bancaria_alias");
+            padreNulo.remove("cfdis_relacionados");
+            map.put("cuenta_bancaria_id", 1);
+            map.put("cuenta_bancaria_alias", "PRUEBA, DESPUES JALAR DE RP"); //TODO BUSCAR SI YA TIENE UNA CUENTA BANCARIA ASIGNADA
+            padreNulo.put("cfdis_relacionados", map);
+            listaHuerfanos.add(padreNulo);
+        }
+        return listaHuerfanos.stream()
                 .map(h -> {
-                    return (Map<String, Object>) new HashMap<String, Object>(h);
+                    return (Map<String, Object>) new HashMap<>(h);
                 })
                 .toList();
     }
@@ -200,7 +233,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             return;
         }
         for (Map<String, Object> padre : listaCompleta) {
-            if (!padre.containsKey("cfdis_relacionados") || padre.get("cfdis_relacionados") == null) {
+            if (!padre.containsKey("cfdis_relacionados") || padre.get("cfdis_relacionados") == null || padre.get("UUID") == "empty1") {
                 continue;
             }
             List<Map<String, Object>> hijos = (List<Map<String, Object>>) padre.get("cfdis_relacionados");

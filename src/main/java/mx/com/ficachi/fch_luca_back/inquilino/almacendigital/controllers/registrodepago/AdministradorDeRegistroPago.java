@@ -42,9 +42,9 @@ public class AdministradorDeRegistroPago {
      * @param filtros Es un map con los filtros para la busqueda
      * @return retorna la lista
      */
-    @PutMapping("/obtener-lista-xml")
+    @PutMapping("/obtener-pagos")
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
-        logger.log(Level.INFO, "/obtener-lista-xml");
+        logger.log(Level.INFO, "/obtener-pagos");
         if (filtros.isEmpty())
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
