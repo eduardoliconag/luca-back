@@ -30,6 +30,8 @@ public final class Constantes {
     public static final String MENSAJE_SNCOINCIDENCIASREDIS = "No se encontraron datos en la sesión temporal.";
     public static final String MENSAJE_SNPERMISOS = "No cuenta con los permisos necesarios para realizar esta acción.";
 
+    public static final String MENSAJE_MULTIESTADO = "Algunos registros fallaron.";
+
     // Llaves usadas en las respuestas de las APIs.
     public static final String KEY_ERROR = "error";
     public static final String KEY_ERROR_JWT = "errorjwt";
@@ -141,16 +143,23 @@ public final class Constantes {
             KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS,
             KEY_MENSAJE, MENSAJE_SNCOINCIDENCIAS
     );
+    public static final  Map<String, Object> MAP_ERROR_INESPERADO = Map.of(
+            KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+            KEY_MENSAJE, MENSAJE_ERRORINESPERADO
+    );
     public static final  Map<String, Object> MAP_ERROR_SNCOINCIDENCIASREDIS = Map.of(
             KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS,
             KEY_MENSAJE, MENSAJE_SNCOINCIDENCIASREDIS
     );
-
     public static final  Map<String, Object> MAP_SNPERMISOS = Map.of(
             KEY_ESTATUS, CODIGO_SNPERMISOS,
             KEY_MENSAJE, MENSAJE_SNPERMISOS
     );
 
+    public static final  Map<String, Object> MAP_MULTIESTADO = Map.of(
+            KEY_ESTATUS, CODIGO_MULTIESTADO,
+            KEY_MENSAJE, MENSAJE_MULTIESTADO
+    );
 
     // Mensajes concatenados
     public static final String MENSAJE_ERROR_CONCATENADO_ARCHIVO = "El archivo %s";

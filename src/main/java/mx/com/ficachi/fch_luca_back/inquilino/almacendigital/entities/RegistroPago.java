@@ -30,7 +30,6 @@ public class RegistroPago {
     @JsonProperty(USUARIOGENERAL_ID)
     private Long idUsuarioGeneral;
 
-    @NotNull
     @Column(name=DATOSCFDIXML_ID)
     @JsonProperty(DATOSCFDIXML_ID)
     private Long idDatoCfdiXml;
@@ -41,7 +40,7 @@ public class RegistroPago {
 
     @Column(name=FORMAPAGO_ID)
     @JsonProperty(FORMAPAGO_ID)
-    private Long idFormaPago;
+    private String idFormaPago;
 
     @Column(name = CUENTABANCARIA_ID)
     @JsonProperty(CUENTABANCARIA_ID)
@@ -65,18 +64,18 @@ public class RegistroPago {
     @NotNull
     @Column(name = REGISTROPAGO_ESTATUSSAT)
     @JsonProperty(REGISTROPAGO_ESTATUSSAT)
-    private String estatusSat;
+    private Integer estatusSat;
 
     // Estatus que tiene el XML en el ERP donde: 0=Cancelado, 1=Vigente, 2=Descartado, 4=Descartado y Cancelado
     @NotNull
     @Column(name = REGISTROPAGO_ESTATUS)
     @JsonProperty(REGISTROPAGO_ESTATUS)
-    private String estatus;
+    private Integer estatus;
 
     // Campo que indicará si al subir el XML mostró una de las advertencias configuradas. Donde 1=Sí y 0=No
     @Column(name = REGISTROPAGO_ADVERTENCIA)
     @JsonProperty(REGISTROPAGO_ADVERTENCIA)
-    private String advertencia;
+    private Integer advertencia;
 
 
     @Override

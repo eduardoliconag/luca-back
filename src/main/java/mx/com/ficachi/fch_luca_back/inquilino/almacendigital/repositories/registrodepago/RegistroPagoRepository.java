@@ -29,7 +29,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             dcx.id_catalogo_cfdi AS UUID,
             DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
             CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo ELSE dcx.razon_social END AS emisor_nombre,
-            dcx.RFC_emisor AS emisor_RFC,
+            dcx.RFC_emisor AS emisor_rfc,
             cuc.id_catalogo_uso_cfdi AS uso,
             dcx.tipo_comprobante,
             dcx.metodo_pago,
@@ -137,7 +137,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT
+            SELECT DISTINCT 
+                dcx.fecha_emision,
                 dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
                 dcx.id_catalogo_cfdi AS UUID,
                 j.id_catalogo_cfdi_superior AS uuidPadre,
@@ -150,8 +151,9 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         
                 IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
                 dcx.estatus AS estatus,
-                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision,
-                IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago,
+                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_formateada,
+                IF (dcx.tipo_comprobante = "P", DATE_FORMAT(dp.fecha_pago, '%d-%m-%Y'), DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')) AS fecha_pago,
+                IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
                 IF (j.id_catalogo_cfdi_superior IS NOT NULL, "VINCULADO", "PENDIENTE") AS estatus_vinculacion,
         
                 CASE
@@ -204,12 +206,13 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
         dcx.id_catalogo_cfdi AS UUID,
 
-        DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, null), '%d-%m-%Y') as fecha_abono,
+        DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, null), '%d-%m-%Y') as fecha_pago,
+        IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
         DATE_FORMAT((dcx.fecha_emision), '%d-%m-%Y') as fecha_emision,
 
         CASE
-            WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo\s
-            ELSE dcx.razon_social\s
+            WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
+            ELSE dcx.razon_social
         END AS emisor_nombre,
 
         dcx.RFC_emisor AS emisor_RFC,
@@ -227,11 +230,17 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
 
         dcx.estatus AS estatus,
-        null AS estatus_vinculacion
+        dcx.estatus_sat AS estatus_sat,
+        dcx.advertencia,
+        null AS estatus_vinculacion,
+        rp.id_cuenta_bancaria AS cuenta_bancaria_id,
+        cb.alias AS cuenta_bancaria_alias
 
     FROM datos_cfdi_xml dcx
     LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
     LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+    LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior
+    LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
     
     WHERE
         dcx.estatus = 3

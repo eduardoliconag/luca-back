@@ -62,7 +62,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         });
 
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
-        int size = 1000;
+        int size = 50;
 
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
@@ -155,11 +155,14 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
                     List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
 
+
+
+
                     susHijos.forEach(hijo -> hijo.put("id_dato_cfdi_xml_padre", padre.get("idDatoCfdiXml")));
 
                     padre.put("cfdis_relacionados", susHijos);
                     padre.put("conteo_relacionados", susHijos.size());
-                    padre.put("cantidadAbonos", 0);  // TODO, MODIFICAR PARA Q CUENTE LOS TIPO ABONO RELACIONADOS A
+                    padre.put("cantidadAbonos", 0);  // TODO, MODIFICAR PARA Q CUENTE LOS TIPO ABONO RELACIONADOS A  // ES NECESARIO?
 
                     return padre;
                 })
@@ -207,7 +210,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             padreNulo.remove("cuenta_bancaria_alias");
             padreNulo.remove("cfdis_relacionados");
             map.put("cuenta_bancaria_id", null);
-            map.put("cuenta_bancaria_alias", null); //TODO BUSCAR SI YA TIENE UNA CUENTA BANCARIA ASIGNADA
+            map.put("cuenta_bancaria_alias", null);
             map.put("uuidPadre", "empty1");
             padreNulo.put("cfdis_relacionados", List.of(map));
             listaHuerfanos.add(padreNulo);
@@ -227,38 +230,33 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     @Transactional
     protected void guardarPagos(List<Map<String, Object>> listaCompleta) {
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
-
-        // TODO: buscar si ya tiene una cuenta bancaria asignada (checar si ya lo hace)
-
         if (listaCompleta == null || listaCompleta.isEmpty()) {
             return;
         }
         for (Map<String, Object> padre : listaCompleta) {
-            if (!padre.containsKey("cfdis_relacionados") || padre.get("cfdis_relacionados") == null || padre.get("UUID") == "empty1") {
+            if (!padre.containsKey("cfdis_relacionados") || padre.get("cfdis_relacionados") == null) {
                 continue;
             }
             List<Map<String, Object>> hijos = (List<Map<String, Object>>) padre.get("cfdis_relacionados");
-
             for (Map<String, Object> hijo : hijos) {
-
                 Long idPadre = parseToLong(padre.get("idDatoCfdiXml"));
                 Long idHijo = parseToLong(hijo.get("idDatoCfdiXml"));
-
                 RegistroPago registroPago = registroPagoRepository
                         .findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(idPadre, idHijo)
                         .orElse(new RegistroPago());
 
+
                 registroPago.setIdUsuarioGeneral(idUsuario);
                 registroPago.setIdDatoCfdiXml(idPadre);
                 registroPago.setIdDatoCfdiXmlInferior(idHijo);
-
-                registroPago.setIdFormaPago(parseToLong(hijo.get("forma_pago")));
+                registroPago.setIdFormaPago((hijo.get("forma_pago")).toString());
                 registroPago.setMontoPago(parseToBigDecimal(hijo.get("monto")));
-                registroPago.setFechaPago(parseToTimestamp(hijo.get("fecha_pago")));
+                registroPago.setFechaPago(parseToTimestamp(hijo.get("fecha_pago_full")));
                 registroPago.setTipoRegistroPago("xml");
-                registroPago.setEstatusSat(String.valueOf(hijo.get("estatus_sat")));
-                registroPago.setEstatus(String.valueOf(hijo.get("estatus")));
-                registroPago.setAdvertencia(String.valueOf(hijo.get("advertencia")));
+                registroPago.setEstatusSat(Integer.parseInt(String.valueOf(hijo.get("estatus_sat"))));
+                registroPago.setEstatus(Integer.parseInt(String.valueOf(hijo.get("estatus"))));
+                registroPago.setAdvertencia(Integer.parseInt(String.valueOf(hijo.get("advertencia"))));
+                System.out.println(registroPago.toString());
                 registroPagoRepository.save(registroPago);
             }
         }
@@ -279,8 +277,13 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         if (obj == null) return null;
         if (obj instanceof Timestamp) return (Timestamp) obj;
         try {
-            return Timestamp.valueOf(obj.toString());
+            String fechaStr = obj.toString().replace("T", " ");
+            if (fechaStr.length() > 19) {
+                fechaStr = fechaStr.substring(0, 19);
+            }
+            return Timestamp.valueOf(fechaStr);
         } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error parseando fecha: {0}", obj);
             return null;
         }
     }
@@ -352,50 +355,95 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     /**
      * Metodo que permite obtener el JSON enviado por front para guardar los abonos realizados
      * @param cambios json de abono realizado con formato
-     *
+     * [
      *     {
      *         "id_dato_cfdi_padre": 505,
-     *         "id_dato_hijo": null,
-     *         "id_forma_pago": "01",
-     *         "id_cuenta_bancaria": 12,
-     *         "fecha_pago": "YYYY-MM-DD HH:MM:SS",
+     *         "id_dato_hijo": null, // null = abono, sino, es editable
+     *         "id_cuenta_bancaria": id | null, // null = efectivo o sin asignar, sino, es cuenta bancaria
+     *         "fecha_pago": "2026-01-24 12:42:55",
      *         "advertencia": 1,
      *         "monto_pago": 1500.50
-     *     },
-     *
-     *
+     *     }
+     * ]
      * @return mapa de estados
      */
     @Override
     public Map<String, Object> guardarCambios(List<Map<String, Object>> cambios){
+        Map<String, Object> respuesta = new HashMap<>();
+        try {
+            Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+            int contador = 0;
+            for (Map<String, Object> cambio : cambios) {
+                Long idDatoPadre = parseToLong(cambio.get("id_dato_cfdi_padre"));
 
-        for (Map<String, Object> cambio : cambios) {
-            Long idDatoPadre = Long.parseLong(cambio.get("id_dato_cfdi_padre").toString());
-            Long idDatoHijo = Long.parseLong(cambio.get("id_dato_hijo").toString());
-            Long idFormaPago = Long.parseLong(cambio.get("id_forma_pago").toString());
-            Long idCuentaBancaria = Long.parseLong(cambio.get("id_cuenta_bancaria").toString());
-            Timestamp fechaPago = parseToTimestamp(cambio.get("fecha_pago"));
-            String advertencia = cambio.get("advertencia").toString();
-            BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
+                Long idDatoHijo = parseToLong(cambio.get("id_dato_hijo"));   // null = abono, sino, es editable
+                String tipo;
+                if (idDatoHijo == null) {  // es un nuevo abono
+                    tipo = "Abono";
+                }else {
+                    tipo = "XML";
+                }
+                BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
+                Long idCuentaBancaria = parseToLong(cambio.get("id_cuenta_bancaria"));    // null = efectivo o sin asignar, sino, es cuenta bancaria
 
-            RegistroPago registroPago = new RegistroPago();
-            registroPago.setIdDatoCfdiXml(idDatoPadre);
-            registroPago.setIdDatoCfdiXmlInferior(idDatoHijo);
-            registroPago.setIdFormaPago(idFormaPago);
-            registroPago.setIdCuentaBancaria(idCuentaBancaria);
-            registroPago.setFechaPago(fechaPago);
-            registroPago.setAdvertencia(advertencia);
-            registroPago.setMontoPago(monto);
+                String idFormaPago = null;
+                if (idCuentaBancaria == null && !Objects.equals(monto, BigDecimal.ZERO)) {
+                    idFormaPago = "01";
+                } else {
+                    idFormaPago = "03";
+                }
+                Timestamp fechaPago = parseToTimestamp(cambio.get("fecha_pago"));
+                Integer advertencia = Integer.parseInt(cambio.get("advertencia").toString());
 
-            System.out.println(registroPago.toString());
+                RegistroPago registroPago;
+                if ("XML".equals(tipo)) { // esta modificando
+                    registroPago = registroPagoRepository .findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(idDatoPadre, idDatoHijo).orElse(new RegistroPago());
+                    if (registroPago.getIdRegistroPago() == null){ // es nuevo, no se encontro, no pasara
+                        respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
+                        respuesta.put(KEY_MENSAJE,  MENSAJE_MULTIESTADO);
+                        respuesta.put(KEY_RESULTADO + " " + contador, "El registro pago" + idDatoHijo + " no existe en el sistema asociado con la factura " + idDatoPadre);
+                        continue;
+                    } else {
+                        registroPago.setIdDatoCfdiXmlInferior(idDatoHijo);
+                    }
 
-            logger.log(Level.INFO, "Registro Pago registrado: {0}", registroPago);
+                } else { // esta creando un abono
+                    registroPago = new RegistroPago();
+                    registroPago.setIdDatoCfdiXmlInferior(null);
+                    registroPago.setFechaPago(fechaPago);
+                    registroPago.setMontoPago(monto);
+                    registroPago.setEstatus(1);
+                    registroPago.setEstatusSat(1);
+                }
+                registroPago.setIdUsuarioGeneral(idUsuario);
+                registroPago.setIdDatoCfdiXml(idDatoPadre);
+                registroPago.setIdFormaPago(idFormaPago);
+                registroPago.setIdCuentaBancaria(idCuentaBancaria);
+                registroPago.setTipoRegistroPago(tipo);
+                registroPago.setAdvertencia(advertencia);
+
+                registroPagoRepository.save(registroPago);
+
+                System.out.println(registroPago.toString());
+                logger.log(Level.INFO, "Registro Pago registrado: {0}", registroPago.getTipoRegistroPago());
+                contador++;
+            }
+
+
+            System.out.println("SE REALIZARON " + contador + " CAMBIOS");
+
+            if (respuesta.isEmpty()) {
+                return MAP_EXITO;
+            } else {
+                return respuesta;
+            }
+
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al guardar cambios.", e);
+            return MAP_ERROR_INESPERADO;
 
         }
-
-
-
-        return MAP_EXITO;
     }
 
 
