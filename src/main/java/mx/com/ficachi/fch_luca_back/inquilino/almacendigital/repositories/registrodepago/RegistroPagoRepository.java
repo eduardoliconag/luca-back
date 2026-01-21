@@ -37,26 +37,19 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             dcx.total AS importe,
             dcx.id_moneda as moneda,
             dcx.estatus AS estatus
-
     FROM datos_cfdi_xml dcx
     JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-    
     WHERE
         dcx.estatus = 3
         AND dcx.tipo_comprobante = "I"
-        
-        -- A. FILTROS EXCLUSIVOS DEL PADRE (Uso y Method)
-        AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+                AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
         AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-        -- B. LA REGLA DE VISIBILIDAD (Padre visible por sí mismo O por sus hijos)
         AND (
             (
-               -- OPCIÓN 1: El Padre cumple por sus propios méritos (Solo Fecha)
                (:fechaInicio IS NULL OR dcx.fecha_emision BETWEEN :fechaInicio AND :fechaFin)
                AND :forma IS NULL 
                AND :emisor IS NULL
             ) OR (
-               -- OPCIÓN 2: Tiene un Hijo que cumple con (Fecha, Forma, Emisor)
                EXISTS (
                    SELECT 1 
                    FROM jerarquia_cfdi j_sub
@@ -181,7 +174,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         
             
             AND (:forma IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.id_forma_pago, dcx.id_forma_pago) = :forma)
-            AND (:fechaInicio IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision) BETWEEN :fechaInicio AND :fechaFin)
             AND (:emisor IS NULL 
                 OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
                 OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
@@ -192,9 +184,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     List<Map<String, Object>> obtenerHijosXML(
             @Param("uuidsPadres") List<String> uuidsPadres,
             @Param("forma") String forma,
-            @Param("emisor") String emisor,
-            @Param("fechaInicio") LocalDateTime fechaInicio,
-            @Param("fechaFin") LocalDateTime fechaFin
+            @Param("emisor") String emisor
     );
 
 
@@ -264,6 +254,67 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
 
 
+
+
+
+
+
+
+
+
+    @Query(value = """
+
+            SELECT
+                rp.id_registro_pago ,
+                null as UUID,
+                padre.id_catalogo_cfdi AS uuidPadre,
+                "P" AS tipo_comprobante,
+                rp.id_forma_pago AS forma_pago,
+                padre.id_moneda AS moneda,
+                rp.estatus AS estatus,
+                    DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_emision_format,
+                DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_pago,
+                rp.fecha_pago AS fecha_pago_full,
+                'ABONO' AS estatus_vinculacion,
+                CASE
+                    WHEN padre.nombre_completo IS NOT NULL AND padre.nombre_completo <> '' THEN padre.nombre_completo
+                    ELSE padre.razon_social
+                END AS emisor_nombre,
+                padre.RFC_emisor AS emisor_rfc,
+                rp.monto_pago AS monto,
+                rp.estatus_sat,
+                rp.advertencia,
+                rp.id_cuenta_bancaria AS cuenta_bancaria_id,
+                cb.alias AS cuenta_bancaria_alias
+        
+            FROM registro_pago rp
+            JOIN datos_cfdi_xml padre ON padre.id_dato_cfdi_xml = rp.id_dato_cfdi_xml
+            LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
+        
+            WHERE
+                (rp.tipo = 'Abono' OR rp.id_dato_cfdi_xml_inferior IS NULL)
+                AND padre.id_catalogo_cfdi IN (:uuidsPadres)
+                    AND (:emisor IS NULL
+                    OR CONCAT(padre.razon_social, ' - ', padre.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                    OR CONCAT(padre.nombre_completo, ' - ', padre.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                    )
+                AND (:forma IS NULL OR rp.id_forma_pago = :forma)
+        
+            ORDER BY rp.fecha_pago ASC
+        """, nativeQuery = true)
+    List<Map<String, Object>> obtenerAbonos(
+            @Param("uuidsPadres") List<String> uuidsPadres,
+            @Param("forma") String forma,
+            @Param("emisor") String emisor
+    );
+
+
+
+
+
+
+
+
     @Query(value = """
         SELECT id_usuario_general 
         FROM fch_luca_general.usuario_general
@@ -285,6 +336,14 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         """,
             nativeQuery = true)
     Page<Map<String, Object>> obtenerCuentasBancarias(Pageable pageable);
+
+
+    @Query(value = """
+    SELECT id_forma_pago, descripcion FROM fch_luca_general.catalogo_forma_pago WHERE tipo = "frecuentes"
+    """, nativeQuery = true)
+    List<Map<String, Object>> obtenerCatalogoFormaPago();
+
+
 
 
 

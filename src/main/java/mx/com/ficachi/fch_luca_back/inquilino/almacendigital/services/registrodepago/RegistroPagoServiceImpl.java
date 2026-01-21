@@ -62,7 +62,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         });
 
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
-        int size = 50;
+        int size = 1000;
 
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
@@ -100,10 +100,18 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         List<Map<String, Object>> listaHijos = new ArrayList<>();
         if (!listaUuidsPadres.isEmpty()) {
-            listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor, fechaInicio, fechaFin);
+            listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor);
         }
 
-        List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaHijos));
+        List<Map<String, Object>> listaHijosAbonos = registroPagoRepository.obtenerAbonos(
+                listaUuidsPadres, forma, emisor
+        );
+
+        List<Map<String, Object>> listaTodosLosHijos = new ArrayList<>();
+        listaTodosLosHijos.addAll(listaHijos);
+        listaTodosLosHijos.addAll(listaHijosAbonos);
+
+        List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaTodosLosHijos));
 
 
 
@@ -239,6 +247,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             }
             List<Map<String, Object>> hijos = (List<Map<String, Object>>) padre.get("cfdis_relacionados");
             for (Map<String, Object> hijo : hijos) {
+                if (hijo.get("estatus_vinculacion") != null && hijo.get("estatus_vinculacion").equals("ABONO")){
+                    continue;
+                }
                 Long idPadre = parseToLong(padre.get("idDatoCfdiXml"));
                 Long idHijo = parseToLong(hijo.get("idDatoCfdiXml"));
                 RegistroPago registroPago = registroPagoRepository
@@ -256,7 +267,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 registroPago.setEstatusSat(Integer.parseInt(String.valueOf(hijo.get("estatus_sat"))));
                 registroPago.setEstatus(Integer.parseInt(String.valueOf(hijo.get("estatus"))));
                 registroPago.setAdvertencia(Integer.parseInt(String.valueOf(hijo.get("advertencia"))));
-                System.out.println(registroPago.toString());
+               // System.out.println(registroPago.toString());
                 registroPagoRepository.save(registroPago);
             }
         }
@@ -321,8 +332,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
     /**
      * Obtiene el estatus que tenia una factura en Redis
-     * @param idFactura
-     * @return
+     * @param idFactura dato
+     * @return estatus anterior
      */
     private Integer obtenerEstatusAnterior(Long idFactura) {
         int[] estatusConocidos = {0, 1, 2, 3, 4};
@@ -344,8 +355,13 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Pageable pageable = PageRequest.of(page, 10);
         Page<Map<String, Object>> pageCuentasBancarias = registroPagoRepository.obtenerCuentasBancarias(pageable);
         Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("contenido", pageCuentasBancarias.getContent());
+
         respuesta.put("total_paginas", pageCuentasBancarias.getTotalPages());
+        respuesta.put("cuentas_bancarias", pageCuentasBancarias.getContent());
+
+        if (pageCuentasBancarias.getTotalPages()-1 ==  page) {
+            respuesta.put("formas_pago", registroPagoRepository.obtenerCatalogoFormaPago());
+        }
         respuesta.put("total_elementos", pageCuentasBancarias.getTotalElements());
         respuesta.put("pagina_actual", page);
         return respuesta;
@@ -386,12 +402,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
                 Long idCuentaBancaria = parseToLong(cambio.get("id_cuenta_bancaria"));    // null = efectivo o sin asignar, sino, es cuenta bancaria
 
-                String idFormaPago = null;
-                if (idCuentaBancaria == null && !Objects.equals(monto, BigDecimal.ZERO)) {
-                    idFormaPago = "01";
-                } else {
-                    idFormaPago = "03";
-                }
                 Timestamp fechaPago = parseToTimestamp(cambio.get("fecha_pago"));
                 Integer advertencia = Integer.parseInt(cambio.get("advertencia").toString());
 
@@ -405,6 +415,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                         continue;
                     } else {
                         registroPago.setIdDatoCfdiXmlInferior(idDatoHijo);
+                        registroPago.setIdFormaPago(null);
                     }
 
                 } else { // esta creando un abono
@@ -417,7 +428,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
                 registroPago.setIdUsuarioGeneral(idUsuario);
                 registroPago.setIdDatoCfdiXml(idDatoPadre);
-                registroPago.setIdFormaPago(idFormaPago);
+
                 registroPago.setIdCuentaBancaria(idCuentaBancaria);
                 registroPago.setTipoRegistroPago(tipo);
                 registroPago.setAdvertencia(advertencia);
