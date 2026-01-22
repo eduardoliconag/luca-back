@@ -396,7 +396,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
                 BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
                 Long idCuentaBancaria = parseToLong(cambio.get("id_cuenta_bancaria"));    // null = efectivo o sin asignar, sino, es cuenta bancaria
-                String formaPago =  cambio.get("forma_pago").toString();
+                String formaPago =  cambio.get("forma_pago") == null ? null : cambio.get("forma_pago").toString();
                 Timestamp fechaPago = parseToTimestamp(cambio.get("fecha_pago"));
                 Integer advertencia = Integer.parseInt(cambio.get("advertencia").toString());
 

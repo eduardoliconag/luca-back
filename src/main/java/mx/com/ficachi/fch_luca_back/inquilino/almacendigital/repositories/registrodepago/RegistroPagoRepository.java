@@ -262,28 +262,24 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
 
 
-
-
-
-
-
-
-
-
     @Query(value = """
 
             SELECT
-                rp.id_registro_pago ,
+                rp.id_registro_pago AS id_registro_pago,
+                null as idDatoCfdiXml,
                 null as UUID,
                 padre.id_catalogo_cfdi AS uuidPadre,
                 "P" AS tipo_comprobante,
                 rp.id_forma_pago AS forma_pago,
                 padre.id_moneda AS moneda,
                 rp.estatus AS estatus,
-                    DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_emision_format,
+                    DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_emision_formateada,
                 DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_pago,
                 rp.fecha_pago AS fecha_pago_full,
+                rp.fecha_pago AS fecha_emision,
                 'ABONO' AS estatus_vinculacion,
+        
+        
                 CASE
                     WHEN padre.nombre_completo IS NOT NULL AND padre.nombre_completo <> '' THEN padre.nombre_completo
                     ELSE padre.razon_social
