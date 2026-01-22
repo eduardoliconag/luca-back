@@ -62,7 +62,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         });
 
         int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
-        int size = 1000;
+        int size = 50;
 
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
@@ -260,7 +260,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 registroPago.setIdUsuarioGeneral(idUsuario);
                 registroPago.setIdDatoCfdiXml(idPadre);
                 registroPago.setIdDatoCfdiXmlInferior(idHijo);
-                registroPago.setIdFormaPago((hijo.get("forma_pago")).toString());
+                registroPago.setIdFormaPago(null);
                 registroPago.setMontoPago(parseToBigDecimal(hijo.get("monto")));
                 registroPago.setFechaPago(parseToTimestamp(hijo.get("fecha_pago_full")));
                 registroPago.setTipoRegistroPago("xml");
@@ -355,13 +355,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Pageable pageable = PageRequest.of(page, 10);
         Page<Map<String, Object>> pageCuentasBancarias = registroPagoRepository.obtenerCuentasBancarias(pageable);
         Map<String, Object> respuesta = new HashMap<>();
-
         respuesta.put("total_paginas", pageCuentasBancarias.getTotalPages());
-        respuesta.put("cuentas_bancarias", pageCuentasBancarias.getContent());
-
-        if (pageCuentasBancarias.getTotalPages()-1 ==  page) {
-            respuesta.put("formas_pago", registroPagoRepository.obtenerCatalogoFormaPago());
-        }
+        respuesta.put("contenido", pageCuentasBancarias.getContent());
         respuesta.put("total_elementos", pageCuentasBancarias.getTotalElements());
         respuesta.put("pagina_actual", page);
         return respuesta;
@@ -401,7 +396,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
                 BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
                 Long idCuentaBancaria = parseToLong(cambio.get("id_cuenta_bancaria"));    // null = efectivo o sin asignar, sino, es cuenta bancaria
-
+                String formaPago =  cambio.get("forma_pago").toString();
                 Timestamp fechaPago = parseToTimestamp(cambio.get("fecha_pago"));
                 Integer advertencia = Integer.parseInt(cambio.get("advertencia").toString());
 
@@ -428,7 +423,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
                 registroPago.setIdUsuarioGeneral(idUsuario);
                 registroPago.setIdDatoCfdiXml(idDatoPadre);
-
+                registroPago.setIdFormaPago(formaPago);
                 registroPago.setIdCuentaBancaria(idCuentaBancaria);
                 registroPago.setTipoRegistroPago(tipo);
                 registroPago.setAdvertencia(advertencia);

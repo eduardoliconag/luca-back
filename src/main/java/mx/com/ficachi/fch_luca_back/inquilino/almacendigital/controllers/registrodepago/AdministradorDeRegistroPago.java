@@ -67,21 +67,8 @@ public class AdministradorDeRegistroPago {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                         KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
             }
-//            String accion = "";
-//            switch (estatus) {
-//                case 0 -> accion = CADENA_CANCELAR;
-//                case 1 -> accion = CADENA_VIGENTE;
-//                case 2 -> accion = CADENA_DESCARTAR;
-//                case 3 -> accion = CADENA_VERIFICAR;
-//                case 4 -> accion = CADENA_DESCARTARYCANCELAR;
-//            }
-//            boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, accion);
-//            if(!permisoAcceso){
-//                Map<String, Object> body = new HashMap<>();
-//                body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
-//                body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
-//                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
-//            }
+
+
             return peticionHTTP.ejecutarPeticionHttp(() ->
                     registroPagoService.cambiarStatusRedis(id, estatus,request)
             );
