@@ -28,6 +28,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
+
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
@@ -93,9 +95,8 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 guardarCatalogodeCFDI(uuidOriginal, false);
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
                 cfdi.setIdUsuarioGeneral(idUsuario);
-                guardarDatosCFDI(cfdi, procesado.getAdvertencias());
-                System.out.println("check");
                 guardarRelaciones(cfdi, uuidOriginal);
+                guardarDatosCFDI(cfdi, procesado.getAdvertencias());
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
 
                     if (esSubida){
@@ -260,28 +261,43 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     private void guardarDetallesXML(CFDI cfdi, Long id) {
 
+
+
         if ("P".equals(cfdi.getTipoDeComprobante())) {
-            Complemento complemento = cfdi.getComplemento();
-            if (complemento != null && complemento.getPagos() != null) {
-                List<Pago> listaPagos = complemento.getPagos().getPago();
+            if (cfdi.getComplemento() != null && cfdi.getComplemento().getPagos() != null) {
+                List<Pago> listaPagos = cfdi.getComplemento().getPagos().getPago();
+
                 if (listaPagos != null) {
                     for (Pago pago : listaPagos) {
-                        DetallesXML nuevo = new DetallesXML();
-                        nuevo.setIdDatoCfdiXml(id);
+                        if (pago.getDoctoRelacionado() != null && !pago.getDoctoRelacionado().isEmpty()) {
+                            for (DoctoRelacionado docRel : pago.getDoctoRelacionado()) {
 
-                        nuevo.setProducto("Pago");
-                        nuevo.setIdClaveProductoServicio("84111506");
-                        nuevo.setIdUnidadMedida("ACT");
-                        nuevo.setCantidad(BigDecimal.ONE);
+                                DetallesXML nuevo = new DetallesXML();
+                                nuevo.setIdDatoCfdiXml(id);
 
-                        nuevo.setPrecioUnitario(pago.getMonto());
-                        nuevo.setSubtotal(pago.getMonto());
-                        nuevo.setTotal(pago.getMonto());
+                                Long idJerarquia = guardarJerarquiaInterna(cfdi.getComplemento().getTimbreFiscalDigital().getUuid(), docRel.getIdDocumento(), "P01");
+                                nuevo.setIdJerarquia(idJerarquia);
 
-                        ImpuestosP impuestosPago = pago.getImpuestosP();
-                        calcularImpuestosDePago(nuevo, impuestosPago); // Refactoricé esto abajo para limpieza
+                                // 2. DATOS DEL DETALLE
+                                nuevo.setProducto("Pago a Factura: " + docRel.getIdDocumento());
+                                nuevo.setIdClaveProductoServicio("84111506");
+                                nuevo.setIdUnidadMedida("ACT");
+                                nuevo.setCantidad(BigDecimal.ONE);
 
-                        detallesXMLRepo.save(nuevo);
+                                // 3. MONTOS INDIVIDUALES
+                                BigDecimal importePagado = docRel.getPago();
+                                nuevo.setPrecioUnitario(importePagado);
+                                nuevo.setSubtotal(importePagado);
+                                nuevo.setTotal(importePagado);
+
+
+                                detallesXMLRepo.save(nuevo);
+                            }
+                        } else {
+                            // CASO BORDE: Es un Anticipo o Pago sin relación directa
+                            // Guardamos el pago general si no hay desglose
+                            guardarDetallePagoGeneral(pago, id);
+                        }
                     }
                 }
             }
@@ -289,11 +305,11 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
         else {
             if (cfdi.getConcepto() != null && cfdi.getConcepto().getValores() != null) {
-
                 cfdi.getConcepto().getValores().forEach(ccpt -> {
                     DetallesXML nuevo = new DetallesXML();
 
                     nuevo.setIdDatoCfdiXml(id);
+                    nuevo.setIdJerarquia(null);
                     nuevo.setProducto(ccpt.getDescripcion());
                     nuevo.setIdUnidadMedida(ccpt.getClaveUnidad());
                     nuevo.setIdClaveProductoServicio(ccpt.getClaveProdServ());
@@ -308,25 +324,64 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
                     Impuestos imps = ccpt.getImpuestos();
                     if (imps != null) {
-                        Retencion reten = imps.getRetencion();
-                        Traslado trasl = imps.getTrasladado();
-
-                        if (trasl != null) {
-                            nuevo.setImpuestoTrasladadoIva(trasl.getIva());
-                            nuevo.setImpuestoTrasladadoIeps(trasl.getIeps());
+                        if (imps.getTrasladado() != null) {
+                            nuevo.setImpuestoTrasladadoIva(imps.getTrasladado().getIva());
+                            nuevo.setImpuestoTrasladadoIeps(imps.getTrasladado().getIeps());
                         }
-                        if (reten != null) {
-                            nuevo.setImpuestoRetenidoIsr(reten.getIsr());
-                            nuevo.setImpuestoRetenidoIva(reten.getIva());
-                            nuevo.setImpuestoRetenidoIeps(reten.getIeps());
+                        if (imps.getRetencion() != null) {
+                            nuevo.setImpuestoRetenidoIsr(imps.getRetencion().getIsr());
+                            nuevo.setImpuestoRetenidoIva(imps.getRetencion().getIva());
+                            nuevo.setImpuestoRetenidoIeps(imps.getRetencion().getIeps());
                         }
                     }
-
                     detallesXMLRepo.save(nuevo);
                 });
             }
         }
     }
+
+
+
+
+    /**
+     * Method auxiliar para guardar la relación entre UUIDs y obtener el ID inmediatamente.
+     */
+    private Long guardarJerarquiaInterna(String uuidOrigen, String uuidDestino, String tipoRelacion) {
+
+        Optional<JerarquiaCFDI> existente = jerarquiaCFDIRepo.findByUuidOrigenAndUuidRelacion(uuidOrigen, uuidDestino);
+
+        if (existente.isPresent()) {
+            return existente.get().getIdJerarquiaCfdi();
+        }
+
+        JerarquiaCFDI jerarquia = new JerarquiaCFDI();
+        jerarquia.setIdCatalogoCfdi(uuidOrigen);   // El REP actual
+        jerarquia.setIdCatalogoCfdiSuperior(uuidDestino); // La factura que se paga
+        jerarquia.setIdTipoRelacionCfdi(tipoRelacion);
+
+        JerarquiaCFDI guardado = jerarquiaCFDIRepo.save(jerarquia);
+        return guardado.getIdJerarquiaCfdi();
+    }
+
+
+
+
+    /**
+     * Guarda un pago genérico cuando no tiene documentos relacionados
+     */
+    private void guardarDetallePagoGeneral(Pago pago, Long id) {
+        DetallesXML nuevo = new DetallesXML();
+        nuevo.setIdDatoCfdiXml(id);
+        nuevo.setProducto("Pago General / Anticipo");
+        nuevo.setIdClaveProductoServicio("84111506");
+        nuevo.setIdUnidadMedida("ACT");
+        nuevo.setCantidad(BigDecimal.ONE);
+        nuevo.setPrecioUnitario(pago.getMonto());
+        nuevo.setSubtotal(pago.getMonto());
+        nuevo.setTotal(pago.getMonto());
+        detallesXMLRepo.save(nuevo);
+    }
+
 
     private void calcularImpuestosDePago(DetallesXML nuevo, ImpuestosP impuestosPago) {
         if (impuestosPago != null) {
@@ -363,8 +418,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     }
 
 
-
-
     private void guardarDetallesPagos(CFDI cfdi, Long idHeaderDatosCfdiXml) {
         if (cfdi.getComplemento() == null || cfdi.getComplemento().getPagos() == null) {
             return;
@@ -375,19 +428,17 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         if (listaPagos != null) {
             for (Pago pagoXml : listaPagos) {
                 DatosPago nuevoPago = new DatosPago();
-
                 nuevoPago.setIdDatoCfdiXml(idHeaderDatosCfdiXml);
 
 
                 nuevoPago.setFechaPago(convertirFechaSAT(pagoXml.getFechaPago()));
                 nuevoPago.setFormaPago(pagoXml.getFormaDePagoP().toString());
-                    nuevoPago.setMetodoPago("PUE");
+                nuevoPago.setMetodoPago("PUE");
                 nuevoPago.setMoneda(pagoXml.getMonedaP());
                 nuevoPago.setMonto(pagoXml.getMonto());
-
-                if (totalesGlobales != null) {
-                    nuevoPago.setTotal(totalesGlobales.getMontoTotalPagos());
-                    nuevoPago.setImpuestosTrasladadoIva(
+                nuevoPago.setTotal(pagoXml.getMonto());
+                if (totalesGlobales != null && listaPagos.size() == 1) {
+                     nuevoPago.setImpuestosTrasladadoIva(
                             totalesGlobales.getTotalTrasladosImpuestoIVA16() != null
                                     ? totalesGlobales.getTotalTrasladosImpuestoIVA16()
                                     : BigDecimal.ZERO
@@ -408,7 +459,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                     );
 
                 } else {
-                    nuevoPago.setTotal(pagoXml.getMonto());
+                    nuevoPago.setImpuestosTrasladadoIva(BigDecimal.ZERO);
                 }
 
                 // Guardar en Base de Datos
@@ -445,16 +496,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     private void guardarRelaciones(CFDI cfdi, String uuidOriginal) {
         if(cfdi.getTipoDeComprobante().equals("P")){
-            if(cfdi.getComplemento().getPagos() != null){
-                List<Pago> pagos = cfdi.getComplemento().getPagos().getPago();
-                for(Pago pago : pagos){
-                    for(DoctoRelacionado doctoRel : pago.getDoctoRelacionado()){
-                        String uuidRelacion = doctoRel.getIdDocumento();
-                        guardarCatalogodeCFDI(uuidRelacion, true);
-                        guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, "P01");
-                    }
-                }
-            }
+
         } else {
             if(cfdi.getCfdiRelacionados() != null){
                 cfdi.getCfdiRelacionados().forEach(relacion -> {

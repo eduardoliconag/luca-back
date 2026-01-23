@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Repository
 public interface JerarquiaCFDIRepository extends JpaRepository<JerarquiaCFDI, Long> {
 
@@ -23,5 +25,17 @@ public interface JerarquiaCFDIRepository extends JpaRepository<JerarquiaCFDI, Lo
                 id_catalogo_cfdi_superior = :uuid AND id_tipo_relacion_cfdi = '04'
             """, nativeQuery = true)
     int validarRelacionPorUUID(@Param("uuid") String uuid);
+
+
+
+    @Query(value = "SELECT j.* FROM jerarquia_cfdi j " +
+            "INNER JOIN catalogo_cfdi padre ON j.id_catalogo_cfdi_superior = padre.id_catalogo_cfdi " +
+            "INNER JOIN catalogo_cfdi hijo ON j.id_catalogo_cfdi = hijo.id_catalogo_cfdi " +
+            "WHERE padre.id_catalogo_cfdi = :uuidOrigen AND hijo.id_catalogo_cfdi = :uuidDestino",
+            nativeQuery = true)
+    Optional<JerarquiaCFDI> findByUuidOrigenAndUuidRelacion(
+            @Param("uuidOrigen") String uuidOrigen,
+            @Param("uuidDestino") String uuidDestino
+    );
 
 }

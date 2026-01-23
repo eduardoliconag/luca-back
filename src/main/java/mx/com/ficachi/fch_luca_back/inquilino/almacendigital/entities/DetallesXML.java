@@ -118,4 +118,7 @@ public class DetallesXML {
     @JsonProperty ( DETALLESXML_IDDATOPAGO)
     private Long idDatoPago;
 
+    @Column(name = DETALLESXML_IDJERARQUIA)
+    @JsonProperty ( DETALLESXML_IDJERARQUIA)
+    private Long idJerarquia;
 }

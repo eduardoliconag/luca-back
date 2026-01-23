@@ -381,6 +381,7 @@ public final class Constantes {
     public static final String DETALLESXML_METODOPAGO = "metodo_pago";
     public static final String DETALLESXML_MONTO = "monto_pago";
     public static final String DETALLESXML_IDDATOPAGO = "id_dato_pago";
+    public static final String DETALLESXML_IDJERARQUIA = "id_jerarquia_cfdi";
 
 
     // Claves para la entidad 'DOMICILIO'
