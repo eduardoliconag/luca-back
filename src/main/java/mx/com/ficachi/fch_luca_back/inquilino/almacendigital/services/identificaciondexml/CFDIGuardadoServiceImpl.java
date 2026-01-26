@@ -23,6 +23,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.TipoRegimenServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.DateServer;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -348,21 +349,40 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     private Long guardarJerarquiaInterna(String uuidOrigen, String uuidDestino, String tipoRelacion) {
 
-        Optional<JerarquiaCFDI> existente = jerarquiaCFDIRepo.findByUuidOrigenAndUuidRelacion(uuidOrigen, uuidDestino);
+        Optional<JerarquiaCFDI> existente = jerarquiaCFDIRepo
+                .findByUuidOrigenAndUuidRelacion(uuidOrigen, uuidDestino);
 
         if (existente.isPresent()) {
             return existente.get().getIdJerarquiaCfdi();
         }
 
+        asegurarExistenciaEnCatalogo(uuidOrigen);
+        asegurarExistenciaEnCatalogo(uuidDestino);
+
         JerarquiaCFDI jerarquia = new JerarquiaCFDI();
-        jerarquia.setIdCatalogoCfdi(uuidOrigen);   // El REP actual
-        jerarquia.setIdCatalogoCfdiSuperior(uuidDestino); // La factura que se paga
+        jerarquia.setIdCatalogoCfdi(uuidOrigen);
+        jerarquia.setIdCatalogoCfdiSuperior(uuidDestino);
         jerarquia.setIdTipoRelacionCfdi(tipoRelacion);
 
-        JerarquiaCFDI guardado = jerarquiaCFDIRepo.save(jerarquia);
-        return guardado.getIdJerarquiaCfdi();
+        try {
+            JerarquiaCFDI guardado = jerarquiaCFDIRepo.save(jerarquia);
+            return guardado.getIdJerarquiaCfdi();
+        } catch (DataIntegrityViolationException e) {
+            return jerarquiaCFDIRepo.findByUuidOrigenAndUuidRelacion(uuidOrigen, uuidDestino)
+                    .map(JerarquiaCFDI::getIdJerarquiaCfdi)
+                    .orElseThrow(() -> new RuntimeException("Error al recuperar jerarquía existente"));
+        }
     }
 
+
+    private void asegurarExistenciaEnCatalogo(String uuid) {
+        if (catalogoCFDIRepo.existPorUUID(uuid) == 0) {
+            CatalogoCFDI nuevo = new CatalogoCFDI();
+            nuevo.setIdCatalogoCfdi(uuid);
+            nuevo.setEstatus(0);
+            catalogoCFDIRepo.saveAndFlush(nuevo);
+        }
+    }
 
 
 

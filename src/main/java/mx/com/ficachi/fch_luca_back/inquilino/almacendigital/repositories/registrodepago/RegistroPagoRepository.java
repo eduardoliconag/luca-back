@@ -142,6 +142,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             SELECT DISTINCT 
                 dcx.fecha_emision,
                 dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+                dx.id_detalle_xml AS idDetalleXml,
                 dcx.id_catalogo_cfdi AS UUID,
                 j.id_catalogo_cfdi_superior AS uuidPadre,
                 dcx.tipo_comprobante AS tipo_comprobante,
@@ -164,8 +165,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 END AS emisor_nombre,
                 dcx.RFC_emisor AS emisor_rfc,
         
-                IF (dcx.tipo_comprobante = "P", dp.monto_pago, dcx.total) AS monto,
-        
+                IF (dcx.tipo_comprobante = "P", dx.total, dcx.total) AS monto,
+                                                                  
                 dcx.estatus_sat,
                 dcx.advertencia,
                 rp.id_cuenta_bancaria AS cuenta_bancaria_id,
@@ -173,6 +174,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         
             FROM datos_cfdi_xml dcx
             LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+            LEFT JOIN detalles_xml dx ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi\s
             LEFT JOIN datos_cfdi_xml padre ON padre.id_catalogo_cfdi = j.id_catalogo_cfdi_superior
             LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
             LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior AND rp.id_dato_cfdi_xml = padre.id_dato_cfdi_xml
@@ -268,6 +270,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             SELECT
                 rp.id_registro_pago AS id_registro_pago,
                 null as idDatoCfdiXml,
+                null as idDetalleXml,
                 null as UUID,
                 padre.id_catalogo_cfdi AS uuidPadre,
                 "P" AS tipo_comprobante,
