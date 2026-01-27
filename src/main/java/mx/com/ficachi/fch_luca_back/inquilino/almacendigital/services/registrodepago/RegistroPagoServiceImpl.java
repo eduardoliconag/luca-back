@@ -388,11 +388,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 Long idDatoPadre = parseToLong(cambio.get("id_dato_cfdi_padre"));
 
                 Long idDatoHijo = parseToLong(cambio.get("id_dato_hijo"));   // null = abono, sino, es editable
-                String tipo;
+                String tipo = "XML";
                 if (idDatoHijo == null) {  // es un nuevo abono
                     tipo = "Abono";
-                }else {
-                    tipo = "XML";
                 }
                 BigDecimal monto = parseToBigDecimal(cambio.get("monto_pago"));
                 Long idCuentaBancaria = parseToLong(cambio.get("id_cuenta_bancaria"));    // null = efectivo o sin asignar, sino, es cuenta bancaria
@@ -430,20 +428,19 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
                 registroPagoRepository.save(registroPago);
 
-                System.out.println(registroPago.toString());
                 logger.log(Level.INFO, "Registro Pago registrado: {0}", registroPago.getTipoRegistroPago());
                 contador++;
             }
 
+//            guardarEstatus
 
-            System.out.println("SE REALIZARON " + contador + " CAMBIOS");
+            logger.log(Level.INFO, "SE REALIZARON {0} CAMBIOS", contador);
 
             if (respuesta.isEmpty()) {
                 return MAP_EXITO;
             } else {
                 return respuesta;
             }
-
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al guardar cambios.", e);
