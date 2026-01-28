@@ -360,6 +360,7 @@ public final class Constantes {
     // Llaves usadas para la entidad REGISTROPAGO
     public static final String REGISTROPAGO_ID = "id_registro_pago";
     public static final String REGISTROPAGO_IDDATOFDIINFERIOR = "id_dato_cfdi_xml_inferior";
+    public static final String REGISTROPAGO_IDDETALLE = "id_detalle_xml";
     public static final String REGISTROPAGO_MONTOPAGO = "monto_pago";
     public static final String REGISTROPAGO_FECHAPAGO = "fecha_pago";
     public static final String REGISTROPAGO_TIPO = "tipo";

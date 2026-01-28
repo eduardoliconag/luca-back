@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrod
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.GuardadoRegistroPagoDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,6 @@ public interface RegistroPagoService {
 
     Map<String, Object> obtenerCuentasBancarias(int page);
 
-    Map<String, Object> guardarCambios(List<Map<String, Object>> cambios);
+    Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO);
 
 }

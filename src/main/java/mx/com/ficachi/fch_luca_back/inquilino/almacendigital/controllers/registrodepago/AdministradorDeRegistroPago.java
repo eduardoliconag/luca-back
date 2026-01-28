@@ -3,6 +3,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.GuardadoRegistroPagoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago.RegistroPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
@@ -91,14 +92,12 @@ public class AdministradorDeRegistroPago {
 
 
     @PostMapping("/guardar-cambios")
-    public ResponseEntity<?> guardarCambios(@RequestBody List<Map<String, Object>> cambios) {
+    public ResponseEntity<?> guardarCambios(@RequestBody GuardadoRegistroPagoDTO guardadoRegistroPagoDTO, HttpServletRequest request) {
         logger.log(Level.INFO, "/guardar-cambios");
-        if (cambios.isEmpty())
+        if (guardadoRegistroPagoDTO == null)
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
-
-
         try {
-            return peticionHTTP.ejecutarPeticionHttp(() -> registroPagoService.guardarCambios(cambios));
+            return peticionHTTP.ejecutarPeticionHttp(() -> registroPagoService.guardarCambios(guardadoRegistroPagoDTO));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
         }

@@ -21,6 +21,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(Long idDatoCfdiXml, Long idDatoCfdiXmlInferior);
 
+    Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDetalleXml(Long idDatoCfdiXml, Long idDetalleXml);
+
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -155,7 +157,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             
                     IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
                     dcx.estatus AS estatus,
-                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_format,
+                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_formateada,
                     IF (dcx.tipo_comprobante = "P", DATE_FORMAT(dp.fecha_pago, '%d-%m-%Y'), DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')) AS fecha_pago,
                     IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
                     IF (j.id_catalogo_cfdi_superior IS NOT NULL, "VINCULADO", "PENDIENTE") AS estatus_vinculacion,

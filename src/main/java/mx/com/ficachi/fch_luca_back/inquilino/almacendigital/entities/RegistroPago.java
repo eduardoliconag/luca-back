@@ -38,6 +38,10 @@ public class RegistroPago {
     @JsonProperty(REGISTROPAGO_IDDATOFDIINFERIOR)
     private Long idDatoCfdiXmlInferior;
 
+    @Column (name = REGISTROPAGO_IDDETALLE)
+    @JsonProperty(REGISTROPAGO_IDDETALLE)
+    private Long idDetalleXml;
+
     @Column(name=FORMAPAGO_ID)
     @JsonProperty(FORMAPAGO_ID)
     private String idFormaPago;

@@ -396,7 +396,8 @@ public class CFDIServiceImpl implements CFDIService{
 
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
-            logger.log(Level.INFO, "{}", (cfdi.toString()));
+//            System.out.println(cfdi.toString());
+//            logger.log(Level.INFO, "{}", (cfdi.toString()));
             String fecha =ajustarFechaPorZonaHoraria(cfdi, TenantContext.getCurrentUser());
             String tipoComprobante = cfdi.getTipoDeComprobante();
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();

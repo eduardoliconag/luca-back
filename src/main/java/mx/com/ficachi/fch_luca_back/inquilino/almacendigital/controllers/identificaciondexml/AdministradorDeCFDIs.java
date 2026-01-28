@@ -280,7 +280,6 @@ public class AdministradorDeCFDIs {
 
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
-            System.out.println("Aaaa");
             return ResponseEntity.status(500).body(e.getMessage());
         }
     }
