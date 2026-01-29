@@ -23,6 +23,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDetalleXml(Long idDatoCfdiXml, Long idDetalleXml);
 
+    Optional<RegistroPago> findRegistroPagoByIdRegistroPago(Long idRegistroPago);
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -313,7 +314,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
         
             WHERE
-                (rp.tipo = 'Abono' OR rp.id_dato_cfdi_xml_inferior IS NULL)
+                (rp.tipo = 'Abono')
                 AND padre.id_catalogo_cfdi IN (:uuidsPadres)
                     AND (:emisor IS NULL
                     OR CONCAT(padre.razon_social, ' - ', padre.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
@@ -328,6 +329,16 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             @Param("forma") String forma,
             @Param("emisor") String emisor
     );
+
+
+
+    @Query(value = """
+
+        SELECT * FROM registro_pago
+        WHERE id_registro_pago IN (:ids)
+
+    """, nativeQuery = true)
+    List<RegistroPago> obtenerRegistrosPago(@Param("ids") List<Long> idsRegistroPago);
 
 
 
@@ -365,9 +376,10 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     List<Map<String, Object>> obtenerCatalogoFormaPago();
 
 
-
-
-
-
+    @Query(value = """
+        UPDATE registro_pago SET estatus = :estatus WHERE id_registro_pago = :id_registro_pago;
+    """, nativeQuery = true)
+    void cambiarEstatus(@Param("estatus") Integer estatus,
+                        @Param("id_registro_pago") Long idRegistroPago);
 
 }
