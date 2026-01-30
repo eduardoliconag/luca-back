@@ -128,7 +128,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     public Object guardarUsuario(Usuario usuario)  throws MessagingException{
         if (usuario == null ||  usuario.getCorreo() == null || usuario.getNombre() == null ||
                 usuario.getPrimerApellido() == null) return 1;
-        if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 || //TODO comprobar las validaciones
+        if (!validacionCorreo(usuario.getCorreo()) || ComDatosGen.comprobarCadenas(usuario.getNombre()) != 0 ||
                 (usuario.getNombres() != null && ComDatosGen.comprobarCadenas(usuario.getNombres()) != 0) ||
                 ComDatosGen.comprobarCadenas(usuario.getPrimerApellido())  != 0||
                 (usuario.getSegundoApellido() != null && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0

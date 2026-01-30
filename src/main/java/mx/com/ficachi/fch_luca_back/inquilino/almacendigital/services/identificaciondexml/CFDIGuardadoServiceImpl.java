@@ -101,7 +101,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
 
                     if (esSubida){
-                        archivosInvalidos.addAll(procesado.getMensajeError()); //todo agregar campo de si es subida
+                        archivosInvalidos.addAll(procesado.getMensajeError());
                     }
                 } else {
                     archivosValidos.add(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO,

@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPa
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -22,6 +23,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(Long idDatoCfdiXml, Long idDatoCfdiXmlInferior);
 
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDetalleXml(Long idDatoCfdiXml, Long idDetalleXml);
+
 
     Optional<RegistroPago> findRegistroPagoByIdRegistroPago(Long idRegistroPago);
 
@@ -178,10 +180,16 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             
             FROM datos_cfdi_xml dcx
             LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
-            LEFT JOIN detalles_xml dx ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi\s
+            LEFT JOIN detalles_xml dx ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi
             LEFT JOIN datos_cfdi_xml padre ON padre.id_catalogo_cfdi = j.id_catalogo_cfdi_superior
-            LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-            LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior AND rp.id_dato_cfdi_xml = padre.id_dato_cfdi_xml
+            LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml            
+            LEFT JOIN registro_pago rp ON
+                rp.id_dato_cfdi_xml = padre.id_dato_cfdi_xml
+                AND (
+                    (dcx.tipo_comprobante = 'P' AND rp.id_detalle_xml = dx.id_detalle_xml)
+                    OR
+                    (dcx.tipo_comprobante != 'P' AND rp.id_dato_cfdi_xml_inferior = dcx.id_dato_cfdi_xml)
+                )
             LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
             
             WHERE 
@@ -376,6 +384,9 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     List<Map<String, Object>> obtenerCatalogoFormaPago();
 
 
+
+    @Modifying
+    @Transactional
     @Query(value = """
         UPDATE registro_pago SET estatus = :estatus WHERE id_registro_pago = :id_registro_pago;
     """, nativeQuery = true)
@@ -383,3 +394,5 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                         @Param("id_registro_pago") Long idRegistroPago);
 
 }
+
+

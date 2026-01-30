@@ -97,7 +97,36 @@ public class AdministradorDeRegistroPago {
         if (guardadoRegistroPagoDTO == null)
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
-            return peticionHTTP.ejecutarPeticionHttp(() -> registroPagoService.guardarCambios(guardadoRegistroPagoDTO));
+            Map<String, Object> respuesta = registroPagoService.guardarCambios(guardadoRegistroPagoDTO);
+
+            int contadorErrores = 0;
+            boolean existeError = false;
+            for (Object valor : respuesta.values()) {
+                if (valor instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> detalle = (Map<String, Object>) valor;
+
+                    Integer estatus = (Integer) detalle.get("estatus");
+
+                    if (estatus != null && estatus != 0) {
+                        existeError = true;
+                        contadorErrores++;
+                    }
+                }
+            }
+            logger.log(Level.INFO, respuesta.toString());
+
+            if (contadorErrores == 4){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            if (existeError) {
+                return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+            } else {
+                return ResponseEntity.ok().body(respuesta);
+            }
+
+
+
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
         }

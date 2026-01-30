@@ -29,23 +29,23 @@ public class GuardadoRegistroPagoDTO {
     @JsonProperty("cambioEstatus")
     private List<CambioEstatusDTO> cambioEstatus;
 
-
+    // AÑADE 'static' A TODAS LAS CLASES INTERNAS
     @Setter
     @Getter
-    public class CambioCuentaDTO {
+    public static class CambioCuentaDTO {
         private Long id_dato_cfdi_xml_padre;
         private Long id_detalle;
         private Long id_cuenta_bancaria;
-        private String id_forma_pago; //
+        private String id_forma_pago;
         private Integer advertencia;
     }
 
     @Setter
     @Getter
-    public class AltaAbonoDTO {
+    public static class AltaAbonoDTO {
         private Long id_dato_cfdi_xml_padre;
         private Long id_cuenta_bancaria;
-        BigDecimal monto_pago;
+        private BigDecimal monto_pago;
         private Integer advertencia;
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime fecha_pago;
@@ -53,21 +53,19 @@ public class GuardadoRegistroPagoDTO {
 
     @Setter
     @Getter
-    public class VinculacionDTO {
-        private Long id_dato_cfdi_xml;
-        private Long id_registro_pago;
-        private List<Long> cfdis_vinculados;
+    public static class VinculacionDTO {
+        private Long id_dato_cfdi_xml;  // El padre
+        private Long id_registro_pago;  // El abono
+        private List<Long> cfdis_vinculados;  // Lista de idsDetalles
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-        private LocalDateTime fecha_pago;
+        private LocalDateTime fecha_pago; // Fecha
     }
 
     @Setter
     @Getter
-    public class CambioEstatusDTO {
+    public static class CambioEstatusDTO {
         private Long id_registro_pago;
         private Integer estatus;
     }
-
 }
-
 
