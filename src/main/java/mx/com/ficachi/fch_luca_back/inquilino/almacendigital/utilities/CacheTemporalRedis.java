@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.CentroCostoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.data.redis.core.RedisTemplate;

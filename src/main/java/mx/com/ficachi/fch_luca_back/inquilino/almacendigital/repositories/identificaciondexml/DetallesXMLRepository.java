@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,8 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             SELECT id_dato_cfdi_xml from datos_cfdi_xml where id_dato_cfdi_xml = :id LIMIT 1
             """, nativeQuery = true)
     int cosnultarIdDatoCFDI(@Param("id") long id);
+
+
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -114,6 +117,12 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             SELECT id_dato_cfdi_xml FROM detalles_xml where id_detalle_xml = :id;
             """, nativeQuery = true)
     Long getIdDatoCfdiXml(@Param("id" ) Long id);
+
+    @Query(value = """
+            SELECT total FROM detalles_xml where id_detalle_xml = :id;
+            """, nativeQuery = true)
+    BigDecimal getTotalDetalle(@Param("id" ) Long id);
+
 
     @Modifying
     @Transactional
@@ -270,13 +279,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
                             @Param("idDetalle") Long idDetalle);
 
 
-    @Query(value = """
-        SELECT
-            id_centro_de_costo
-        FROM detalles_xml
-        WHERE id_dato_cfdi_xml = :idDato
-        """, nativeQuery = true)
-    List<Long> findCentrosCostobyDato(@Param("idDato") Long idDato);
+
 
 
     @Query(value = """
@@ -313,6 +316,19 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         WHERE id_centro_de_costo = :idCentroCosto
         """, nativeQuery = true)
     String findNombreCentroCosto(@Param("idCentroCosto") Long idCentroCosto);
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 }

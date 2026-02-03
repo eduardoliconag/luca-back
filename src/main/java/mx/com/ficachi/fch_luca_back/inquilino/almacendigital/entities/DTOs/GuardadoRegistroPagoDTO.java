@@ -1,11 +1,8 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -15,6 +12,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString
 public class GuardadoRegistroPagoDTO {
 
     @JsonProperty("cambioCuenta")
@@ -29,9 +27,10 @@ public class GuardadoRegistroPagoDTO {
     @JsonProperty("cambioEstatus")
     private List<CambioEstatusDTO> cambioEstatus;
 
-    // AÑADE 'static' A TODAS LAS CLASES INTERNAS
     @Setter
     @Getter
+    @AllArgsConstructor
+    @ToString
     public static class CambioCuentaDTO {
         private Long id_dato_cfdi_xml_padre;
         private Long id_detalle;
@@ -42,6 +41,7 @@ public class GuardadoRegistroPagoDTO {
 
     @Setter
     @Getter
+    @ToString
     public static class AltaAbonoDTO {
         private Long id_dato_cfdi_xml_padre;
         private Long id_cuenta_bancaria;
@@ -49,22 +49,29 @@ public class GuardadoRegistroPagoDTO {
         private Integer advertencia;
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime fecha_pago;
+        private Long id_registro_pago;
     }
 
     @Setter
     @Getter
+    @ToString
     public static class VinculacionDTO {
-        private Long id_dato_cfdi_xml;  // El padre
+        private Long id_dato_cfdi_xml_padre;  // El padre
         private Long id_registro_pago;  // El abono
         private List<Long> cfdis_vinculados;  // Lista de idsDetalles
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         private LocalDateTime fecha_pago; // Fecha
+        private Long id_cuenta_bancaria;
+        private Integer advertencia;
+        private String id_forma_pago;
     }
 
     @Setter
     @Getter
+    @ToString
     public static class CambioEstatusDTO {
-        private Long id_registro_pago;
+        private Long id_detalle;
+        private Long id_dato_cfdi_xml_padre;
         private Integer estatus;
     }
 }

@@ -17,7 +17,6 @@ public final class Constantes {
     public static final int CODIGO_ERRORINESPERADO = 5;
     public static final int CODIGO_SNCOINCIDENCIASREDIS = 6;
     public static final int CODIGO_SNPERMISOS = -1;
-
     public static final int CODIGO_MULTIESTADO = 7;
 
     // MENSAJES PARA EL ESTATUS DE LAS RESPUESTAS DE LAS APIs

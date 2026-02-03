@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs;
 
 
 import com.fasterxml.jackson.annotation.JsonInclude;

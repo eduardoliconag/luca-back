@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.registrodepago;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.InfoPagoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,7 +24,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(Long idDatoCfdiXml, Long idDatoCfdiXmlInferior);
 
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDetalleXml(Long idDatoCfdiXml, Long idDetalleXml);
-
 
     Optional<RegistroPago> findRegistroPagoByIdRegistroPago(Long idRegistroPago);
 
@@ -385,13 +385,33 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
 
 
-    @Modifying
-    @Transactional
     @Query(value = """
-        UPDATE registro_pago SET estatus = :estatus WHERE id_registro_pago = :id_registro_pago;
-    """, nativeQuery = true)
-    void cambiarEstatus(@Param("estatus") Integer estatus,
-                        @Param("id_registro_pago") Long idRegistroPago);
+
+            SELECT
+                padre.id_dato_cfdi_xml AS idDatoCfdiXml,
+                dx.id_detalle_xml AS idDetalleXml,
+                        dp.id_forma_pago AS formaPago,
+                dp.fecha_pago AS fechaPagoFull,
+                dx.total AS monto,
+                padre.estatus AS estatus,
+                padre.estatus_sat AS estatusSat,
+                padre.advertencia AS advertencia,
+                rp.id_cuenta_bancaria AS cuentaBancariaId
+            FROM detalles_xml dx
+            INNER JOIN jerarquia_cfdi j ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi
+            INNER JOIN datos_cfdi_xml cfdi_pago ON cfdi_pago.id_catalogo_cfdi = j.id_catalogo_cfdi
+            LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = cfdi_pago.id_dato_cfdi_xml
+            INNER JOIN datos_cfdi_xml padre ON padre.id_dato_cfdi_xml = :idDato
+            LEFT JOIN registro_pago rp ON
+                rp.id_dato_cfdi_xml = padre.id_dato_cfdi_xml
+                AND rp.id_detalle_xml = dx.id_detalle_xml
+            WHERE
+                dx.id_detalle_xml = :idDetalle
+                AND cfdi_pago.tipo_comprobante = 'P'
+        """, nativeQuery = true)
+    InfoPagoDTO obtenerInfoPago(@Param("idDato") Long idDato,
+                                @Param("idDetalle") Long idDetalle);
+
 
 }
 

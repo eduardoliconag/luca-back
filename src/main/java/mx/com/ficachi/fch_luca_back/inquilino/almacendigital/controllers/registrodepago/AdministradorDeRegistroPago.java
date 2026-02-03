@@ -1,9 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.registrodepago;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.GuardadoRegistroPagoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.GuardadoRegistroPagoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago.RegistroPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
@@ -12,8 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -57,27 +54,6 @@ public class AdministradorDeRegistroPago {
         }
     }
 
-    @PostMapping("/cambiar-estatus-xml")
-    public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json,
-                                               HttpServletRequest request) {
-    logger.log(Level.INFO, "/cambiar-estatus-xml");
-        try {
-            Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
-            Integer estatus = Integer.parseInt(json.get("estatus").toString());
-            if (estatus >4 || estatus < 0) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-                        KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
-            }
-
-
-            return peticionHTTP.ejecutarPeticionHttp(() ->
-                    registroPagoService.cambiarStatusRedis(id, estatus,request)
-            );
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
-            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
-        }
-    }
 
 
     @GetMapping("/obtener-cuentas-bancarias")
