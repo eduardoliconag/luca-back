@@ -58,12 +58,9 @@ public class GuardadoRegistroPagoDTO {
     public static class VinculacionDTO {
         private Long id_dato_cfdi_xml_padre;  // El padre
         private Long id_registro_pago;  // El abono
-        private List<Long> cfdis_vinculados;  // Lista de idsDetalles
-        @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-        private LocalDateTime fecha_pago; // Fecha
+        private List<Long> cfdis_para_vincular;  // Lista de idsDetalles
         private Long id_cuenta_bancaria;
         private Integer advertencia;
-        private String id_forma_pago;
     }
 
     @Setter

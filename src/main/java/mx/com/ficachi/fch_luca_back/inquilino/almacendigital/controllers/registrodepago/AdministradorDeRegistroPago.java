@@ -91,7 +91,6 @@ public class AdministradorDeRegistroPago {
                 }
             }
             logger.log(Level.INFO, respuesta.toString());
-
             if (contadorErrores == 4){
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
             }
@@ -106,6 +105,13 @@ public class AdministradorDeRegistroPago {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
         }
+    }
+
+    @DeleteMapping("/eliminar-abono")
+    public ResponseEntity<?> eliminarAbono(@RequestParam("id_registro_pago") Long id_registro_pago) {
+        logger.log(Level.INFO, "/eliminar-abono");
+        return peticionHTTP.ejecutarPeticionHttp(() -> registroPagoService.eliminarAbono(id_registro_pago));
+
     }
 
 

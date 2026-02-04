@@ -18,4 +18,5 @@ public interface RegistroPagoService {
 
     Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO);
 
+    Map<String, Object> eliminarAbono (Long id_registro_pago);
 }

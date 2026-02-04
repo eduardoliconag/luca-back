@@ -64,12 +64,11 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      */
     @Override
     public List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {
-        });
+    ObjectMapper mapper = new ObjectMapper();
+    Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
 
-        int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
-        int size = 50;
+    int page = filtrosMap.get("page") != null ? ((Number) filtrosMap.get("page")).intValue() : 0;
+    int size = 50;
 
         String ejercicio = (String) filtrosMap.get("ejercicio");
         String periodo = (String) filtrosMap.get("periodo");
@@ -78,81 +77,61 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         String metodo = (String) filtrosMap.get("metodo");
         String forma = (String) filtrosMap.get("forma");
 
-        Pageable pageable = PageRequest.of(page, size);
         List<LocalDateTime> fechas = buscarPorMes(ejercicio, periodo);
         LocalDateTime fechaInicio = fechas.get(0);
         LocalDateTime fechaFin = fechas.get(1);
 
+    // 1. CALCULAR PAGINACIÓN
+    long totalPadres = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor, fechaInicio, fechaFin);
 
-        long totalPadres = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor, fechaInicio, fechaFin);
-        int ultimaPaginaDePadres = (totalPadres == 0) ? 0 : (int) ((totalPadres - 1) / size);
+    int ultimaPaginaDePadres = (totalPadres == 0) ? 0 : (int) ((totalPadres - 1) / size);
         if (page > ultimaPaginaDePadres) {
             return new ArrayList<>();
         }
-        System.out.println("PAGINA: " + ultimaPaginaDePadres);
 
+    // 2. OBTENER PADRES
+    List<Map<String, Object>> listaXml = new ArrayList<>();
+
+    if (totalPadres > 0) {
+        Pageable pageable = PageRequest.of(page, size);
         List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(
                 uso, metodo, forma, emisor, fechaInicio, fechaFin, pageable
         );
+        listaXml = hacerModificable(listaOriginal);
+    }
 
-        if (listaOriginal.isEmpty() && page > 0) {  // todo mandar huerfanos
-            return new ArrayList<>();
-        }
+    // 3. PROCESAR HIJOS
+    List<Map<String, Object>> listaTodosLosHijos = new ArrayList<>();
 
-        List<Map<String, Object>> listaXml = hacerModificable(listaOriginal);
-
+    if (!listaXml.isEmpty()) {
         List<String> listaUuidsPadres = listaXml.stream()
                 .map(p -> (String) p.get("UUID"))
                 .filter(Objects::nonNull)
                 .toList();
 
-        List<Map<String, Object>> listaHijos = new ArrayList<>();
-
         if (!listaUuidsPadres.isEmpty()) {
-            listaHijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor);
+            List<Map<String, Object>> hijos = registroPagoRepository.obtenerHijosXML(listaUuidsPadres, forma, emisor);
+            List<Map<String, Object>> abonos = registroPagoRepository.obtenerAbonos(listaUuidsPadres, forma, emisor);
+
+            listaTodosLosHijos.addAll(hijos);
+            listaTodosLosHijos.addAll(abonos);
         }
-
-        List<Map<String, Object>> listaHijosAbonos = registroPagoRepository.obtenerAbonos(
-                listaUuidsPadres, forma, emisor
-        );
-
-        List<Map<String, Object>> listaTodosLosHijos = new ArrayList<>();
-        listaTodosLosHijos.addAll(listaHijos);
-        listaTodosLosHijos.addAll(listaHijosAbonos);
-
-        List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaTodosLosHijos));
-
-
-        if (page == ultimaPaginaDePadres) {
-            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
-
-            if (!listaHuerfanos.isEmpty()) {
-                List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
-                listaFinal.addAll(huerfanosProcesados);
-            }
-        }
-
-        // guardarPagos(listaFinal);
-
-        return listaFinal;
     }
 
-    /**
-     * Metodo que devuelve el periodo de un periodo especificado
-     *
-     * @param anio ejerciio
-     * @param mes  periodo
-     * @return map de Tiempos
-     */
-    public List<LocalDateTime> buscarPorMes(String anio, String mes) {
-        int year = anio != null ? Integer.parseInt(anio) : 0;
-        int month = mes != null ? Integer.parseInt(mes) : 0;
+    // 4. UNIR
+    List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaTodosLosHijos));
 
-        YearMonth anioMes = YearMonth.of(year, month);
-        LocalDateTime fechaInicio = anioMes.atDay(1).atStartOfDay();
-        LocalDateTime fechaFin = anioMes.atEndOfMonth().atTime(LocalTime.MAX);
-        return List.of(fechaInicio, fechaFin);
+    // 5. HUERFANOS
+    if (page == ultimaPaginaDePadres) {
+        List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
+
+        if (!listaHuerfanos.isEmpty()) {
+            List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
+            listaFinal.addAll(huerfanosProcesados);
+        }
     }
+    return listaFinal;
+}
 
 
     /**
@@ -319,11 +298,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     private Long parseToLong(Object obj) {
         return obj != null ? Long.valueOf(obj.toString()) : null;
     }
-
     private BigDecimal parseToBigDecimal(Object obj) {
         return obj != null ? new BigDecimal(obj.toString()) : BigDecimal.ZERO;
     }
-
     private Timestamp parseToTimestamp(Object obj) {
         if (obj == null) return null;
         if (obj instanceof Timestamp) return (Timestamp) obj;
@@ -338,7 +315,22 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             return null;
         }
     }
+    /**
+     * Metodo que devuelve el periodo de un periodo especificado
+     *
+     * @param anio ejerciio
+     * @param mes  periodo
+     * @return map de Tiempos
+     */
+    public List<LocalDateTime> buscarPorMes(String anio, String mes) {
+        int year = anio != null ? Integer.parseInt(anio) : 0;
+        int month = mes != null ? Integer.parseInt(mes) : 0;
 
+        YearMonth anioMes = YearMonth.of(year, month);
+        LocalDateTime fechaInicio = anioMes.atDay(1).atStartOfDay();
+        LocalDateTime fechaFin = anioMes.atEndOfMonth().atTime(LocalTime.MAX);
+        return List.of(fechaInicio, fechaFin);
+    }
 
     /**
      * Metodo que devuelve la lista de cuentas bancarias que tiene la empresa en un pageable
@@ -367,7 +359,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario));
             respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario));
 
-            // TODO veerificar orden
 
 
             return respuesta;
@@ -533,7 +524,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
     }
 
-
     @Transactional
     protected Map<String, Object> vincularCFDIs(List<GuardadoRegistroPagoDTO.VinculacionDTO> vinculaciones, Long idUsuario) {
         Map<String, Object> respuesta = new HashMap<>();
@@ -547,20 +537,21 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             Long idDatoPadre = vinculacion.getId_dato_cfdi_xml_padre();
 
             try {
-                // --- VALIDACIONES DE ENTRADA ---
-                if (idAbonoOriginal == null) {
-                    throw new IllegalArgumentException("El ID del abono a vincular (origen) es nulo.");
-                }
-                if (vinculacion.getCfdis_vinculados() == null || vinculacion.getCfdis_vinculados().isEmpty()) {
+                if (vinculacion.getCfdis_para_vincular() == null || vinculacion.getCfdis_para_vincular().isEmpty()) {
                     throw new IllegalArgumentException("No hay lista de CFDIs/Detalles para vincular.");
                 }
 
-                RegistroPago abonoDB = registroPagoRepository.findById(idAbonoOriginal)
-                        .orElse(new RegistroPago());
+                if (idAbonoOriginal != null) {
+                    RegistroPago abonoDB = registroPagoRepository.findById(idAbonoOriginal)
+                            .orElse(new RegistroPago());
+                    if (abonoDB.getIdRegistroPago()!=null){
+                        registroPagoRepository.delete(abonoDB);
+                    }
+                }
+
 
                 List<InfoPagoDTO> infosParaGuardar = new ArrayList<>();
-
-                for (Long idAsociado : vinculacion.getCfdis_vinculados()) {
+                for (Long idAsociado : vinculacion.getCfdis_para_vincular()) {
                     InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idAsociado);
 
                     if (info == null) {
@@ -568,9 +559,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     }
                     infosParaGuardar.add(info);
                 }
-                if (abonoDB.getIdRegistroPago()!=null){
-                    registroPagoRepository.delete(abonoDB);
-                }
+
                 for (InfoPagoDTO info : infosParaGuardar) {
                     RegistroPago nuevoRegistro = new RegistroPago();
                     nuevoRegistro.setIdUsuarioGeneral(idUsuario);
@@ -598,6 +587,17 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         }
 
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
+    }
+
+
+    @Override
+    public Map<String, Object> eliminarAbono(Long id_registro_pago) {
+        try {
+            registroPagoRepository.deleteById(id_registro_pago);
+        } catch (Exception e){
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        }
+        return MAP_EXITO;
     }
 
 
@@ -672,26 +672,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         }
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
