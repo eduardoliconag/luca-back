@@ -337,9 +337,9 @@ public class GenerarArchivoPDF {
             String tipoCambioString = pago.getTipoCambioP() != null ? pago.getTipoCambioP() : null;
             BigDecimal tipoCambio = tipoCambioString != null ? BigDecimal.valueOf(Double.parseDouble(tipoCambioString)) : BigDecimal.ZERO;
             map.put("tipoCambio", Utilities.formatoPesos.format(tipoCambio));
-            int formaPago = pago.getFormaDePagoP() != null ? pago.getFormaDePagoP() : 0;
-            String formaPagoString = catalogoFormaPagoRepository.obtenerFormaPago(formaPago);
-            map.put("formaPago", Utilities.valorOEmpty(formaPagoString));
+            String formaPagoCodigo = pago.getFormaDePagoP() != null ? pago.getFormaDePagoP() : "99";
+            String formaPagoDescripcion = catalogoFormaPagoRepository.obtenerFormaPago(formaPagoCodigo);
+            map.put("formaPago", Utilities.valorOEmpty(formaPagoDescripcion));
             map.put("monto", Utilities.formatoPesos.format(pago.getMonto()));
             map.put("doctosRelacionados", pago.getDoctoRelacionado());
             pagos.add(map);
@@ -1174,14 +1174,17 @@ public class GenerarArchivoPDF {
 
     //Metodo auxiliar para obtener la forma de pago
     private String obtenerFormaDePago(CFDI datoCFDI) {
-        String formaPago = datoCFDI.getFormaPago() != null ? datoCFDI.getFormaPago() : null;
-        if (formaPago != null) {
-            // Manejar posibles NumberFormatException si formaDePago no es un número
-            formaPago = catalogoFormaPagoRepository.obtenerFormaPago(Integer.valueOf(formaPago));
-        } else {
-            formaPago = "";
+        // 1. Obtenemos el código ("01", "03", etc.)
+        String codigoFormaPago = datoCFDI.getFormaPago();
+
+        // 2. Validamos que no venga nulo o vacío
+        if (codigoFormaPago != null && !codigoFormaPago.isEmpty()) {
+            // 3. Llamamos directo (sin Integer.valueOf)
+            return catalogoFormaPagoRepository.obtenerFormaPago(codigoFormaPago);
         }
-        return formaPago;
+
+        // Retorno por defecto si no hay dato
+        return "";
     }
 
     //Metodo auxiliar para obtener el metodo de pago

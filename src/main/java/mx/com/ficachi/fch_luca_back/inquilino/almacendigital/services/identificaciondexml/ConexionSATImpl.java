@@ -307,12 +307,7 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> seguirProceso(boolean isDescarga) {
         String rfc = TenantContext.getCurrentRfc();
 
-        Integer porcentaje = sessionServ.getPorcentajeBotSubida(lastIdBot);
-        if (porcentaje >= 99) {
-            lastIdBot = "";
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, 100, isDescarga ? CADENA_DESCARGADOS :
-                    DATOSCFDIXML_TOTAL, 0, CADENA_UBICACION, 0);
-        }
+
 
         if(!sessionServ.isBotLoggedIn(rfc)){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe un bot activo de tu empresa.");

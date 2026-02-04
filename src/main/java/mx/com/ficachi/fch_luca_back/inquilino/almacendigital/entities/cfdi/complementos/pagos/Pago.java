@@ -49,7 +49,7 @@ public class Pago {
     private String tipoCambioP;
 
     @JacksonXmlProperty(isAttribute = true,localName = PAGO_FORMA_DE_PAGO_P)
-    private Integer formaDePagoP;   // CONSIDERAR que para validaciones debe de ser el conjunto de caracteres  (01, 02, 03)
+    private String formaDePagoP;
 
     @JacksonXmlProperty(isAttribute = true,localName = PAGO_MONTO)
     private BigDecimal monto;

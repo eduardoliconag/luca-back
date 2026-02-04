@@ -53,7 +53,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
             AND (
                 (
-                   -- OPCIÓN A: El Padre Gana por mérito propio
                    (:fechaInicio IS NULL OR dcx.fecha_emision BETWEEN :fechaInicio AND :fechaFin)
                    AND :forma IS NULL 
                    AND (:emisor IS NULL 
@@ -63,7 +62,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 ) 
                 OR 
                 (
-                   -- OPCIÓN B: El Padre tiene un Hijo exitoso
                    EXISTS (
                        SELECT 1 
                        FROM jerarquia_cfdi j_sub
@@ -176,7 +174,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.estatus_sat,
                     dcx.advertencia,
                     rp.id_cuenta_bancaria AS cuenta_bancaria_id,
-                    cb.alias AS cuenta_bancaria_alias
+                    CONCAT_WS(' *', cb.alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS cuenta_bancaria_alias
             
             FROM datos_cfdi_xml dcx
             LEFT JOIN jerarquia_cfdi j ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
@@ -194,7 +192,11 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             
             WHERE 
             -- Por defecto    
-            dcx.estatus = 3
+            (
+                dcx.tipo_comprobante = 'P'  -- Si es Pago, pasa sin importar el estatus
+                OR
+                dcx.estatus = 3             -- Si NO es pago (ej. Nota Crédito), debe estar activo
+            )
             AND j.id_catalogo_cfdi_superior IS NOT NULL
             AND j.id_catalogo_cfdi_superior IN (:uuidsPadres)
         
@@ -251,7 +253,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         "HUERFANO" AS estatus_vinculacion,
     
         rp.id_cuenta_bancaria AS cuenta_bancaria_id,
-        cb.alias AS cuenta_bancaria_alias
+        CONCAT_WS(' *', cb.alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS cuenta_bancaria_alias
     
     FROM detalles_xml dx
     
@@ -315,7 +317,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 rp.estatus_sat,
                 rp.advertencia,
                 rp.id_cuenta_bancaria AS cuenta_bancaria_id,
-                cb.alias AS cuenta_bancaria_alias
+                CONCAT_WS(' *', cb.alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS cuenta_bancaria_alias
         
             FROM registro_pago rp
             JOIN datos_cfdi_xml padre ON padre.id_dato_cfdi_xml = rp.id_dato_cfdi_xml

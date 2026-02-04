@@ -351,7 +351,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
     @Override
     public Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO) {
-        System.out.println(guardadoRegistroPagoDTO.toString());
         Map<String, Object> respuesta = new HashMap<>();
             Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
             respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario));
@@ -359,11 +358,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario));
             respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario));
 
-
-
             return respuesta;
-
-
     }
 
 

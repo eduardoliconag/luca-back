@@ -440,7 +440,7 @@ public class SessionService {
         return Collections.emptyMap();
     }
 
-
+    @Deprecated
     public int getPorcentajeBotSubida(String id) {
 
         if (Objects.equals(id, ""))
@@ -452,7 +452,7 @@ public class SessionService {
             String[] partes = value.toString().split(CARACTER_ARROBA);
             return Integer.parseInt(partes[0]);
         } else {
-            logger.log(Level.SEVERE, "No se encontró el bot.");
+            logger.log(Level.SEVERE, "No se encontró el bot. SessionService.java-445", key);
         }
         return -1;
     }
