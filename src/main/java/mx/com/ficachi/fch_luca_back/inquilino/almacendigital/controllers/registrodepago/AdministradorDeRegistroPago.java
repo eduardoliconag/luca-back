@@ -55,7 +55,11 @@ public class AdministradorDeRegistroPago {
     }
 
 
-
+    /**
+     * Devuelve un page de las cuentas bancarias del usuario
+     * @param page numero de pagina
+     * @return cuentas bancarias
+     */
     @GetMapping("/obtener-cuentas-bancarias")
     public ResponseEntity<?> obtenerCuentasBancarias(@RequestParam("page") Integer page) {
         logger.log(Level.INFO, "/obtener-cuentas-bancarias");
@@ -67,6 +71,16 @@ public class AdministradorDeRegistroPago {
     }
 
 
+    /**
+     * Guarda los cambios realizados en el cliente, se recibe un JSON con secciones, permitiendo estructurar correctamente cada accion
+     * Hay 4 acciones en total en el sub-modulo:
+     * 1. Alta de abono
+     * 2. Cambio de cuenta bancaria
+     * 3. Cambio de estatus
+     * 4. Vinculacion de cfdis
+     * @param guardadoRegistroPagoDTO Mapeado especial para el guardado del sub-modulo
+     * @return mapa multiestado que devuelve el estado de cada accion
+     */
     @PostMapping("/guardar-cambios")
     public ResponseEntity<?> guardarCambios(@RequestBody GuardadoRegistroPagoDTO guardadoRegistroPagoDTO, HttpServletRequest request) {
         logger.log(Level.INFO, "/guardar-cambios");
@@ -81,9 +95,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-
                     Integer estatus = (Integer) detalle.get("estatus");
-
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;
@@ -107,6 +119,11 @@ public class AdministradorDeRegistroPago {
         }
     }
 
+    /**
+     * Metodo para eliminar un abono bajo demanda, al ser eliminacion confirmada, se borra directamente de la DB
+     * @param id_registro_pago id del abono a eliminar
+     * @return Mapa de estados
+     */
     @DeleteMapping("/eliminar-abono")
     public ResponseEntity<?> eliminarAbono(@RequestParam("id_registro_pago") Long id_registro_pago) {
         logger.log(Level.INFO, "/eliminar-abono");
