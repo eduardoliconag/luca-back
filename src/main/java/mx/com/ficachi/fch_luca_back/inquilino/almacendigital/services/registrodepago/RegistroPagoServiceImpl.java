@@ -125,7 +125,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         // 5. HUERFANOS
         if (page == ultimaPaginaDePadres) {
-            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin);
+            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin, uso, metodo);
 
             if (!listaHuerfanos.isEmpty()) {
                 List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
@@ -182,37 +182,39 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * method auxiliar para que el huerfano tenga la estructura de un Padre (sin hijos).
      */
     private List<Map<String, Object>> prepararHuerfanos(List<Map<String, Object>> lista) {
-        List<Map<String, Object>> huerfanos = hacerModificable(lista);
-        Map<String, Object> padreNulo = new HashMap<>();
-        padreNulo.put("idDatoCfdiXml", null);
-        padreNulo.put("UUID", "empty1");
-        padreNulo.put("tipo_comprobante", null);
-        padreNulo.put("emisor_nombre", null);
-        padreNulo.put("emisor_rfc", null);
-        padreNulo.put("uso", null);
-        padreNulo.put("metodo_pago", null);
-        padreNulo.put("forma_pago", null);
-        padreNulo.put("importe", null);
-        padreNulo.put("moneda", null);
-        padreNulo.put("estatus", null);
-        padreNulo.put("fecha_emision", "");
-        padreNulo.put("conteo_relacionados", null);
-        padreNulo.put("cantidadAbonos", null);
-        List<Map<String, Object>> listaHuerfanos = new ArrayList<>();
-        for (Map<String, Object> map : huerfanos) {
-            padreNulo.remove("cuenta_bancaria_id");
-            padreNulo.remove("cuenta_bancaria_alias");
-            padreNulo.remove("cfdis_relacionados");
-            map.put("cuenta_bancaria_id", null);
-            map.put("cuenta_bancaria_alias", null);
-            map.put("uuidPadre", "empty1");
-            padreNulo.put("cfdis_relacionados", List.of(map));
-            listaHuerfanos.add(padreNulo);
+        int contador = 1;
+        List<Map<String, Object>> listaResultado = new ArrayList<>();
+
+        for (Map<String, Object> huerfanoOriginal : lista) {
+
+            Map<String, Object> padreFicticio = new HashMap<>();
+
+            String uuidFicticio = "empty" + contador;
+            padreFicticio.put("idDatoCfdiXml", null);
+            padreFicticio.put("UUID", uuidFicticio);
+            padreFicticio.put("tipo_comprobante", null);
+            padreFicticio.put("emisor_nombre", null);
+            padreFicticio.put("emisor_rfc", null);
+            padreFicticio.put("uso", null);
+            padreFicticio.put("metodo_pago", null);
+            padreFicticio.put("forma_pago", null);
+            padreFicticio.put("importe", null);
+            padreFicticio.put("moneda", null);
+            padreFicticio.put("estatus", null);
+            padreFicticio.put("fecha_emision", "");
+            padreFicticio.put("conteo_relacionados", 1);
+            padreFicticio.put("cantidadAbonos", 0);
+            Map<String, Object> hijoProcesado = new HashMap<>(huerfanoOriginal);
+            hijoProcesado.put("uuidPadre", uuidFicticio);
+            hijoProcesado.put("cuenta_bancaria_id", null);
+            hijoProcesado.put("cuenta_bancaria_alias", null);
+            padreFicticio.put("cfdis_relacionados", List.of(hijoProcesado));
+            listaResultado.add(padreFicticio);
+
+            contador++;
         }
-        return listaHuerfanos.stream()
-                .map(h ->
-                     (Map<String, Object>) new HashMap<>(h)
-                ).toList();
+
+        return listaResultado;
     }
 
 

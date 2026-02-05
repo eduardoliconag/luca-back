@@ -236,9 +236,12 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         END AS emisor_nombre,
         dcx.RFC_emisor AS emisor_rfc,
     
-        'N/A' AS uso,
         dcx.tipo_comprobante,
-        'N/A' AS metodo_pago,
+        
+        IF (dcx.tipo_comprobante = "P", dp.metodo_pago, dcx.metodo_pago) AS metodo_pago,
+        dcx.id_catalogo_uso_cfdi AS uso,
+        
+        
         CASE
             WHEN dcx.tipo_comprobante = 'P' THEN dp.id_forma_pago
             ELSE dcx.id_forma_pago
@@ -277,13 +280,20 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
             OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
         )
+        AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+    
+    
+    
     ORDER BY dcx.fecha_emision ASC
 """, nativeQuery = true)
     List<Map<String, Object>> obtenerHuerfanos(
             @Param("forma") String forma,
             @Param("emisor") String emisor,
             @Param("fechaInicio") LocalDateTime fechaInicio,
-            @Param("fechaFin") LocalDateTime fechaFin
+            @Param("fechaFin") LocalDateTime fechaFin,
+            @Param("uso") String uso,
+            @Param("metodo") String metodo
     );
 
 
@@ -342,17 +352,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
 
 
 
-    @Query(value = """
-
-        SELECT * FROM registro_pago
-        WHERE id_registro_pago IN (:ids)
-
-    """, nativeQuery = true)
-    List<RegistroPago> obtenerRegistrosPago(@Param("ids") List<Long> idsRegistroPago);
-
-
-
-
 
 
 
@@ -378,12 +377,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         """,
             nativeQuery = true)
     Page<Map<String, Object>> obtenerCuentasBancarias(Pageable pageable);
-
-
-    @Query(value = """
-    SELECT id_forma_pago, descripcion FROM fch_luca_general.catalogo_forma_pago WHERE tipo = "frecuentes"
-    """, nativeQuery = true)
-    List<Map<String, Object>> obtenerCatalogoFormaPago();
 
 
 
