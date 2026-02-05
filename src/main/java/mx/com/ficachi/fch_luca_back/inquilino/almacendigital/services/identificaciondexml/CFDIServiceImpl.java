@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
+import mx.com.ficachi.fch_luca_back.configuration.SessionNotifier;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.conceptos.Concepto;
@@ -48,18 +49,20 @@ public class CFDIServiceImpl implements CFDIService{
     private final DatosCFDIXMLRepository datosCFDIRepository;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+    private final SessionNotifier sessionNotifier;
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
     boolean esSubida = false;
 
     public CFDIServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepo, SessionService sessionServ,
                            CFDIGuardadoService cfdiGuardadoServ, UsuarioRepository usuarioRepo,
-                           DatosCFDIXMLRepository datosCFDIRepository) {
+                           DatosCFDIXMLRepository datosCFDIRepository, SessionNotifier sessionNotifier) {
         this.datosCFDIXMLRepo = datosCFDIXMLRepo;
         this.sessionServ = sessionServ;
         this.cfdiGuardadoServ = cfdiGuardadoServ;
         this.usuarioRepo = usuarioRepo;
         this.datosCFDIRepository = datosCFDIRepository;
+        this.sessionNotifier = sessionNotifier;
     }
 
     /**
@@ -119,6 +122,12 @@ public class CFDIServiceImpl implements CFDIService{
                 esSubida = false;
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
                 sessionServ.registerSubidaBot(100, totalArchivos, totalArchivos, botId);
+
+
+                // ABRIR EL WEB SOCKET
+                String sesionActual = TenantContext.getCurrentSession();
+                sessionNotifier.devolverSesion(sesionActual);
+
 
                 if (Thread.currentThread().isInterrupted()) {
                     ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
@@ -341,7 +350,6 @@ public class CFDIServiceImpl implements CFDIService{
     /**
      * Se hacen las validaciones iniciales que nos permiten asegurar que el archivo subido sea valido para luego
      * revisarlo como un CFDI.
-     *
      * @param suelto     Archivo a revisar donde se procedencia es de un MultiPartFile.
      * @param comprimido Archivo a revisar que procede de un File.
      * @param solicitud Contiene el mes y año seleccionados y el rfc del solicitante.

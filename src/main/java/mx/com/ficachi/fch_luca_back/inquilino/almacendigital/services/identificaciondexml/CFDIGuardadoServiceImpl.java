@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml.AdministradorDeCFDIs;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.Complemento;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.DoctoRelacionado;
@@ -30,6 +31,8 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -45,6 +48,9 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final DatosCFDIXMLRepository datosCFDIXMLRepo;
     private final DatosPagoRepository datosPagoRepository;
     private final DateServer dateServer;
+
+    Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
+
 
     public CFDIGuardadoServiceImpl(SessionService sessionServ, CatalogoCFDIRepository catalogoCFDIRepo,
                                    JerarquiaCFDIRepository jerarquiaCFDIRepo, ArchivoRepository archivoRepo,
@@ -97,6 +103,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
                 cfdi.setIdUsuarioGeneral(idUsuario);
                 guardarRelaciones(cfdi, uuidOriginal);
+
                 guardarDatosCFDI(cfdi, procesado.getAdvertencias());
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
 
@@ -110,14 +117,13 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
 
             } catch (Exception e) {
-                if (!Thread.currentThread().isInterrupted()) {
-                    sessionServ.registerSubidaBot(-1, 0, 0, botId);
-                }
 
-                throw new IllegalArgumentException(
-                        String.format(LOGGER_ERROR_SUBIDACFDI, uuidOriginal, e.getMessage())
-                );
-            }
+                    logger.log(Level.SEVERE, "Error al guardar " + uuidOriginal + ": " + e.getMessage());
+
+                    archivosInvalidos.add(String.format("Error al guardar %s: %s",
+                                          procesado.getNombreOriginal(), e.getMessage()));
+
+                }
             finally {
                 if (!Thread.currentThread().isInterrupted()) {
                     sessionServ.registerSubidaBot(99, total, totalAux, botId);
@@ -279,13 +285,11 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                                 Long idJerarquia = guardarJerarquiaInterna(cfdi.getComplemento().getTimbreFiscalDigital().getUuid(), docRel.getIdDocumento(), "P01");
                                 nuevo.setIdJerarquia(idJerarquia);
 
-                                // 2. DATOS DEL DETALLE
                                 nuevo.setProducto("Pago a Factura: " + docRel.getIdDocumento());
                                 nuevo.setIdClaveProductoServicio("84111506");
                                 nuevo.setIdUnidadMedida("ACT");
                                 nuevo.setCantidad(BigDecimal.ONE);
 
-                                // 3. MONTOS INDIVIDUALES
                                 BigDecimal importePagado = docRel.getPago();
                                 nuevo.setPrecioUnitario(importePagado);
                                 nuevo.setSubtotal(importePagado);
@@ -295,8 +299,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                                 detallesXMLRepo.save(nuevo);
                             }
                         } else {
-                            // CASO BORDE: Es un Anticipo o Pago sin relación directa
-                            // Guardamos el pago general si no hay desglose
                             guardarDetallePagoGeneral(pago, id);
                         }
                     }
@@ -516,7 +518,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     private void guardarRelaciones(CFDI cfdi, String uuidOriginal) {
         if(cfdi.getTipoDeComprobante().equals("P")){
-
         } else {
             if(cfdi.getCfdiRelacionados() != null){
                 cfdi.getCfdiRelacionados().forEach(relacion -> {
