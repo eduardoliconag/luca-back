@@ -263,11 +263,12 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     public Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO) {
         Map<String, Object> respuesta = new HashMap<>();
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+        respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario));
         respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario));
         respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(guardadoRegistroPagoDTO.getCambioCuenta(), idUsuario));
         respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario));
-        respuesta.put("Vinculacion: ", this.vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario));
-
+        String respuetaString = respuesta.toString();
+        logger.log(Level.INFO, respuetaString);
         return respuesta;
     }
 
@@ -283,61 +284,52 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Map<String, Object> respuesta = new HashMap<>();
 
         for (GuardadoRegistroPagoDTO.CambioCuentaDTO cambio : cambioCuentas) {
-
-            // MAPEO
-            Long idDatoPadre = cambio.getId_dato_cfdi_xml_padre();
-            Long idDetalle = cambio.getId_detalle();
-            String formaPago = cambio.getId_forma_pago();
-            Long idCuentaBancaria = cambio.getId_cuenta_bancaria();
-            Integer advertencia = cambio.getAdvertencia();
-
-            // VERIFICACION DE EXISTENCIA
-            boolean existePadre = datosCFDIXMLRepository.existsById(idDatoPadre);
-            boolean existeDetalle = detallesXMLRepository.existsById(idDetalle);
-
-
-            if (!existePadre || !existeDetalle) {
-                respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
-                respuesta.put(KEY_RESULTADO + idDetalle,
-                        "Error de integridad: No existe el CFDI Padre (" + idDatoPadre + ") o el Detalle (" + idDetalle + ") en la base de datos.");
-                continue;
-            }
-
-            // CREACION O ACTUALIZACION
-            RegistroPago registroPago = registroPagoRepository.findByIdDatoCfdiXmlAndIdDetalleXml(idDatoPadre, idDetalle)
-                    .orElse(new RegistroPago());
-
-            if (registroPago.getIdRegistroPago() == null) {
-
-                InfoPagoDTO infoPagoDTO = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
-
-                if (infoPagoDTO == null) {
-                    respuesta.put("Error_Integridad_" + idDetalle,
-                            "No existe información en la BD para el Padre: " + idDatoPadre + " y Detalle: " + idDetalle);
-
-                    continue;
+            try {
+                procesarUnicoCambioCuenta(cambio, idUsuario);
+            } catch (IllegalArgumentException e) {
+                respuesta.put("Error_" + cambio.getId_detalle(), e.getMessage());
+                if (e.getMessage().startsWith("Error de integridad")) {
+                    respuesta.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                    respuesta.put(KEY_MENSAJE, e.getMessage());
                 }
-
-
-                registroPago.setIdDatoCfdiXml(idDatoPadre);
-                registroPago.setIdDetalleXml(idDetalle);
-                registroPago.setEstatus(infoPagoDTO.getEstatus());
-                registroPago.setEstatusSat(infoPagoDTO.getEstatusSat());
-                registroPago.setMontoPago(infoPagoDTO.getMonto());
-                registroPago.setFechaPago(infoPagoDTO.getFechaPagoFull());
             }
+        }
+        return respuesta.isEmpty() ? MAP_EXITO : respuesta;
+    }
 
-            registroPago.setIdDatoCfdiXmlInferior(null);
-            registroPago.setIdUsuarioGeneral(idUsuario);
-            registroPago.setIdFormaPago(formaPago);
-            registroPago.setIdCuentaBancaria(idCuentaBancaria);
-            registroPago.setAdvertencia(advertencia);
-            registroPago.setTipoRegistroPago("XML");  // Por defecto
+    private void procesarUnicoCambioCuenta(GuardadoRegistroPagoDTO.CambioCuentaDTO cambio, Long idUsuario) {
+        Long idDatoPadre = cambio.getId_dato_cfdi_xml_padre();
+        Long idDetalle = cambio.getId_detalle();
 
-            registroPagoRepository.save(registroPago);
+        if (!datosCFDIXMLRepository.existsById(idDatoPadre) || !detallesXMLRepository.existsById(idDetalle)) {
+            throw new IllegalArgumentException("Error de integridad: No existe el CFDI Padre (" + idDatoPadre + ") o el Detalle (" + idDetalle + ")");
         }
 
-        return respuesta.isEmpty() ? MAP_EXITO : respuesta;
+        RegistroPago registroPago = registroPagoRepository.findByIdDatoCfdiXmlAndIdDetalleXml(idDatoPadre, idDetalle)
+                .orElse(new RegistroPago());
+
+        if (registroPago.getIdRegistroPago() == null) {
+            InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
+
+            if (info == null) {
+                throw new IllegalArgumentException("No existe información en la BD para InfoPago. Padre: " + idDatoPadre);
+            }
+
+            registroPago.setIdDatoCfdiXml(idDatoPadre);
+            registroPago.setIdDetalleXml(idDetalle);
+            registroPago.setEstatus(info.getEstatus());
+            registroPago.setEstatusSat(info.getEstatusSat());
+            registroPago.setMontoPago(info.getMonto());
+            registroPago.setFechaPago(info.getFechaPagoFull());
+        }
+
+        registroPago.setIdDatoCfdiXmlInferior(null);
+        registroPago.setIdUsuarioGeneral(idUsuario);
+        registroPago.setIdFormaPago(cambio.getId_forma_pago());
+        registroPago.setIdCuentaBancaria(cambio.getId_cuenta_bancaria());
+        registroPago.setAdvertencia(cambio.getAdvertencia());
+        registroPago.setTipoRegistroPago("XML");
+        registroPagoRepository.save(registroPago);
     }
 
     /**
@@ -464,31 +456,17 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Map<String, Object> respuesta = new HashMap<>();
 
         for (GuardadoRegistroPagoDTO.VinculacionDTO vinculacion : vinculaciones) {
-
-            // MAPEO
             Long idAbonoOriginal = vinculacion.getId_registro_pago();
             Long idDatoPadre = vinculacion.getId_dato_cfdi_xml_padre();
 
             try {
-                if (vinculacion.getCfdis_para_vincular() == null || vinculacion.getCfdis_para_vincular().isEmpty()) {
-                    throw new IllegalArgumentException("No hay lista de CFDIs/Detalles para vincular.");
-                }
-
-                if (idAbonoOriginal != null) {
-                    RegistroPago abonoDB = registroPagoRepository.findById(idAbonoOriginal)
-                            .orElse(new RegistroPago());
-                    if (abonoDB.getIdRegistroPago()!=null){
-                        registroPagoRepository.delete(abonoDB);
-                    }
-                }
-
+                validarDatosEntrada(vinculacion);
 
                 List<InfoPagoDTO> infosParaGuardar = new ArrayList<>();
                 for (Long idAsociado : vinculacion.getCfdis_para_vincular()) {
                     InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idAsociado);
-
                     if (info == null) {
-                        throw new IllegalStateException("No se encontró información base (InfoPago) para el Padre: " + idDatoPadre + " y Detalle: " + idAsociado);
+                        throw new IllegalStateException("Datos no encontrados para Padre: " + idDatoPadre + " y Detalle: " + idAsociado);
                     }
                     infosParaGuardar.add(info);
                 }
@@ -511,14 +489,35 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     registroPagoRepository.save(nuevoRegistro);
                 }
 
+                eliminarAbonoPrevioSiExiste(idAbonoOriginal);
+
             } catch (Exception e) {
                 String llaveError = "Error_Vinculacion_Abono_" + (idAbonoOriginal != null ? idAbonoOriginal : "NULL");
                 respuesta.put(llaveError, e.getMessage());
-
             }
         }
 
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
+    }
+
+    /**
+     *  Mertodo auxiliar que valida que los datos de entrada para vincular sean correctos
+     * @param vinculacion json de vinculacion
+     */
+    private void validarDatosEntrada(GuardadoRegistroPagoDTO.VinculacionDTO vinculacion) {
+        if (vinculacion.getCfdis_para_vincular() == null || vinculacion.getCfdis_para_vincular().isEmpty()) {
+            throw new IllegalArgumentException("No hay lista de CFDIs/Detalles para vincular.");
+        }
+    }
+
+    /**
+     * Metodo auxiliar que elimina un abono si la vinculacion es exitosa
+     * @param idAbonoOriginal el id del abono a eliminar
+     */
+    private void eliminarAbonoPrevioSiExiste(Long idAbonoOriginal) {
+        if (idAbonoOriginal != null) {
+            registroPagoRepository.findById(idAbonoOriginal).ifPresent(registroPagoRepository::delete);
+        }
     }
 
     /**
