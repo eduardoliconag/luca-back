@@ -124,9 +124,9 @@ public class CFDIServiceImpl implements CFDIService{
                 sessionServ.registerSubidaBot(100, totalArchivos, totalArchivos, botId);
 
 
-                // ABRIR EL WEB SOCKET
-                String sesionActual = TenantContext.getCurrentSession();
-                sessionNotifier.devolverSesion(sesionActual);
+//                // ABRIR EL WEB SOCKET
+//                String sesionActual = TenantContext.getCurrentSession();  TODO: web socket
+//                sessionNotifier.devolverSesion(sesionActual);
 
 
                 if (Thread.currentThread().isInterrupted()) {

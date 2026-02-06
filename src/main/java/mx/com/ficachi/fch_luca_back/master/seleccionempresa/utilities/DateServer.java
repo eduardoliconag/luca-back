@@ -20,8 +20,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class DateServer {
 
-    // TODO CHECAR
-
     private final Period year = Period.ofYears(1);
 
     Logger logger = Logger.getLogger(DateServer.class.getName());

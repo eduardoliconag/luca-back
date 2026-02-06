@@ -1042,8 +1042,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-
-
+    /**
+     *  Trae los ids de las facturas mostradas en orden
+     * @return lista de ids
+     */
     private List<Long> obtenerListaDeFacturasDesdeCache() {
         try {
             List<Map<String, Object>> listaCopiadaDeRedis = obtenerListaDesdeCache();
@@ -1348,8 +1350,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-
-
+    /**
+     *  Trae la lista de redis
+     * @return lista de redis
+     */
     private List<Map<String, Object>> obtenerListaDesdeCache() {
         try {
             String cacheKey = getCacheNavegacionKey();

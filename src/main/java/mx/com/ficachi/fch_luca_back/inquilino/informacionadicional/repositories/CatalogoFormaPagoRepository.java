@@ -16,8 +16,10 @@ public interface CatalogoFormaPagoRepository extends JpaRepository<CatalogoForma
 
     @Transactional(readOnly = true)
     @Query(value = """
-            SELECT id_forma_pago, CONCAT(id_forma_pago, ' - ', descripcion) as clave_descripcion FROM fch_luca_general.catalogo_forma_pago
-            WHERE (:filtro IS NULL OR CONCAT(id_forma_pago, ' - ', descripcion) LIKE CONCAT('%', :filtro, '%'))
+            SELECT id_forma_pago, CONCAT(id_forma_pago, ' - ', descripcion) as clave_descripcion
+            FROM fch_luca_general.catalogo_forma_pago
+            WHERE id_forma_pago <> '00' -- Excluimos el ID 00
+             AND (:filtro IS NULL OR CONCAT(id_forma_pago, ' - ', descripcion) LIKE CONCAT('%', :filtro, '%'))
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerFormasPago(@Param("filtro") String filtro, Pageable pageable);
 
