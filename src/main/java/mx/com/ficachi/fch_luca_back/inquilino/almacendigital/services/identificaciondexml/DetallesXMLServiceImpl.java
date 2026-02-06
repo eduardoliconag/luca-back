@@ -925,10 +925,14 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
-
-
-
-@Override
+    /**
+     * Metodo para el carrusel, enviar los datos del detalle
+     * @param idFacturaActual factura en la que esta
+     * @param izquierda si es true
+     * @param derecha
+     * @return
+     */
+    @Override
     public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha) {
         if (idFacturaActual == null || idFacturaActual == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "ID de factura vacío");
@@ -1071,6 +1075,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
+    /**
+     * Trae la llave para acceder a REDIS
+     */
     private String getCacheNavegacionKey() {
         String correo = TenantContext.getCurrentUser();
         String rfcUsuario = TenantContext.getCurrentTenant();
@@ -1317,6 +1324,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Obtiene el total de cfdis en la bd q corresponden al mes y año y cuantos de esos estan verificados
+     * @return json
+     */
     @Override
     public Map<String, Object> obtenerEstadisticasCache() {
         try {
@@ -1377,6 +1388,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Virifica todas las facturas que estan en la lista de redis
+     * @return Mapa de estados
+     */
     @Override
     public Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request) {
         if (idsFacturas == null || idsFacturas.isEmpty()) {
@@ -1394,6 +1409,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Guarda lo de redis en la base de datos y borra el cache, menos la lista de facturas
+     * @return mapa de estados
+     */
     @Override
     public Map<String, Object> guardadoAutomatico() {
         Map<String, Object> respuesta = Map.of();
@@ -1417,6 +1436,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Guarda lo de redis en la base de datos y borra el cache de redis
+     * @return mapa de estado
+     */
     @Override
     public Map<String, Object> finalizar() {
         Map<String, Object> respuesta = Map.of();
@@ -1441,6 +1464,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
+    /**
+     * Borra lo del cache de redis sin guardar en la base de datos
+     * @return
+     */
     @Override
     public Map<String, Object> descartarCambios() {
         try {
@@ -1459,6 +1486,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
 
+    /**
+     * metodo helper
+     */
     private void guardarEstatusRedisADB(){
         Map<Integer, List<Long>> mapaEstatus = new HashMap<>();
         List<Integer> estatusPosibles = List.of(0, 1, 2, 3, 4);
@@ -1470,6 +1500,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         logger.log(Level.INFO, "Estatus guardados correctamente");
     }
 
+    /**
+     * Metodo helper
+      * @return
+     */
     @Transactional
     protected Map<String, Object> guardarCentrosCostoDB() {
         int cambiosAplicados = 0;

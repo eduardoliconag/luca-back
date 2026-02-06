@@ -106,12 +106,17 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
                 AND (
                     (
+                       /* CONDICION 1: EL PADRE CUMPLE LOS FILTROS DIRECTAMENTE */
                        (:fechaInicio IS NULL OR dcx.fecha_emision BETWEEN :fechaInicio AND :fechaFin)
                        AND :forma IS NULL 
-                       AND :emisor IS NULL
+                       AND (:emisor IS NULL 
+                            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                       )
                     )
                     OR
                     (
+                       /* CONDICION 2: EL PADRE SE SELECCIONA PORQUE TIENE UN HIJO QUE CUMPLE */
                        EXISTS (
                            SELECT 1 
                            FROM jerarquia_cfdi j_sub
@@ -137,7 +142,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin
     );
-
 
 
     @Transactional(readOnly = true)

@@ -317,7 +317,11 @@ SELECT
             OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
         )
         AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
-        AND (:tipo IS NULL OR dcx.tipo_comprobante = :tipo)
+        AND (
+             (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
+             OR
+             (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
+        )        
         AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
         AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
         AND (:producto IS NULL OR EXISTS (
@@ -423,7 +427,11 @@ SELECT
             OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
         )
         AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
-        AND (:tipo IS NULL OR dcx.tipo_comprobante = :tipo)
+        AND (
+             (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
+             OR
+             (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
+        )         
         AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
         AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
         AND (:producto IS NULL OR EXISTS (
