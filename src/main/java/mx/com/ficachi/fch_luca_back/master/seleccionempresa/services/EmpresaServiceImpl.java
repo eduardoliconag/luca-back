@@ -299,16 +299,16 @@ public class EmpresaServiceImpl implements EmpresaService{
                             new ArrayList<>(List.of(TIPOREGIMEN_ID, USUARIOGENERAL_ID))));
                     altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
                             new ArrayList<>(List.of(TIPOREGIMEN_REGIMENFISCAL))));
-                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
-                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
+//                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
+//                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase(CADENA_MORAL)) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
                             new ArrayList<>(List.of(USUARIOGENERAL_ID))));
-                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
-                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
+//                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
+//                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 }
             }

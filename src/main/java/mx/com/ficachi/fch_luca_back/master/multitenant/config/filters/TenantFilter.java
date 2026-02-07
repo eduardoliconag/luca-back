@@ -62,7 +62,7 @@ public class TenantFilter extends OncePerRequestFilter {
                 TenantContext.setCurrentInteraction(true);
             }
 
-            asignarTenantDelUsuarioActual();
+            asignarTenantDelUsuarioActual(uri);
             filterChain.doFilter(request, response);
 
         } catch (Exception e) {
@@ -77,7 +77,7 @@ public class TenantFilter extends OncePerRequestFilter {
     /**
      * Se encarga de avisarle a TennatContext cual es el Tenant que esta usando la solicitud actual.
      */
-    private static void asignarTenantDelUsuarioActual() {
+    private static void asignarTenantDelUsuarioActual(String uri) {
         if (TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()) == null) {
 
             log.log(Level.INFO, TENANTCONTEXT_DEFAULT);

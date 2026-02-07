@@ -24,7 +24,7 @@ public interface ConexionSAT {
 
     Map<String, Object> detenerBot();
 
-    Map<String, Object> buscarCredenciales();
+    Map<String, Object> buscarCredenciales(Long idEmpresa);
 
     Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado) throws IOException;
 

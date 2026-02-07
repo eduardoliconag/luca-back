@@ -780,4 +780,12 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             
             """, nativeQuery = true)
     String obtenerRazonSocialConRegimenSocietario(@Param("url") String url );
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT p.rfc  FROM fch_luca_general.empresas e
+            join fch_luca_general.personas p ON e.id_persona = p.id_persona
+            where e.id_empresa = :idEmpresa
+            """, nativeQuery = true)
+    String obtenerRfcPorId(Long idEmpresa);
 }

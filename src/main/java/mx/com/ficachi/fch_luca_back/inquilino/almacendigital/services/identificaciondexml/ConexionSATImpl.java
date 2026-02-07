@@ -63,13 +63,12 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>0 - Ambos archivos encontrados.</li>
      *  <li>4 - Error o archivos no encontrados.</li>
      */
-    @Override
-    public Map<String, Object> buscarCredenciales() {
+    public Map<String, Object> buscarCredenciales(Long idEmpresa) {
         // Inicialización de variables para almacenar la llave, el certificado y el estado
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
-        String rfc = TenantContext.getCurrentRfc();
+        String rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
 
         try {
             // Obtiene las rutas de la llave y el certificado desde la base de datos
