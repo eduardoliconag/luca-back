@@ -27,7 +27,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> obtenerDatosXML(Long idDetalleXML);
 
-    Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML, HttpServletRequest request);
+    Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML, String periodo, HttpServletRequest request);
 
     Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato, boolean confirmar);
 

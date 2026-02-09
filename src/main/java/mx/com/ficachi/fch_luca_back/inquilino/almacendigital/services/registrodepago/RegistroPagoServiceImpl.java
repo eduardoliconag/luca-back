@@ -79,12 +79,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         String metodo = (String) filtrosMap.get("metodo");
         String forma = (String) filtrosMap.get("forma");
 
-        List<LocalDateTime> fechas = buscarPorMes(ejercicio, periodo);
-        LocalDateTime fechaInicio = fechas.get(0);
-        LocalDateTime fechaFin = fechas.get(1);
-
         // 1. CALCULAR PAGINACIÓN
-        long totalPadres = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor, fechaInicio, fechaFin);
+        long totalPadres = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor);
 
         int ultimaPaginaDePadres = (totalPadres == 0) ? 0 : (int) ((totalPadres - 1) / size);
         if (page > ultimaPaginaDePadres) {
@@ -97,8 +93,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         if (totalPadres > 0) {
             Pageable pageable = PageRequest.of(page, size);
             List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(
-                    uso, metodo, forma, emisor, fechaInicio, fechaFin, pageable
-            );
+                    uso, metodo, forma, emisor, pageable);
             listaXml = hacerModificable(listaOriginal);
         }
 
@@ -125,7 +120,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         // 5. HUERFANOS
         if (page == ultimaPaginaDePadres) {
-            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, fechaInicio, fechaFin, uso, metodo);
+            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, uso, metodo);
 
             if (!listaHuerfanos.isEmpty()) {
                 List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);

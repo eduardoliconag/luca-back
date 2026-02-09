@@ -71,7 +71,7 @@ async function main() {
 async function iniciarNavegador() {
     // Lanza una nueva instancia del navegador Puppeteer con opciones personalizadas
     const browser = await puppeteer.launch({
-        headless: true, // Modo visible para depuración (cambiar a true para ejecución en segundo plano)
+        headless: false, // Modo visible para depuración (cambiar a true para ejecución en segundo plano)
         args: [
             `--disable-extensions`, // Desactiva todas las extensiones para evitar conflictos
             `--no-sandbox`, // Permite ejecutar Puppeteer sin restricciones de seguridad (necesario en algunos entornos)

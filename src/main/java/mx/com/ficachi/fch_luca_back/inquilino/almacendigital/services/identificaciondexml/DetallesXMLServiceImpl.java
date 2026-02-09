@@ -693,11 +693,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      *
      */
     @Override
-    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, HttpServletRequest request) {
+    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, HttpServletRequest request) {
 
         try {
             if (idXMLCambiarEstatus == null) {
-                return cambiarEstatusTodos(nuevoEstatus, request);
+                return cambiarEstatusTodos(nuevoEstatus, periodo, request);
             }
             procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
 
@@ -735,9 +735,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * Metodo auxiliar que verifica todos los xml en la db y en redis con estatus 1
      * @return estatus
      */
-    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, HttpServletRequest request) {
+    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo, HttpServletRequest request) {
         try {
-            List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes();
+            List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(periodo);
 
             ids.forEach(id -> {
                 Integer estatusActual = obtenerEstatusAnterior(id);
