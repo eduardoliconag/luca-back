@@ -1325,7 +1325,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     /**
-     * Obtiene el total de cfdis en la bd q corresponden al mes y año y cuantos de esos estan verificados
+     * Obtiene el total de cfdis en la bd q corresponden al mes y año y cuantos de esos están verificados
      * @return json
      */
     @Override
@@ -1515,7 +1515,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
             for (CentroCostoDTO cambio : listaRedis) {
                 Long idDetalle = cambio.getIdDetalle();
-                Long idCentroCosto = cambio.getIdCentroCosto(); // Puede ser null si se desasignó
+                Long idCentroCosto = cambio.getIdCentroCosto(); // Puede ser null si se des asignó
 
                 // Validación de existencia (Opcional, pero recomendada)
                 if (idDetalle != null) {
@@ -1527,7 +1527,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             cacheTemporalRedis.borrarListaCentrosCostosRedis();
 
         }catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al aplicar cambios de Redis: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, String.format("Error al aplicar cambios de Redis: %s", e.getMessage()));
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, "Error al guardar: " + e.getMessage());
         }
         logger.log(Level.INFO, "Centros de costo guardados correctamente");

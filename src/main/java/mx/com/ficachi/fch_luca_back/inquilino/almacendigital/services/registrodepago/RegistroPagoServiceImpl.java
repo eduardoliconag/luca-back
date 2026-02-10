@@ -22,9 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.time.YearMonth;
-import java.time.LocalTime;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -72,8 +69,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         int page = filtrosMap.get("page") != null ? ((Number) filtrosMap.get("page")).intValue() : 0;
         int size = 50;
 
-        String ejercicio = (String) filtrosMap.get("ejercicio");
-        String periodo = (String) filtrosMap.get("periodo");
         String emisor = (String) filtrosMap.get("emisor");
         String uso = (String) filtrosMap.get("uso");
         String metodo = (String) filtrosMap.get("metodo");
@@ -212,24 +207,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         return listaResultado;
     }
 
-
-    /**
-     * Metodo que devuelve el periodo de un periodo especificado
-     *
-     * @param anio ejerciio
-     * @param mes  periodo
-     * @return map de Tiempos
-     */
-    public List<LocalDateTime> buscarPorMes(String anio, String mes) {
-        int year = anio != null ? Integer.parseInt(anio) : 0;
-        int month = mes != null ? Integer.parseInt(mes) : 0;
-
-        YearMonth anioMes = YearMonth.of(year, month);
-        LocalDateTime fechaInicio = anioMes.atDay(1).atStartOfDay();
-        LocalDateTime fechaFin = anioMes.atEndOfMonth().atTime(LocalTime.MAX);
-        return List.of(fechaInicio, fechaFin);
-    }
-
     /**
      * Metodo que devuelve la lista de cuentas bancarias que tiene la empresa en un pageable
      *
@@ -248,20 +225,23 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     }
 
     /**
-     * Metodo que permite guardar los camios registrados en el sub-modulo
-     * Ejecuta cada accion del json y la respuesta la añade a un mapa para poder realizar las acciones individualmente sin afectar a las demas
+     * Metodo que permite guardar los cambios registrados en el submódulo
+     * Ejecuta cada acción del json y la respuesta la añade a un mapa para poder realizar las acciones individualmente sin afectar a las demás
      *
      * @param guardadoRegistroPagoDTO Objeto especial para el guardado
-     * @return mapa de estados multiple por accion
+     * @return mapa de estados multiple por acción
      */
+    @Transactional
     @Override
     public Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO) {
         Map<String, Object> respuesta = new HashMap<>();
+        List<Long> datosPadre = new ArrayList<>();
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
-        respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario));
-        respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario));
-        respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(guardadoRegistroPagoDTO.getCambioCuenta(), idUsuario));
-        respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario));
+        respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario, datosPadre));
+        respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario, datosPadre));
+        respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(guardadoRegistroPagoDTO.getCambioCuenta(), idUsuario, datosPadre));
+        respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario, datosPadre));
+        respuesta.put("Saldo Guardado: ", datosPadre);
         String respuetaString = respuesta.toString();
         logger.log(Level.INFO, respuetaString);
         return respuesta;
@@ -271,16 +251,17 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * Se realiza el cambio de cuentas, se mapea el json, se verifica que los datos a mover si existen
      * Actualiza o crea el Registro de pago para que tenga asignada la cuenta bancaria que el usuario le dio
      *
-     * @param cambioCuentas DTO especial que contiene la informacion necesaria para guardar la cuenta
-     * @param idUsuario     usuario que realizo la accion
+     * @param cambioCuentas DTO especial que contiene la información necesaria para guardar la cuenta
+     * @param idUsuario     usuario que realizo la acción
      * @return mapa de estado
      */
-    private Map<String, Object> guardarCambiosCuentas(List<GuardadoRegistroPagoDTO.CambioCuentaDTO> cambioCuentas, Long idUsuario) {
+    private Map<String, Object> guardarCambiosCuentas(List<GuardadoRegistroPagoDTO.CambioCuentaDTO> cambioCuentas,
+                                                      Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
 
         for (GuardadoRegistroPagoDTO.CambioCuentaDTO cambio : cambioCuentas) {
             try {
-                procesarUnicoCambioCuenta(cambio, idUsuario);
+                procesarUnicoCambioCuenta(cambio, idUsuario, datosPadre);
             } catch (IllegalArgumentException e) {
                 respuesta.put("Error_" + cambio.getId_detalle(), e.getMessage());
                 if (e.getMessage().startsWith("Error de integridad")) {
@@ -292,7 +273,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
     }
 
-    private void procesarUnicoCambioCuenta(GuardadoRegistroPagoDTO.CambioCuentaDTO cambio, Long idUsuario) {
+    private void procesarUnicoCambioCuenta(GuardadoRegistroPagoDTO.CambioCuentaDTO cambio, Long idUsuario, List<Long> datosPadre) {
         Long idDatoPadre = cambio.getId_dato_cfdi_xml_padre();
         Long idDetalle = cambio.getId_detalle();
 
@@ -312,7 +293,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
             registroPago.setIdDatoCfdiXml(idDatoPadre);
             registroPago.setIdDetalleXml(idDetalle);
-            registroPago.setEstatus(info.getEstatus());
+            registroPago.setEstatus(1);
             registroPago.setEstatusSat(info.getEstatusSat());
             registroPago.setMontoPago(info.getMonto());
             registroPago.setFechaPago(info.getFechaPagoFull());
@@ -325,18 +306,22 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         registroPago.setAdvertencia(cambio.getAdvertencia());
         registroPago.setTipoRegistroPago("XML");
         registroPagoRepository.save(registroPago);
+        if(!datosPadre.contains(idDatoPadre)){
+            datosPadre.add(idDatoPadre);
+        }
     }
 
     /**
      * Metodo usado para dar de alta o editar un abono
      * Se mapean los datos del JSON
-     * Se decide si es actualizacion o crea el abono
+     * Se decide si es actualización o crea el abono
      *
      * @param altaAbonos objeto con los datos necesarios para los abonos
      * @param idUsuario  usuario que crea el registro
      * @return mapa de estado
      */
-    private Map<String, Object> darAltaAbono(List<GuardadoRegistroPagoDTO.AltaAbonoDTO> altaAbonos, Long idUsuario) {
+    private Map<String, Object> darAltaAbono(List<GuardadoRegistroPagoDTO.AltaAbonoDTO> altaAbonos,
+                                             Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
         for (GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbono : altaAbonos) {
             try {
@@ -350,8 +335,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 Long idRegistroPago = altaAbono.getId_registro_pago();
 
                 // CREACION o CAPTURA
-
-
                 RegistroPago registroPago;
                 if (idRegistroPago == null) { // Es un nuevo abono
                     registroPago = new RegistroPago();
@@ -373,7 +356,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
 
                 registroPagoRepository.save(registroPago);
-
+                if(!datosPadre.contains(idDatoPadre)){
+                    datosPadre.add(idDatoPadre);
+                }
             } catch (Exception e) {
                 respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
                 respuesta.put(KEY_MENSAJE, e.getMessage());
@@ -391,7 +376,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * @param idUsuario      usuario que crea el registro
      * @return mapa de estado
      */
-    private Map<String, Object> cambiarStatus(List<GuardadoRegistroPagoDTO.CambioEstatusDTO> cambiosEstatus, Long idUsuario) {
+    private Map<String, Object> cambiarStatus(List<GuardadoRegistroPagoDTO.CambioEstatusDTO> cambiosEstatus,
+                                              Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
         for (GuardadoRegistroPagoDTO.CambioEstatusDTO cambio : cambiosEstatus) {
             // MAPEO
@@ -400,11 +386,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             Integer nuevoEstatus = cambio.getEstatus();
 
             try {
-
                 // CREACION O ACTUALIZACION
                 RegistroPago registroPago = registroPagoRepository.findByIdDatoCfdiXmlAndIdDetalleXml(idDatoPadre, idDetalle)
                         .orElse(new RegistroPago());
-
 
                 if (registroPago.getIdRegistroPago() == null) {
                     InfoPagoDTO infoPago = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
@@ -431,7 +415,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
 
                 registroPagoRepository.save(registroPago);
-
+                if(!datosPadre.contains(idDatoPadre)){
+                    datosPadre.add(idDatoPadre);
+                }
             } catch (Exception e) {
                 respuesta.put("Error_Detalle_" + idDetalle, "Fallo al procesar: " + e.getMessage());
 
@@ -446,8 +432,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * @param idUsuario usuario que realizo el registro
      * @return mapa de estado
      */
-    @Transactional
-    protected Map<String, Object> vincularCFDIs(List<GuardadoRegistroPagoDTO.VinculacionDTO> vinculaciones, Long idUsuario) {
+    protected Map<String, Object> vincularCFDIs(List<GuardadoRegistroPagoDTO.VinculacionDTO> vinculaciones,
+                                                Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
 
         for (GuardadoRegistroPagoDTO.VinculacionDTO vinculacion : vinculaciones) {
@@ -476,7 +462,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     nuevoRegistro.setMontoPago(info.getMonto());
                     nuevoRegistro.setFechaPago(info.getFechaPagoFull());
                     nuevoRegistro.setTipoRegistroPago("XML");
-                    nuevoRegistro.setEstatus(info.getEstatus());
+                    nuevoRegistro.setEstatus(1);
                     nuevoRegistro.setEstatusSat(info.getEstatusSat());
                     nuevoRegistro.setAdvertencia(vinculacion.getAdvertencia());
                     nuevoRegistro.setIdDatoCfdiXmlInferior(null);
@@ -485,6 +471,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
 
                 eliminarAbonoPrevioSiExiste(idAbonoOriginal);
+                if(!datosPadre.contains(idDatoPadre)){
+                    datosPadre.add(idDatoPadre);
+                }
 
             } catch (Exception e) {
                 String llaveError = "Error_Vinculacion_Abono_" + (idAbonoOriginal != null ? idAbonoOriginal : "NULL");
@@ -493,6 +482,25 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         }
 
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
+    }
+
+    public Map<String, Object> calcularSaldo(Map<String, Object> respuesta){
+        Map<String, Object> response = new HashMap<>(respuesta);
+        List<Long> datosPadre = (List<Long>) respuesta.get("Saldo Guardado: ");
+        Map<Long, BigDecimal> saldos = new HashMap<>();
+        for(Long datoPadre : datosPadre){
+            BigDecimal total = registroPagoRepository.getMontoPagoByIdRegistroPago(datoPadre);
+            total = total != null ? total : BigDecimal.ZERO;
+            BigDecimal montoPagado = datosCFDIXMLRepository.obtenerTotalDatos(datoPadre);
+            montoPagado = montoPagado != null ? montoPagado : BigDecimal.ZERO;
+            if(total.compareTo(montoPagado) >= 0){
+                datosCFDIXMLRepository.reciboLiquidado(datoPadre);
+            }
+            datosCFDIXMLRepository.settearSaldoPagado(total, datoPadre);
+            saldos.put(datoPadre, total);
+        }
+        response.put("Saldo Guardado: ", saldos);
+        return response;
     }
 
     /**

@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.lang.annotation.Target;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -551,7 +553,6 @@ SELECT
     void modificarVariosEstatus(@Param("listaIds") List<Long> listaIds,
                                 @Param("estatus") Integer estatus);
 
-
     @Modifying
     @Transactional
     @Query(value = """
@@ -563,4 +564,25 @@ SELECT
         """, nativeQuery = true)
     List<Long> obtenerIdsProductosDeFactura(@Param("idDato") Long idDato);
 
+    @Transactional (readOnly = true)
+    @Query(value = """
+            SELECT total
+            FROM datos_cfdi_xml
+            WHERE id_dato_cfdi_xml = :idDato
+            """, nativeQuery = true)
+    BigDecimal obtenerTotalDatos(@Param("idDato") Long idDato);
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE datos_cfdi_xml SET saldo_pago = :montoPagado WHERE id_dato_cfdi_xml = :idDato
+            """, nativeQuery = true)
+    void settearSaldoPagado(@Param("montoPagado") BigDecimal montoPagado, @Param("idDato") Long idDato);
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE datos_cfdi_xml SET estatus_pago = 1 WHERE id_dato_cfdi_xml = :idDato
+            """, nativeQuery = true)
+    void reciboLiquidado(@Param("idDato") Long idDato);
 }

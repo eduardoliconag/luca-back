@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -369,7 +370,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     Page<Map<String, Object>> obtenerCuentasBancarias(Pageable pageable);
 
     @Query(value = """
-
             SELECT
                 padre.id_dato_cfdi_xml AS idDatoCfdiXml,
                 dx.id_detalle_xml AS idDetalleXml,
@@ -394,5 +394,11 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         """, nativeQuery = true)
     InfoPagoDTO obtenerInfoPago(@Param("idDato") Long idDato,
                                 @Param("idDetalle") Long idDetalle);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT sum(monto_pago) FROM registro_pago where id_dato_cfdi_xml = :idDato and estatus = 1
+            """, nativeQuery = true)
+    BigDecimal getMontoPagoByIdRegistroPago(Long idDato);
 
 }

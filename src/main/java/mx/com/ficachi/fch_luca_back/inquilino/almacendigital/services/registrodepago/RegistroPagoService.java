@@ -11,10 +11,11 @@ public interface RegistroPagoService {
 
     List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
-
     Map<String, Object> obtenerCuentasBancarias(int page);
 
     Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO);
+
+    Map<String, Object> calcularSaldo(Map<String, Object> respuesta);
 
     Map<String, Object> eliminarAbono (Long idRegistroPago);
 }

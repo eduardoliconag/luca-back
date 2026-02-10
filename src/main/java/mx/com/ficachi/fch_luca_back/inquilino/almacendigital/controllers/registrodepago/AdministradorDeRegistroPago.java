@@ -88,6 +88,7 @@ public class AdministradorDeRegistroPago {
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
             Map<String, Object> respuesta = registroPagoService.guardarCambios(guardadoRegistroPagoDTO);
+            respuesta = registroPagoService.calcularSaldo(respuesta);
 
             int contadorErrores = 0;
             boolean existeError = false;
@@ -110,8 +111,6 @@ public class AdministradorDeRegistroPago {
             } else {
                 return ResponseEntity.ok().body(respuesta);
             }
-
-
 
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
