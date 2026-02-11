@@ -27,13 +27,10 @@ public class TenantFilter extends OncePerRequestFilter {
     static Logger log = Logger.getLogger(TenantFilter.class.getName());
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain)
-            throws  java.io.IOException {
-
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain filterChain) throws  java.io.IOException {
         try {
-            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autentación de la solicitud.
+            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autenticación de la solicitud.
 
             String uri = request.getRequestURI();
 

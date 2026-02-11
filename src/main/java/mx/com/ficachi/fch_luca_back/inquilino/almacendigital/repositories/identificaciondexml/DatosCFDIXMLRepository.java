@@ -582,7 +582,7 @@ SELECT
     @Modifying
     @Transactional
     @Query(value = """
-            UPDATE datos_cfdi_xml SET estatus_pago = 1 WHERE id_dato_cfdi_xml = :idDato
+            UPDATE datos_cfdi_xml SET estatus_pago = :pagado WHERE id_dato_cfdi_xml = :idDato
             """, nativeQuery = true)
-    void reciboLiquidado(@Param("idDato") Long idDato);
+    void reciboLiquidado(@Param("idDato") Long idDato, @Param("pagado") int pagado);
 }

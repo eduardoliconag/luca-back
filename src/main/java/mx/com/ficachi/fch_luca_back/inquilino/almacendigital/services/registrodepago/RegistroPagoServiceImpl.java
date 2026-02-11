@@ -493,15 +493,28 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             total = total != null ? total : BigDecimal.ZERO;
             BigDecimal montoPagado = datosCFDIXMLRepository.obtenerTotalDatos(datoPadre);
             montoPagado = montoPagado != null ? montoPagado : BigDecimal.ZERO;
-            if(total.compareTo(montoPagado) >= 0){
-                datosCFDIXMLRepository.reciboLiquidado(datoPadre);
-            }
+            int pagado = esPagado(total, montoPagado) ? 1 : 0;
+            datosCFDIXMLRepository.reciboLiquidado(datoPadre, pagado);
             datosCFDIXMLRepository.settearSaldoPagado(total, datoPadre);
             saldos.put(datoPadre, total);
         }
         response.put("Saldo Guardado: ", saldos);
         return response;
     }
+
+    private static final BigDecimal TOLERANCIA = new BigDecimal("1.00");
+
+    private boolean esPagado(BigDecimal totalFactura, BigDecimal totalPagado) {
+        if (totalFactura == null) totalFactura = BigDecimal.ZERO;
+        if (totalPagado == null) totalPagado = BigDecimal.ZERO;
+
+        // pendiente = total - pagado
+        BigDecimal pendiente = totalFactura.subtract(totalPagado).abs();
+
+        // si la diferencia absoluta <= 1.00, ya es pagado
+        return pendiente.compareTo(TOLERANCIA) <= 0;
+    }
+
 
     /**
      *  Mertodo auxiliar que valida que los datos de entrada para vincular sean correctos

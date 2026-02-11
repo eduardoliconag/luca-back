@@ -5,24 +5,18 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPa
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @Repository
 public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long> {
-
-    boolean existsByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(Long idPadre, Long idHijo);
-
-    Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDatoCfdiXmlInferior(Long idDatoCfdiXml, Long idDatoCfdiXmlInferior);
 
     Optional<RegistroPago> findByIdDatoCfdiXmlAndIdDetalleXml(Long idDatoCfdiXml, Long idDetalleXml);
 
@@ -50,6 +44,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
         WHERE
             dcx.estatus = 3
             AND dcx.tipo_comprobante = "I"
+            AND (dcx.estatus_pago = 0 or dcx.estatus_pago is null)
             AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
             AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
             AND (
@@ -95,6 +90,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             WHERE
                 dcx.estatus = 3
                 AND dcx.tipo_comprobante = 'I'
+                AND (dcx.estatus_pago = 0 or dcx.estatus_pago is null)
             
                 /* FILTROS PRINCIPALES */
                 AND ( :uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso )

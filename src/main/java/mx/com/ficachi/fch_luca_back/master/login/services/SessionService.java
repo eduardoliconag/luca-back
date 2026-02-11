@@ -135,15 +135,15 @@ public class SessionService {
     }
 
     /**
-     * Registra en redis el correo del usuario que se esta loggeando con 2 diferentes token.
-     * @param email Correo del usuario que se loggea.
+     * Registra en redis el correo del usuario que se está logueando con 2 diferentes tókenes.
+     * @param email Correo del usuario que se loguea.
      * @param tempToken Token temporal que se va a guardar en redis.
-     * @param mnToken Token mian que se va a guardar en redis.
+     * @param mnToken Token main que se va a guardar en redis.
      */
-    public void registerSession(String email, String tempToken, String mnToken) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + TEMPORAL, tempToken,
+    public void registerSession(String email, String uuid, String tempToken, String mnToken) {
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + uuid + TEMPORAL, tempToken,
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + uuid + MAIN, mnToken,
                 TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 

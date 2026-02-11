@@ -11,6 +11,7 @@ import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -44,8 +45,6 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         setAuthenticationManager(authenticationManager);
     }
 
-    public static final Map<String, Integer> mapaDeSesiones = new HashMap<>();
-
     /**
      * Recibe la solicitud para luego extraer los datos y crear un objeto de tipo Usuario y finalizar autenticando
      * estos datos.
@@ -55,8 +54,8 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             throws AuthenticationException {
 
         Usuario user;
-        String correo = null;
-        String password = null;
+        String correo;
+        String password;
 
         try {
             user = new ObjectMapper().readValue(request.getInputStream(), Usuario.class);
@@ -64,9 +63,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             password = user.getPassword();
 
         } catch (IOException e) {
-            Map<String, Object> body = new HashMap<>();
-            body.put(KEY_ERROR, e);
-            log.log(Level.SEVERE, e.getMessage(), e);
+            throw new BadCredentialsException("Error leyendo credenciales", e);
         }
 
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(correo, password);
@@ -83,9 +80,11 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         String correo = ((User) authResult.getPrincipal()).getUsername();
         String ua = request.getHeader(CADENA_USERAGENT);
         String ip = request.getHeader("X-Forwarded-For");
+
         if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
         List<Object> sesiones = sessionServ.getSessions(correo);
         int current = (sesiones != null) ? sesiones.size() : 0;
+
         if (current >= 2) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(TIPODECONTENIDO_JSON);
@@ -106,14 +105,14 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
         String tokenMn = TokenJwtConfig.generateMainToken(correo);
 
-        sessionServ.registerSession(correo + uuid, tokenTemp, tokenMn);
+        sessionServ.registerSession(correo, uuid, tokenTemp, tokenMn);
         Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
         sessionServ.registerPermisos(correo, permisos);
         sessionServ.addSession(correo, uuid);
 
         if (current == 1) {
             String sessionA = sessionServ.getPrimarySessionFromList(correo); // LINDEX 0
-            if (sessionA != null) {
+            if (sessionA != null && !sessionA.isEmpty()) {
                 Map<String, Object> infoB = Map.of("ip", ip, "ua", ua);
                 sessionNotifier.notificarOtraSesion(correo, sessionA, uuid, infoB);
                 tiempoDeGraciaSesionA(correo, sessionA, response);
@@ -129,7 +128,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         if (sessionServ.getFusionToken(correo + uuid)
                 .equals(SessionService.getCookieValue(request, TOKEN_FUSION))) {
-            log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesion iniciada.");
+            log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesión iniciada.");
         }
 
         Map<String, Object> body = new HashMap<>();
