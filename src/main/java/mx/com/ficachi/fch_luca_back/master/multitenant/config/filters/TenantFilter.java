@@ -12,9 +12,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext.getCurrentUser;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 import static org.springframework.web.util.WebUtils.getCookie;
 
@@ -31,18 +33,20 @@ public class TenantFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws  java.io.IOException {
         try {
             String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autenticación de la solicitud.
-
+            if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) {
+                sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
+                return;
+            }
             String uri = request.getRequestURI();
 
             // Endpoints públicos sin autenticación
-            if (uri.contains("/ws")  || uri.contains("/forgot-password")
-                    || uri.contains("/validation-code")|| uri.contains("/inactividad") || uri.contains("/sesion-activa")) {
-                filterChain.doFilter(request, response);
-                return;
-            }
-            if(uri.contains("/reset-password")) {
-                String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
-                TenantContext.setCurrentUser(tokenRecuperacion);
+            if (endpointPublico(uri)) {
+
+                if(uri.contains("/reset-password")) {
+                    String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
+                    TenantContext.setCurrentUser(tokenRecuperacion);
+                }
+
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -52,12 +56,9 @@ public class TenantFilter extends OncePerRequestFilter {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 return;
             }
+
             String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
             asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
-
-            if(!request.getRequestURI().contains("/token/generar")){ // Validación para saber si la Última solicitud fue hecha por una interacción del usuario.
-                TenantContext.setCurrentInteraction(true);
-            }
 
             asignarTenantDelUsuarioActual(uri);
             filterChain.doFilter(request, response);
@@ -71,24 +72,44 @@ public class TenantFilter extends OncePerRequestFilter {
         }
     }
 
-    /**
-     * Se encarga de avisarle a TennatContext cual es el Tenant que esta usando la solicitud actual.
-     */
-    private static void asignarTenantDelUsuarioActual(String uri) {
-        if (TenantContext.getListaDeConexiones().get(TenantContext.getCurrentUser()) == null) {
-
-            log.log(Level.INFO, TENANTCONTEXT_DEFAULT);
-            TenantContext.setCurrentInteraction(true);
-            TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
-        } else {
-            log.log(Level.INFO, TENANTCONTEXT_LISTADO);
-            TenantContext.setCurrentTenant(TenantContext.getListaDeConexiones().get(
-                    TenantContext.getCurrentUser()));
-        }
+    private boolean endpointPublico(String uri){
+        return uri.contains("/ws")
+                || uri.contains("/forgot-password")
+                || uri.contains("/validation-code")
+                || uri.contains("/inactividad")
+                || uri.contains("/sesion-activa");
     }
 
     /**
-     * Se encarga de avisarle a TenantContext cual es el correo de quien envio la solicitud.
+     * Se encarga de avisarle a TenatContext cual es el Tenant que esta usando la solicitud actual.
+     */
+    private static void asignarTenantDelUsuarioActual(String uri) {
+        Map<String, String> conexiones = TenantContext.getListaDeConexiones();
+        String usuario = getCurrentUser();
+
+        if(conexiones == null || usuario == null) {
+            log.log(Level.INFO, TENANTCONTEXT_DEFAULT);
+            TenantContext.setCurrentInteraction(true);
+            TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
+            return;
+        }
+
+        String tenant = conexiones.get(usuario);
+
+        if (tenant == null) {
+            log.log(Level.INFO, TENANTCONTEXT_DEFAULT);
+            TenantContext.setCurrentInteraction(true);
+            TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
+            return;
+        }
+
+        log.log(Level.INFO, TENANTCONTEXT_LISTADO);
+        TenantContext.setCurrentTenant(tenant);
+
+    }
+
+    /**
+     * Se encarga de avisarle a TenantContext cuál es el correo de quien envío la solicitud.
      * @param url Dirección del End-Point al que se dirige la solicitud.
      * @param token Cadena que contiene un token especial para cuando la solicitud es de reconexión.
      */
@@ -97,16 +118,12 @@ public class TenantFilter extends OncePerRequestFilter {
             log.log(Level.INFO, TENANTCONTEXT_RECONEXION);
             int firstAt = token.indexOf(CARACTER_ARROBA);
             int secondAt = token.indexOf(CARACTER_ARROBA, firstAt + 1);
-
             TenantContext.setCurrentUserByCorreo(token.substring(0, secondAt));
-        } else {
-            if(url.contains("/token/generar")){
-                log.log(Level.INFO, TENANTCONTEXT_AUTOMATICA);
-            } else {
-                log.log(Level.INFO, TENANTCONTEXT_USUARIO);
-            }
-            TenantContext.setCurrentUser(token);
+            return;
         }
+
+        log.log(Level.INFO, TENANTCONTEXT_USUARIO);
+        TenantContext.setCurrentUser(token);
     }
 
     /**

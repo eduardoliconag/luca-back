@@ -38,7 +38,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Autowired
     private UsuarioService userService;
 
-    Logger log = Logger.getLogger(JwtAuthenticationFilter.class.getName());
+    private static final Logger log = Logger.getLogger(JwtAuthenticationFilter.class.getName());
 
     public JwtAuthenticationFilter(AuthenticationManager authenticationManager, SessionService sessionServ) {
         this.sessionServ = sessionServ;

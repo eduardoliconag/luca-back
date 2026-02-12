@@ -49,12 +49,12 @@ public class GenerarArchivoPDF {
     private final CatalogoFormaPagoRepository catalogoFormaPagoRepository;
     private final TipoRegimenRepository tipoRegimenRepository;
     private final DomicilioRepository domicilioRepository;
-    private final HeaderFooterPDF headerFooterPDF;
     private final TiposRelacionCFDIRepository tiposRelacionCFDIRepository;
-    private final ConexionSAT conexionSAT;
-    private final CFDIService cfdiServ;
     private final DatosCFDIXMLRepository datosCFDIRepository;
     private final ArchivoRepository archivoRepository;
+    private final ConexionSAT conexionSAT;
+    private final CFDIService cfdiServ;
+    private final HeaderFooterPDF headerFooterPDF;
 
     protected Logger logr = Logger.getLogger(GenerarArchivoPDF.class.getName());
 

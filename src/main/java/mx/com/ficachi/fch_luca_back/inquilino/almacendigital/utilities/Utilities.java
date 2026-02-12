@@ -11,6 +11,8 @@ import java.util.Map;
 @Component
 public class Utilities {
 
+    private Utilities() {}
+
     public static String convertirFecha(String fecha) {
         Map<String, String> meses = new HashMap<>();
         meses.put("01", "ene");

@@ -234,7 +234,7 @@ public class AdministradorDeAlmacenDigital {
 
      /**
      * Metodo para cambiar entre estatus en redis
-     * @ param idXMLCambiarEstatus el id de FACTURAS que se va a cambiar
+     * @ param idXMLCambiarEstatus el ID de FACTURAS que se va a cambiar
        @ param estatus
         * 0=Cancelado
         * 1=Vigente
@@ -250,7 +250,7 @@ public class AdministradorDeAlmacenDigital {
          try {
              Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
              Integer estatus = Integer.parseInt(json.get("estatus").toString());
-             String periodo = json.get("periodo").toString();
+             String periodo = json.get("periodo") != null ? json.get("periodo").toString() : null;
              if (estatus >4 || estatus < 0) {
                  return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                          KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));

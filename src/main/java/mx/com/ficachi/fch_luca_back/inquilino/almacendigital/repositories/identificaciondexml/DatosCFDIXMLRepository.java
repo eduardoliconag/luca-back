@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.annotation.Target;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -238,7 +239,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             join detalles_xml dx ON dcx.id_dato_cfdi_xml = dx.id_dato_cfdi_xml
             where estatus = 1
             """, nativeQuery = true)
-    List<Integer> obtenerListaCFDI(@Param("listaId") List<Integer> listaId);
+    List<Integer> obtenerListaCFDI();
 
     @Query(value = """
             SELECT id_dato_cfdi_xml FROM datos_cfdi_xml WHERE estatus = 1 and fecha_emision like concat('%', :periodo , '%')
@@ -252,101 +253,222 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     List<Long> obtenerIdsDetalles(@Param("id") Long id);
 
 
-    @Transactional(readOnly = true)
-    @Query(value = """
-SELECT
-        dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
-        dcx.estatus AS estatus,
-        DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
-        DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
-        CONCAT_WS('-', dcx.serie, dcx.folio) as serie_folio,
-        dcx.serie AS serie,
-        dcx.folio AS folio,
-        CONCAT_WS(' - ',
-            CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
-            THEN dcx.nombre_completo
-            ELSE dcx.razon_social END,
-            dcx.RFC_emisor
-        ) AS emisor_RFC,
-        dcx.id_catalogo_cfdi AS UUID,
-        cuc.id_catalogo_uso_cfdi AS uso,
-        dcx.tipo_comprobante,
-        dcx.metodo_pago,
-        dcx.id_moneda,
-        dcx.id_forma_pago,
-        dcx.tipo_cambio,
-        dx.producto,
-        (SELECT
+//    @Transactional(readOnly = true)
+//    @Query(value = """
+//SELECT
+//        dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+//        dcx.estatus AS estatus,
+//        DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
+//        DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
+//        CONCAT_WS('-', dcx.serie, dcx.folio) as serie_folio,
+//        dcx.serie AS serie,
+//        dcx.folio AS folio,
+//        CONCAT_WS(' - ',
+//            CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
+//            THEN dcx.nombre_completo
+//            ELSE dcx.razon_social END,
+//            dcx.RFC_emisor
+//        ) AS emisor_RFC,
+//        dcx.id_catalogo_cfdi AS UUID,
+//        cuc.id_catalogo_uso_cfdi AS uso,
+//        dcx.tipo_comprobante,
+//        dcx.metodo_pago,
+//        dcx.id_moneda,
+//        dcx.id_forma_pago,
+//        dcx.tipo_cambio,
+//        dx.producto,
+//        (SELECT
+//                CASE
+//                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
+//                    ELSE MAX(c2.nombre)
+//                END
+//            FROM detalles_xml d2
+//            LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
+//            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+//        ) AS centro_de_costo,
+//        dx.id_centro_de_costo AS idCentroCosto,
+//        dcx.subtotal,
+//        dcx.descuento,
+//        dcx.total,
+//        dcx.impuestos_trasladado_iva,
+//        dcx.impuesto_trasladado_ieps,
+//        dcx.impuestos_trasladado_local,
+//        dcx.impuestos_retenido_iva,
+//        dcx.impuesto_retenido_ieps,
+//        dcx.impuesto_retenido_isr,
+//        dcx.impuestos_retenido_local,
+//        dcx.advertencia
+//
+//
+//    FROM datos_cfdi_xml dcx
+//    LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+//        AND dx.id_detalle_xml = (
+//            SELECT MIN(d2.id_detalle_xml)
+//            FROM detalles_xml d2
+//            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+//        )
+//
+//    LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
+//    JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+//
+//    WHERE
+//        (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
+//        AND (:fechaTimbrado IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaTimbrado, '%'))
+//        AND (((:serie IS NULL OR dcx.serie = :serie)
+//        AND (:folio IS NULL OR dcx.folio = :folio)))
+//        AND (:serieFolio IS NULL OR (dcx.serie LIKE CONCAT('%', :serieFolio, '%') OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')))
+//        AND (:emisor IS NULL
+//            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+//            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+//        )
+//        AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+//        AND (
+//             (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
+//             OR
+//             (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
+//        )
+//        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+//        AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
+//        AND (:producto IS NULL OR EXISTS (
+//            SELECT 1 FROM detalles_xml dx_search
+//            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+//            AND dx_search.producto LIKE CONCAT('%', :producto, '%')
+//        ))
+//        AND (:centro IS NULL OR EXISTS (
+//            SELECT 1 FROM detalles_xml dx_search
+//            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+//            AND dx_search.id_centro_de_costo = :centro
+//        ))
+//        AND (
+//            (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
+//            OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
+//        )
+//    ORDER BY dcx.fecha_emision ASC, dcx.id_dato_cfdi_xml ASC
+//    """, nativeQuery = true)
+//    List<Map<String, Object>> obtenerFacturasSinPaginacion(
+//            @Param("fechaEmision") String fechaEmision,
+//            @Param("fechaTimbrado") String fechaTimbrado,
+//            @Param("serieFolio") String serieFolio,
+//            @Param("emisor") String emisor,
+//            @Param("uso") String uso,
+//            @Param("tipo") String tipo,
+//            @Param("metodo") String metodo,
+//            @Param("formaPago") Integer formaPago,
+//            @Param("producto") String producto,
+//            @Param("centro") Integer centro,
+//            @Param("estatus") Integer estatus,
+//            @Param("filtrarNulos") boolean filtrarNulos,
+//            @Param("serie") String serie,
+//            @Param("folio") String folio
+//    );
+
+    @Query(
+            value = """
+        SELECT 
+            dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+            dcx.estatus AS estatus,
+            DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')AS fecha_emision,
+            DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') AS fecha_timbrado,
+            CONCAT_WS('-', dcx.serie, dcx.folio) AS serie_folio,
+            dcx.serie AS serie,
+            dcx.folio AS folio,
+            CONCAT_WS(' - ',
                 CASE
-                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
-                    ELSE MAX(c2.nombre)
-                END
+                    WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
+                    ELSE dcx.razon_social
+                END,
+                dcx.RFC_emisor
+            ) AS emisor_RFC,
+            dcx.id_catalogo_cfdi AS UUID,
+            cuc.id_catalogo_uso_cfdi AS uso,
+            dcx.tipo_comprobante,
+            dcx.metodo_pago,
+            dcx.id_moneda,
+            dcx.id_forma_pago,
+            dcx.tipo_cambio,
+            dx.producto,
+            ccx.centro_de_costo as centro_de_costo,
+            dx.id_centro_de_costo AS idCentroCosto,
+            dcx.subtotal,
+            dcx.descuento,
+            dcx.total,
+            dcx.impuestos_trasladado_iva,
+            dcx.impuesto_trasladado_ieps,
+            dcx.impuestos_trasladado_local,
+            dcx.impuestos_retenido_iva,
+            dcx.impuesto_retenido_ieps,
+            dcx.impuesto_retenido_isr,
+            dcx.impuestos_retenido_local,
+            dcx.advertencia
+        FROM datos_cfdi_xml dcx
+        LEFT JOIN (
+            SELECT d.*
+            FROM detalles_xml d
+            JOIN (
+                SELECT id_dato_cfdi_xml, MIN(id_detalle_xml) AS min_id
+                FROM detalles_xml
+                GROUP BY id_dato_cfdi_xml
+            ) m ON m.id_dato_cfdi_xml = d.id_dato_cfdi_xml
+               AND m.min_id = d.id_detalle_xml
+        ) dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        JOIN fch_luca_general.catalogo_uso_cfdi cuc
+            ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+        LEFT JOIN (
+            SELECT d2.id_dato_cfdi_xml,
+                   CASE
+                       WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
+                       ELSE MAX(c2.nombre)
+                   END AS centro_de_costo
             FROM detalles_xml d2
-            LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
-            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        ) AS centro_de_costo,
-        dx.id_centro_de_costo AS idCentroCosto,
-        dcx.subtotal,
-        dcx.descuento,
-        dcx.total,
-        dcx.impuestos_trasladado_iva,
-        dcx.impuesto_trasladado_ieps,
-        dcx.impuestos_trasladado_local,
-        dcx.impuestos_retenido_iva,
-        dcx.impuesto_retenido_ieps,
-        dcx.impuesto_retenido_isr,
-        dcx.impuestos_retenido_local,
-        dcx.advertencia
-
-
-    FROM datos_cfdi_xml dcx
-    LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        AND dx.id_detalle_xml = (
-            SELECT MIN(d2.id_detalle_xml)
-            FROM detalles_xml d2
-            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        )
-        
-    LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
-    JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-
-    WHERE
-        (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
-        AND (:fechaTimbrado IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaTimbrado, '%'))
-        AND (((:serie IS NULL OR dcx.serie = :serie) 
-        AND (:folio IS NULL OR dcx.folio = :folio)))
-        AND (:serieFolio IS NULL OR (dcx.serie LIKE CONCAT('%', :serieFolio, '%') OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')))
-        AND (:emisor IS NULL
-            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-        )
-        AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
-        AND (
-             (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
-             OR
-             (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
-        )        
-        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-        AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
-        AND (:producto IS NULL OR EXISTS (
-            SELECT 1 FROM detalles_xml dx_search 
-            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml 
-            AND dx_search.producto LIKE CONCAT('%', :producto, '%')
-        ))
-        AND (:centro IS NULL OR EXISTS (
-            SELECT 1 FROM detalles_xml dx_search 
-            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml 
-            AND dx_search.id_centro_de_costo = :centro
-        ))
-        AND (
-            (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
-            OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
-        )
-    ORDER BY dcx.fecha_emision ASC, dcx.id_dato_cfdi_xml ASC
-    """, nativeQuery = true)
+            LEFT JOIN centros_de_costos c2 ON c2.id_centro_de_costo = d2.id_centro_de_costo
+            GROUP BY d2.id_dato_cfdi_xml
+        ) ccx ON ccx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE
+            (:emisionInicio IS NULL OR (dcx.fecha_emision >= :emisionInicio AND dcx.fecha_emision < :emisionFin))
+            AND (:timbradoInicio IS NULL OR (dcx.fecha_timbrado >= :timbradoInicio AND dcx.fecha_timbrado < :timbradoFin))
+            AND (
+                :serieFolio IS NULL
+                OR (INSTR(:serieFolio, '-') > 0 AND CONCAT(dcx.serie, '-', dcx.folio) = :serieFolio)
+                OR (INSTR(:serieFolio, '-') = 0 AND (
+                    dcx.serie LIKE CONCAT('%', :serieFolio, '%')
+                    OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')
+                ))
+            )
+            AND (
+                :emisor IS NULL
+                OR dcx.razon_social LIKE CONCAT('%', :emisor, '%')
+                OR dcx.nombre_completo LIKE CONCAT('%', :emisor, '%')
+                OR dcx.RFC_emisor LIKE CONCAT('%', :emisor, '%')
+            )
+            AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+            AND (
+                (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
+                OR (:tipo IS NULL AND dcx.tipo_comprobante IN ('I','E'))
+            )
+            AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+            AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
+            AND (
+                :producto IS NULL
+                OR EXISTS (
+                    SELECT 1
+                    FROM detalles_xml dx_search
+                    WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+                      AND dx_search.producto LIKE CONCAT('%', :producto, '%')
+                )
+            )
+            AND (
+                (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
+                OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
+            )
+            ORDER BY dcx.fecha_emision ASC , dcx.id_dato_cfdi_xml ASC
+        """,
+            nativeQuery = true
+    )
     List<Map<String, Object>> obtenerFacturasSinPaginacion(
-            @Param("fechaEmision") String fechaEmision,
-            @Param("fechaTimbrado") String fechaTimbrado,
+            @Param("emisionInicio") LocalDateTime emisionInicio,
+            @Param("emisionFin") LocalDateTime emisionFin,
+            @Param("timbradoInicio") LocalDateTime timbradoInicio,
+            @Param("timbradoFin") LocalDateTime timbradoFin,
             @Param("serieFolio") String serieFolio,
             @Param("emisor") String emisor,
             @Param("uso") String uso,
@@ -354,110 +476,110 @@ SELECT
             @Param("metodo") String metodo,
             @Param("formaPago") Integer formaPago,
             @Param("producto") String producto,
-            @Param("centro") Integer centro,
             @Param("estatus") Integer estatus,
-            @Param("filtrarNulos") boolean filtrarNulos,
-            @Param("serie") String serie,
-            @Param("folio") String folio
+            @Param("filtrarNulos") boolean filtrarNulos
     );
-
-
 
     @Transactional(readOnly = true)
     @Query(value = """
-
-SELECT
-        dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
-        dcx.estatus AS estatus,
-        DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
-        DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
-        CONCAT_WS('-', dcx.serie, dcx.folio) as serie_folio,
-        dcx.serie AS serie,
-        dcx.folio AS folio,
-        CONCAT_WS(' - ',
-            CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
-            THEN dcx.nombre_completo
-            ELSE dcx.razon_social END,
-            dcx.RFC_emisor
-        ) AS emisor_RFC,
-        dcx.id_catalogo_cfdi AS UUID,
-        cuc.id_catalogo_uso_cfdi AS uso,
-        dcx.tipo_comprobante,
-        dcx.metodo_pago,
-        dcx.id_moneda,
-        dcx.id_forma_pago,
-        dcx.tipo_cambio,
-        dx.producto,
-        (SELECT
-                CASE
-                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
-                    ELSE MAX(c2.nombre)
-                END
-            FROM detalles_xml d2
-            LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
-            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        ) AS centro_de_costo,
-        dx.id_centro_de_costo AS idCentroCosto,
-        dcx.subtotal,
-        dcx.descuento,
-        dcx.total,
-        dcx.impuestos_trasladado_iva,
-        dcx.impuesto_trasladado_ieps,
-        dcx.impuestos_trasladado_local,
-        dcx.impuestos_retenido_iva,
-        dcx.impuesto_retenido_ieps,
-        dcx.impuesto_retenido_isr,
-        dcx.impuestos_retenido_local,
-        dcx.advertencia
+        SELECT
+                dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+                dcx.estatus AS estatus,
+                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
+                DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
+                CONCAT_WS('-', dcx.serie, dcx.folio) as serie_folio,
+                dcx.serie AS serie,
+                dcx.folio AS folio,
+                CONCAT_WS(' - ',
+                    CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
+                    THEN dcx.nombre_completo
+                    ELSE dcx.razon_social END,
+                    dcx.RFC_emisor
+                ) AS emisor_RFC,
+                dcx.id_catalogo_cfdi AS UUID,
+                cuc.id_catalogo_uso_cfdi AS uso,
+                dcx.tipo_comprobante,
+                dcx.metodo_pago,
+                dcx.id_moneda,
+                dcx.id_forma_pago,
+                dcx.tipo_cambio,
+                dx.producto,
+                ccx.centro_de_costo,
+                dx.id_centro_de_costo AS idCentroCosto,
+                dcx.subtotal,
+                dcx.descuento,
+                dcx.total,
+                dcx.impuestos_trasladado_iva,
+                dcx.impuesto_trasladado_ieps,
+                dcx.impuestos_trasladado_local,
+                dcx.impuestos_retenido_iva,
+                dcx.impuesto_retenido_ieps,
+                dcx.impuesto_retenido_isr,
+                dcx.impuestos_retenido_local,
+                dcx.advertencia
         
-    FROM datos_cfdi_xml dcx
-    LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        AND dx.id_detalle_xml = (
-            SELECT MIN(d2.id_detalle_xml)
-            FROM detalles_xml d2
-            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        )
-    LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
-    JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-
-    WHERE
-        (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
-        AND (:fechaTimbrado IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaTimbrado, '%'))
-        AND (((:serie IS NULL OR dcx.serie = :serie) 
-        AND (:folio IS NULL OR dcx.folio = :folio)))
-        AND (:serieFolio IS NULL OR (dcx.serie LIKE CONCAT('%', :serieFolio, '%') OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')))
-        AND (:emisor IS NULL
-            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-        )
-        AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
-        AND (
-             (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
-             OR
-             (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
-        )         
-        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-        AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
-        AND (:producto IS NULL OR EXISTS (
-            SELECT 1 FROM detalles_xml dx_search 
-            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml 
-            AND dx_search.producto LIKE CONCAT('%', :producto, '%')
-        ))
-        AND (:centro IS NULL OR EXISTS (
-            SELECT 1 FROM detalles_xml dx_search 
-            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml 
-            AND dx_search.id_centro_de_costo = :centro
-        ))
-        AND (
-            (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
-            OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
-        )
+            FROM datos_cfdi_xml dcx
+            LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+                AND dx.id_detalle_xml = (
+                    SELECT MIN(d2.id_detalle_xml)
+                    FROM detalles_xml d2
+                    WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+                )
+            LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
+            JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+        LEFT JOIN
+            (SELECT
+                d2.id_dato_cfdi_xml,
+                    CASE
+                        WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
+                        ELSE MAX(c2.nombre)
+                    END AS centro_de_costo
+            FROM
+                detalles_xml d2
+            LEFT JOIN centros_de_costos c2 ON c2.id_centro_de_costo = d2.id_centro_de_costo
+            GROUP BY d2.id_dato_cfdi_xml) ccx ON ccx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            WHERE
+                (:emisionInicio IS NULL OR (
+                dcx.fecha_emision >= :emisionInicio
+                AND dcx.fecha_emision < :emisionFin))
+                AND (:timbradoInicio IS NULL
+                OR (dcx.fecha_timbrado >= :timbradoInicio
+                AND dcx.fecha_timbrado < :timbradoFin))
+                AND (:serieFolio IS NULL
+                OR (INSTR(:serieFolio, '-') > 0
+                AND CONCAT(dcx.serie, '-', dcx.folio) = :serieFolio)
+                OR (INSTR(:serieFolio, '-') = 0
+                AND (dcx.serie LIKE CONCAT('%', :serieFolio, '%')
+                OR dcx.folio LIKE CONCAT('%', :serieFolio, '%'))))
+                AND (:emisor IS NULL
+                    OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                    OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                )
+                AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+                AND (
+                     (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
+                     OR
+                     (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
+                )        
+                AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+                AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
+                AND (:producto IS NULL OR EXISTS (
+                    SELECT 1 FROM detalles_xml dx_search
+                    WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+                    AND dx_search.producto LIKE CONCAT('%', :producto, '%')
+                ))
+                AND (
+                    (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
+                    OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
+                )
         AND dcx.id_dato_cfdi_xml IN :idsABuscar    
     ORDER BY dcx.fecha_emision ASC       
         """, nativeQuery = true)
     List<Map<String, Object>> obtenerDatosCfdi(@Param("idsABuscar") List<Long> idsABuscar,
-                                               @Param("fechaEmision") String fechaEmision,
-                                               @Param("fechaTimbrado") String fechaTimbrado,
+                                               @Param("emisionInicio") LocalDateTime emisionInicio,
+                                               @Param("emisionFin") LocalDateTime emisionFin,
+                                               @Param("timbradoInicio") LocalDateTime timbradoInicio,
+                                               @Param("timbradoFin") LocalDateTime timbradoFin,
                                                @Param("serieFolio") String serieFolio,
                                                @Param("emisor") String emisor,
                                                @Param("uso") String uso,
@@ -465,13 +587,9 @@ SELECT
                                                @Param("metodo") String metodo,
                                                @Param("formaPago") Integer formaPago,
                                                @Param("producto") String producto,
-                                               @Param("centro") Integer centro,
                                                @Param("estatus") Integer estatus,
                                                @Param("filtrarNulos") boolean filtrarNulos,
-                                               Pageable pageable,
-                                               @Param("serie") String serie,
-                                               @Param("folio") String folio);
-
+                                               Pageable pageable);
 
 
     @Query(value = """
@@ -507,7 +625,6 @@ SELECT
         """, nativeQuery = true)
     Map<String, Object> facturaTotalDetalleById(@Param("idDatoXML") Long idDatoXML);
 
-
     @Query(value = """
             SELECT id_detalle_xml
             FROM detalles_xml
@@ -516,7 +633,6 @@ SELECT
             LIMIT 1
         """, nativeQuery = true)
     Long findFirstProducto(@Param("idDatoXML") Long idDatoXML);
-
 
     @Query(value = """
                     SELECT
@@ -542,7 +658,6 @@ SELECT
         """, nativeQuery = true)
     Map<String, Object> findCentroCostoFactura(@Param("idDatoXML") Long idDatoXML);
 
-
     @Modifying
     @Transactional
     @Query(value = """
@@ -552,17 +667,6 @@ SELECT
         """, nativeQuery = true)
     void modificarVariosEstatus(@Param("listaIds") List<Long> listaIds,
                                 @Param("estatus") Integer estatus);
-
-    @Modifying
-    @Transactional
-    @Query(value = """
-		SELECT
-            dx.id_detalle_xml AS idDetalleXML
-		FROM datos_cfdi_xml dcx
-		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        WHERE dcx.id_dato_cfdi_xml = :idDato
-        """, nativeQuery = true)
-    List<Long> obtenerIdsProductosDeFactura(@Param("idDato") Long idDato);
 
     @Transactional (readOnly = true)
     @Query(value = """

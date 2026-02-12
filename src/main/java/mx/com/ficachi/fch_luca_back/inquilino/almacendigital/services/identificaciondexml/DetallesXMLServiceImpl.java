@@ -5,11 +5,13 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.CentroCostoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.FiltroIdentificacionXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.ExportacionDetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.CacheTemporalRedis;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.DateFormatUtils;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
@@ -28,6 +30,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -50,9 +53,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private final ArchivoRepository archivoRepository;
     private final DetallesXMLServiceImpl detallesXMLServiceImplProxy;
     private final CacheTemporalRedis cacheTemporalRedis;
+
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
-
 
     Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
 
@@ -61,23 +64,24 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                                   ExportacionDetallesXMLRepository exportacionDetallesXMLRepository,
                                   DatosCFDIXMLRepository datosCFDIXMLRepository,
                                   ClavesProductosServiciosRepository clavesProductosServiciosRepository,
-                                  ArchivoRepository archivoRepository, CacheTemporalRedis cacheTemporalRedis,
+                                  ArchivoRepository archivoRepository,
                                   CentroDeCostoRepository centroDeCostoRepository,
-                                  RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
+                                  CacheTemporalRedis cacheTemporalRedis,
+                                  RedisTemplate<String, Object> redisTemplate,
+                                  ObjectMapper objectMapper) {
         this.detallesXMLRepository = detallesXMLRepository;
         this.exportacionDetallesXMLRepository = exportacionDetallesXMLRepository;
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.clavesProductosServiciosRepository = clavesProductosServiciosRepository;
+        this.centroDeCostoRepository = centroDeCostoRepository;
         this.archivoRepository = archivoRepository;
         this.cacheTemporalRedis = cacheTemporalRedis;
-        this.centroDeCostoRepository = centroDeCostoRepository;
         this.objectMapper = objectMapper;
         this.detallesXMLServiceImplProxy = this;
         this.redisTemplate = redisTemplate;
 
     }
     String textoformaPago = "formaPago";
-    String seriefolioStr = "serieFolio";
     String constidDetalleXML = "idDetalleXML";
     String constnombre = "nombre";
     private static final String USER_CACHE_PREFIX = "user_cache:";
@@ -89,55 +93,42 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @param filtros el map con los filtros los cuales se deben validar
      * @return la lista de detalles de xml
      */
+    @Override
     public Page<Map<String, Object>> obtenerDetallesXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
 
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {});
-        int page = filtrosMap.get("page") != null ? (Integer) filtrosMap.get("page") : 0;
+        FiltroIdentificacionXML filtrosDTO = objectMapper.readValue(filtros, FiltroIdentificacionXML.class);
+        int page = filtrosDTO.getPage() != null ? filtrosDTO.getPage() : 0;
         Pageable pageable = PageRequest.of(page, 30);
-        String ejercicio = (String) filtrosMap.get("ejercicio");
-        String periodo = (String) filtrosMap.get("periodo");
-        String diaEmision = (String) filtrosMap.get("emision");
-        String diaTimbrado = (String) filtrosMap.get("timbrado");
-        String fechaEmision;
-        String fechaTimbrado;
-        boolean esEmision = diaEmision != null;
-        String serie = null;
-        String folio = null;
-        Map<String, String> mapBusquedaAmbigua = esBusquedaAmbigua(filtrosMap, serie, folio);
-        String busquedaAmbigua = mapBusquedaAmbigua.get("busquedaAmbigua");
-        serie =  mapBusquedaAmbigua.get("serie");
-        folio =  mapBusquedaAmbigua.get("folio");
 
-        /* Lista estatus:
+        /* Lista de estatus:
         0 = cancelado
         3 = verificados
         5 = Todos los estatus */
-        Integer estatus = (Integer) filtrosMap.getOrDefault(KEY_ESTATUS, 5);
-        if (estatus == 5 ){
-            estatus = null;
+        Integer estatus = filtrosDTO.getEstatus() == 5 ? null : filtrosDTO.getEstatus();
+        String fechaBase = filtrosDTO.getPeriodo() + "-" + filtrosDTO.getEjercicio();
+
+        LocalDateTime emisionInicio = DateFormatUtils.stringALocalDateTimeMMYYYY(fechaBase);
+        LocalDateTime emisionFin = emisionInicio.plusMonths(1);
+
+        LocalDateTime timbradoInicio = null;
+        LocalDateTime timbradoFin = null;
+
+        if (filtrosDTO.getEmision() != null && !filtrosDTO.getEmision().isBlank()) {
+            emisionInicio = DateFormatUtils.stringALocalDateTimeDDMMYYYY(filtrosDTO.getEmision() + "-" + fechaBase);
+            emisionFin = emisionInicio.plusDays(1);
+        }
+        if (filtrosDTO.getTimbrado() != null && !filtrosDTO.getTimbrado().isBlank()) {
+            timbradoInicio = DateFormatUtils.stringALocalDateTimeDDMMYYYY(filtrosDTO.getTimbrado() + "-" + fechaBase);
+            timbradoFin = timbradoInicio.plusDays(1);
         }
 
-        if (esEmision) {
-            fechaEmision = diaEmision + "-" + periodo + "-" + ejercicio;
-            fechaTimbrado = null;
-        }
-        else if (diaTimbrado != null) {
-            fechaTimbrado = diaTimbrado + "-" + periodo + "-" + ejercicio;
-            fechaEmision = null;
-        } else{
-            fechaEmision = periodo + "-" + ejercicio;
-            fechaTimbrado = fechaEmision;
-        }
 
         String cacheKey = getCacheNavegacionKey();
         List<Map<String, Object>> listaCompletaRedis;
 
-
-
         if (page == 0) {
             logger.log(Level.INFO, "Página 0 detectada. Regenerando caché de navegación: {0}", cacheKey);
-            listaCompletaRedis = calcularListaCompletaRedis(filtrosMap, fechaEmision, fechaTimbrado,  estatus, serie, folio, busquedaAmbigua);
+            listaCompletaRedis = calcularListaCompletaRedis(filtrosDTO, emisionInicio, emisionFin, timbradoInicio, timbradoFin,  estatus);
 
             String json = objectMapper.writeValueAsString(listaCompletaRedis);
             String email = TenantContext.getCurrentUser();
@@ -245,14 +236,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 }
             }
 
-
-
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al fusionar centros de costo de Redis", e);
         }
     }
-
-
 
     /**
      * Metodo el cual pre procesa los detalles de xml y los inserta en una lista pera ser usados en
@@ -487,7 +474,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 List<Integer> verificacionSinOmitidos = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDIConOmitidos(omitidos));
                 verificados.addAll(verificacionSinOmitidos);
             } else {
-                verificados = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDI(verificados));
+                verificados = new ArrayList<>(datosCFDIXMLRepository.obtenerListaCFDI());
             }
         }
         for (Integer idDetalleXMl : verificados) {
@@ -1090,38 +1077,30 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return USER_CACHE_PREFIX + correo + ":listaFacturas:" + rfcUsuario;
     }
 
-    private List<Map<String, Object>> calcularListaCompletaRedis(Map<String, Object> filtrosMap,
-                                                                 String fechaEmision, String fechaTimbrado,
-                                                                 Integer estatus, String serie, String folio, String busquedaAmbigua) {
-        String emisor = (String) filtrosMap.get("emisor");
-        String uso = (String) filtrosMap.get("uso");
-        String tipo = (String) filtrosMap.get("tipo");
-        String metodo = (String) filtrosMap.get("metodo");
-        String formaPago = (String) filtrosMap.get("forma");
-        String producto = (String) filtrosMap.get(constnombre);
-        Integer centro = (Integer) filtrosMap.get("centro");
-        boolean filtrarNulos = false;
-        Integer forma = null;
-        if (formaPago != null){
-            forma = Integer.parseInt(formaPago);
-        }
+    private List<Map<String, Object>> calcularListaCompletaRedis(FiltroIdentificacionXML filtrosDTO, LocalDateTime fechaEmisionInicio,
+                                                                 LocalDateTime fechaEmisionFin, LocalDateTime fechaTimbradoInicio,
+                                                                 LocalDateTime fechaTimbradoFin, Integer estatus) {
 
-        List<Map<String, Object>> listaCompleta = datosCFDIXMLRepository.obtenerFacturasSinPaginacion(fechaEmision, fechaTimbrado, busquedaAmbigua, emisor, uso,
-                tipo, metodo, forma, producto, centro, estatus, filtrarNulos, serie, folio);
+        Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
+
+        List<Map<String, Object>> listaCompleta = datosCFDIXMLRepository.obtenerFacturasSinPaginacion(fechaEmisionInicio, fechaEmisionFin, fechaTimbradoInicio,
+                        fechaTimbradoFin, filtrosDTO.getSerieFolio(), filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(),
+                        filtrosDTO.getMetodo(), formaPago, filtrosDTO.getNombre(), estatus, false);
 
         List<Map<String, Object>> listaLimpia = convertirAListaModificable(listaCompleta);
 
-        return fusionarConRedis(listaLimpia,  filtrosMap, fechaEmision, fechaTimbrado, serie, folio, estatus);
-    }
 
+        return fusionarConRedis(listaLimpia,  filtrosDTO, fechaEmisionInicio, fechaEmisionFin, fechaTimbradoInicio, fechaTimbradoFin, estatus);
+    }
 
 
     /**
      * Orquestador principal: Toma la lista de la BD, la fusiona con Redis
      * y la filtra para devolver la "copia fiel" que verá el front-end.
      */
-    private List<Map<String, Object>> fusionarConRedis(List<Map<String, Object>> listOriginalDB, Map<String, Object> filtrosMap,
-                                                       String fechaEmision, String fechaTimbrado, String serie, String folio, Integer estatus) {
+    private List<Map<String, Object>> fusionarConRedis(List<Map<String, Object>> listOriginalDB, FiltroIdentificacionXML filtrosDTO,
+                                                       LocalDateTime fechaEmisionInicio, LocalDateTime fechaEmisionFin,
+                                                       LocalDateTime fechaTimbradoInicio, LocalDateTime fechaTimbradoFin, Integer estatus) {
 
         Map<Long, Integer> mapaEstatusTemporales = cargarMapaEstatusTemporales();
 
@@ -1132,7 +1111,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Set<Long> idsYaProcesados = new HashSet<>();
         List<Map<String, Object>> listaEnriquecida = enriquecerLista(listOriginalDB, mapaEstatusTemporales, idsYaProcesados);
 
-        List<Map<String, Object>> filasAdheridas = adherirFilasFaltantes(mapaEstatusTemporales, idsYaProcesados, filtrosMap, fechaEmision, fechaTimbrado, serie, folio);
+        List<Map<String, Object>> filasAdheridas =
+                adherirFilasFaltantes(mapaEstatusTemporales, idsYaProcesados, filtrosDTO, fechaEmisionInicio,
+                        fechaEmisionFin, fechaTimbradoInicio, fechaTimbradoFin);
 
         List<Map<String, Object>> listaConsolidada = new ArrayList<>(listaEnriquecida);
         listaConsolidada.addAll(filasAdheridas);
@@ -1194,7 +1175,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * los busca en la BD (aplicando los filtros) y los enriquece.
      */
     private  List<Map<String, Object>> adherirFilasFaltantes(Map<Long, Integer> mapaEstatusTemporales, Set<Long> idsYaProcesados,
-                                                             Map<String, Object> filtrosMap, String fechaEmision, String fechaTimbrado, String serie, String folio) {
+                                                             FiltroIdentificacionXML filtrosDTO, LocalDateTime fechaEmisionInicio,
+                                                             LocalDateTime fechaEmisionFin, LocalDateTime fechaTimbradoInicio,
+                                                             LocalDateTime fechaTimbradoFin) {
 
         List<Map<String, Object>> filasAdheridas = new ArrayList<>();
         List<Long> idsPorAdherir = new ArrayList<>();
@@ -1210,33 +1193,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         logger.log(Level.INFO, "Adhiriendo {0} IDs de Redis que coinciden con el filtro", idsPorAdherir.size());
 
-        String emisor = (String) filtrosMap.get("emisor");
-        String uso = (String) filtrosMap.get("uso");
-        String tipo = (String) filtrosMap.get("tipo");
-        String metodo = (String) filtrosMap.get("metodo");
-        String formaPago = (String) filtrosMap.get("forma");
-        Integer forma = null;
-        if (formaPago != null){
-            forma = Integer.parseInt(formaPago);
-        }
-        String producto = (String) filtrosMap.get(constnombre);
-        Integer centro = (Integer) filtrosMap.get("centro");
-        boolean filtrarNulos = false;
-        Integer estatus = null;
-        Map<String, String> mapBusquedaAmbigua = esBusquedaAmbigua(filtrosMap, serie, folio);
-        String busquedaAmbigua = mapBusquedaAmbigua.get("busquedaAmbigua");
-        serie =  mapBusquedaAmbigua.get("serie");
-        folio =  mapBusquedaAmbigua.get("folio");
+        Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
 
-
-        if (idsPorAdherir.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        List<Map<String, Object>> filasEncontradas = datosCFDIXMLRepository.obtenerDatosCfdi(
-                idsPorAdherir, fechaEmision, fechaTimbrado, busquedaAmbigua, emisor, uso,
-                tipo, metodo, forma, producto, centro, estatus, filtrarNulos,
-                Pageable.unpaged(), serie, folio);
+        List<Map<String, Object>> filasEncontradas =
+                datosCFDIXMLRepository.obtenerDatosCfdi(idsPorAdherir, fechaEmisionInicio, fechaEmisionFin,
+                        fechaTimbradoInicio, fechaTimbradoFin, filtrosDTO.getSerieFolio(), filtrosDTO.getEmisor(),
+                        filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(), formaPago,
+                        filtrosDTO.getNombre(), null, false, Pageable.unpaged());
 
         for (Map<String, Object> filaNueva : filasEncontradas) {
             Map<String, Object> filaNuevaModificable = new HashMap<>(filaNueva);
@@ -1248,26 +1211,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             filasAdheridas.add(filaNuevaModificable);
         }
         return filasAdheridas;
-    }
-
-    private Map<String, String> esBusquedaAmbigua(Map<String, Object> filtrosMap, String serie, String folio){
-        String busquedaAmbigua = null;
-        if (filtrosMap.containsKey(seriefolioStr) && filtrosMap.get(seriefolioStr) != null && filtrosMap.get(seriefolioStr) != "") {
-            String serieFolioCompleto = filtrosMap.getOrDefault(seriefolioStr, null).toString();
-            if (serieFolioCompleto.contains("-")){
-                String[] seriefolio = serieFolioCompleto.split("-");
-                serie = seriefolio.length > 0 ? seriefolio[0].trim() : "";
-                folio = seriefolio.length > 1 ? seriefolio[1].trim() : "";
-            }else {
-                busquedaAmbigua = serieFolioCompleto;
-            }
-        }
-        Map<String, String> mapBusquedaAmbigua = new HashMap<>();
-        mapBusquedaAmbigua.put("busquedaAmbigua", busquedaAmbigua);
-        mapBusquedaAmbigua.put("serie", serie);
-        mapBusquedaAmbigua.put("folio", folio);
-
-        return mapBusquedaAmbigua;
     }
 
     /**
