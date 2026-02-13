@@ -4,12 +4,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
+
 public class DateFormatUtils {
 
     private DateFormatUtils() {}
 
-    private static final DateTimeFormatter DD_MM_YYYY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
-    private static final DateTimeFormatter D_MM_YYYY  = DateTimeFormatter.ofPattern("d-MM-yyyy");
+    private static final DateTimeFormatter DD_MM_YYYY = DateTimeFormatter.ofPattern(FECHA_DDMMYYYY);
+    private static final DateTimeFormatter D_MM_YYYY  = DateTimeFormatter.ofPattern(FECHA_DMMYYYY);
 
     public static LocalDateTime stringALocalDateTimeDDMMYYYY(String fecha) {
         return LocalDate.parse(fecha, DD_MM_YYYY).atStartOfDay();

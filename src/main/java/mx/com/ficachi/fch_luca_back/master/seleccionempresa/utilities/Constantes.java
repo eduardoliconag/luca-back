@@ -9,6 +9,7 @@ import java.util.Set;
 public final class Constantes {
 
     // CODIGOS PARA EL ESTATUS DE LAS RESPUESTAS DE LAS APIs.
+    public static final int CODIGO_SNPERMISOS = -1;
     public static final int CODIGO_EXITO = 0;
     public static final int CODIGO_VACIO = 1;
     public static final int CODIGO_SNFORMATO = 2;
@@ -16,7 +17,6 @@ public final class Constantes {
     public static final int CODIGO_SNCOINCIDENCIAS = 4;
     public static final int CODIGO_ERRORINESPERADO = 5;
     public static final int CODIGO_SNCOINCIDENCIASREDIS = 6;
-    public static final int CODIGO_SNPERMISOS = -1;
     public static final int CODIGO_MULTIESTADO = 7;
 
     // MENSAJES PARA EL ESTATUS DE LAS RESPUESTAS DE LAS APIs
@@ -69,7 +69,7 @@ public final class Constantes {
     // Mensajes de loggers.
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en {}";
     public static final String LOGGER_ERROR_GUARDADODEEXPORTACION = "Error al guardar el archivo exportado: {}";
-    public static final String LOGGER_ERROR_GUARDADODETEMPORAL = "Error al guardar el archivo remporal: %s";
+    public static final String LOGGER_ERROR_GUARDADODETEMPORAL = "Error al guardar el archivo Temporal: %s";
     public static final String LOGGER_ERROR_SNFORMATOJSON = "Un valor no cumple con el valor JSON esperado: %s";
     public static final String LOGGER_ERROR_IOBOT = "Error durante la ejecución del bot (%s): %s";
     public static final String LOGGER_ERROR_INTERRUPCIONBOT = "El bot (%s) se detuvo: %s";
@@ -247,6 +247,7 @@ public final class Constantes {
     public static final String CENTRODECOSTO_CATEGORIASUPERIOR = "categoria_superior";
     public static final String CENTRODECOSTO_ID = "id_centro_de_costo";
     public static final String CENTRODECOSTO_NIVEL = "nivel";
+    public static final String CENTRODECOSTO= "centroCosto";
 
     // Llaves usadas para la extracción de la info de un 'CFDI'.
     public static final String CFDI_CANTIDAD = "Cantidad";
@@ -481,7 +482,6 @@ public final class Constantes {
 
     // Llaves usadas para el objeto 'TENANTCONTEXT'.
     public static final String TENANTCONTEXT_GENERALDB = "fch_luca_general";
-    public static final String TENANTCONTEXT_CAMBIODETENANT = "CAMBIO DE TENANT POR EXTRACCIÓN DE EMPRESA ";
     public static final String TENANTCONTEXT_CAMBIODETENANT_SAT = "CAMBIO DE TENANT POR SUBIDA DE CREDENCIALES DEL SAT ";
     public static final String TENANTCONTEXT_AUTOMATICA = "INTERACCIÓN AUTOMATICA ";
     public static final String TENANTCONTEXT_USUARIO = "INTERACCIÓN DEL USUARIO ";
@@ -539,7 +539,6 @@ public final class Constantes {
     public static final String EXPORTACIONDETALLESXML_FORMA_PAGO = "forma_pago";
     public static final String EXPORTACIONDETALLESXML_PRODUCTO = "producto";
     public static final String EXPORTACIONDETALLESXML_CENTRO_COSTO = "centro_de_costos";
-    public static final String EXPORTACIONDETALLESXML_ESTATUS_POLIZA = "estatus_poliza";
     public static final String EXPORTACIONDETALLESXML_MONEDA = "moneda";
     public static final String EXPORTACIONDETALLESXML_CAMBIO = "tipo_cambio";
     public static final String EXPORTACIONDETALLESXML_SUBTOTAL = "subtotal";
@@ -575,7 +574,6 @@ public final class Constantes {
     public static final String CADENA_ACTUAL = "actual";
     public static final String CADENA_ARCHIVO = "archivo";
     public static final String CADENA_ARCHIVOS_PLURAL = "archivos";
-    public static final String CADENA_CAMPO = "campo";
     public static final String CADENA_CARPETASISTEMA = "luca_files";
     public static final String CADENA_CARPETARAIZ = "srv";
     public static final String CADENA_CLAVE = "clave";
@@ -594,12 +592,9 @@ public final class Constantes {
     public static final String CADENA_CAPITAL_DOMICILIO = "Domicilio";
     public static final String CADENA_EJERCICIO = "ejercicio";
     public static final String CADENA_EMPRESA = "empresa";
-    public static final String CADENA_ES = "es";
     public static final String CADENA_CAPITAL_FECHA = "Fecha";
     public static final String CADENA_FECHAS = "Fechas";
     public static final String CADENA_FECHATIMBRADO = "FechaTimbrado";
-    public static final String CADENA_TIMBRADO = "timbrado";
-    public static final String CADENA_EMISION = "emision";
     public static final String CADENA_FIN = "fin";
     public static final String CADENA_FISICA = "fisica";
     public static final String CADENA_FISICA_CAPITAL = "Física";
@@ -671,9 +666,6 @@ public final class Constantes {
     public static final String CADENA_SEGUNDO_A= "segundoA";
     public static final String CADENA_SEGUNDO_A_CAPITAL= "SegundoA";
     public static final String CADENA_SUCURSALES = "sucursales";
-    public static final String CADENA_CANCELADO = "cancelado";
-    public static final String CADENA_DESCARTADO = "descartado";
-    public static final String CADENA_IDDETALLE= "idDetalle";
     public static final String CADENA_INVALIDOS= "invalidos";
     public static final String CADENA_INCIDENCIA= "Incidencia";
     public static final String CADENA_EL_ARCHIVO= "El archivo ";
@@ -706,6 +698,8 @@ public final class Constantes {
     // Formatos de anotación para fecha y hora.
     public static final String FECHA_ISO = "yyyy-MM-dd'T'HH:mm:ss"; //2022-04-20T11:22:03.537Z
     public static final String FECHA_ISO8601 = "yyyy-MM-dd";
+    public static final String FECHA_DDMMYYYY= "dd-MM-yyyy";
+    public static final String FECHA_DMMYYYY = "d-MM-yyyy";
     public static final String FECHA_JUNTA = "ddMMyyyy";
     public static final String FECHA_SMALLDATETIME = "dd-MMM-yyyy HH:mm:ss";
     public static final String FECHA_ZONA_MEXICO = "America/Mexico_City";
@@ -765,10 +759,8 @@ public final class Constantes {
     public static final String FUENTE_ARIAL = "Arial";
 
     // Plantilla de extracción de empresas
-    public static final String PLANTILLA_NOMBREARCHIVOEXCELEMPRESA = "Formato_importar_Empresas_modificado.xlsx";
     public static final String PLANTILLA_NOMBREHOJA = "Empresas";
     public static final String PLANTILLA_NOMBRECOLUMNA_TIPODEEMPRESA = "tipo de empresa";
-    public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRECOMPLETO = "nombre completo";
     public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRE = "nombre";
     public static final String PLANTILLA_NOMBRECOLUMNA_NOMBRES = "nombre(s)";
     public static final String PLANTILLA_NOMBRECOLUMNA_PAPELLIDO = "primer apellido";

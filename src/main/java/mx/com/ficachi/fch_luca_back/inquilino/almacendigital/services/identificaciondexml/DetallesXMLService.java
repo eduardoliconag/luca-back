@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.IdentificacionXMLConsulta;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -11,15 +12,13 @@ import java.util.Map;
 
 @Service
 public interface DetallesXMLService {
-    Page<Map<String, Object>> obtenerDetallesXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+    Page<IdentificacionXMLConsulta> obtenerDetallesXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
     List<Map<String, Object>> preprocesamientoCFDI(String filtro);
 
     String armarNombreExcel(String periodo, String ejercicio);
 
     ByteArrayInputStream comprimirArchivosExcel(List<ByteArrayInputStream> archivos, String nombreBase);
-
-    Map<String, String> mandarAMetodos(Map<String, Object> detallesXML);
 
     Map<String, Object> mostrarDetallesXML(long idDetalleXML, String filtro);
 

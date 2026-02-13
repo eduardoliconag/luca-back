@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.projections.IdentificacionDeXMLProjection;
 import org.springframework.data.domain.Page;
@@ -367,9 +368,9 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         SELECT 
             dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
             dcx.estatus AS estatus,
-            DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')AS fecha_emision,
-            DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') AS fecha_timbrado,
-            CONCAT_WS('-', dcx.serie, dcx.folio) AS serie_folio,
+            DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')AS fechaEmision,
+            DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') AS fechaTimbrado,
+            CONCAT_WS('-', dcx.serie, dcx.folio) AS serieFolio,
             dcx.serie AS serie,
             dcx.folio AS folio,
             CONCAT_WS(' - ',
@@ -378,27 +379,27 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                     ELSE dcx.razon_social
                 END,
                 dcx.RFC_emisor
-            ) AS emisor_RFC,
-            dcx.id_catalogo_cfdi AS UUID,
+            ) AS emisorRFC,
+            dcx.id_catalogo_cfdi AS uuid,
             cuc.id_catalogo_uso_cfdi AS uso,
-            dcx.tipo_comprobante,
-            dcx.metodo_pago,
-            dcx.id_moneda,
-            dcx.id_forma_pago,
-            dcx.tipo_cambio,
-            dx.producto,
-            ccx.centro_de_costo as centro_de_costo,
+            dcx.tipo_comprobante AS tipoComprobante,
+            dcx.metodo_pago AS metodoPago,
+            dcx.id_moneda AS idMoneda,
+            dcx.id_forma_pago AS idFormaPago,
+            dcx.tipo_cambio as tipoCambio,
+            dx.producto AS producto,
+            ccx.centro_de_costo AS centroDeCosto,
             dx.id_centro_de_costo AS idCentroCosto,
             dcx.subtotal,
             dcx.descuento,
             dcx.total,
-            dcx.impuestos_trasladado_iva,
-            dcx.impuesto_trasladado_ieps,
-            dcx.impuestos_trasladado_local,
-            dcx.impuestos_retenido_iva,
-            dcx.impuesto_retenido_ieps,
-            dcx.impuesto_retenido_isr,
-            dcx.impuestos_retenido_local,
+            dcx.impuestos_trasladado_iva AS impuestosTrasladadoIva,
+            dcx.impuesto_trasladado_ieps AS impuestoTrasladadoIeps,
+            dcx.impuestos_trasladado_local AS impuestosTrasladadoLocal,
+            dcx.impuestos_retenido_iva AS impuestosRetenidoIva,
+            dcx.impuesto_retenido_ieps AS impuestoRetenidoIeps,
+            dcx.impuesto_retenido_isr AS impuestoRetenidoIsr,
+            dcx.impuestos_retenido_local AS impuestosRetenidoLocal,
             dcx.advertencia
         FROM datos_cfdi_xml dcx
         LEFT JOIN (
@@ -485,9 +486,9 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         SELECT
                 dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
                 dcx.estatus AS estatus,
-                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
-                DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
-                CONCAT_WS('-', dcx.serie, dcx.folio) as serie_folio,
+                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fechaEmision,
+                DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fechaTimbrado,
+                CONCAT_WS('-', dcx.serie, dcx.folio) as serieFolio,
                 dcx.serie AS serie,
                 dcx.folio AS folio,
                 CONCAT_WS(' - ',
@@ -495,27 +496,27 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                     THEN dcx.nombre_completo
                     ELSE dcx.razon_social END,
                     dcx.RFC_emisor
-                ) AS emisor_RFC,
-                dcx.id_catalogo_cfdi AS UUID,
+                ) AS emisorRFC,
+                dcx.id_catalogo_cfdi AS uuid,
                 cuc.id_catalogo_uso_cfdi AS uso,
-                dcx.tipo_comprobante,
-                dcx.metodo_pago,
-                dcx.id_moneda,
-                dcx.id_forma_pago,
-                dcx.tipo_cambio,
-                dx.producto,
-                ccx.centro_de_costo,
+                dcx.tipo_comprobante AS tipoComprobante,
+                dcx.metodo_pago AS metodoPago,
+                dcx.id_moneda AS idMoneda,
+                dcx.id_forma_pago AS idFormaPago,
+                dx.producto AS producto,
+                dcx.tipo_cambio AS tipoCambio,
+                ccx.centro_de_costo AS centroDeCosto,
                 dx.id_centro_de_costo AS idCentroCosto,
                 dcx.subtotal,
                 dcx.descuento,
                 dcx.total,
-                dcx.impuestos_trasladado_iva,
-                dcx.impuesto_trasladado_ieps,
-                dcx.impuestos_trasladado_local,
-                dcx.impuestos_retenido_iva,
-                dcx.impuesto_retenido_ieps,
-                dcx.impuesto_retenido_isr,
-                dcx.impuestos_retenido_local,
+                dcx.impuestos_trasladado_iva AS impuestosTrasladadoIva,
+                dcx.impuesto_trasladado_ieps AS impuestoTrasladadoIeps,
+                dcx.impuestos_trasladado_local AS impuestosTrasladadoLocal,
+                dcx.impuestos_retenido_iva AS impuestosRetenidoIva,
+                dcx.impuesto_retenido_ieps AS impuestoRetenidoIeps,
+                dcx.impuesto_retenido_isr AS impuestoRetenidoIsr,
+                dcx.impuestos_retenido_local AS impuestosRetenidoLocal,
                 dcx.advertencia
         
             FROM datos_cfdi_xml dcx
@@ -575,7 +576,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         AND dcx.id_dato_cfdi_xml IN :idsABuscar    
     ORDER BY dcx.fecha_emision ASC       
         """, nativeQuery = true)
-    List<Map<String, Object>> obtenerDatosCfdi(@Param("idsABuscar") List<Long> idsABuscar,
+    List<IdentificacionXMLConsulta> obtenerDatosCfdi(@Param("idsABuscar") List<Long> idsABuscar,
                                                @Param("emisionInicio") LocalDateTime emisionInicio,
                                                @Param("emisionFin") LocalDateTime emisionFin,
                                                @Param("timbradoInicio") LocalDateTime timbradoInicio,

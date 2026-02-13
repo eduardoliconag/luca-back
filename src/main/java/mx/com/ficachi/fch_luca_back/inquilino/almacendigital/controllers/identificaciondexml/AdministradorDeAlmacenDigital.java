@@ -165,22 +165,6 @@ public class AdministradorDeAlmacenDigital {
     }
 
     /**
-     * Endpoint que obtiene un map con los datos a guardar en la base de datos, de los cuales se guardan la verificación multiple,
-     * el cambio de estatus de los detalles y la asignación de centros de costo
-     *
-     * @param detallesXML Es un map con los datos a guardar, esto incluye la verificación multiple, con la posibilidad de omitir XML,
-     *                    El cambio de estatus ha cancelado, descartado y vigente, así como el map que contiene la relación de los
-     *                    detalles con los centros de costo
-     * @return retorna un estado 0 de éxito o uno 5 de error inesperado junto con un mensaje describiendo el error
-     */
-    @PostMapping("/guardar-datos-detalles-xml")
-    public ResponseEntity<Map<String, String>> asignarVerificacionMultiple(@RequestBody Map<String, Object> detallesXML) {
-        Map<String, String> respuesta = detallesXMLService.mandarAMetodos(detallesXML);
-        if (respuesta.get(KEY_MENSAJE) == null) return ResponseEntity.ok().body(respuesta);
-        return ResponseEntity.badRequest().body(respuesta);
-    }
-
-    /**
      * Endpoint que lee un CFDI en formato XML, lo lee, parsea y genera un archivo PDF, en donde con los datos del CFDI
      * genera un archivo de su representación con el formato de la Empresa
      *
