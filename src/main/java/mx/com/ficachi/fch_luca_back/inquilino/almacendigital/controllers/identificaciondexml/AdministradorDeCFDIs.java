@@ -113,10 +113,11 @@ public class AdministradorDeCFDIs {
      * Verificamos que existan las credenciales del SAT del usuario actual (.cer y .key).
      */
     @GetMapping("/validar-credenciales")
-    public ResponseEntity<?> existenCredencialesSAT(@RequestParam(value = "idEmpresa", required = false) Integer idEmpresa) {
+    public ResponseEntity<?> existenCredencialesSAT(@RequestParam(value = "idEmpresa", required = false) Integer idEmpresa,
+                                                    @RequestParam(value = "rfcEmpresa", required = false) String rfcEmpresa) {
         Map<String,Object> body = new HashMap<>();
         try {
-            body = conexionSATServ.buscarCredenciales(idEmpresa);
+            body = conexionSATServ.buscarCredenciales(idEmpresa, rfcEmpresa);
 
             return ResponseEntity.ok(body);
         } catch (Exception e) {
@@ -132,7 +133,8 @@ public class AdministradorDeCFDIs {
      */
     @PostMapping("/subir-credenciales")
     public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales,
-                                                     @RequestParam(value = "idEmpresa", required = false) Integer idEmpresa) {
+                                                     @RequestParam(value = "idEmpresa", required = false) Integer idEmpresa,
+                                                     @RequestParam(value = "rfcEmpresa", required = false) String rfcEmpresa) {
         try {
             Map<String, Object> response;
 
@@ -154,7 +156,8 @@ public class AdministradorDeCFDIs {
             response = conexionSATServ.subirCredenciales(
                     archivos.get(EMPRESA_CLAVEPRIVADA).getInputStream(),
                     archivos.get(EMPRESA_CERTIFICADODIGITAL).getInputStream(),
-                    idEmpresa
+                    idEmpresa,
+                    rfcEmpresa
             );
 
             if(!response.get(KEY_ESTATUS).equals(CODIGO_EXITO)){

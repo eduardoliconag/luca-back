@@ -235,6 +235,7 @@ public class AdministradorDeAlmacenDigital {
              Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
              Integer estatus = Integer.parseInt(json.get("estatus").toString());
              String periodo = json.get("periodo") != null ? json.get("periodo").toString() : null;
+             String ejercicio = json.get("ejercicio") != null ? json.get("ejercicio").toString() : null;
              if (estatus >4 || estatus < 0) {
                  return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                          KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
@@ -256,7 +257,7 @@ public class AdministradorDeAlmacenDigital {
                  return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
              }
              return peticionHTTP.ejecutarPeticionHttp(() ->
-                     detallesXMLService.cambiarStatusRedis(id, estatus, periodo, request)
+                     detallesXMLService.cambiarStatusRedis(id, estatus, periodo, ejercicio, request)
              );
          } catch (Exception e) {
              logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);

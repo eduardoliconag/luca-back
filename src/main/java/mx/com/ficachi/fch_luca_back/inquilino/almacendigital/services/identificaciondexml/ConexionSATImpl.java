@@ -63,15 +63,14 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>0 - Ambos archivos encontrados.</li>
      *  <li>4 - Error o archivos no encontrados.</li>
      */
-    public Map<String, Object> buscarCredenciales(Integer idEmpresa) {
+    public Map<String, Object> buscarCredenciales(Integer idEmpresa,  String rfcEmpresa) {
         // Inicialización de variables para almacenar la llave, el certificado y el estado
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
-        String rfc = TenantContext.getCurrentRfc();
-        Integer idEmpresaRedis = idEmpresa == null ? sessionServ.getIdEmpresa(TenantContext.getCurrentUser()) : idEmpresa;
-        if(idEmpresaRedis != null){
-            rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
+        String rfc = rfcEmpresa;
+        if(idEmpresa != null){
+            rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
 
         try {
@@ -122,10 +121,10 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>Estado - 5 Si fallo el proceso de subida.</li>
      */
     @Override
-    public Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado, Integer idEmpresa)
+    public Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado, Integer idEmpresa, String rfcEmpresa)
             throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
-        String rfc = "";
+        String rfc = rfcEmpresa;
         Integer idEmpresaRedis = idEmpresa == null ?sessionServ.getIdEmpresa(TenantContext.getCurrentUser()) : idEmpresa;
         if(idEmpresaRedis != null){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
@@ -345,7 +344,7 @@ public class ConexionSATImpl implements ConexionSAT{
     public Map<String, Object> validacionesBot() {
         String rfc = TenantContext.getCurrentRfc();
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, TenantContext.getCurrentUser());
-        logger.log(Level.INFO, "Errores de proceso: ", procesosErrores.toString());
+        logger.log(Level.INFO, String.format("Errores de proceso: %s", procesosErrores));
 
         if(rfc.equals(CADENA_GENERAL)){ // Cuando la BD en uso es 'BD_GENERAL'
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR, "Debes seleccionar una empresa valida.");
@@ -552,7 +551,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Si el código de salida es diferente a 0, indicar un error
             if (exitCode == 1) {
-                logger.log(Level.INFO, "Bot cancelado, exitCode %s", exitCode);
+                logger.log(Level.INFO, String.format("Bot cancelado, exitCode %s", exitCode));
             }
 
             // Si el código de salida es diferente a 0, indicar un error
@@ -942,7 +941,7 @@ public class ConexionSATImpl implements ConexionSAT{
 //     * @param token Token generado.
 //     * @param rfc RFC del solicitante.
 //     */
-////    @Override
+//   @Override
 //    public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
 //        Descarga descarga = new Descarga();
 //

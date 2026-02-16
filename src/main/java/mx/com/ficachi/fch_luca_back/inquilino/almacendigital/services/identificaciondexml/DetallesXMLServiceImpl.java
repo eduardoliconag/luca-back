@@ -160,9 +160,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     public interface ProductoProyeccion {
-        Long getIdDetalle();      // ID del Producto
-        Long getIdDato();         // ID de la Factura Padre
-        Long getIdCentroCosto();  // ID del CC actual en BD
+        Long getIdDetalle();      // Id del Producto
+        Long getIdDato();         // Id de la Factura Padre
+        Long getIdCentroCosto();  // Id del CC actual en BD
     }
 
 
@@ -507,14 +507,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      *
      */
     @Override
-    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, HttpServletRequest request) {
+    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
 
         try {
             if (idXMLCambiarEstatus == null) {
-                return cambiarEstatusTodos(nuevoEstatus, periodo, request);
+                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
             }
             procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
-
 
             logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
@@ -551,7 +550,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo, HttpServletRequest request) {
         try {
-            List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(periodo);
+            LocalDateTime fechaIncio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo);
+            LocalDateTime fechaFin = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo).minusMonths(1);
+            List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(fechaIncio, fechaFin);
 
             ids.forEach(id -> {
                 Integer estatusActual = obtenerEstatusAnterior(id);

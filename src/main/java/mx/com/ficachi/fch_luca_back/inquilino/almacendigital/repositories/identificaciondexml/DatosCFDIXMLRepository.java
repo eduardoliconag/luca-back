@@ -243,9 +243,11 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     List<Integer> obtenerListaCFDI();
 
     @Query(value = """
-            SELECT id_dato_cfdi_xml FROM datos_cfdi_xml WHERE estatus = 1 and fecha_emision like concat('%', :periodo , '%')
+            SELECT id_dato_cfdi_xml FROM datos_cfdi_xml WHERE estatus = 1 and fecha_emision
+                        BETWEEN :fechaInicio AND :fechaFin
             """, nativeQuery = true)
-    List<Long> obtenerIdsXMLVigentes(@Param("periodo") String periodo);
+    List<Long> obtenerIdsXMLVigentes(@Param("fechaInicio") LocalDateTime fechaInicio,
+                                     @Param("fechaFin") LocalDateTime fechaFin);
 
 
     @Query(value = """

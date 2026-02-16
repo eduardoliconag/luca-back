@@ -24,9 +24,9 @@ public interface ConexionSAT {
 
     Map<String, Object> detenerBot();
 
-    Map<String, Object> buscarCredenciales(Integer idEmpresa);
+    Map<String, Object> buscarCredenciales(Integer idEmpresa, String rfcEmpresa);
 
-    Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado, Integer idEmpresa) throws IOException;
+    Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado, Integer idEmpresa, String rfcEmpresa) throws IOException;
 
     Map<String, Object> existeMensajeErrorBot(String month,  String year);
 
