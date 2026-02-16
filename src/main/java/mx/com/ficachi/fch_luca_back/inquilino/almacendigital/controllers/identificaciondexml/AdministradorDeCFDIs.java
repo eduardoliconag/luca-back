@@ -113,10 +113,10 @@ public class AdministradorDeCFDIs {
      * Verificamos que existan las credenciales del SAT del usuario actual (.cer y .key).
      */
     @GetMapping("/validar-credenciales")
-    public ResponseEntity<?> existenCredencialesSAT() {
+    public ResponseEntity<?> existenCredencialesSAT(@RequestParam(value = "idEmpresa", required = false) Integer idEmpresa) {
         Map<String,Object> body = new HashMap<>();
         try {
-            body = conexionSATServ.buscarCredenciales();
+            body = conexionSATServ.buscarCredenciales(idEmpresa);
 
             return ResponseEntity.ok(body);
         } catch (Exception e) {

@@ -63,13 +63,13 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>0 - Ambos archivos encontrados.</li>
      *  <li>4 - Error o archivos no encontrados.</li>
      */
-    public Map<String, Object> buscarCredenciales() {
+    public Map<String, Object> buscarCredenciales(Integer idEmpresa) {
         // Inicialización de variables para almacenar la llave, el certificado y el estado
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
         String rfc = TenantContext.getCurrentRfc();
-        Integer idEmpresaRedis = sessionServ.getIdEmpresa(TenantContext.getCurrentUser());
+        Integer idEmpresaRedis = idEmpresa == null ? sessionServ.getIdEmpresa(TenantContext.getCurrentUser()) : idEmpresa;
         if(idEmpresaRedis != null){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
         }
