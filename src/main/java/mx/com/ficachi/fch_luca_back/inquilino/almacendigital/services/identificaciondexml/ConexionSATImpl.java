@@ -63,12 +63,16 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>0 - Ambos archivos encontrados.</li>
      *  <li>4 - Error o archivos no encontrados.</li>
      */
-    public Map<String, Object> buscarCredenciales(Long idEmpresa) {
+    public Map<String, Object> buscarCredenciales() {
         // Inicialización de variables para almacenar la llave, el certificado y el estado
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
-        String rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
+        String rfc = TenantContext.getCurrentRfc();
+        Integer idEmpresaRedis = sessionServ.getIdEmpresa(TenantContext.getCurrentUser());
+        if(idEmpresaRedis != null){
+            rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
+        }
 
         try {
             // Obtiene las rutas de la llave y el certificado desde la base de datos
@@ -122,7 +126,12 @@ public class ConexionSATImpl implements ConexionSAT{
             throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
         String tenantActual = TenantContext.getCurrentTenant();
-        String rfc = TenantContext.getCurrentRfc();
+        String rfc = "";
+        Integer idEmpresaRedis = sessionServ.getIdEmpresa(TenantContext.getCurrentUser());
+        if(idEmpresaRedis != null){
+            rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
+        }
+        tenantActual = "fch_luca_" + rfc.toUpperCase();
 
         if (CADENA_GENERAL.equals(rfc)) {
             return Map.of(

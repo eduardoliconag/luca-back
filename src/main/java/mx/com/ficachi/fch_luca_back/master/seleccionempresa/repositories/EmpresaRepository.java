@@ -650,6 +650,14 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
            """, nativeQuery = true)
     String obtenerRutaLlave(@Param ("rfc") String rfc);
 
+    @Transactional ( readOnly = true )
+    @Query (value = """
+            SELECT clave_privada AS llave
+             FROM fch_luca_general.empresas
+             WHERE id_empresa = :idEmpresa
+           """, nativeQuery = true)
+    String obtenerRutaLlavePorId(@Param("idEmpresa") Long idEmpresa);
+
     /**
      * Extraemos la ruta del certificado que está relacionada con rfc dado.
      */
@@ -660,6 +668,14 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
              WHERE url = CONCAT('fch_luca_', :rfc);
            """, nativeQuery = true)
     String obtenerRutaCertificado(@Param ("rfc") String rfc);
+
+    @Transactional ( readOnly = true )
+    @Query (value = """
+            SELECT certificado_digital AS certificado
+             FROM fch_luca_general.empresas
+             WHERE id_empresa = :idEmpresa
+           """, nativeQuery = true)
+    String obtenerRutaCertificadoPorId(@Param("idEmpresa") Long idEmpresa);
 
 
     /**
@@ -787,5 +803,5 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             join fch_luca_general.personas p ON e.id_persona = p.id_persona
             where e.id_empresa = :idEmpresa
             """, nativeQuery = true)
-    String obtenerRfcPorId(Long idEmpresa);
+    String obtenerRfcPorId(Integer idEmpresa);
 }

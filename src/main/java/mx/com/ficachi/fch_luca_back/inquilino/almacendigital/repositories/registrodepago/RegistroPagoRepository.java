@@ -97,7 +97,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 AND ( :metodo IS NULL OR dcx.metodo_pago = :metodo )
             
                 AND (
-                    /* CONDICIÓN 1: EL PADRE CUMPLE LOS FILTROS DIRECTAMENTE */
+                    /* CONDICION 1: EL PADRE CUMPLE LOS FILTROS DIRECTAMENTE */
                     (
                    (:forma IS NULL OR dcx.id_forma_pago = :forma)
                         AND (
@@ -109,7 +109,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             
                     OR
             
-                    /* CONDICIÓN 2: EL PADRE TIENE UN HIJO QUE CUMPLE */
+                    /* CONDICION 2: EL PADRE TIENE UN HIJO QUE CUMPLE */
                     (
                         EXISTS (
                             SELECT 1

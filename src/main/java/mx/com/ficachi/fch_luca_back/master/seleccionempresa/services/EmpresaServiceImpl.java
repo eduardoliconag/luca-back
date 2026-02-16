@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.services;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +17,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas;
+import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Listas;
@@ -43,6 +45,9 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 @Service
 public class EmpresaServiceImpl implements EmpresaService{
+
+    @Autowired
+    private SessionService sessionService;
 
     private final EmpresaRepository empresaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -281,6 +286,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         Optional<Empresa> empresaOptional = empresaRepository.findPorIdEmpresa(idEmpresa);
 
         if (empresaOptional.isPresent()) {
+            sessionService.registerIdEmpresa(TenantContext.getCurrentUser(), idEmpresa);
             Empresa empresa = empresaOptional.get();
             ObjectMapper objectMapper = new ObjectMapper();
             Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
@@ -299,16 +305,12 @@ public class EmpresaServiceImpl implements EmpresaService{
                             new ArrayList<>(List.of(TIPOREGIMEN_ID, USUARIOGENERAL_ID))));
                     altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
                             new ArrayList<>(List.of(TIPOREGIMEN_REGIMENFISCAL))));
-//                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
-//                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 } else if (tipo.equalsIgnoreCase(CADENA_MORAL)) {
                     String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
                     altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
                     altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
                             new ArrayList<>(List.of(USUARIOGENERAL_ID))));
-//                    logger.log(Level.INFO,TENANTCONTEXT_CAMBIODETENANT);
-//                    TenantContext.setCurrentTenant(url); // Esto se hace debido a que necesitamos conocer la empresa para poder extraer correctamente las credenciales del SAT.
                     return altaEmpresa;
                 }
             }
@@ -421,7 +423,7 @@ public class EmpresaServiceImpl implements EmpresaService{
 
     /**
      * Obtiene las entidades de una empresa
-     * @param idEmpresa a partir de la id de la empresa, comienza la busqueda de las entidaddes guardadas en la base
+     * @param idEmpresa a partir de la id de la empresa, comienza la busqueda de las entidades guardadas en la base
      *                  de datos
      * @return retorna un map con todas las entidades
      */
@@ -603,7 +605,8 @@ public class EmpresaServiceImpl implements EmpresaService{
     public void actualizarEmpresa(Map<String, Object> entidadesEmpresa, Empresa empresa) {
         entidadesEmpresa.computeIfPresent(CADENA_EMPRESA, (key, valor) -> {
             Empresa empresaTemp = (Empresa) valor;
-
+            String llave = empresaRepository.obtenerRutaLlavePorId(empresa.getIdEmpresa());
+            String cer = empresaRepository.obtenerRutaCertificadoPorId(empresa.getIdEmpresa());
             empresaTemp.setFechaOperacion(empresa.getFechaOperacion());
             empresaTemp.setFechaUso(empresa.getFechaUso());
             empresaTemp.setIdCliente(empresa.getIdCliente());
@@ -613,6 +616,8 @@ public class EmpresaServiceImpl implements EmpresaService{
             empresaTemp.setEjercicioActivo(LocalDate.now().getYear());
             empresaTemp.setPeriodoActivo(LocalDate.now().getMonthValue());
             empresaTemp.setEstatus(1);
+            empresaTemp.setCertificadoDigital(cer);
+            empresaTemp.setClavePrivada(llave);
             TenantContext.regresarAGeneral();
             empresaRepository.save(empresaTemp);
             TenantContext.regresarALastTenant();

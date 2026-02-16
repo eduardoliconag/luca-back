@@ -309,6 +309,22 @@ public class SessionService {
                 ttlRestante, TimeUnit.SECONDS);
     }
 
+    //ALERTAAAAAAAAAAAAAAAA
+    //Esta madre es totalmente provisional, es un parche, hay que quitarla
+    public void registerIdEmpresa(String email, Long idEmpresa) {
+
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + ":idEmpresa", idEmpresa,
+                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    public Integer getIdEmpresa(String usuario) {
+        return (Integer) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + ":idEmpresa");
+    }
+
+    public void eliminarIdEmpresa(String email) {
+        redisTemplate.delete(USER_SESSION_PREFIX + email + ":idEmpresa");
+    }
+
     /**
      * Se encarga de eliminar los 3 tokens que tiene el usuario en el servidor de Redis.
      * @param email Correo del usuario que solicito cerra su sesión.
