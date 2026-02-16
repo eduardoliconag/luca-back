@@ -122,16 +122,15 @@ public class ConexionSATImpl implements ConexionSAT{
      *  <li>Estado - 5 Si fallo el proceso de subida.</li>
      */
     @Override
-    public Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado)
+    public Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado, Integer idEmpresa)
             throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
-        String tenantActual = TenantContext.getCurrentTenant();
         String rfc = "";
-        Integer idEmpresaRedis = sessionServ.getIdEmpresa(TenantContext.getCurrentUser());
+        Integer idEmpresaRedis = idEmpresa == null ?sessionServ.getIdEmpresa(TenantContext.getCurrentUser()) : idEmpresa;
         if(idEmpresaRedis != null){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
         }
-        tenantActual = "fch_luca_" + rfc.toUpperCase();
+        String tenantActual = "fch_luca_" + rfc.toUpperCase();
 
         if (CADENA_GENERAL.equals(rfc)) {
             return Map.of(

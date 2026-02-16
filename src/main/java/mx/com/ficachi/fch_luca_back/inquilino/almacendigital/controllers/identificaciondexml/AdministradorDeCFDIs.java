@@ -131,7 +131,8 @@ public class AdministradorDeCFDIs {
      * Endpoint para subir credenciales del SAT (.key y .cer).
      */
     @PostMapping("/subir-credenciales")
-    public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales) {
+    public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales,
+                                                     @RequestParam(value = "idEmpresa", required = false) Integer idEmpresa) {
         try {
             Map<String, Object> response;
 
@@ -152,7 +153,8 @@ public class AdministradorDeCFDIs {
             // Procesar credenciales con el servicio de conexión SAT
             response = conexionSATServ.subirCredenciales(
                     archivos.get(EMPRESA_CLAVEPRIVADA).getInputStream(),
-                    archivos.get(EMPRESA_CERTIFICADODIGITAL).getInputStream()
+                    archivos.get(EMPRESA_CERTIFICADODIGITAL).getInputStream(),
+                    idEmpresa
             );
 
             if(!response.get(KEY_ESTATUS).equals(CODIGO_EXITO)){

@@ -26,7 +26,7 @@ public interface ConexionSAT {
 
     Map<String, Object> buscarCredenciales(Integer idEmpresa);
 
-    Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado) throws IOException;
+    Map<String, Object> subirCredenciales(InputStream llave, InputStream certificado, Integer idEmpresa) throws IOException;
 
     Map<String, Object> existeMensajeErrorBot(String month,  String year);
 
