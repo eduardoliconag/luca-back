@@ -6,7 +6,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSAT;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -40,19 +39,17 @@ public class AdministradorDeCFDIs {
     private final EmpresaRepository empresaRepo;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final ArchivosDetallesXML archivosDetallesXML;
-    private final PeticionHTTP peticionHTTP;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
-                                ArchivosDetallesXML archivosDetallesXML, PeticionHTTP peticionHTTP) {
+                                ArchivosDetallesXML archivosDetallesXML) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
         this.generarArchivoPDF = generarArchivoPDF;
         this.archivosDetallesXML = archivosDetallesXML;
-        this.peticionHTTP = peticionHTTP;
     }
 
     /**
@@ -661,7 +658,6 @@ public class AdministradorDeCFDIs {
     @GetMapping("/exportar-incidencias-todos-xml")
     public ResponseEntity<?> exportarIncidenciasTodosXml(String periodo, String ejercicio) {
         try{
-            Map<String, Object> respuesta = new  HashMap<>();
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo( periodo, ejercicio);
 
             Object valArchivos = incidenciasData.get("archivo");

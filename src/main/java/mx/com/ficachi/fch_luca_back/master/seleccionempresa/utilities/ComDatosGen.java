@@ -32,7 +32,7 @@ public class ComDatosGen {
     }
 
     public static boolean comprobarNombreGrupo ( String cadena ){
-        Pattern pattern=Pattern.compile("^[a-zA-ZñáéíóúÑÁÉÍÓÚ\\-_ü& \\s]{1,30}$");
+        Pattern pattern=Pattern.compile("^[a-zA-Z0-9ñáéíóúÑÁÉÍÓÚ\\-_ü& \\s]{1,30}$");
         Matcher matcher=pattern.matcher(cadena);
         return (matcher.find());
     }

@@ -75,12 +75,14 @@ public interface GrupoRepository extends JpaRepository<Grupo, Long> {
     FROM fch_luca_general.grupos g
     WHERE LOWER(g.nombre_grupo) LIKE CONCAT('%', LOWER(:busqueda), '%')
       AND g.estatus = :estatus
+        order by g.nombre_grupo        
     """,
             countQuery = """
     SELECT COUNT(*)
     FROM fch_luca_general.grupos g
     WHERE LOWER(g.nombre_grupo) LIKE CONCAT('%', LOWER(:busqueda), '%')
       AND g.estatus = :estatus
+        order by g.nombre_grupo
     """,
             nativeQuery = true
     )
