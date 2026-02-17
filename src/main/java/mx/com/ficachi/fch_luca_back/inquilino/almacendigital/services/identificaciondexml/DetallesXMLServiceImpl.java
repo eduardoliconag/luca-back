@@ -701,28 +701,27 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             for (Map<String, Object> producto : productos) {
                 Integer s = (Integer) producto.get(KEY_ID_DETALLE_XML);
                 Long idProducto = s.longValue();
-                Map<String, Object> detalleTotal = detallesXMLRepository.findProductoTotalDetalleById(idProducto);
-                producto.put("detalleTotal", detalleTotal);
+                producto.put("detalleTotal", detallesXMLRepository.findProductoTotalDetalleById(idProducto));
                 Map<String, Object> cc = new HashMap<>();
-                if (!cacheTemporalRedis.existenCambiosCentroCostos()) {
-                    cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
-                    producto.put("centroDeCostos", cc);
-                }else {
+                if (cacheTemporalRedis.existenCambiosCentroCostos()){
                     Long idCentroCosto = obtenerCentroCostoDeRedis(idProducto);
 
-                    if (idCentroCosto == null) {
+                    if (idCentroCosto == null){
                         cc.put("id", null);
                         cc.put(CADENA_NOMBRE, null);
-                        producto.put("centroDeCostos", null);
-                    } else if (idCentroCosto == -1) {
+                    } else if (idCentroCosto == -1){
                         cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
-                        producto.put("centroDeCostos", cc);
-
                     } else {
                         cc.put("id", idCentroCosto);
                         cc.put(CADENA_NOMBRE, detallesXMLRepository.findNombreCentroCosto(idCentroCosto));
-                        producto.put("centroDeCostos", cc);
                     }
+                } else {
+                    cc = detallesXMLRepository.findProductoCentroCostoDetalleById(idProducto);
+                }
+                if (cc.get("id") != null && cc.get(CADENA_NOMBRE) != null) {
+                    producto.put("centroDeCostos", cc);
+                } else {
+                    producto.put("centroDeCostos", null);
                 }
             }
             Map<String, Object> respuesta = new HashMap<>();
@@ -737,6 +736,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
     }
+
 
 
 

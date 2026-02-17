@@ -337,13 +337,31 @@ public class AdministradorDeAlmacenDigital {
             @RequestParam("idDatoXML") Long idDatoXML,
             @RequestParam(name = "pagina", required = false) Integer pagina,
             @RequestParam("producto") String filtroProducto) {
-        try{
-            Map<String, Object> detallesProductos = detallesXMLService.getFacturaConProductoPaginado(idDatoXML, pagina, filtroProducto);
-            return ResponseEntity.ok(detallesProductos);
-        }catch (Exception e){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                    KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR, e.getMessage()));
+//        try{
+//            Map<String, Object> detallesProductos = detallesXMLService.getFacturaConProductoPaginado(idDatoXML, pagina, filtroProducto);
+//            return ResponseEntity.ok(detallesProductos);
+//        }catch (Exception e){
+//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+//                    KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR, e.getMessage()));
+//        }
+        ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
+                detallesXMLService.getFacturaConProductoPaginado(idDatoXML, pagina, filtroProducto));
+        if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
+            Map<String, Object> body = respuestaDelHelper.getBody();
+            if (body != null && body.containsKey(KEY_RESULTADO)) {
+                return ResponseEntity.ok((Map<String, Object>) body.get(KEY_RESULTADO));
+            } else {
+                Map<String, Object> errorBody = Map.of(
+                        KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+                        KEY_MENSAJE, MENSAJE_ERROR_RESPUESTAMALFORMADA
+                );
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(errorBody);
+            }
+        } else {
+            return respuestaDelHelper;
         }
+
     }
 
     /**
