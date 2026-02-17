@@ -41,7 +41,6 @@ public class TenantFilter extends OncePerRequestFilter {
 
             // Endpoints públicos sin autenticación
             if (endpointPublico(uri)) {
-
                 if(uri.contains("/reset-password")) {
                     String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
                     TenantContext.setCurrentUser(tokenRecuperacion);
@@ -77,7 +76,8 @@ public class TenantFilter extends OncePerRequestFilter {
                 || uri.contains("/forgot-password")
                 || uri.contains("/validation-code")
                 || uri.contains("/inactividad")
-                || uri.contains("/sesion-activa");
+                || uri.contains("/sesion-activa")
+                || uri.contains("/reset-password");
     }
 
     /**
