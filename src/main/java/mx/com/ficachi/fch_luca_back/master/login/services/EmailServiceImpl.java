@@ -71,9 +71,9 @@ public class EmailServiceImpl implements EmailService {
         }
         Context context = new Context();
         Optional<Usuario> usuario = usuarioRepo.findPorCorreo(destinatario);
-        logger.log(Level.INFO, "Correo encontrado: {0}", usuario.get().getCorreo());
 
         if (usuario.isPresent()) {
+            logger.log(Level.INFO, "Correo encontrado: {0}", usuario.get().getCorreo());
             if (sessionServ.isUserLoggedIn(destinatario, false)) {
                 return CODIGO_EXISTENTE;
             }
@@ -120,8 +120,7 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Se encarga de generar un correo que le indique al nuevo usuario que puede hacer uso del sistema Luca.
-     *
-     * @param destinatario Correo del nuevo usuario.
+     *||
      */
     @SuppressWarnings("null")
     @Override

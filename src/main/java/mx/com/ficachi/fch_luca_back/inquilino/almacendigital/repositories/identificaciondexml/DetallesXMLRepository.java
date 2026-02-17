@@ -224,19 +224,29 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
 
 
     @Query(value = """
-		SELECT
-            dx.id_detalle_xml AS idDetalleXML,
-            dx.producto AS producto,
-            dx.id_clave_producto_servicio AS claveDescripcion,
-            dx.cantidad AS cantidad,
-            dx.precio_unitario AS precioU,
-            dx.descuento AS descuento,
-            dx.total AS totalProd,
-            dcx.id_moneda
-		FROM datos_cfdi_xml dcx
-		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-        WHERE dcx.id_dato_cfdi_xml = :idDato
-        AND (:producto IS NULL OR producto LIKE CONCAT('%', :producto ,'%'))
+        SELECT
+    dx.id_detalle_xml AS idDetalleXML,
+    dx.producto AS producto,
+    dx.id_clave_producto_servicio AS claveDescripcion,
+    dx.cantidad AS cantidad,
+    dx.precio_unitario AS precioU,
+    dx.descuento AS descuento,
+    dx.total AS totalProd,
+    dcx.id_moneda,
+    SUM(dx.impuesto_trasladado_iva + dx.impuesto_trasladado_ieps) AS trasladado,
+    SUM(dx.impuesto_retenido_iva + dx.impuesto_retenido_isr + dx.impuesto_retenido_ieps) AS retenido,
+    dx.descuento,
+    dx.subtotal,
+    dx.total,
+    cc.nombre AS nombre,
+	cc.id_centro_de_costo AS id
+            FROM
+    datos_cfdi_xml dcx
+	LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+	LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
+            WHERE dcx.id_dato_cfdi_xml = :idDato
+        AND :producto IS NULL OR producto LIKE CONCAT('%', :producto, '%'))
+        group by dx.id_detalle_xml, dcx.id_moneda
 
     """, nativeQuery = true)
     List<Map<String, Object>> findProductos(
