@@ -120,8 +120,7 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Se encarga de generar un correo que le indique al nuevo usuario que puede hacer uso del sistema Luca.
-     *
-     * @param destinatario Correo del nuevo usuario.
+     *||
      */
     @SuppressWarnings("null")
     @Override

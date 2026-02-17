@@ -34,7 +34,7 @@ public class TenantFilter extends OncePerRequestFilter {
         try {
             String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autenticación de la solicitud.
             if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) {
-                sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
+                doFilter(request, response, filterChain);
                 return;
             }
             String uri = request.getRequestURI();
