@@ -33,19 +33,16 @@ public class TenantFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws  java.io.IOException {
         try {
             String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autenticación de la solicitud.
-            if (header == null || !header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) {
-                doFilter(request, response, filterChain);
+
+            String uri = request.getRequestURI();
+            if(uri.contains("/reset-password")) {
+                String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
+                TenantContext.setCurrentUser(tokenRecuperacion);
+                filterChain.doFilter(request, response);
                 return;
             }
-            String uri = request.getRequestURI();
-
             // Endpoints públicos sin autenticación
             if (endpointPublico(uri)) {
-                if(uri.contains("/reset-password")) {
-                    String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
-                    TenantContext.setCurrentUser(tokenRecuperacion);
-                }
-
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -76,8 +73,7 @@ public class TenantFilter extends OncePerRequestFilter {
                 || uri.contains("/forgot-password")
                 || uri.contains("/validation-code")
                 || uri.contains("/inactividad")
-                || uri.contains("/sesion-activa")
-                || uri.contains("/reset-password");
+                || uri.contains("/sesion-activa");
     }
 
     /**
