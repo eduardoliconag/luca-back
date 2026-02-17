@@ -551,7 +551,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo, HttpServletRequest request) {
         try {
             LocalDateTime fechaIncio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo);
-            LocalDateTime fechaFin = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo).minusMonths(1);
+            LocalDateTime fechaFin = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo).plusMonths(1);
             List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(fechaIncio, fechaFin);
 
             ids.forEach(id -> {
