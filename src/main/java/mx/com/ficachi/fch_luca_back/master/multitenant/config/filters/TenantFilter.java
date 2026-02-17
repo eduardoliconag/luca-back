@@ -77,7 +77,7 @@ public class TenantFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Se encarga de avisarle a TenatContext cual es el Tenant que esta usando la solicitud actual.
+     * Se encarga de avisarle a TenatContext cual es el Tenant que está usando la solicitud actual.
      */
     private static void asignarTenantDelUsuarioActual(String uri) {
         Map<String, String> conexiones = TenantContext.getListaDeConexiones();
