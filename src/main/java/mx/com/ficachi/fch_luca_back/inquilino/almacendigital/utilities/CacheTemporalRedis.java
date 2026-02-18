@@ -180,7 +180,7 @@ public class CacheTemporalRedis implements Serializable {
         }
         List<CentroCostoDTO> listaRedis = objectMapper.readValue(
                 jsonGuardado,
-                new TypeReference<List<CentroCostoDTO>>(){}
+                new TypeReference<>(){}
         );
         Map<Long, Long> mapaResultado = new HashMap<>();
         for (CentroCostoDTO dto : listaRedis) {
