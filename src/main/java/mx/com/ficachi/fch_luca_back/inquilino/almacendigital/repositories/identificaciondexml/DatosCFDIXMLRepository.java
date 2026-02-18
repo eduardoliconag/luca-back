@@ -1,6 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.IdentificacionXMLConsulta;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.projections.IdentificacionDeXMLProjection;
 import org.springframework.data.domain.Page;
@@ -12,7 +12,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.lang.annotation.Target;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;

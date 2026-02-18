@@ -2,13 +2,9 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml.AdministradorDeCFDIs;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.*;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.Complemento;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.DoctoRelacionado;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.Pago;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.Totales;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.impuestosdelpago.ImpuestosP;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.impuestosdelpago.RetencionP;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.complementos.pagos.impuestosdelpago.TrasladoP;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.impuestos.Impuestos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.impuestos.ImpuestosLocales;
@@ -404,42 +400,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         detallesXMLRepo.save(nuevo);
     }
 
-
-    private void calcularImpuestosDePago(DetallesXML nuevo, ImpuestosP impuestosPago) {
-        if (impuestosPago != null) {
-            if (impuestosPago.getTrasladosP() != null && impuestosPago.getTrasladosP().getTrasladoP() != null) {
-                for (TrasladoP t : impuestosPago.getTrasladosP().getTrasladoP()) {
-                    if ("002".equals(t.getImpuestoP())) { // IVA
-                        BigDecimal actual = nuevo.getImpuestoTrasladadoIva() != null ? nuevo.getImpuestoTrasladadoIva() : BigDecimal.ZERO;
-                        nuevo.setImpuestoTrasladadoIva(actual.add(t.getImporteP()));
-                    }
-                    if ("003".equals(t.getImpuestoP())) { // IEPS
-                        BigDecimal actual = nuevo.getImpuestoTrasladadoIeps() != null ? nuevo.getImpuestoTrasladadoIeps() : BigDecimal.ZERO;
-                        nuevo.setImpuestoTrasladadoIeps(actual.add(t.getImporteP()));
-                    }
-                }
-            }
-
-            if (impuestosPago.getRetencionesP() != null && impuestosPago.getRetencionesP().getRetencionP() != null) {
-                for (RetencionP r : impuestosPago.getRetencionesP().getRetencionP()) {
-                    if ("001".equals(r.getImpuestoP())) { // ISR
-                        BigDecimal actual = nuevo.getImpuestoRetenidoIsr() != null ? nuevo.getImpuestoRetenidoIsr() : BigDecimal.ZERO;
-                        nuevo.setImpuestoRetenidoIsr(actual.add(r.getImporteP()));
-                    }
-                    if ("002".equals(r.getImpuestoP())) { // IVA
-                        BigDecimal actual = nuevo.getImpuestoRetenidoIva() != null ? nuevo.getImpuestoRetenidoIva() : BigDecimal.ZERO;
-                        nuevo.setImpuestoRetenidoIva(actual.add(r.getImporteP()));
-                    }
-                    if ("003".equals(r.getImpuestoP())) { // IEPS
-                        BigDecimal actual = nuevo.getImpuestoRetenidoIeps() != null ? nuevo.getImpuestoRetenidoIeps() : BigDecimal.ZERO;
-                        nuevo.setImpuestoRetenidoIeps(actual.add(r.getImporteP()));
-                    }
-                }
-            }
-        }
-    }
-
-
     private void guardarDetallesPagos(CFDI cfdi, Long idHeaderDatosCfdiXml) {
         if (cfdi.getComplemento() == null || cfdi.getComplemento().getPagos() == null) {
             return;
@@ -454,7 +414,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
 
                 nuevoPago.setFechaPago(convertirFechaSAT(pagoXml.getFechaPago()));
-                nuevoPago.setFormaPago(pagoXml.getFormaDePagoP().toString());
+                nuevoPago.setFormaPago(pagoXml.getFormaDePagoP());
                 nuevoPago.setMetodoPago("PUE");
                 nuevoPago.setMoneda(pagoXml.getMonedaP());
                 nuevoPago.setMonto(pagoXml.getMonto());
@@ -517,16 +477,16 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @param uuidOriginal Identificador del archivo que se esta subiendo ahora mismo.
      */
     private void guardarRelaciones(CFDI cfdi, String uuidOriginal) {
-        if(cfdi.getTipoDeComprobante().equals("P")){
-        } else {
-            if(cfdi.getCfdiRelacionados() != null){
+        if (cfdi == null) return;
+        String tipo = cfdi.getTipoDeComprobante();
+        if(!"P".equals(tipo) && cfdi.getCfdiRelacionados() != null){
                 cfdi.getCfdiRelacionados().forEach(relacion -> {
                     String uuidRelacion = relacion.getRelacionado().getUuid();
                     guardarCatalogodeCFDI(uuidRelacion, true);
                     guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, relacion.getTipoRelacion());
                 });
             }
-        }
+
     }
 
     /**

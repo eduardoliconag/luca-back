@@ -1,6 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.registrodepago;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.InfoPagoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.InfoPagoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

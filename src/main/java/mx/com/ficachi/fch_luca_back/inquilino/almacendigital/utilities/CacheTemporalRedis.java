@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.CentroCostoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -154,8 +154,9 @@ public class CacheTemporalRedis implements Serializable {
 
     public List<CentroCostoDTO> obtenerListaCentrosCostosRedis() throws JsonProcessingException {
         String keyRedis = getKeyForCentroCostos();
+        Boolean existeEnRedis = redisTemplate.hasKey(keyRedis);
 
-        if (!redisTemplate.hasKey(keyRedis)) {
+        if (!existeEnRedis) {
             return List.of();
         }
         String jsonGuardado = (String) redisTemplate.opsForValue().get(keyRedis);
@@ -173,7 +174,7 @@ public class CacheTemporalRedis implements Serializable {
             return new HashMap<>();
         }
 
-        String jsonGuardado = (String) redisTemplate.opsForValue().get(keyRedis);
+        String jsonGuardado = redisTemplate.opsForValue().get(keyRedis);
         if (jsonGuardado == null || jsonGuardado.isEmpty()) {
             return new HashMap<>();
         }

@@ -416,8 +416,8 @@ public class GenerarArchivoPDF {
         for (String invalidEntry : invalidos) {
             Map<String, String> incidenciaPorArchivo = new HashMap<>();
 
-            int startIndexArchivo = invalidEntry.toLowerCase().indexOf("<strong>") + 1;
-            int endIndexArchivo = invalidEntry.toLowerCase().indexOf("</strong>");
+            int startIndexArchivo = invalidEntry.toLowerCase().indexOf(CADENA_ABRIR_STRING) + 1;
+            int endIndexArchivo = invalidEntry.toLowerCase().indexOf(CADENA_CERRAR_STRING);
 
             String archivo = "N/A";
             if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
@@ -1126,9 +1126,9 @@ public class GenerarArchivoPDF {
         Phrase phrase = new Phrase();  // Utilizamos Phrase para agregar varios elementos
 
         // Busca todas las ocurrencias de <strong> y </strong>
-        while (text.contains("<Strong>") && text.contains("</Strong>")) {
-            int startIndex = text.indexOf("<Strong>");
-            int endIndex = text.indexOf("</Strong>");
+        while (text.contains(CADENA_ABRIR_STRING) && text.contains(CADENA_CERRAR_STRING)) {
+            int startIndex = text.indexOf(CADENA_ABRIR_STRING);
+            int endIndex = text.indexOf(CADENA_CERRAR_STRING);
 
             // Añadir texto normal antes de la etiqueta <strong>
             String normalText = text.substring(0, startIndex);
@@ -1222,7 +1222,6 @@ public class GenerarArchivoPDF {
      * @throws IOException tira una excepcion si no se puede leer el archivo o si no se puede generar el Map
      */
     public Map<String, Object> obtenerIncidenciasArchivosGuardados(Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) throws IOException {
-        List<Map<String, String>> listaIncidencias = new ArrayList<>();
         List<File> listaArchivosIncidencias = new ArrayList<>();
         List<String> nombreArchivos = new ArrayList<>();
         List<String> listaDeIncidencias = new ArrayList<>();
@@ -1251,8 +1250,8 @@ public class GenerarArchivoPDF {
         for (String mensaje : listaDeIncidencias) {
             Map<String, String> incidenciaPorArchivo = new HashMap<>();
 
-            int startIndexArchivo = mensaje.toLowerCase().indexOf("<strong>") + 1;
-            int endIndexArchivo = mensaje.toLowerCase().indexOf("</strong>");
+            int startIndexArchivo = mensaje.toLowerCase().indexOf(CADENA_ABRIR_STRING) + 1;
+            int endIndexArchivo = mensaje.toLowerCase().indexOf(CADENA_CERRAR_STRING);
 
             nombreArchivo = "N/A";
             if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
@@ -1294,7 +1293,6 @@ public class GenerarArchivoPDF {
      * @return lista de incidencias
      */
     public Map<String, Object> obtenerIncidenciasEjercicioPeriodo(String periodo, String ejercicio) throws IOException {
-        List<Map<String, String>> listaIncidencias = new ArrayList<>();
         List<File> listaArchivosIncidencias = new ArrayList<>();
         List<String> nombreArchivos = new ArrayList<>();
         List<String> listaDeIncidencias = new ArrayList<>();
@@ -1324,12 +1322,12 @@ public class GenerarArchivoPDF {
 
         }
 
-        List<Map<String, String>> incidencias = new ArrayList<>();
+        List<Map<String, String>> listIncidencias = new ArrayList<>();
         for (String mensaje : listaDeIncidencias) {
             Map<String, String> incidenciaPorArchivo = new HashMap<>();
 
-            int startIndexArchivo = mensaje.toLowerCase().indexOf("<strong>") + 1;
-            int endIndexArchivo = mensaje.toLowerCase().indexOf("</strong>");
+            int startIndexArchivo = mensaje.toLowerCase().indexOf(CADENA_ABRIR_STRING) + 1;
+            int endIndexArchivo = mensaje.toLowerCase().indexOf(CADENA_CERRAR_STRING);
 
             nombreArchivo = "N/A";
             if (endIndexArchivo != -1 && endIndexArchivo > startIndexArchivo) {
@@ -1345,17 +1343,17 @@ public class GenerarArchivoPDF {
             }
 
             incidenciaPorArchivo.put(CADENA_INCIDENCIA, incidencia);
-            incidencias.add(incidenciaPorArchivo);
+            listIncidencias.add(incidenciaPorArchivo);
         }
         Map<String, Object> incidenciasMap = new HashMap<>();
         incidenciasMap.put(CADENA_EJERCICIO, ejercicio);
         incidenciasMap.put(CADENA_PERIODO, periodo);
 
-        if (incidencias.isEmpty() && archivosUnicos.isEmpty()) {
+        if (listIncidencias.isEmpty() && archivosUnicos.isEmpty()) {
             incidenciasMap.put(CADENA_INCIDENCIA, "Vacio");
             incidenciasMap.put(CADENA_ARCHIVO, "Vacio");
         }else {
-            incidenciasMap.put(CADENA_INCIDENCIA, incidencias);
+            incidenciasMap.put(CADENA_INCIDENCIA, listIncidencias);
             incidenciasMap.put(CADENA_ARCHIVO, archivosUnicos);
         }
         return incidenciasMap;

@@ -321,8 +321,8 @@ public class ArchivosDetallesXML {
         XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
         XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
         rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-        rsEjercicioPeriodo.append(incidenciasData.get("ejercicio") + "-" +
-                incidenciasData.get("periodo"), fontNormal);
+        rsEjercicioPeriodo.append(incidenciasData.get(CADENA_EJERCICIO) + "-" +
+                incidenciasData.get(CADENA_PERIODO), fontNormal);
         celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
         celdaEjercicioPeriodo.setCellStyle(styleHeader);
         sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
@@ -447,8 +447,8 @@ public class ArchivosDetallesXML {
                     listaDeArchivosExcel.add(archivoBytes);
                 }
 
-                String anio = incidenciasData.get("ejercicio").toString();
-                String mes = incidenciasData.get("periodo").toString();
+                String anio = incidenciasData.get(CADENA_EJERCICIO).toString();
+                String mes = incidenciasData.get(CADENA_PERIODO).toString();
                 ByteArrayInputStream zipStream = empaquetarEnZip(listaDeArchivosExcel, anio, mes);
                 return Map.of(
                         "stream", zipStream,
@@ -553,7 +553,7 @@ public class ArchivosDetallesXML {
 
             sb.append("Fecha de Descarga: ").append(fechaDescarga).append("\n");
             sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
-            sb.append("Ejercicio-Periodo: ").append(incidenciasData.get("ejercicio")).append("-").append(incidenciasData.get("periodo")).append("\n");
+            sb.append("Ejercicio-Periodo: ").append(incidenciasData.get(CADENA_EJERCICIO)).append("-").append(incidenciasData.get(CADENA_PERIODO)).append("\n");
 
             if (unArchivo) sb.append("Archivo: ").append(nombreArchivo).append("\n");
 

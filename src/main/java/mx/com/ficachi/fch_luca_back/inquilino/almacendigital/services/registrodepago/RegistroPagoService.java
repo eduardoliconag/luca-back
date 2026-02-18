@@ -2,7 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrod
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.GuardadoRegistroPagoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
 
 import java.util.List;
 import java.util.Map;
