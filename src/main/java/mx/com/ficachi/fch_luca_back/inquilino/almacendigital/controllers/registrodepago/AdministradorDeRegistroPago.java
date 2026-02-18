@@ -2,10 +2,9 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.regist
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DTOs.GuardadoRegistroPagoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago.RegistroPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,16 +22,13 @@ public class AdministradorDeRegistroPago {
 
     private final RegistroPagoService registroPagoService;
     private final PeticionHTTP peticionHTTP;
-    private final ConsultaDePermisos consultaDePermisos;
 
     Logger logger = Logger.getLogger(AdministradorDeRegistroPago.class.getName());
 
     public AdministradorDeRegistroPago(RegistroPagoService registroPagoService,
-                                       PeticionHTTP peticionHTTP,
-                                       ConsultaDePermisos consultaDePermisos) {
+                                       PeticionHTTP peticionHTTP) {
         this.registroPagoService = registroPagoService;
         this.peticionHTTP = peticionHTTP;
-        this.consultaDePermisos = consultaDePermisos;
     }
 
     /**

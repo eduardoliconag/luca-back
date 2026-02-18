@@ -30,7 +30,9 @@ public class TokenJwtConfig {
      * Tiempo de vida que tendrán los tokens recuperacion en segundos.
      */
     public static final long RECUPERACION_TOKEN_EXPIRATION = 300;
-
+   /* Tiempo de vida que tendrán la lista de las sesiones en segundos.
+            */
+    public static final long SESSION_LIST_EXPIRATION = 4500;
 
     public static final String PREFIX_TOKEN = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";

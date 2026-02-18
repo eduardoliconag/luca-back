@@ -671,6 +671,8 @@ public final class Constantes {
     public static final String CADENA_EL_ARCHIVO= "El archivo ";
     public static final String CADENA_SESION_ACTIVA= "sesionActiva";
     public static final String CADENA_ESTADO= "Estado";
+    public static final String CADENA_ABRIR_STRING= "<string>";
+    public static final String CADENA_CERRAR_STRING= "</string>";
 
 
     // Formatos para concatenacion de cadenas.

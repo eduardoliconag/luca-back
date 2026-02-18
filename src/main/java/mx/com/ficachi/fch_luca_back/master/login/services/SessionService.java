@@ -82,6 +82,9 @@ public class SessionService {
 
     public static final long TIME_FOR_NEW_PERMISOS = 600;
 
+    /** 10 minutos en segundos: solo renovar la lista :sessions si su TTL restante es menor a esto. */
+    private static final long SESSIONS_LIST_RENEW_THRESHOLD_SEC = 600;
+
 
 
     Logger logger = Logger.getLogger(SessionService.class.getName());
@@ -113,6 +116,7 @@ public class SessionService {
     public boolean isFusionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
     }
+
     public boolean isSessionLoggedIn(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + SESIONES);
     }
@@ -246,10 +250,83 @@ public class SessionService {
         String key = sessionsKey(email);
         redisTemplate.opsForList().remove(key, 0, uuid);
         redisTemplate.opsForList().rightPush(key, uuid);
+
+        redisTemplate.expire(key, TokenJwtConfig.SESSION_LIST_EXPIRATION, java.util.concurrent.TimeUnit.SECONDS);
+
     }
 
-    /** Lista de sesiones activas, índice 0 es la principal. */
+
+
+    /**
+     * Renueva el TTL de la lista :sessions solo cuando se regenera el token main (crearTokens).
+     * Solo renueva si la lista existe y su tiempo de vida restante es menor a 10 minutos.
+     */
+    public void renewSessionsListTtl(String email) {
+        if (email == null || email.isBlank()) return;
+        String plainEmail = email.contains(":") ? email.split(":")[0] : email;
+        String key = sessionsKey(plainEmail);
+        try {
+            if (!Boolean.TRUE.equals(redisTemplate.hasKey(key))) return;
+            Long ttlSec = getSessionsListTTL(plainEmail);
+            if (ttlSec == null || ttlSec < 0 || ttlSec >= SESSIONS_LIST_RENEW_THRESHOLD_SEC) return;
+            redisTemplate.expire(key, TokenJwtConfig.SESSION_LIST_EXPIRATION, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            logger.log(Level.FINE, "renewSessionsListTtl: skip renew for " + key, e);
+        }
+    }
+
+    /**
+     * Quita de la lista :sessions los UUIDs cuya sesión ya expiró en Redis (no existe :main).
+     * Si la lista queda vacía, elimina la clave en Redis.
+     * Se llama de forma perezosa al leer la lista para no bloquear logins por sesiones fantasmas.
+     * <p>Si Redis falla (timeout, conexión), no se modifica la lista para evitar falsos positivos.
+     * Existe una ventana de carrera muy pequeña: entre size()==0 y delete(), otro hilo podría
+     * haber hecho addSession(); en ese caso la clave se borra y la nueva sesión queda fuera de
+     * la lista hasta el próximo addSession/getSessions (la sesión sigue siendo válida por tokens).
+     */
+    public void cleanupStaleSessions(String email) {
+        String key = sessionsKey(email);
+        List<Object> uuids;
+        try {
+            uuids = redisTemplate.opsForList().range(key, 0, -1);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "cleanupStaleSessions: Redis range failed for " + key, e);
+            return;
+        }
+        if (uuids == null || uuids.isEmpty()) return;
+
+        for (Object o : uuids) {
+            String uuid = String.valueOf(o);
+            if ("null".equals(uuid) || uuid.isBlank()) continue;
+            String mainKey = USER_SESSION_PREFIX + email + uuid + MAIN;
+            Boolean exists;
+            try {
+                exists = redisTemplate.hasKey(mainKey);
+            } catch (Exception e) {
+                logger.log(Level.WARNING, "cleanupStaleSessions: Redis hasKey failed for " + mainKey, e);
+                continue; // No eliminar si no estamos seguros
+            }
+            if (!Boolean.TRUE.equals(exists)) {
+                try {
+                    redisTemplate.opsForList().remove(key, 0, uuid);
+                } catch (Exception e) {
+                    logger.log(Level.WARNING, "cleanupStaleSessions: Redis remove failed for " + key, e);
+                }
+            }
+        }
+        try {
+            Long size = redisTemplate.opsForList().size(key);
+            if (size != null && size == 0) {
+                redisTemplate.delete(key);
+            }
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "cleanupStaleSessions: Redis size/delete failed for " + key, e);
+        }
+    }
+
+    /** Lista de sesiones activas, índice 0 es la principal. Limpia antes UUIDs cuya sesión ya expiró. */
     public List<Object> getSessions(String email) {
+        cleanupStaleSessions(email);
         String key = sessionsKey(email);
         List<Object> list = redisTemplate.opsForList().range(key, 0, -1);
         return (list != null) ? list : List.of();
@@ -544,6 +621,10 @@ public class SessionService {
         return redisTemplate.getExpire(key, TimeUnit.SECONDS);
     }
 
+    public Long getSessionsListTTL(String correo) {
+        return redisTemplate.getExpire(sessionsKey(correo), TimeUnit.SECONDS);
+    }
+
     public Long getZonaHorariaTTL(String correo) {
         return redisTemplate.getExpire(USER_SESSION_PREFIX + correo + ZONA_HORARIA, TimeUnit.SECONDS);
     }
@@ -627,6 +708,7 @@ public class SessionService {
         }
         body.put(KEY_TOKENTEMPORAL, newTokenTmp);
 
+        renewSessionsListTtl(correo);
     }
 
     public void actualizarUltimaConexion(String correo){

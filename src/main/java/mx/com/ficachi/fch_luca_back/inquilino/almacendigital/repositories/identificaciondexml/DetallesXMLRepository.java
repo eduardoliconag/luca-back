@@ -1,7 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ProductosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.DetallesXMLServiceImpl;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,8 +30,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             SELECT id_dato_cfdi_xml from datos_cfdi_xml where id_dato_cfdi_xml = :id LIMIT 1
             """, nativeQuery = true)
     int cosnultarIdDatoCFDI(@Param("id") long id);
-
-
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -107,7 +108,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         UPDATE detalles_xml 
         SET id_centro_de_costo = :idCentroCostos 
         WHERE id_detalle_xml IN :ids
-""", nativeQuery = true)
+                """, nativeQuery = true)
     void actualizarCentroDeCostoParaIds(
             @Param("ids") List<Long> ids,
             @Param("idCentroCostos") Long idCentroCostos
@@ -129,7 +130,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     @Query(value = """
         UPDATE detalles_xml SET id_centro_de_costo = :idCentroCostos 
         WHERE id_detalle_xml = :id
-""", nativeQuery = true)
+                """, nativeQuery = true)
     void actualizarCentroDeCostoDeUnId(
             @Param("id") Long id,
             @Param("idCentroCostos") Long idCentroCostos
@@ -220,9 +221,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     List<Map<String, Object>> findProductosByIds(
             @Param("idsDetalleXML") List<Long> idsDetalleXML);
 
-
-
-
     @Query(value = """
         SELECT
     dx.id_detalle_xml AS idDetalleXML,
@@ -232,7 +230,7 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     dx.precio_unitario AS precioU,
     dx.descuento AS descuento,
     dx.total AS totalProd,
-    dcx.id_moneda,
+    dcx.id_moneda as id_moneda,
     SUM(dx.impuesto_trasladado_iva + dx.impuesto_trasladado_ieps) AS trasladado,
     SUM(dx.impuesto_retenido_iva + dx.impuesto_retenido_isr + dx.impuesto_retenido_ieps) AS retenido,
     dx.descuento,
@@ -240,18 +238,25 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     dx.total,
     cc.nombre AS nombre,
 	cc.id_centro_de_costo AS id
-            FROM
-    datos_cfdi_xml dcx
+    FROM datos_cfdi_xml dcx
 	LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
 	LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
             WHERE dcx.id_dato_cfdi_xml = :idDato
-        AND :producto IS NULL OR producto LIKE CONCAT('%', :producto, '%'))
+        AND (:producto IS NULL OR dx.producto LIKE CONCAT('%', :producto, '%'))
         group by dx.id_detalle_xml, dcx.id_moneda
+    """,
+            countQuery = """
+        SELECT COUNT(DISTINCT dx.id_detalle_xml)
+        FROM datos_cfdi_xml dcx
+        LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE dcx.id_dato_cfdi_xml = :idDato
+          AND (:producto IS NULL OR dx.producto LIKE CONCAT('%', :producto, '%'))
 
-    """, nativeQuery = true)
-    List<Map<String, Object>> findProductos(
+""", nativeQuery = true)
+    Page<ProductosProjection> findProductos(
             @Param("idDato") Long idDato,
-            @Param("producto") String producto);
+            @Param("producto") String producto,
+            Pageable pageable);
 
     @Query(value = """
             SELECT
@@ -277,7 +282,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         """, nativeQuery = true)
     Map<String, Object> findProductoCentroCostoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
 
-
     @Modifying
     @Transactional
     @Query(value = """
@@ -288,10 +292,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     void cambiarCentroCosto(@Param("idCentroCosto") Long idCentroCosto,
                             @Param("idDetalle") Long idDetalle);
 
-
-
-
-
     @Query(value = """
         SELECT
             id_centro_de_costo
@@ -299,7 +299,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         WHERE id_detalle_xml = :idDetalle
         """, nativeQuery = true)
     Long findCentrosCostobyDetalle(@Param("idDetalle") Long idDetalle);
-
 
     @Query(value = """
         SELECT id_detalle_xml AS idDetalle,
@@ -319,7 +318,6 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         """, nativeQuery = true)
     List<DetallesXMLServiceImpl.ProductoProyeccion> findDatosCentroCostoParaDetalleFactura(@Param("idDato") Long idDato);
 
-
     @Query(value = """
         SELECT nombre
         FROM centros_de_costos
@@ -327,18 +325,11 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
         """, nativeQuery = true)
     String findNombreCentroCosto(@Param("idCentroCosto") Long idCentroCosto);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+    @Query(value = """
+    SELECT id_centro_de_costo AS id, nombre AS nombre
+    FROM centros_de_costos
+    WHERE id_centro_de_costo IN (:ids)
+    """, nativeQuery = true)
+    List<Map<String, Object>> findNombresCentroCosto(@Param("ids") List<Long> ids);
 
 }

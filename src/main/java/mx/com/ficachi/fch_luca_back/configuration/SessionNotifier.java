@@ -2,10 +2,7 @@ package mx.com.ficachi.fch_luca_back.configuration;
 
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
-import org.apache.catalina.User;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.messaging.simp.user.SimpUser;
-import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -16,13 +13,11 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class SessionNotifier {
 
     private final SimpMessagingTemplate template;
-    private final SimpUserRegistry userRegistry;
     private final SessionService sessionServ;
     private static final String CHANNEL = "/queue/session-notify";
 
-    public SessionNotifier(SimpMessagingTemplate template, SimpUserRegistry userRegistry, SessionService sessionServ) {
+    public SessionNotifier(SimpMessagingTemplate template, SessionService sessionServ) {
         this.template = template;
-        this.userRegistry = userRegistry;
         this.sessionServ = sessionServ;
     }
 

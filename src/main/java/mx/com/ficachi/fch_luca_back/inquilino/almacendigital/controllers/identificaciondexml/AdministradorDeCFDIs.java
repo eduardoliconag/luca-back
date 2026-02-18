@@ -6,7 +6,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSAT;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -40,19 +39,22 @@ public class AdministradorDeCFDIs {
     private final EmpresaRepository empresaRepo;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final ArchivosDetallesXML archivosDetallesXML;
-    private final PeticionHTTP peticionHTTP;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
+    
+    private static final String STREAM = "stream";
+    private static final String FILE_NAME = "fileName";
+    private static final String CONTENT_TYPE = "contentType";
+    private static final String ATTACHMENT = "attachment; filename=\"";
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
-                                ArchivosDetallesXML archivosDetallesXML, PeticionHTTP peticionHTTP) {
+                                ArchivosDetallesXML archivosDetallesXML) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
         this.generarArchivoPDF = generarArchivoPDF;
         this.archivosDetallesXML = archivosDetallesXML;
-        this.peticionHTTP = peticionHTTP;
     }
 
     /**
@@ -513,14 +515,14 @@ public class AdministradorDeCFDIs {
 
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 
-                    ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get("stream");
-                    String fileName = (String) resultado.get("fileName");
-                    MediaType contentType = (MediaType) resultado.get("contentType");
+                    ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
+                    String fileName = (String) resultado.get(FILE_NAME);
+                    MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
 
                     InputStreamResource resource = new InputStreamResource(stream);
 
                     HttpHeaders headers = new HttpHeaders();
-                    headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+                    headers.add(HttpHeaders.CONTENT_DISPOSITION, ATTACHMENT + fileName + "\"");
 
                     return ResponseEntity.ok()
                             .headers(headers)
@@ -538,7 +540,7 @@ public class AdministradorDeCFDIs {
                     byte[] txtByteArray = new byte[txtBytes.available()];
                     int bytesRead = txtBytes.read(txtByteArray);
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
-                    
+
                     HttpHeaders headers = new HttpHeaders();
                     String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_TXT;
                     filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_TXT);
@@ -610,15 +612,15 @@ public class AdministradorDeCFDIs {
 
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 
-                    ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get("stream");
-                    String fileName = (String) resultado.get("fileName");
-                    MediaType contentType = (MediaType) resultado.get("contentType");
+                    ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
+                    String fileName = (String) resultado.get(FILE_NAME);
+                    MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
 
                     // Convertir ByteArrayInputStream a byte[]
                     InputStreamResource resource = new InputStreamResource(stream);
 
                     HttpHeaders headers = new HttpHeaders();
-                    headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+                    headers.add(HttpHeaders.CONTENT_DISPOSITION, ATTACHMENT + fileName + "\"");
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, fileName);
                     return ResponseEntity.ok()
                             .headers(headers)
@@ -661,7 +663,6 @@ public class AdministradorDeCFDIs {
     @GetMapping("/exportar-incidencias-todos-xml")
     public ResponseEntity<?> exportarIncidenciasTodosXml(String periodo, String ejercicio) {
         try{
-            Map<String, Object> respuesta = new  HashMap<>();
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo( periodo, ejercicio);
 
             Object valArchivos = incidenciasData.get("archivo");
@@ -674,13 +675,13 @@ public class AdministradorDeCFDIs {
 
             Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
             if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-            ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get("stream");
-            String fileName = (String) resultado.get("fileName");
-            MediaType contentType = (MediaType) resultado.get("contentType");
+            ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
+            String fileName = (String) resultado.get(FILE_NAME);
+            MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
             // Convertir ByteArrayInputStream a byte[]
             InputStreamResource resource = new InputStreamResource(stream);
             HttpHeaders headers = new HttpHeaders();
-            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, ATTACHMENT + fileName + "\"");
             headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, fileName);
             return ResponseEntity.ok().headers(headers).contentType(contentType).body(resource);
         } catch (Exception e ){
