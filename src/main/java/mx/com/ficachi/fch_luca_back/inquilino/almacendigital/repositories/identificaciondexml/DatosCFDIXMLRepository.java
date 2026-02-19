@@ -2,7 +2,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ident
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.projections.IdentificacionDeXMLProjection;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.IdentificacionDeXMLProjection;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.XMLReembolsoProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -160,7 +161,6 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             """, nativeQuery = true)
     int obtenerEstatusCFDI(@Param("id") long id);
 
-
     @Transactional(readOnly = true)
     @Query(value = """
             SELECT * from datos_cfdi_xml where id_dato_cfdi_xml = :id
@@ -197,8 +197,6 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
            """, nativeQuery = true)
     List<Integer> obtenerCFDIsConAdvertencia(@Param("id") Integer id);
 
-
-
     @Transactional (readOnly = true)
     @Query(value = """
         SELECT dcx.id_dato_cfdi_xml
@@ -208,7 +206,6 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                       and (dcx.fecha_emision LIKE (:fecha))
            """, nativeQuery = true)
     List<Integer> obtenerCFDIsConAdvertenciaPeriodoEjercicio(@Param("fecha") String fecha);
-
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -248,121 +245,10 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     List<Long> obtenerIdsXMLVigentes(@Param("fechaInicio") LocalDateTime fechaInicio,
                                      @Param("fechaFin") LocalDateTime fechaFin);
 
-
     @Query(value = """
             SELECT id_detalle_xml FROM detalles_xml where id_dato_cfdi_xml = :id
             """,nativeQuery = true)
     List<Long> obtenerIdsDetalles(@Param("id") Long id);
-
-
-//    @Transactional(readOnly = true)
-//    @Query(value = """
-//SELECT
-//        dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
-//        dcx.estatus AS estatus,
-//        DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') as fecha_emision,
-//        DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') as fecha_timbrado,
-//        CONCAT_WS('-', dcx.serie, dcx.folio) as serie_folio,
-//        dcx.serie AS serie,
-//        dcx.folio AS folio,
-//        CONCAT_WS(' - ',
-//            CASE WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> ''
-//            THEN dcx.nombre_completo
-//            ELSE dcx.razon_social END,
-//            dcx.RFC_emisor
-//        ) AS emisor_RFC,
-//        dcx.id_catalogo_cfdi AS UUID,
-//        cuc.id_catalogo_uso_cfdi AS uso,
-//        dcx.tipo_comprobante,
-//        dcx.metodo_pago,
-//        dcx.id_moneda,
-//        dcx.id_forma_pago,
-//        dcx.tipo_cambio,
-//        dx.producto,
-//        (SELECT
-//                CASE
-//                    WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
-//                    ELSE MAX(c2.nombre)
-//                END
-//            FROM detalles_xml d2
-//            LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
-//            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-//        ) AS centro_de_costo,
-//        dx.id_centro_de_costo AS idCentroCosto,
-//        dcx.subtotal,
-//        dcx.descuento,
-//        dcx.total,
-//        dcx.impuestos_trasladado_iva,
-//        dcx.impuesto_trasladado_ieps,
-//        dcx.impuestos_trasladado_local,
-//        dcx.impuestos_retenido_iva,
-//        dcx.impuesto_retenido_ieps,
-//        dcx.impuesto_retenido_isr,
-//        dcx.impuestos_retenido_local,
-//        dcx.advertencia
-//
-//
-//    FROM datos_cfdi_xml dcx
-//    LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-//        AND dx.id_detalle_xml = (
-//            SELECT MIN(d2.id_detalle_xml)
-//            FROM detalles_xml d2
-//            WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-//        )
-//
-//    LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
-//    JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-//
-//    WHERE
-//        (:fechaEmision IS NULL OR DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') LIKE CONCAT('%', :fechaEmision, '%'))
-//        AND (:fechaTimbrado IS NULL OR DATE_FORMAT(dcx.fecha_timbrado, '%d-%m-%Y') LIKE CONCAT('%', :fechaTimbrado, '%'))
-//        AND (((:serie IS NULL OR dcx.serie = :serie)
-//        AND (:folio IS NULL OR dcx.folio = :folio)))
-//        AND (:serieFolio IS NULL OR (dcx.serie LIKE CONCAT('%', :serieFolio, '%') OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')))
-//        AND (:emisor IS NULL
-//            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-//            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-//        )
-//        AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
-//        AND (
-//             (:tipo IS NOT NULL AND dcx.tipo_comprobante = :tipo)
-//             OR
-//             (:tipo IS NULL AND dcx.tipo_comprobante IN ('I', 'E'))
-//        )
-//        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-//        AND (:formaPago IS NULL OR dcx.id_forma_pago = :formaPago)
-//        AND (:producto IS NULL OR EXISTS (
-//            SELECT 1 FROM detalles_xml dx_search
-//            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-//            AND dx_search.producto LIKE CONCAT('%', :producto, '%')
-//        ))
-//        AND (:centro IS NULL OR EXISTS (
-//            SELECT 1 FROM detalles_xml dx_search
-//            WHERE dx_search.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-//            AND dx_search.id_centro_de_costo = :centro
-//        ))
-//        AND (
-//            (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
-//            OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
-//        )
-//    ORDER BY dcx.fecha_emision ASC, dcx.id_dato_cfdi_xml ASC
-//    """, nativeQuery = true)
-//    List<Map<String, Object>> obtenerFacturasSinPaginacion(
-//            @Param("fechaEmision") String fechaEmision,
-//            @Param("fechaTimbrado") String fechaTimbrado,
-//            @Param("serieFolio") String serieFolio,
-//            @Param("emisor") String emisor,
-//            @Param("uso") String uso,
-//            @Param("tipo") String tipo,
-//            @Param("metodo") String metodo,
-//            @Param("formaPago") Integer formaPago,
-//            @Param("producto") String producto,
-//            @Param("centro") Integer centro,
-//            @Param("estatus") Integer estatus,
-//            @Param("filtrarNulos") boolean filtrarNulos,
-//            @Param("serie") String serie,
-//            @Param("folio") String folio
-//    );
 
     @Query(
             value = """
@@ -691,4 +577,42 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             UPDATE datos_cfdi_xml SET estatus_pago = :pagado WHERE id_dato_cfdi_xml = :idDato
             """, nativeQuery = true)
     void reciboLiquidado(@Param("idDato") Long idDato, @Param("pagado") int pagado);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT
+                  dcx.id_dato_cfdi_xml AS idDato,
+                  dcx.fecha_emision AS fechaEmision,
+                  CONCAT(
+                      COALESCE(dcx.razon_social, dcx.nombre_completo),
+                      '-',
+                      dcx.RFC_emisor
+                  ) AS emisorRFC,
+                  dcx.id_catalogo_uso_cfdi AS catalogoUso,
+                  dcx.tipo_comprobante AS tipoComprobante,
+                  dcx.metodo_pago AS metodoPago,
+                  dcx.id_forma_pago AS idFormaPago,
+                  dcx.total AS total,
+                  '-' AS abonosBancarios,
+                  dcx.total AS saldo
+              FROM datos_cfdi_xml dcx
+              where (:emisor IS NULL
+                   OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor)
+                      LIKE CONCAT('%', :emisor, '%')
+                  )
+              AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+              AND dcx.metodo_pago = 'PUE'
+              AND dcx.tipo_comprobante = 'I'
+              AND dcx.id_forma_pago = 1
+              AND (:tipo IS NULL OR :tipo = 'I')
+              AND (:metodo IS NULL OR :metodo = 'PUE')
+              AND (:formaPago IS NULL OR :formaPago = 1)
+            """, nativeQuery = true)
+        Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
+                                                              @Param("uso") String uso,
+                                                              @Param("tipo") String tipo,
+                                                              @Param("metodo") String metodo,
+                                                              @Param("formaPago") Integer formaPago,
+                                                               Pageable pageable);
+
 }

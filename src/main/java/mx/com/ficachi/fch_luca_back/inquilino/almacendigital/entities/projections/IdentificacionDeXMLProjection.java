@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.projections;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

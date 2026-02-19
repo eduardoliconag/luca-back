@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.generacionarchivos;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos;
 
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.BaseFont;
