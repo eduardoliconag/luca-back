@@ -607,6 +607,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
               AND (:tipo IS NULL OR :tipo = 'I')
               AND (:metodo IS NULL OR :metodo = 'PUE')
               AND (:formaPago IS NULL OR :formaPago = 1)
+            order by dcx.fecha_emision desc
             """, nativeQuery = true)
         Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
                                                               @Param("uso") String uso,
