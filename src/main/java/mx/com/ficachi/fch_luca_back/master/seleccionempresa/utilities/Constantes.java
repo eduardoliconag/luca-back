@@ -119,6 +119,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_USUARIO_NO_ACTIVO= "El usuario no se encuentra loggeado.";
     public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
+    public static final String MENSAJE_ERROR_NAVEGACION = "Error en navegación";
 
     // Mapas de estado con su mensaje
 
@@ -673,6 +674,7 @@ public final class Constantes {
     public static final String CADENA_ESTADO= "Estado";
     public static final String CADENA_ABRIR_STRING= "<string>";
     public static final String CADENA_CERRAR_STRING= "</string>";
+    public static final String CADENA_VARIOS= "Varios";
 
 
     // Formatos para concatenacion de cadenas.

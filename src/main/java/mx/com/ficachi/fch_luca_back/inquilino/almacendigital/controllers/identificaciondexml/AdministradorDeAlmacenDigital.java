@@ -11,6 +11,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionH
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -44,6 +45,7 @@ public class AdministradorDeAlmacenDigital {
 
     Logger logger = Logger.getLogger(AdministradorDeAlmacenDigital.class.getName());
 
+    @Autowired
     public AdministradorDeAlmacenDigital(DetallesXMLService detallesXMLService,
                                          CatalogoUsosCFDIService catalogoUsosCFDIService, CatalogoFormaPagoService catalogoFormasPagoService,
                                          ArchivosDetallesXML archivosDetallesXML, GenerarArchivoPDF generarArchivoPDF, PeticionHTTP peticionHTTP,
@@ -373,7 +375,7 @@ public class AdministradorDeAlmacenDigital {
      * @return dats de la factura y producto principal
      */
     @GetMapping("/detalle-factura")
-    public ResponseEntity<Map<String, Object>> obtenerDetalleFactura(
+    public ResponseEntity<?> obtenerDetalleFactura(
             @RequestParam("idFactura") Long idFactura,
             @RequestParam("derecha") boolean derecha,
             @RequestParam("izquierda") boolean izquierda) {
@@ -384,7 +386,7 @@ public class AdministradorDeAlmacenDigital {
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = respuestaDelHelper.getBody();
             if (body != null && body.containsKey(KEY_RESULTADO)) {
-                return ResponseEntity.ok((Map<String, Object>) body.get(KEY_RESULTADO));
+                return ResponseEntity.ok(body.get(KEY_RESULTADO));
             } else {
                 Map<String, Object> errorBody = Map.of(
                         KEY_ESTATUS, CODIGO_ERRORINESPERADO,
@@ -394,6 +396,18 @@ public class AdministradorDeAlmacenDigital {
             }
         } else {
             return respuestaDelHelper;
+        }
+    }
+
+    @GetMapping("/detalle-facturaV2")
+    public ResponseEntity<?> obtenerDetalleFacturaV2(@RequestBody List<Long> idFacturas) {
+        try{
+            Map<String, Object> detalleFactura = detallesXMLService.getDetalleFacturaPaginadoV2(idFacturas);
+            return ResponseEntity.ok(detalleFactura);
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    KEY_ESTATUS, CODIGO_ERRORINESPERADO,
+                    KEY_MENSAJE, e.getMessage()));
         }
     }
 

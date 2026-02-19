@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ident
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.FacturaProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.IdentificacionDeXMLProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.XMLReembolsoProjection;
 import org.springframework.data.domain.Page;
@@ -479,7 +480,6 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                                                @Param("filtrarNulos") boolean filtrarNulos,
                                                Pageable pageable);
 
-
     @Query(value = """
         SELECT
             id_dato_cfdi_xml AS idDatoXML,
@@ -499,6 +499,57 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         ORDER BY id_dato_cfdi_xml
         """, nativeQuery = true)
     Map<String, Object> findFacturabyId(@Param("idDatoXML") Long idDatoXML);
+
+    @Query(value = """
+
+            WITH
+        primer_detalle AS (
+            SELECT d.id_dato_cfdi_xml, MIN(d.id_detalle_xml) AS id_detalle_xml
+            FROM detalles_xml d
+            GROUP BY d.id_dato_cfdi_xml
+        ),
+        resumen_cc AS (
+            SELECT
+                d.id_dato_cfdi_xml,
+                CASE
+                    WHEN COUNT(DISTINCT d.id_centro_de_costo) > 1 THEN 'Varios...'
+                    ELSE MAX(c.nombre)
+                END AS centroDeCostos
+            FROM detalles_xml d
+            LEFT JOIN centros_de_costos c ON c.id_centro_de_costo = d.id_centro_de_costo
+            GROUP BY d.id_dato_cfdi_xml
+        )
+        SELECT
+            dcx.id_dato_cfdi_xml AS idDatoXML,
+            dcx.fecha_emision AS fecha,
+            dcx.id_catalogo_uso_cfdi AS uso,
+            dcx.id_forma_pago AS formaPago,
+            dcx.subtotal,
+            dcx.descuento AS descuentoTotal,
+            dcx.total,
+            dcx.tipo_comprobante AS tipo,
+            dcx.id_moneda AS moneda,
+            dcx.metodo_pago AS pago,
+            dcx.RFC_emisor AS rfcEmisor,
+            COALESCE(NULLIF(dcx.razon_social, ''), dcx.nombre_completo) AS emisor,
+        
+            (dcx.impuestos_trasladado_iva + dcx.impuesto_trasladado_ieps + dcx.impuestos_trasladado_local) AS trasladado,
+            (dcx.impuestos_retenido_iva + dcx.impuesto_retenido_isr + dcx.impuesto_retenido_ieps + dcx.impuestos_retenido_local) AS retenido,
+        
+            rc.centroDeCostos,
+            cc.id_centro_de_costo AS idCentroDeCosto
+        FROM datos_cfdi_xml dcx
+        LEFT JOIN primer_detalle pd
+            ON pd.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        LEFT JOIN detalles_xml dx
+            ON dx.id_detalle_xml = pd.id_detalle_xml
+        LEFT JOIN centros_de_costos cc
+            ON cc.id_centro_de_costo = dx.id_centro_de_costo
+        LEFT JOIN resumen_cc rc
+            ON rc.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE dcx.id_dato_cfdi_xml = :idDatoXML
+        """, nativeQuery = true)
+    FacturaProjection findFacturaProjectionbyId(@Param("idDatoXML") Long idDatoXML);
 
     @Query(value = """
         SELECT
@@ -607,6 +658,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
               AND (:tipo IS NULL OR :tipo = 'I')
               AND (:metodo IS NULL OR :metodo = 'PUE')
               AND (:formaPago IS NULL OR :formaPago = 1)
+              AND dcx.estatus = 3
             order by dcx.fecha_emision desc
             """, nativeQuery = true)
         Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,

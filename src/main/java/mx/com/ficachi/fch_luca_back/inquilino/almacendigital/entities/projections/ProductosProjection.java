@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.CentroDeCostosDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetalleTotalDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ProductosDTO;
 
 import java.math.BigDecimal;
@@ -14,7 +16,7 @@ public interface ProductosProjection {
     BigDecimal getDescuento();
     BigDecimal getTotalProd();
 
-    String getId_moneda();
+    String getMoneda();
 
     BigDecimal getTrasladado();
     BigDecimal getRetenido();
@@ -31,23 +33,23 @@ public interface ProductosProjection {
         dto.setDescuento(getDescuento());
         dto.setCantidad(getCantidad());
         dto.setProducto(getProducto());
-        dto.setIdMoneda(getId_moneda());
+        dto.setIdMoneda(getMoneda());
         dto.setIdDetalleXML(getIdDetalleXML());
         dto.setTotalProd(getTotalProd());
         dto.setPrecioU(getPrecioU());
 
         // detalleTotal (anidado)
-        ProductosDTO.DetalleTotalDTO detalle = new ProductosDTO.DetalleTotalDTO();
+        DetalleTotalDTO detalle = new DetalleTotalDTO();
         detalle.setDescuento(getDescuento());
         detalle.setTotal(getTotal());
         detalle.setTrasladado(getTrasladado());
         detalle.setSubtotal(getSubtotal());
         detalle.setRetenido(getRetenido());
-        detalle.setIdMoneda(getId_moneda());
+        detalle.setIdMoneda(getMoneda());
         dto.setDetalleTotal(detalle);
 
         // centroDeCostos (anidado)
-        ProductosDTO.CentroDeCostosDTO cc = new ProductosDTO.CentroDeCostosDTO();
+        CentroDeCostosDTO cc = new CentroDeCostosDTO();
         cc.setNombre(getNombre());
         cc.setId(getId());
         dto.setCentroDeCostos(cc);

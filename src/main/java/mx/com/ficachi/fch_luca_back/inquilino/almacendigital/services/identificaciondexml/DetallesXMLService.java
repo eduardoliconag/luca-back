@@ -36,6 +36,8 @@ public interface DetallesXMLService {
 
     Map<String, Object> getDetalleFacturaPaginado(Long idDetalleXML, boolean izquierda, boolean derecha);
 
+    Map<String, Object> getDetalleFacturaPaginadoV2(List<Long> idFacturas);
+
     Map<String, Object> obtenerEstadisticasCache();
 
     Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request);
