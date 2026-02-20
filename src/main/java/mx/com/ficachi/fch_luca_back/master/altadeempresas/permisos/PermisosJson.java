@@ -1,7 +1,11 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos;
 
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.stereotype.Component;
 
+@Getter
+@Setter
 @Component
 public class PermisosJson {
 
@@ -51,7 +55,16 @@ public class PermisosJson {
                           "editar": false,
                           "eliminar": false
                       }
-                  }
+                  },
+                  "almacenDigital": {
+                      "identificacionDeXml": {
+                           "cancelar": false,
+                           "descartar": false,
+                           "verificar": false,
+                           "asignarCentroCosto": false,
+                           "descartarYcancelar": false
+                      }
+                   }
               }
             
             """;
@@ -101,24 +114,17 @@ public class PermisosJson {
                           "editar": true,
                           "eliminar": true
                       }
-                  }
+                  },
+                   "almacenDigital": {
+                      "identificacionDeXml": {
+                           "cancelar": true,
+                           "descartar": true,
+                           "verificar": true,
+                           "asignarCentroCosto": true,
+                           "descartarYcancelar": true
+                      }
+                   }
               }
             """;
-
-    public String getPredeterminado() {
-        return predeterminado;
-    }
-
-    public void setPredeterminado(String predeterminado) {
-        this.predeterminado = predeterminado;
-    }
-
-    public String getFabrica() {
-        return fabrica;
-    }
-
-    public void setFabrica(String fabrica) {
-        this.fabrica = fabrica;
-    }
 
 }
