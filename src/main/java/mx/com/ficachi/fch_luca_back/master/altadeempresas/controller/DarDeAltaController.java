@@ -384,9 +384,9 @@ public class DarDeAltaController {
         Map<Object, Object> permisos = new HashMap<>();
         // El tipo puede ser cliente, colaborador o fabrica, por lo que manejamos el tipo para cada uno.
         if (tipo.equalsIgnoreCase("Fabrica")) {
-            permisos = objectMapper.readValue(permisosJson.getFabrica(), new TypeReference<Map<Object, Object>>() {});
+            permisos = objectMapper.readValue(permisosJson.getFabrica(), new TypeReference<>() {});
         }else if(tipo.equalsIgnoreCase("colaborador") || tipo.equalsIgnoreCase("Cliente")) {
-            permisos = objectMapper.readValue(permisosJson.getPredeterminado(), new TypeReference<Map<Object, Object>>() {});
+            permisos = objectMapper.readValue(permisosJson.getPredeterminado(), new TypeReference<>() {});
         }
 
         // Devuelve la respuesta con el cuerpo configurado

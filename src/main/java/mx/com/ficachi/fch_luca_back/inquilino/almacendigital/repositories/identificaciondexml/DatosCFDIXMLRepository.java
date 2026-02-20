@@ -4,7 +4,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.Ident
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.FacturaProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.IdentificacionDeXMLProjection;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.XMLReembolsoProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -573,30 +572,6 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         """, nativeQuery = true)
     Long findFirstProducto(@Param("idDatoXML") Long idDatoXML);
 
-    @Query(value = """
-                    SELECT
-                        (SELECT
-                            CASE
-                                WHEN COUNT(DISTINCT d2.id_centro_de_costo) > 1 THEN 'Varios...'
-                                ELSE MAX(c2.nombre)
-                            END
-            				FROM detalles_xml d2
-            				LEFT JOIN centros_de_costos c2 ON d2.id_centro_de_costo = c2.id_centro_de_costo
-            				WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-            			) AS centro_de_costo,
-                        cc.id_centro_de_costo
-                    FROM datos_cfdi_xml dcx
-            		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-            			AND dx.id_detalle_xml = (
-            				SELECT MIN(d2.id_detalle_xml)
-            				FROM detalles_xml d2
-            				WHERE d2.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-            			)
-            		LEFT JOIN centros_de_costos cc ON cc.id_centro_de_costo = dx.id_centro_de_costo
-                    WHERE id_detalle_xml = :idDatoXML
-        """, nativeQuery = true)
-    Map<String, Object> findCentroCostoFactura(@Param("idDatoXML") Long idDatoXML);
-
     @Modifying
     @Transactional
     @Query(value = """
@@ -628,44 +603,5 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             UPDATE datos_cfdi_xml SET estatus_pago = :pagado WHERE id_dato_cfdi_xml = :idDato
             """, nativeQuery = true)
     void reciboLiquidado(@Param("idDato") Long idDato, @Param("pagado") int pagado);
-
-    @Transactional(readOnly = true)
-    @Query(value = """
-            SELECT
-                  dcx.id_dato_cfdi_xml AS idDato,
-                  dcx.fecha_emision AS fechaEmision,
-                  CONCAT(
-                      COALESCE(dcx.razon_social, dcx.nombre_completo),
-                      '-',
-                      dcx.RFC_emisor
-                  ) AS emisorRFC,
-                  dcx.id_catalogo_uso_cfdi AS catalogoUso,
-                  dcx.tipo_comprobante AS tipoComprobante,
-                  dcx.metodo_pago AS metodoPago,
-                  dcx.id_forma_pago AS idFormaPago,
-                  dcx.total AS total,
-                  '-' AS abonosBancarios,
-                  dcx.total AS saldo
-              FROM datos_cfdi_xml dcx
-              where (:emisor IS NULL
-                   OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor)
-                      LIKE CONCAT('%', :emisor, '%')
-                  )
-              AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
-              AND dcx.metodo_pago = 'PUE'
-              AND dcx.tipo_comprobante = 'I'
-              AND dcx.id_forma_pago = 1
-              AND (:tipo IS NULL OR :tipo = 'I')
-              AND (:metodo IS NULL OR :metodo = 'PUE')
-              AND (:formaPago IS NULL OR :formaPago = 1)
-              AND dcx.estatus = 3
-            order by dcx.fecha_emision desc
-            """, nativeQuery = true)
-        Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
-                                                              @Param("uso") String uso,
-                                                              @Param("tipo") String tipo,
-                                                              @Param("metodo") String metodo,
-                                                              @Param("formaPago") Integer formaPago,
-                                                               Pageable pageable);
 
 }
