@@ -5,6 +5,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.DateFilterIdentificacionXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroIdentificacionXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ProductosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;

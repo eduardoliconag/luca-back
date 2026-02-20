@@ -1,0 +1,14 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos;
+
+import lombok.Getter;
+import lombok.Setter;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
+
+import java.util.List;
+
+@Getter
+@Setter
+public class ReembolsoDTO {
+
+    private List<Cheques> altaCheques;
+}

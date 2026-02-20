@@ -1,25 +1,29 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
 public class ReembolsoController {
 
     private final ReembolsoService reembolsoService;
+    private final ManejoChequesService manejoChequesService;
 
-    public ReembolsoController(ReembolsoService reembolsoService){
+    public ReembolsoController(ReembolsoService reembolsoService, ManejoChequesService manejoChequesService) {
         this.reembolsoService = reembolsoService;
+        this.manejoChequesService = manejoChequesService;
     }
 
-    @PostMapping("/obtenerXMLVinculados")
+    @PutMapping("/obtenerXMLVinculados")
     public ResponseEntity<?> obtenerXMLVinculados(@RequestBody XMLReembolsoDTO.filtro filtro){
         try{
             Page<XMLReembolsoDTO> xmlReembolsoDTOPage =
@@ -30,4 +34,18 @@ public class ReembolsoController {
         }
     }
 
+    @PutMapping("/obtener-cheques")
+    public ResponseEntity<?> obtenerCheques(@RequestBody FiltroChequesDTO filtros){
+        try{
+            Page<consultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
+            return  ResponseEntity.ok(consultaCheques.getContent());
+        } catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/guardado-temporal")
+    public ResponseEntity<?> guardadoTemporalReembolso(@RequestBody Map<String, Object> jsonSuperMamalon){
+        return ResponseEntity.ok().body("Guardado correctamente");
+    }
 }

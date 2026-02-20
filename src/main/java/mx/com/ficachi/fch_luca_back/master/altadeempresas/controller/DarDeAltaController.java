@@ -403,7 +403,7 @@ public class DarDeAltaController {
     public ResponseEntity<?> guardarUsuario(@RequestBody String datos) throws JsonProcessingException {
 
         ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
+        Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<>() {});
         Map<String, Object> permisosUsuario;
         Map<String, Object> asignacionEmpresas;
         Usuario usuario;
