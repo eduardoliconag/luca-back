@@ -90,7 +90,7 @@ public class EmailServiceImpl implements EmailService {
 
                 helper.setFrom(sender); // Remitente
                 helper.setTo(destinatario); // Destinatario
-                mailMessage.setSubject(CORREO_ASUNTO_RECUPERACION); // Asunto
+                mailMessage.setSubject("Recuperación de contraseña en <Strong>Luca</Strong> – Código de verificación"); // Asunto
 
                 String htmlContent = templateEngine.process(CORREO_PLANTILLA_RECUPERACION, context); // Uso de template
                 helper.setText(htmlContent, true);

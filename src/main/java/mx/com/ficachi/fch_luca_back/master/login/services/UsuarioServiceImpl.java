@@ -180,9 +180,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         Usuario usuarioExistente = usuarioRepository.buscarUsuarioPorId(id);
         ObjectMapper mapper = new ObjectMapper();
         String permisosJson = mapper.writeValueAsString(usuario.get(USUARIOGENERAL_PERMISOS));
-        boolean usuarioActivo = sessionService.isUserLoggedIn(usuarioExistente.getCorreo(), true);
-
-        if(usuarioActivo) {
+        boolean usuarioActivo = consultarUsuarioActivoEnRedis(usuarioExistente);
+        if(usuarioActivo ) {
             sessionService.eliminarPermisos(usuarioExistente.getCorreo());
         }
 
@@ -211,6 +210,19 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioRepository.save(usuarioExistente);
         TenantContext.regresarALastTenant();
         return 0;
+    }
+
+    private boolean consultarUsuarioActivoEnRedis(Usuario usuarioExistente) {
+        boolean usuarioActivo = false;
+        List<Object> sessionsList = sessionService.getSessions(usuarioExistente.getCorreo());
+        for(Object session : sessionsList) {
+            String sessionId = (String) session;
+            usuarioActivo = sessionService.isUserLoggedIn(usuarioExistente.getCorreo() + sessionId.trim(), true);
+            if(usuarioActivo) {
+                break;
+            }
+        }
+        return usuarioActivo;
     }
 
     @Override
