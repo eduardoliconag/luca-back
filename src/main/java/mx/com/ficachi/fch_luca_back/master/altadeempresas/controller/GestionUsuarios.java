@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import org.springframework.http.HttpStatus;

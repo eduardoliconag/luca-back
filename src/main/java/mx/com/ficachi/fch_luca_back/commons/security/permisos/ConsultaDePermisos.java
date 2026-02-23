@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos;
+package mx.com.ficachi.fch_luca_back.commons.security.permisos;
 
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import org.springframework.stereotype.Component;

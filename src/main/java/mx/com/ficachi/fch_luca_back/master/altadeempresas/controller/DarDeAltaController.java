@@ -7,11 +7,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import mx.com.ficachi.fch_luca_back.commons.security.dto.PermisosDTO;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.PermisosJson;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.PermisosJson;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.*;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import mx.com.ficachi.fch_luca_back.master.login.entities.dto.NewUserDTO;
 import mx.com.ficachi.fch_luca_back.master.login.services.UsuarioService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
@@ -53,7 +55,6 @@ public class DarDeAltaController {
     private final UsuarioEmpresaService usuarioEmpresaService;
 
     Logger logger = Logger.getLogger(DarDeAltaController.class.getName());
-
     public DarDeAltaController(MoralService moralService, FisicaService fisicaService, PersonaService personaService,
                                GrupoService grupoService, EmpresaService empresaService,
                                TipoRegimenService tipoRegimenService, UsuarioService usuarioService,
@@ -384,9 +385,9 @@ public class DarDeAltaController {
         Map<Object, Object> permisos = new HashMap<>();
         // El tipo puede ser cliente, colaborador o fabrica, por lo que manejamos el tipo para cada uno.
         if (tipo.equalsIgnoreCase("Fabrica")) {
-            permisos = objectMapper.readValue(permisosJson.getFabrica(), new TypeReference<Map<Object, Object>>() {});
+            permisos = objectMapper.readValue(permisosJson.getFabrica(), new TypeReference<>() {});
         }else if(tipo.equalsIgnoreCase("colaborador") || tipo.equalsIgnoreCase("Cliente")) {
-            permisos = objectMapper.readValue(permisosJson.getPredeterminado(), new TypeReference<Map<Object, Object>>() {});
+            permisos = objectMapper.readValue(permisosJson.getPredeterminado(), new TypeReference<>() {});
         }
 
         // Devuelve la respuesta con el cuerpo configurado
@@ -400,30 +401,29 @@ public class DarDeAltaController {
      * @return retorna el estado de guardado del usuario mostran
      */
     @PostMapping("/guardar-usuario")
-    public ResponseEntity<?> guardarUsuario(@RequestBody String datos) throws JsonProcessingException {
+    public ResponseEntity<?> guardarUsuario(@RequestBody NewUserDTO datos) throws JsonProcessingException {
 
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> datosMap = mapper.readValue(datos, new TypeReference<Map<String, Object>>() {});
-        Map<String, Object> permisosUsuario;
-        Map<String, Object> asignacionEmpresas;
-        Usuario usuario;
+        NewUserDTO.EmpresasDTO asignacionEmpresas;
+        NewUserDTO.UsuarioDTO usuarioDTO;
+        Usuario usuario = new Usuario();
         Map <String, Object> body = new HashMap<>();
-        Object respuesta;
         ObjectMapper objectMapper = new ObjectMapper();
-        long idCliente;
-        Integer idUsuario;
+        Object respuesta;
+        Long idUsuario;
         try {
-            idCliente = (Integer) datosMap.get(CLIENTE_ID);
-            datosMap = (Map<String, Object>) datosMap.get(CADENA_USUARIO);
-            idUsuario = (Integer) datosMap.get("id_usuario_general");
-            asignacionEmpresas= (Map<String, Object>) datosMap.get("empresas");
-            permisosUsuario = (Map<String, Object>) datosMap.get(USUARIOGENERAL_PERMISOS);
-            datosMap.put("id_usuario_general", idUsuario);
-            datosMap.put("id_cliente", idCliente);
-            datosMap.put("permisos", permisosUsuario.toString());
-            usuario = objectMapper.readValue(objectMapper.writeValueAsString(datosMap), Usuario.class);
-            String permisosJson = objectMapper.writeValueAsString(permisosUsuario);
-            usuario.setPermisos(permisosJson);
+            usuarioDTO = datos.getUsuario();
+            idUsuario = usuarioDTO.getIdUsuarioGeneral();
+            asignacionEmpresas = usuarioDTO.getEmpresas();
+            usuario.setIdUsuario(usuarioDTO.getIdUsuarioGeneral());
+            usuario.setIdCliente(datos.getIdCliente());
+            usuario.setNombre(usuarioDTO.getNombre());
+            usuario.setNombres(usuarioDTO.getNombres());
+            usuario.setPrimerApellido(usuarioDTO.getPrimerApellido());
+            usuario.setSegundoApellido(usuarioDTO.getSegundoApellido());
+            usuario.setCorreo(usuarioDTO.getCorreo());
+            usuario.setTipoUsuario(usuarioDTO.getTipoUsuario());
+            String permisos = objectMapper.writeValueAsString(usuarioDTO.getPermisos());
+            usuario.setPermisos(permisos);
 
             body = new HashMap<>();
             if(idUsuario == null) {
@@ -441,8 +441,7 @@ public class DarDeAltaController {
                     body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
                     return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
                 }
-                datosMap.put("permisos", permisosUsuario);
-                respuesta = usuarioService.actualizarDatosUsuario(datosMap);
+                respuesta = usuarioService.actualizarDatosUsuario(usuario);
             }
 
             if(respuesta.equals(CODIGO_EXITO)){
@@ -453,7 +452,7 @@ public class DarDeAltaController {
 
                 }else {
                     logger.log(Level.INFO, "Actualizacion de Usuario con id: {}", idUsuario);
-                    respuesta = usuarioEmpresaService.actualizarAsignacionEmpresas((long) idUsuario, asignacionEmpresas);
+                    respuesta = usuarioEmpresaService.actualizarAsignacionEmpresas(idUsuario, asignacionEmpresas);
                 }
 
             }

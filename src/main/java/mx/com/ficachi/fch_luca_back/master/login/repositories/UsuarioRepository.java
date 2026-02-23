@@ -178,6 +178,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			    FROM fch_luca_general.usuarios_empresas ue2
 			    JOIN fch_luca_general.empresas e2 ON ue2.id_empresa = e2.id_empresa
 			    WHERE ue2.id_usuario_general = ug.id_usuario_general
+				AND ue2.estatus = 1
 			  ) AS empresas_asignadas
 			FROM fch_luca_general.usuario_general ug
 			WHERE ug.id_usuario_general = :id

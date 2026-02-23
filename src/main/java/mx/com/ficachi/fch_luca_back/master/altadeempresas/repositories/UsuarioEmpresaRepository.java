@@ -77,7 +77,7 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
 
     @Transactional(readOnly = true)
     @Query( value = """
-        SELECT id_empresa FROM fch_luca_general.usuarios_empresas WHERE id_usuario_general = :id
+        SELECT id_empresa FROM fch_luca_general.usuarios_empresas WHERE id_usuario_general = :id and estatus = 1
         """, nativeQuery = true)
     List<Long> obtenerEmpresasAsignadasAUsuario(Long id);
 
@@ -87,4 +87,10 @@ public interface UsuarioEmpresaRepository extends JpaRepository <UsuarioEmpresa,
             UPDATE fch_luca_general.usuarios_empresas SET estatus = IF(estatus = 1, 0, 1) WHERE id_usuario_general = :idUsuario and id_empresa = :idEmpresa
             """, nativeQuery = true)
     void cambiarEstatus(@Param("idUsuario") Long idUsuario, @Param("idEmpresa") Long idEmpresa);
+
+    @Transactional(readOnly = true)
+    @Query( value = """
+        SELECT * FROM fch_luca_general.usuarios_empresas WHERE id_usuario_general = :id and id_empresa = :idEmpresa
+        """, nativeQuery = true)
+    UsuarioEmpresa obtenerEmpresaAsignadasAUsuario(@Param("id") Long id, @Param("idEmpresa") Long idEmpresa);
 }

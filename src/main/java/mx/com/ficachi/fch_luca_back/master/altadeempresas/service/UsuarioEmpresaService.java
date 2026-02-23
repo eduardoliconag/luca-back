@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.service;
 
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
+import mx.com.ficachi.fch_luca_back.master.login.entities.dto.NewUserDTO;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,6 +18,6 @@ public interface UsuarioEmpresaService  {
     void borrarListaUsuariosEmpresa (List<UsuarioEmpresa> usuariosEmpresa);
     List<UsuarioEmpresa> obtenerListaPorId(List<Long> listaIdUsuario);
     List<UsuarioEmpresa> findByIdUsuarioGeneral(List<Long> idUsuario);
-    int asignarEmpresas(Map<String, Object> empresas, Long idUsuario);
-    int actualizarAsignacionEmpresas(Long idUsuario, Map<String, Object>empresas);
+    int asignarEmpresas(NewUserDTO.EmpresasDTO empresas, Long idUsuario);
+    int actualizarAsignacionEmpresas(Long idUsuario, NewUserDTO.EmpresasDTO empresas);
 }

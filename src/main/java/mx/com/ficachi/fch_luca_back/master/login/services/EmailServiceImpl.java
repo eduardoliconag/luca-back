@@ -9,6 +9,7 @@ import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -42,6 +43,7 @@ public class EmailServiceImpl implements EmailService {
 
     SecureRandom rnd = new SecureRandom(); // Objeto para la generacion de codigo de recuperacion
 
+    @Autowired
     public EmailServiceImpl(JavaMailSender javaMailSender, TemplateEngine templateEngine,
                             UsuarioRepository usuarioRepo, SessionService sessionServ,
                             SessionNotifier sessionNotifier) {
@@ -88,7 +90,7 @@ public class EmailServiceImpl implements EmailService {
 
                 helper.setFrom(sender); // Remitente
                 helper.setTo(destinatario); // Destinatario
-                mailMessage.setSubject(CORREO_ASUNTO_RECUPERACION); // Asunto
+                mailMessage.setSubject("Recuperación de contraseña en <Strong>Luca</Strong> – Código de verificación"); // Asunto
 
                 String htmlContent = templateEngine.process(CORREO_PLANTILLA_RECUPERACION, context); // Uso de template
                 helper.setText(htmlContent, true);

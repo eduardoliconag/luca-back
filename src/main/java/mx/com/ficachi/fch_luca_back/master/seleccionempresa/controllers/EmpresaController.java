@@ -105,11 +105,7 @@ public class EmpresaController {
     public ResponseEntity<?> obtenerPermisos(){
         try{
             Map<String,Object> body = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
-
-            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
-                return ResponseEntity.ok().body(body);
-            }
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+            return ResponseEntity.ok().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());

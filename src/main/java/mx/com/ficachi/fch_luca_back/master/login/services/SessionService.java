@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -107,6 +107,10 @@ public class SessionService {
         String tipo = isMn ? MAIN : TEMPORAL;
         boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
         return isLogged;
+    }
+
+    public Boolean isUserLoggedInBySessions(String email) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + email + SESIONES);
     }
 
     /**
@@ -449,7 +453,7 @@ public class SessionService {
     }
 
     public void eliminarPermisos(String email) {
-        redisTemplate.delete(USER_SESSION_PREFIX + email + RECUPERACION);
+        redisTemplate.delete(USER_SESSION_PREFIX + email + PERMISOS);
     }
 
     /**
@@ -712,8 +716,8 @@ public class SessionService {
     }
 
     public void actualizarUltimaConexion(String correo){
-        String fechaFormateada = LocalDate.now(ZoneId.of(FECHA_ZONA_MEXICO))
-                .format(DateTimeFormatter.ofPattern(FECHA_ISO8601));
+        String fechaFormateada = LocalDateTime.now(ZoneId.of(FECHA_ZONA_MEXICO))
+                .format(DateTimeFormatter.ofPattern(FECHA_SMALLDATETIME, Locale.US));
         usuarioRepo.cambiarUltimaConexion(correo, fechaFormateada);
     }
 
