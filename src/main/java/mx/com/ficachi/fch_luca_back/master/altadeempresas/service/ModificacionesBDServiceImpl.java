@@ -55,7 +55,7 @@ public class ModificacionesBDServiceImpl implements ModificacionesBDService {
         if(modBDRepo.cantidadDeModificacinoesTotales() == 0){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, CADENA_ARCHIVO, CARACTER_VACIO);
         } else {
-            File folder = new File(ABSOLUTE_PATH + CADENA_GENERAL + "\\");
+            File folder = new File(ABSOLUTE_PATH + CADENA_GENERAL + File.separator);
             File[] archivos = folder.listFiles((dir, name) -> name.startsWith("Actualizacion_") && name.endsWith(".sql"));
             Map<String, Object> response = new HashMap<>();
             response.put(KEY_ESTATUS, CODIGO_EXITO);
