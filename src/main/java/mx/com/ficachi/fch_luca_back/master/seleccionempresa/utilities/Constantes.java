@@ -119,6 +119,8 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_USUARIO_NO_ACTIVO= "El usuario no se encuentra loggeado.";
     public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
+    public static final String MENSAJE_ERROR_CAMPO_VACIO = "El %s no puede ser nulo o vacio";
+
 
     // Mapas de estado con su mensaje
 

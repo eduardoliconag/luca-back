@@ -3,7 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ident
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DatosCFDIXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.XMLReembolsoProjection;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.projections.IdentificacionDeXMLProjection;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.IdentificacionDeXMLProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 @Repository
@@ -40,4 +41,12 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
                                                    @Param("referencia") String referencia,
                                                    @Param("concepto") String concepto,
                                                    Pageable pageable);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT count(*)
+        FROM fch_luca_gca950503pt4.cheques ch
+        where ch.no_operacion = :noOperacion
+        """, nativeQuery = true)
+    Long getChequesByIdCheque(@Param("noOperacion") String noOperacion);
 }
