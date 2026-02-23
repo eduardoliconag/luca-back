@@ -10,7 +10,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identifica
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionHTTP;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;

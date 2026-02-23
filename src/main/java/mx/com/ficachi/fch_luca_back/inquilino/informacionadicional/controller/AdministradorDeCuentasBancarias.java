@@ -3,7 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoEmpresaService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CuentaBancariaService;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

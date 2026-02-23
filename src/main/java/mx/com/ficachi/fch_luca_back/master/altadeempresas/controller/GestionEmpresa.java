@@ -1,7 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.ModificacionesBDService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;

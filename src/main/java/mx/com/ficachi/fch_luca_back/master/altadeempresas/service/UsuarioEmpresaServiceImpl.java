@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.UsuarioEmpresa;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.UsuarioEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
+import mx.com.ficachi.fch_luca_back.master.login.entities.dto.NewUserDTO;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.entities.Empresa;
@@ -135,10 +136,10 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         return usuarioEmpresaRepository.buscarListaPorIdUsuario(idUsuario);
     }
 
-    public int actualizarAsignacionEmpresas(Long idUsuario, Map<String, Object>empresas) {
-        boolean all =(boolean) empresas.get("all");
-        List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
-        List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
+    public int actualizarAsignacionEmpresas(Long idUsuario, NewUserDTO.EmpresasDTO empresas) {
+        boolean all = empresas.getAll();
+        List<Long> idEmpresas = empresas.getIdEmpresas();
+
         List<Long> asignacionesEmpresasExistentes = usuarioEmpresaRepository.obtenerEmpresasAsignadasAUsuario(idUsuario);
 
         if(all) {
@@ -167,10 +168,9 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         return guardarAsignacionEmpresa(idUsuario, idEmpresas);
     }
 
-    public int asignarEmpresas(Map<String, Object>empresas, Long idUsuario) {
-        boolean all =(boolean) empresas.get("all");
-        List<?> idEmpresasRaw = (List<?>) empresas.get("idEmpresas");
-        List<Long> idEmpresas = parsearDatosAsignacion(idEmpresasRaw);
+    public int asignarEmpresas(NewUserDTO.EmpresasDTO empresas, Long idUsuario) {
+        boolean all = empresas.getAll();
+        List<Long> idEmpresas = empresas.getIdEmpresas();
 
         if(all) {
             if(idEmpresas.isEmpty()) {
@@ -189,9 +189,16 @@ public class UsuarioEmpresaServiceImpl implements UsuarioEmpresaService{
         try {
             for (Long id : idEmpresas) {
                 TenantContext.regresarAGeneral();
-                UsuarioEmpresa usuarioEmpresa = new UsuarioEmpresa();
+                UsuarioEmpresa usuarioEmpresa = usuarioEmpresaRepository.obtenerEmpresaAsignadasAUsuario(idUsuario, id);
+                if(usuarioEmpresa == null){
+                    usuarioEmpresa = new UsuarioEmpresa();
+                }
                 usuarioEmpresa.setIdEmpresa(id);
                 usuarioEmpresa.setIdUsuarioGeneral(idUsuario);
+                if(usuarioEmpresa.getIdUsuarioEmpresa() != null){
+                    int estatus = usuarioEmpresa.getEstatus() == 0 ? 1 : 0;
+                    usuarioEmpresa.setEstatus(estatus);
+                }
                 usuarioEmpresaRepository.save(usuarioEmpresa);
                 TenantContext.regresarALastTenant();
             }

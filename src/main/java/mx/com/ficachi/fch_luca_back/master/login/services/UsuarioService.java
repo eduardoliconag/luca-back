@@ -39,7 +39,7 @@ public interface UsuarioService {
 
     Map<String, Object> obtenerPermisosPorModulo(String modulo, String submodulo);
 
-    int actualizarDatosUsuario(Map<String, Object> usuario) throws JsonProcessingException;
+    int actualizarDatosUsuario(Usuario usuario) throws JsonProcessingException;
 
     Page<Map<String, Object>> listaGestionDeUsuarios(String nombreCompleto, String correo, String tipo, int estatus, int pagina);
 

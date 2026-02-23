@@ -2,10 +2,10 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.MessagingException;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.DetallesXMLServiceImpl;
 import mx.com.ficachi.fch_luca_back.master.login.entities.Usuario;
 import mx.com.ficachi.fch_luca_back.master.login.repositories.UsuarioRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -35,7 +35,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     private final EmailService emailServ;
     private final SessionService sessionService;
 
-    Logger logger = Logger.getLogger(DetallesXMLServiceImpl.class.getName());
+    Logger logger = Logger.getLogger(UsuarioServiceImpl.class.getName());
 
 
     public UsuarioServiceImpl(UsuarioRepository usuarioRepository, EmailService emailServ, SessionService sessionService) {
@@ -153,58 +153,56 @@ public class UsuarioServiceImpl implements UsuarioService {
         return 0; //se guardo correctamente
     }
 
-    public int actualizarDatosUsuario(Map<String, Object> usuario) throws JsonProcessingException {
+    public int actualizarDatosUsuario(Usuario usuario) throws JsonProcessingException {
 
-        if (usuario == null ||  usuario.get(CADENA_CORREO) == null || usuario.get(CADENA_NOMBRE) == null ||
-                usuario.get(CADENA_PRIMERAPELLIDO) == null) return 1;
-        Object idObject = usuario.get(USUARIOGENERAL_ID);
-        long id = 0;
-
-        if (idObject instanceof Integer) {
-            id = ((Integer) idObject).longValue();
-        } else if (idObject instanceof Long) {
-            id = (Long) idObject;
-        }
+        if (usuario == null ||  usuario.getCorreo() == null || usuario.getNombre() == null ||
+                usuario.getPrimerApellido() == null) return 1;
+        long id = usuario.getIdUsuario();
 
         if(usuarioRepository.existsPorIdUsuario(id) == 0 ) {
             return CODIGO_SNCOINCIDENCIAS;
         }
+        boolean correoValido = validacionCorreo(usuario.getCorreo());
+        int nombreValido = ComDatosGen.comprobarCadenas(usuario.getNombre());
+        boolean nombresValido = usuario.getNombres() != null
+                && ComDatosGen.comprobarCadenas(usuario.getNombres()) != 0;
+        int primerApellidoValido = ComDatosGen.comprobarCadenas(usuario.getPrimerApellido());
+        boolean segundoApellidoValido = usuario.getSegundoApellido() != null
+                && ComDatosGen.comprobarCadenas(usuario.getSegundoApellido()) != 0;
 
-        if (!validacionCorreo((String) usuario.get(CADENA_CORREO)) || ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_NOMBRE)) != 0 ||
-                (usuario.get(CADENA_NOMBRES) != null && ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_NOMBRES)) != 0) ||
-                ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_PRIMERAPELLIDO))  != 0||
-                (usuario.get(CADENA_SEGUNDOAPELLIDO) != null && ComDatosGen.comprobarCadenas((String) usuario.get(CADENA_SEGUNDOAPELLIDO)) != 0))
+        if (!correoValido || nombreValido != 0 || nombresValido || primerApellidoValido != 0|| segundoApellidoValido)
             return 2;
 
         TenantContext.regresarAGeneral();
         Usuario usuarioExistente = usuarioRepository.buscarUsuarioPorId(id);
-        ObjectMapper mapper = new ObjectMapper();
-        String permisosJson = mapper.writeValueAsString(usuario.get(USUARIOGENERAL_PERMISOS));
         boolean usuarioActivo = consultarUsuarioActivoEnRedis(usuarioExistente);
         if(usuarioActivo ) {
             sessionService.eliminarPermisos(usuarioExistente.getCorreo());
         }
 
-        usuarioExistente.setCorreo((String)usuario.get(CADENA_CORREO));
-        usuarioExistente.setNombre((String)usuario.get(CADENA_NOMBRE));
-        usuarioExistente.setNombres((String)usuario.get(CADENA_NOMBRES));
-        usuarioExistente.setPrimerApellido((String)usuario.get(CADENA_PRIMERAPELLIDO));
-        usuarioExistente.setSegundoApellido((String)usuario.get(CADENA_SEGUNDOAPELLIDO));
-        usuarioExistente.setTipoUsuario((String) usuario.get(USUARIOGENERAL_TIPOUSUARIO));
-        usuarioExistente.setPermisos(permisosJson);
+        String tipoUsuario = "fabrica".equals(usuario.getTipoUsuario()) ? USUARIOGENERAL_TIPOUSUARIO_FABRICA : usuario.getTipoUsuario();
+        usuarioExistente.setCorreo(usuario.getCorreo());
+        usuarioExistente.setNombre(usuario.getNombre());
+        usuarioExistente.setNombres(usuario.getNombres());
+        usuarioExistente.setPrimerApellido(usuario.getPrimerApellido());
+        usuarioExistente.setSegundoApellido(usuario.getSegundoApellido());
+        usuarioExistente.setTipoUsuario(tipoUsuario);
+        usuarioExistente.setPermisos(usuario.getPermisos());
 
-        Map<String, Object> permisos = new HashMap<>();
-        permisos.put(USUARIOGENERAL_PERMISOS, usuario.get(USUARIOGENERAL_PERMISOS));
-        usuario.put(USUARIOGENERAL_PERMISOS, permisos);
-
+        Map<String, Object> mapOfPermisos = new HashMap<>();
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonNode permisosJson = objectMapper.readTree(usuario.getPermisos());
+        mapOfPermisos.put(USUARIOGENERAL_PERMISOS, permisosJson);
+        mapOfPermisos.put(KEY_ESTATUS, 0);
+        mapOfPermisos.put("tipoUsuario", tipoUsuario);
         if(usuarioActivo) {
 
             long ttl = sessionService.getPermisosTTL(usuarioExistente.getCorreo());
             long ttlRestante = TIME_FOR_NEW_PERMISOS - ttl;
             if(ttl < TIME_FOR_NEW_PERMISOS) {
-                sessionService.registerPermisosTTLRestante(usuarioExistente.getCorreo(), (Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS), ttlRestante);
+            sessionService.registerPermisosTTLRestante(usuarioExistente.getCorreo(), mapOfPermisos, ttlRestante);
             }else{
-                sessionService.registerPermisos(usuarioExistente.getCorreo(), (Map<String, Object>) usuario.get(USUARIOGENERAL_PERMISOS));
+                sessionService.registerPermisos(usuarioExistente.getCorreo(), mapOfPermisos);
             }
         }
         usuarioRepository.save(usuarioExistente);
@@ -300,10 +298,19 @@ public class UsuarioServiceImpl implements UsuarioService {
 
             Map<String, Object> permisosUsuario = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
 
-            permisosUsuario = (Map<String, Object>) permisosUsuario.get(CADENA_PERMISOS);
-
-            if (permisosUsuario == null) {
+            Object rawPermisos = permisosUsuario.get(CADENA_PERMISOS);
+            if (rawPermisos == null) {
                 throw new IllegalArgumentException("No se encontraron permisos para el usuario: " + TenantContext.getCurrentUser());
+            }
+            ObjectMapper mapper = new ObjectMapper();
+
+            if (rawPermisos instanceof Map) {
+                permisosUsuario = (Map<String, Object>) rawPermisos;
+            }else if (rawPermisos instanceof String) {
+                String json = (String) rawPermisos;
+                permisosUsuario = mapper.readValue(json, new TypeReference<>() {});
+            } else{
+                permisosUsuario = mapper.convertValue(rawPermisos, new TypeReference<>() {});
             }
 
             if (modulo.equals("configuracion")) {
