@@ -712,17 +712,17 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             '-' AS abonosBancarios,
     dcx.total AS saldo
     FROM datos_cfdi_xml dcx
-    where (emisor IS NULL
+    where (@emisor IS NULL
                     OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor)
-    LIKE CONCAT('%', emisor, '%')
+    LIKE CONCAT('%', @emisor, '%')
                   )
-    AND (uso IS NULL OR dcx.id_catalogo_uso_cfdi = uso)
+    AND (@uso IS NULL OR dcx.id_catalogo_uso_cfdi = @uso)
     AND dcx.metodo_pago = 'PUE'
     AND dcx.tipo_comprobante = 'I'
     AND dcx.id_forma_pago = 1
-    AND (tipo IS NULL OR tipo = 'I')
-    AND (metodo IS NULL OR metodo = 'PUE')
-    AND (formaPago IS NULL OR formaPago = 1)
+    AND (@tipo IS NULL OR @tipo = 'I')
+    AND (@metodo IS NULL OR @metodo = 'PUE')
+    AND (@formaPago IS NULL OR @formaPago = 1)
            """, nativeQuery = true)
     Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
                                                            @Param("uso") String uso,

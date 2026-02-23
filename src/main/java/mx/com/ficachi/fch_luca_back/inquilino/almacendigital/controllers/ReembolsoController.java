@@ -30,7 +30,8 @@ public class ReembolsoController {
                     reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
             return ResponseEntity.ok(xmlReembolsoDTOPage.getContent());
         }catch (Exception e){
-            return ResponseEntity.badRequest().body(e.getMessage());
+            ResponseEntity.badRequest().body(e.getMessage());
+            throw new UnsupportedOperationException(e.getMessage());
         }
     }
 
