@@ -2,10 +2,12 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ConsultaChequesProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ChequesRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,9 +24,12 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class ManejoChequesServiceImpl implements ManejoChequesService{
 
     private final ChequesRepository chequesRepository;
+    private final DatosCFDIXMLRepository datosCFDIXMLRepository;
 
-    public ManejoChequesServiceImpl(ChequesRepository chequesRepository){
+    public ManejoChequesServiceImpl(ChequesRepository chequesRepository,
+                                    DatosCFDIXMLRepository datosCFDIXMLRepository){
         this.chequesRepository = chequesRepository;
+        this.datosCFDIXMLRepository = datosCFDIXMLRepository;
     }
 
     /**
@@ -89,16 +94,24 @@ public class ManejoChequesServiceImpl implements ManejoChequesService{
 
             Optional<Cheques> cheque = chequesRepository.findByIdCheque(vinculacion.getIdCheque());
 
-            if(!cheque.isPresent()){
+            if(cheque.isEmpty()){
                 return new RespuestaAPI<>(1, "El cheque no existe", null);
             }
             if(cheque.get().getEstatus() == 4){
                 return new RespuestaAPI<>(1, "El cheque se encuentra Cancelado", null);
             }
             BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(vinculacion.getIdCheque());
-            if(sumaMontoCfdiXml.compareTo(cheque.get().getImporte()) < 0){
-                return new RespuestaAPI<>(1, "El monto del cheque es mayor al monto de los CFDI", null);
+            if(sumaMontoCfdiXml.compareTo(cheque.get().getImporte()) >= 0){
+                return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
             }
+            List<Long> idXMLs = vinculacion.getIdDatosXML();
+            for(Long idDatoXML: idXMLs){
+//                Optional<XMLReembolsoDTO> datosCFDIXML = datosCFDIXMLRepository.findById(idDatoXML);
+//                if(datosCFDIXML.isEmpty()){
+//                    return new RespuestaAPI<>(1, "El CFDI no existe", null);
+//                }
+            }
+
 
         }
         return new RespuestaAPI<>("ok", null);
