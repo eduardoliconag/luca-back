@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_EXITO;
+
 @Service
 public class ReembolsoServiceImpl implements ReembolsoService {
 
@@ -31,14 +33,24 @@ public class ReembolsoServiceImpl implements ReembolsoService {
                 .map(XMLReembolsoDTO::fromProjection);
     }
 
-    public void guardarDatosTemporalmente(ReembolsoDTO dto){
+    @Override
+    public RespuestaAPI<Void> guardarDatosTemporalmente(ReembolsoDTO dto){
+        RespuestaAPI<Void> estatus;
         List<Cheques> listaCheques = dto.getAltaCheques();
+        List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques = dto.getVinculacionCheques();
+
         if(!listaCheques.isEmpty()){
-            RespuestaAPI<Void> estatus = manejoChequesService.altaCheques(listaCheques);
+            estatus = manejoChequesService.altaCheques(listaCheques);
             if(estatus.getEstatus() != 0){
-                throw new IllegalArgumentException(estatus.getMensaje());
+                return estatus;
             }
         }
+
+        if(!listaVinculacionCheques.isEmpty()){
+
+        }
+        estatus = new RespuestaAPI<>(MENSAJE_EXITO, null);
+        return estatus;
     }
 
 

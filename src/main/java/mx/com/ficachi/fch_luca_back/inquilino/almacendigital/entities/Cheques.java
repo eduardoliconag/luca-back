@@ -46,6 +46,6 @@ public class Cheques {
      * 3 = Sin Vincular
      */
     @Column(name = "estatus", nullable = false)
-    private Integer estatus;
+    private Integer estatus = 3;
 
 }

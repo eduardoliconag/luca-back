@@ -10,8 +10,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface ChequesRepository extends JpaRepository<Cheques, Long> {
@@ -45,8 +47,26 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
     @Transactional(readOnly = true)
     @Query(value = """
         SELECT count(*)
-        FROM fch_luca_gca950503pt4.cheques ch
+        FROM cheques ch
         where ch.no_operacion = :noOperacion
         """, nativeQuery = true)
     Long getChequesByIdCheque(@Param("noOperacion") String noOperacion);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT *
+        FROM cheques ch
+        WHERE ch.id_cheque = :idCheque
+        LIMIT 1
+        """, nativeQuery = true)
+    Optional<Cheques> findByIdCheque(@Param("idCheque") Long idCheque);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT SUM(dc.monto_cfdi_xml )
+            FROM cheques ch
+            left join detalles_cheques dc on ch.id_cheque = dc.id_cheque\s
+            where ch.id_cheque = 2;
+        """, nativeQuery = true)
+    BigDecimal getSumaMontoCfdiXmlByIdCheque(@Param("idCheque") Long idCheque);
 }

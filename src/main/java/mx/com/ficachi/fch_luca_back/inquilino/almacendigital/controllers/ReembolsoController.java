@@ -1,10 +1,12 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -46,7 +48,17 @@ public class ReembolsoController {
     }
 
     @PostMapping("/guardado-temporal")
-    public ResponseEntity<?> guardadoTemporalReembolso(@RequestBody Map<String, Object> jsonSuperMamalon){
-        return ResponseEntity.ok().body("Guardado correctamente");
+    public ResponseEntity<?> guardadoTemporalReembolso(@RequestBody ReembolsoDTO jsonSuperMamalon){
+        try{
+            RespuestaAPI<Void> estatus = reembolsoService.guardarDatosTemporalmente(jsonSuperMamalon);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
     }
 }

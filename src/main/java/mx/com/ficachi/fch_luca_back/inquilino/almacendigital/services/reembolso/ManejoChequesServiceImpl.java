@@ -1,20 +1,20 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ConsultaChequesProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
-import org.jetbrains.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -27,8 +27,17 @@ public class ManejoChequesServiceImpl implements ManejoChequesService{
         this.chequesRepository = chequesRepository;
     }
 
-    LocalDate fechaActual = LocalDate.now();
-
+    /**
+     * Obtiene los cheques que cumplen con los filtros dados.
+     * @param filtros filtra por:
+     *                - beneficiario
+     *                - cuenta origen
+     *                - numero de operacion
+     *                - referencia
+     *                - concepto
+     *                - pagina
+     * @return lista paginada de cheques que cumplen con los filtros dados
+     */
     @Override
     public Page<consultaChequesDTO> obtenerCheques(FiltroChequesDTO filtros){
         return chequesRepository.obtenerCheques(filtros.getBeneficiario(), filtros.getCuentaOrigen(),
@@ -55,7 +64,7 @@ public class ManejoChequesServiceImpl implements ManejoChequesService{
         if(cheque.getIdCheque() == null && chequesRepository.getChequesByIdCheque(cheque.getNoOperacion()) >= 1){
             return new RespuestaAPI<>(3, "El numero de operacion ya existe", null);
         }
-        if(cheque.getFechaExpedicion().isAfter(fechaActual.atStartOfDay())){
+        if (cheque.getFechaExpedicion().isAfter(LocalDateTime.now())) {
             return new RespuestaAPI<>(2, "La fecha de expedicion no puede ser mayor a la fecha actual", null);
         }
         if(cheque.getImporte().compareTo(BigDecimal.ZERO) < 0){
@@ -72,5 +81,26 @@ public class ManejoChequesServiceImpl implements ManejoChequesService{
             return new RespuestaAPI<>(1, String.format(MENSAJE_ERROR_CAMPO_VACIO, "numero de operacion"), null);
         }
         return new RespuestaAPI<>(0,"OK", null);
+    }
+
+    private RespuestaAPI<Void> validarChequesVinculacion(List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques){
+        for(ReembolsoDTO.VinculacionCheques vinculacion : listaVinculacionCheques){
+            if(vinculacion.getIdCheque() == null) return new RespuestaAPI<>(1, String.format(MENSAJE_ERROR_CAMPO_VACIO, "id del cheque"), null);
+
+            Optional<Cheques> cheque = chequesRepository.findByIdCheque(vinculacion.getIdCheque());
+
+            if(!cheque.isPresent()){
+                return new RespuestaAPI<>(1, "El cheque no existe", null);
+            }
+            if(cheque.get().getEstatus() == 4){
+                return new RespuestaAPI<>(1, "El cheque se encuentra Cancelado", null);
+            }
+            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(vinculacion.getIdCheque());
+            if(sumaMontoCfdiXml.compareTo(cheque.get().getImporte()) < 0){
+                return new RespuestaAPI<>(1, "El monto del cheque es mayor al monto de los CFDI", null);
+            }
+
+        }
+        return new RespuestaAPI<>("ok", null);
     }
 }

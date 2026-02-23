@@ -11,4 +11,12 @@ import java.util.List;
 public class ReembolsoDTO {
 
     private List<Cheques> altaCheques;
+    private List<VinculacionCheques> vinculacionCheques;
+
+    @Getter
+    @Setter
+    public static class VinculacionCheques{
+        private Long idCheque;
+        private List<Long> idDatosXML;
+    }
 }
