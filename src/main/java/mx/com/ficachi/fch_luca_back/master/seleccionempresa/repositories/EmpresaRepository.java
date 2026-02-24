@@ -212,6 +212,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
                 empresas.correo_electronico,
                 empresas.persona_encargada,
                 empresas.zona_horaria,
+                empresas.certificado_digital,
+                empresas.clave_privada,
                 moral.id_moral,
                 moral.id_persona,
                 moral.id_regimen_societario,

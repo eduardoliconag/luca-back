@@ -285,37 +285,37 @@ public class EmpresaServiceImpl implements EmpresaService{
 
         Optional<Empresa> empresaOptional = empresaRepository.findPorIdEmpresa(idEmpresa);
 
-        if (empresaOptional.isPresent()) {
-            sessionService.registerIdEmpresa(TenantContext.getCurrentUser(), idEmpresa);
-            Empresa empresa = empresaOptional.get();
-            ObjectMapper objectMapper = new ObjectMapper();
-            Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
-            Map<String,Object> altaEmpresa = new HashMap<>();
-            String url = empresa.getUrl().toLowerCase();
-
-            // Verifica que personaOptional esté presente antes de continuar
-            if (personaOptional.isPresent()) {
-                String tipo = personaOptional.get().getTipo();
-
-                if (CADENA_FISICA.equalsIgnoreCase(ComDatosGen.normalizarTexto(tipo))) {
-                    String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
-
-                    altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
-                    altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of(TIPOREGIMEN_ID, USUARIOGENERAL_ID))));
-                    altaEmpresa.putAll( Listas.deStringAMapConvString(altaEmpresa,
-                            new ArrayList<>(List.of(TIPOREGIMEN_REGIMENFISCAL))));
-                    return altaEmpresa;
-                } else if (tipo.equalsIgnoreCase(CADENA_MORAL)) {
-                    String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
-                    altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
-                    altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
-                            new ArrayList<>(List.of(USUARIOGENERAL_ID))));
-                    return altaEmpresa;
-                }
-            }
+        if (empresaOptional.isEmpty()) {
+            return Collections.emptyMap();
         }
-        return Collections.emptyMap();
+
+        Empresa empresa = empresaOptional.get();
+        ObjectMapper objectMapper = new ObjectMapper();
+        Optional<Persona> personaOptional = personaService.buscarPorId(empresa.getIdPersona());
+        if (personaOptional.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<String, Object> altaEmpresa = new HashMap<>();
+        Persona persona = personaOptional.get();
+        // Verifica que persona esté presente antes de continuar
+        String tipo = persona.getTipo();
+
+        if (CADENA_FISICA.equalsIgnoreCase(ComDatosGen.normalizarTexto(tipo))) {
+            String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaFisica(idEmpresa));
+
+            altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
+            altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
+                    new ArrayList<>(List.of(TIPOREGIMEN_ID, USUARIOGENERAL_ID))));
+            altaEmpresa.putAll(Listas.deStringAMapConvString(altaEmpresa,
+                    new ArrayList<>(List.of(TIPOREGIMEN_REGIMENFISCAL))));
+        } else if (tipo.equalsIgnoreCase(CADENA_MORAL)) {
+            String jsonEmpresa = objectMapper.writeValueAsString(empresaRepository.obtenerAltaEmpresaMoral(idEmpresa));
+            altaEmpresa.putAll(ordenarJsonEmpresa(jsonEmpresa));
+            altaEmpresa.putAll(Listas.deStringAMap(altaEmpresa,
+                    new ArrayList<>(List.of(USUARIOGENERAL_ID))));
+        }
+        return altaEmpresa;
+
     }
     /**
      * Ordena los datos de una empresa en un mapa
@@ -892,16 +892,20 @@ public class EmpresaServiceImpl implements EmpresaService{
                 rowNum = llenadoDeHojaDeExel(empresa, empresasSheet, rowNum, columnIndexes, columnStyles);
             }
 
-            // Guardar el archivo modificado con los datos insertados
-            try (FileOutputStream fos = new FileOutputStream(newFilePath)) {
-                workbook.write(fos);
-                logger.log(Level.SEVERE, LOGGER_EXPORTACIONCORRECTA, newFilePath);
-            } catch (IOException e) {
-                logger.log(Level.SEVERE,LOGGER_ERROR_GUARDADODEEXPORTACION, e.getMessage());
-            }
+            guardarArchivoModificado(newFilePath, workbook);
 
         } catch (IOException e) {
             logger.log(Level.SEVERE,"Error: {}", e.getMessage());
+        }
+    }
+
+    private void guardarArchivoModificado(String newFilePath, Workbook workbook) {
+        // Guardar el archivo modificado con los datos insertados
+        try (FileOutputStream fos = new FileOutputStream(newFilePath)) {
+            workbook.write(fos);
+            logger.log(Level.SEVERE, LOGGER_EXPORTACIONCORRECTA, newFilePath);
+        } catch (IOException e) {
+            logger.log(Level.SEVERE,LOGGER_ERROR_GUARDADODEEXPORTACION, e.getMessage());
         }
     }
 
