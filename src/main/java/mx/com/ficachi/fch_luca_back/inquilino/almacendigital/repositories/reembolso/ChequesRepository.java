@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ConsultaChequesProjection;
@@ -11,8 +11,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -66,7 +64,7 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
             SELECT SUM(dc.monto_cfdi_xml )
             FROM cheques ch
             left join detalles_cheques dc on ch.id_cheque = dc.id_cheque\s
-            where ch.id_cheque = 2;
+            where ch.id_cheque = :idCheque
         """, nativeQuery = true)
     BigDecimal getSumaMontoCfdiXmlByIdCheque(@Param("idCheque") Long idCheque);
 }

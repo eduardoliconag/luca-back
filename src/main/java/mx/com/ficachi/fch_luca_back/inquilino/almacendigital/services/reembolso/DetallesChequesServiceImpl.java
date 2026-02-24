@@ -1,0 +1,80 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
+
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
+
+@Service
+public class DetallesChequesServiceImpl implements DetallesChequesService{
+
+    private final DetallesChequesRepository detallesChequesRepository;
+    private final DatosCFDIXMLRepository datosCFDIXMLRepository;
+    private final AbonosRepository abonosRepository;
+
+    public DetallesChequesServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepository,
+                                      DetallesChequesRepository detallesChequesRepository,
+                                      AbonosRepository abonosRepository) {
+        this.datosCFDIXMLRepository = datosCFDIXMLRepository;
+        this.detallesChequesRepository = detallesChequesRepository;
+        this.abonosRepository = abonosRepository;
+    }
+
+    @Override
+    public RespuestaAPI<Void> vincularChequesConXML(List<Long> idXMLs, Long idCheque) {
+        try {
+            for (Long idDatoXML : idXMLs) {
+                int datosCFDIXML = datosCFDIXMLRepository.existPorId(idDatoXML);
+                if (datosCFDIXML < 1) {
+                    TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                    return new RespuestaAPI<>(1, "El CFDI no existe", null);
+                }
+                BigDecimal totalXML = datosCFDIXMLRepository.obtenerTotalDatos(idDatoXML);
+                DetallesCheques nuevoDetalle = new DetallesCheques();
+                nuevoDetalle.setIdCheque(idCheque);
+                nuevoDetalle.setIdDatoCFDIXML(idDatoXML);
+                nuevoDetalle.setMotoCFDI(totalXML);
+                nuevoDetalle.setIdAbono(null);
+                detallesChequesRepository.save(nuevoDetalle);
+            }
+            return new RespuestaAPI<>(null, null);
+
+        } catch (Exception e) {
+            return new RespuestaAPI<>(String.format(MENSAJE_CONEXCEPCION, e.getMessage()));
+        }
+    }
+
+    @Override
+    public RespuestaAPI<Void> vincularChequesConAbonos(List<Long> idAbonos, Long idCheque) {
+        try {
+            for (Long idAbono : idAbonos) {
+                int abono = abonosRepository.existPorId(idAbono);
+                if (abono < 1) {
+                    TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                    return new RespuestaAPI<>(1, "El abono no existe", null);
+                }
+                BigDecimal importeAbono = abonosRepository.obtenerImporteAbono(idAbono);
+                DetallesCheques nuevoDetalle = new DetallesCheques();
+                nuevoDetalle.setIdCheque(idCheque);
+                nuevoDetalle.setIdDatoCFDIXML(null);
+                nuevoDetalle.setMotoCFDI(importeAbono);
+                nuevoDetalle.setIdAbono(idAbono);
+                detallesChequesRepository.save(nuevoDetalle);
+            }
+            return new RespuestaAPI<>(null, null);
+
+        } catch (Exception e) {
+            return new RespuestaAPI<>(String.format(MENSAJE_CONEXCEPCION, e.getMessage()));
+        }
+    }
+
+}
+

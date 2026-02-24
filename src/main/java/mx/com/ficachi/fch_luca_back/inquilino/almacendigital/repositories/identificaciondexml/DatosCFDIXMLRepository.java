@@ -30,6 +30,12 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             """, nativeQuery = true)
     int existPorUUID(@Param("uuid") String uuid);
 
+    @Transactional(readOnly = true)
+    @Query( value = """
+            SELECT COUNT(*) AS resultado FROM datos_cfdi_xml WHERE id_dato_cfdi_xml = :idDato
+            """, nativeQuery = true)
+    int existPorId(@Param("idDato") Long idDato);
+
     /**
      * Se encarga de actualizar el valor de las columnas estatus por medio del UUID dado.
      * @param uuid Identificador del CFDI a modificar.

@@ -9,9 +9,9 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
@@ -48,6 +48,7 @@ public class ReembolsoController {
     }
 
     @PostMapping("/guardado-temporal")
+    @Transactional
     public ResponseEntity<?> guardadoTemporalReembolso(@RequestBody ReembolsoDTO jsonSuperMamalon){
         try{
             RespuestaAPI<Void> estatus = reembolsoService.guardarDatosTemporalmente(jsonSuperMamalon);

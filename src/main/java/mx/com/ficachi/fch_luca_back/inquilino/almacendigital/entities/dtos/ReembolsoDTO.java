@@ -18,5 +18,6 @@ public class ReembolsoDTO {
     public static class VinculacionCheques{
         private Long idCheque;
         private List<Long> idDatosXML;
+        private List<Long> idAbonos;
     }
 }

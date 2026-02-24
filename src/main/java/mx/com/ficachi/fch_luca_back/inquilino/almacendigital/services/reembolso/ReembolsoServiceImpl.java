@@ -45,9 +45,11 @@ public class ReembolsoServiceImpl implements ReembolsoService {
                 return estatus;
             }
         }
-
         if(!listaVinculacionCheques.isEmpty()){
-
+            estatus = manejoChequesService.vinculacionCheques(listaVinculacionCheques);
+            if(estatus.getEstatus() != 0){
+                return estatus;
+            }
         }
         estatus = new RespuestaAPI<>(MENSAJE_EXITO, null);
         return estatus;

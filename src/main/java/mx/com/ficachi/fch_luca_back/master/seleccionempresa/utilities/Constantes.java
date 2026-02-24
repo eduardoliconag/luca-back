@@ -28,6 +28,7 @@ public final class Constantes {
     public static final String MENSAJE_ERRORINESPERADO = "Ocurrió un error inesperado en el servidor.";
     public static final String MENSAJE_SNCOINCIDENCIASREDIS = "No se encontraron datos en la sesión temporal.";
     public static final String MENSAJE_SNPERMISOS = "No cuenta con los permisos necesarios para realizar esta acción.";
+    public static final String MENSAJE_CONEXCEPCION = "Ocurrió un error inesperado: %s";
 
     public static final String MENSAJE_MULTIESTADO = "Algunos registros fallaron.";
 
