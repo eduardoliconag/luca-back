@@ -94,7 +94,7 @@ public class EmpresaController {
             }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }catch (Exception e){
-            return ResponseEntity.badRequest().body(CODIGO_ERRORINESPERADO);
+            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage()));
         }
     }
 
