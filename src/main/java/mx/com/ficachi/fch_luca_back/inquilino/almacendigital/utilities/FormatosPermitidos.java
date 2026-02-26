@@ -21,6 +21,7 @@ public class FormatosPermitidos {
     public static final Set<String> mimePermitidosEnInformacionAdicional = Set.of(
             "application/pdf",
             "application/vnd.ms-excel", // .xls
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" // .xlsx
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+            "application/x-tika-ooxml"
     );
 }
