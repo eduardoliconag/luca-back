@@ -2,7 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ConsultaChequesProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
@@ -44,7 +44,7 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
      * @return lista paginada de cheques que cumplen con los filtros dados
      */
     @Override
-    public Page<consultaChequesDTO> obtenerCheques(FiltroChequesDTO filtros) {
+    public Page<ConsultaChequesDTO> obtenerCheques(FiltroChequesDTO filtros) {
         return chequesRepository.obtenerCheques(filtros.getBeneficiario(), filtros.getCuentaOrigen(),
                         filtros.getNoOperacion(), filtros.getReferencia(), filtros.getConcepto(),
                         PageRequest.of(filtros.getPage(), 30))

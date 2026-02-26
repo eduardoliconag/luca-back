@@ -4,7 +4,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.PersonaDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
@@ -51,7 +51,7 @@ public class ReembolsoController {
     @PutMapping("/obtener-cheques")
     public ResponseEntity<?> obtenerCheques(@RequestBody FiltroChequesDTO filtros){
         try{
-            Page<consultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
+            Page<ConsultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
             return  ResponseEntity.ok(consultaCheques.getContent());
         } catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());

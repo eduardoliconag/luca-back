@@ -1,6 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -22,9 +22,11 @@ public interface ConsultaChequesProjection {
     String getConcepto();
 
     BigDecimal getImporte();
+    BigDecimal getVinculado();
+    BigDecimal getPendVincular();
 
-    default consultaChequesDTO toDto() {
-        return new consultaChequesDTO(
+    default ConsultaChequesDTO toDto() {
+        return new ConsultaChequesDTO(
                 getIdCheque(),
                 getFechaExpedicion(),
                 getBeneficiario(),
@@ -32,7 +34,9 @@ public interface ConsultaChequesProjection {
                 getNoOperacion(),
                 getReferencia(),
                 getConcepto(),
-                getImporte()
+                getImporte(),
+                getVinculado(),
+                getPendVincular()
         );
     }
 

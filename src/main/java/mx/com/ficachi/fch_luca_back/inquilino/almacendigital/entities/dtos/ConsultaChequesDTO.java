@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class consultaChequesDTO {
+public class ConsultaChequesDTO {
 
     private Integer idCheque;
     private LocalDateTime fechaExpedicion;
@@ -22,5 +22,7 @@ public class consultaChequesDTO {
     private String referencia;
     private String concepto;
     private BigDecimal importe;
+    private BigDecimal vinculado;
+    private BigDecimal pendVincular;
 
 }
