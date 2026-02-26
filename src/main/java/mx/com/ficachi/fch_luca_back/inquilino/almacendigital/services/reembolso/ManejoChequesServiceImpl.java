@@ -11,10 +11,11 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaA
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.util.List;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_EXITO;
 
 @Service
 public class ManejoChequesServiceImpl implements ManejoChequesService {
@@ -51,17 +52,15 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
     }
 
     @Override
-    public RespuestaAPI<Void> altaCheques(List<Cheques> listaCheques) {
+    public RespuestaAPI<Void> altaCheques(Cheques cheque) {
         try {
-            for (Cheques cheque : listaCheques) {
-                RespuestaAPI<Void> response = chequesValidator.validarAltaCheques(cheque);
-                if (response.getEstatus() != 0) return response;
-                chequesRepository.save(cheque);
-            }
+            RespuestaAPI<Void> response = chequesValidator.validarAltaCheques(cheque);
+            if (response.getEstatus() != 0) return response;
+            chequesRepository.save(cheque);
         } catch (Exception e) {
             return new RespuestaAPI<>("Error al guardar el cheque: " + e.getMessage());
         }
-        return new RespuestaAPI<>(0, "Cheques guardados correctamente", null);
+        return new RespuestaAPI<>(0, MENSAJE_EXITO, null);
     }
 
     public RespuestaAPI<Void> vinculacionCheques(List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques) {
@@ -71,7 +70,7 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
             List<Long> idXMLs = vinculacion.getIdDatosXML();
             List<Long> idAbonos = vinculacion.getIdAbonos();
 
-            RespuestaAPI<Void> chequeValido = chequesValidator.validarChequesValidacion(idCheque);
+            RespuestaAPI<Void> chequeValido = chequesValidator.validarChequesVinculacion(idCheque);
             if(chequeValido.getEstatus() != 0) return chequeValido;
 
             boolean xmlVacio = (idXMLs == null || idXMLs.isEmpty());

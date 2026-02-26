@@ -23,7 +23,7 @@ public class ChequesValidator{
 
     /**VALIDACIONES**/
     public RespuestaAPI<Void> validarAltaCheques(Cheques cheque) {
-        if (cheque.getIdCheque() == null && chequesRepository.getChequesByIdCheque(cheque.getNoOperacion()) >= 1) {
+        if (chequesRepository.getChequesByNoOperacion(cheque.getNoOperacion()) >= 1) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             return new RespuestaAPI<>(3, "El numero de operacion ya existe", null);
         }
@@ -50,7 +50,8 @@ public class ChequesValidator{
         return new RespuestaAPI<>(0, "OK", null);
     }
 
-    public RespuestaAPI<Void> validarChequesValidacion(Long idCheque){
+
+    public RespuestaAPI<Void> validarChequesVinculacion(Long idCheque){
         if (idCheque == null) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             return new RespuestaAPI<>(1, String.format(MENSAJE_ERROR_CAMPO_VACIO, "cheque"), null);

@@ -1,10 +1,15 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.PersonaDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.consultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.PersonasService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.data.domain.Page;
@@ -12,17 +17,23 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
 public class ReembolsoController {
 
     private final ReembolsoService reembolsoService;
     private final ManejoChequesService manejoChequesService;
+    private final PersonasService personasService;
+    private final AbonosService abonosService;
 
-    public ReembolsoController(ReembolsoService reembolsoService, ManejoChequesService manejoChequesService) {
+    public ReembolsoController(ReembolsoService reembolsoService,
+                               ManejoChequesService manejoChequesService,
+                               PersonasService personasService,
+                               AbonosService abonosService) {
         this.reembolsoService = reembolsoService;
         this.manejoChequesService = manejoChequesService;
+        this.personasService = personasService;
+        this.abonosService = abonosService;
     }
 
     @PutMapping("/obtenerXMLVinculados")
@@ -46,6 +57,56 @@ public class ReembolsoController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+    @PostMapping("/alta-cheques")
+    @Transactional
+    public ResponseEntity<?> altaCheque(@RequestBody Cheques cheque){
+        try{
+            RespuestaAPI<Void> estatus = manejoChequesService.altaCheques(cheque);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
+    }
+
+    @PostMapping("/alta-abono")
+    @Transactional
+    public ResponseEntity<?> altaAbono(@RequestBody Abonos nuevoAbono){
+        try{
+            RespuestaAPI<Long> estatus = abonosService.altaAbono(nuevoAbono);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
+    }
+
+    @PostMapping("/alta-personas")
+    @Transactional
+    public ResponseEntity<?> altaPersonas(@RequestBody PersonaDTO nuevaPersona){
+        try{
+            RespuestaAPI<Long> estatus = personasService.altaPersona(nuevaPersona);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+
+
 
     @PostMapping("/guardado-temporal")
     @Transactional

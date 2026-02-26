@@ -20,6 +20,9 @@ public class RespuestaAPI<T> {
     public RespuestaAPI() {
     }
 
+    public RespuestaAPI(int estatus, String mensaje) {
+         new RespuestaAPI<>(estatus, mensaje, null);
+    }
     /**
      * Constructor basico para una respuesta completamente personalizable.
      * @param estatus Indicador numérico del estado de la solicitud.

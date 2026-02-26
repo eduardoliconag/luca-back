@@ -13,7 +13,7 @@ public interface ManejoChequesService {
 
     Page<consultaChequesDTO> obtenerCheques(FiltroChequesDTO filtros);
 
-    RespuestaAPI<Void> altaCheques(List<Cheques> listaCheques);
+    RespuestaAPI<Void> altaCheques(Cheques cheques);
 
     RespuestaAPI<Void> vinculacionCheques(List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques);
 }

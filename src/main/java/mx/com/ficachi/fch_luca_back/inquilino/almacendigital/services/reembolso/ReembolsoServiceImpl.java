@@ -1,6 +1,5 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
@@ -36,15 +35,7 @@ public class ReembolsoServiceImpl implements ReembolsoService {
     @Override
     public RespuestaAPI<Void> guardarDatosTemporalmente(ReembolsoDTO dto){
         RespuestaAPI<Void> estatus;
-        List<Cheques> listaCheques = dto.getAltaCheques();
         List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques = dto.getVinculacionCheques();
-
-        if(!listaCheques.isEmpty()){
-            estatus = manejoChequesService.altaCheques(listaCheques);
-            if(estatus.getEstatus() != 0){
-                return estatus;
-            }
-        }
         if(!listaVinculacionCheques.isEmpty()){
             estatus = manejoChequesService.vinculacionCheques(listaVinculacionCheques);
             if(estatus.getEstatus() != 0){

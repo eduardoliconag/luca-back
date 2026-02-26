@@ -4,26 +4,32 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+import org.apache.tika.Tika;
 import org.json.JSONObject;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.FormatosPermitidos.*;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Service
 public class ArchivoServiceImpl implements ArchivoService{
 
     private final ArchivoRepository archivoRepo;
-
     public ArchivoServiceImpl(ArchivoRepository archivoRepo) {
         this.archivoRepo = archivoRepo;
     }
+
 
     /**
      * Obtenemos todos los archivos paginados en el número de elementos dados.
@@ -39,24 +45,38 @@ public class ArchivoServiceImpl implements ArchivoService{
     }
 
     /**
+     * Códigos para tipos de archivos y a qué carpeta corresponden:
+     * 1 = Módulo Archivos (Información Adicional)
+     * 2 = Archivos Anexos (Almacén Digital / Reembolso)
+     * @param rfc
+     * @param name
+     * @return
+     */
+    public String obtenerRuta(String rfc, String name, Integer carpeta){
+        String rutaCompleta;
+
+        rutaCompleta = switch (carpeta){
+            case 1 -> FilesPath.pathGenerator(rfc, "M04", "M04-AD", "M05-AD01", "ARC", name);
+            case 2 ->  FilesPath.pathGenerator(rfc, "M01", "M01-AL", "M01-AL01", "REM", name);
+            default -> throw new IllegalStateException("Unexpected value: " + carpeta);
+        };
+        return rutaCompleta;
+    }
+    /**
      * Asignamos la ruta donde se ubicara el archivo con base al tenant actual.
      *  haya duplicidad.
      * @param inputStream Archivo a subir.
      * @param name Nombre del archivo.
      */
     @Override
-    public JSONObject subirArchivo(InputStream inputStream, String name) throws IOException {
+    public JSONObject subirArchivo(InputStream inputStream, String name, Integer carpeta) throws IOException {
         JSONObject body = new JSONObject();
-        if (inputStream == null || name == null || name.isEmpty()) {
+        if (inputStream == null) {
             body.put(KEY_ESTATUS, CODIGO_VACIO);
             return body;
         }
 
-        String rutaCompleta = FilesPath.pathGenerator(
-                TenantContext.getCurrentRfc(),
-                "M04", "M04-AD", "M05-AD01", "ARC", name);
-
-
+        String rutaCompleta = obtenerRuta(TenantContext.getCurrentRfc(), name, carpeta);
         body = FilesPath.saveFile(inputStream, rutaCompleta, true);
         if(body.getInt(KEY_ESTATUS) == CODIGO_EXITO){
             Archivo nuevoArchivo = new Archivo();
@@ -77,4 +97,15 @@ public class ArchivoServiceImpl implements ArchivoService{
         archivoRepo.eliminarArchivoByNombre(name);
     }
 
+    @Override
+    public RespuestaAPI<Void> obtenerRespuesta (String estatus){
+        int estatusNum = Integer.parseInt(estatus);
+        return switch(estatusNum){
+            case 1 -> new RespuestaAPI<>(estatusNum, MENSAJE_VACIO, null);
+            case 2 -> new RespuestaAPI<>(estatusNum, MENSAJE_SNFORMATO, null);
+            case 5 -> new RespuestaAPI<>(estatusNum, MENSAJE_ERRORINESPERADO, null);
+            default ->  new RespuestaAPI<>(5, MENSAJE_SNCOINCIDENCIAS, null);
+
+        };
+    }
 }

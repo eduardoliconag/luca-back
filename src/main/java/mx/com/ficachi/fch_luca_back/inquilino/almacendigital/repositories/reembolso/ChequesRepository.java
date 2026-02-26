@@ -48,7 +48,7 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
         FROM cheques ch
         where ch.no_operacion = :noOperacion
         """, nativeQuery = true)
-    Long getChequesByIdCheque(@Param("noOperacion") String noOperacion);
+    Long getChequesByNoOperacion(@Param("noOperacion") String noOperacion);
 
     @Transactional(readOnly = true)
     @Query(value = """
