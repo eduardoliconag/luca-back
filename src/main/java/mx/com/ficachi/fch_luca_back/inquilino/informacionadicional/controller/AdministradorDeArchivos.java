@@ -1,11 +1,9 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.FormatosPermitidos;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivosValidator;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
-import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.apache.tika.Tika;
 import org.json.JSONObject;
 import org.springframework.core.io.Resource;

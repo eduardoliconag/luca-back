@@ -52,7 +52,7 @@ public class ReembolsoController {
     public ResponseEntity<?> obtenerCheques(@RequestBody FiltroChequesDTO filtros){
         try{
             Page<ConsultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
-            return  ResponseEntity.ok(consultaCheques.getContent());
+            return  ResponseEntity.ok(consultaCheques);
         } catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -104,8 +104,6 @@ public class ReembolsoController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
-
-
 
 
     @PostMapping("/guardado-temporal")

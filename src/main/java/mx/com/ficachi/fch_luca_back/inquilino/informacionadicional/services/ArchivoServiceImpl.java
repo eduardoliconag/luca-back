@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AnexosGeneralesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Archivo;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
@@ -26,8 +28,11 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class ArchivoServiceImpl implements ArchivoService{
 
     private final ArchivoRepository archivoRepo;
-    public ArchivoServiceImpl(ArchivoRepository archivoRepo) {
+    private final AnexosGeneralesRepository anexosGeneralesRepository;
+    public ArchivoServiceImpl(ArchivoRepository archivoRepo,
+                              AnexosGeneralesRepository anexosGeneralesRepository) {
         this.archivoRepo = archivoRepo;
+        this.anexosGeneralesRepository = anexosGeneralesRepository;
     }
 
 
@@ -78,14 +83,31 @@ public class ArchivoServiceImpl implements ArchivoService{
 
         String rutaCompleta = obtenerRuta(TenantContext.getCurrentRfc(), name, carpeta);
         body = FilesPath.saveFile(inputStream, rutaCompleta, true);
-        if(body.getInt(KEY_ESTATUS) == CODIGO_EXITO){
-            Archivo nuevoArchivo = new Archivo();
-
-            nuevoArchivo.setNombre(body.getString(KEY_NOMBREARCHIVO));
-            nuevoArchivo.setRuta(body.getString(ARCHIVO_RUTA));
-            archivoRepo.save(nuevoArchivo);
+        if(body.getInt(KEY_ESTATUS) != CODIGO_EXITO) {
+            return body;
         }
-        return body;
+
+        switch (carpeta){
+            case 1 -> guardadoEnArchivos(body);
+            case 2 -> guardadoEnAnexos(body);
+            default ->  throw new IllegalStateException("Unexpected value: " + carpeta);
+        }
+
+        return body.put(KEY_ESTATUS, CODIGO_VACIO);
+    }
+
+    private void guardadoEnArchivos(JSONObject body){
+        Archivo nuevoArchivo = new Archivo();
+        nuevoArchivo.setNombre(body.getString(KEY_NOMBREARCHIVO));
+        nuevoArchivo.setRuta(body.getString(ARCHIVO_RUTA));
+        archivoRepo.save(nuevoArchivo);
+    }
+
+    private void guardadoEnAnexos(JSONObject body){
+        AnexosGenerales nuevoAnexo = new AnexosGenerales();
+        nuevoAnexo.setNombre(body.getString(KEY_NOMBREARCHIVO));
+        nuevoAnexo.setRuta(body.getString(ARCHIVO_RUTA));
+        anexosGeneralesRepository.save(nuevoAnexo);
     }
 
     /**
