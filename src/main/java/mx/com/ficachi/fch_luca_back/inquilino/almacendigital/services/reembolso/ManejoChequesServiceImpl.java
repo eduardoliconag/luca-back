@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
@@ -8,8 +9,11 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projection
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.ChequesValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+import org.apache.poi.ss.formula.functions.T;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
@@ -37,18 +41,22 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
      * @param filtros filtra por:
      *                - beneficiario
      *                - cuenta origen
-     *                - numero de operacion
+     *                - número de operación
      *                - referencia
      *                - concepto
-     *                - pagina
+     *                - página
      * @return lista paginada de cheques que cumplen con los filtros dados
      */
     @Override
-    public Page<ConsultaChequesDTO> obtenerCheques(FiltroChequesDTO filtros) {
-        return chequesRepository.obtenerCheques(filtros.getBeneficiario(), filtros.getCuentaOrigen(),
-                        filtros.getNoOperacion(), filtros.getReferencia(), filtros.getConcepto(),
-                        PageRequest.of(filtros.getPage(), 30))
+    public Paginacion<ConsultaChequesDTO> obtenerCheques(FiltroChequesDTO filtros) {
+        int page = filtros.getPage();
+        Pageable pageable = PageRequest.of(page, 30);
+
+        Page<ConsultaChequesDTO> consultaCheques = chequesRepository.obtenerCheques(filtros.getBeneficiario(), filtros.getCuentaOrigen(),
+                        filtros.getNoOperacion(), filtros.getReferencia(), filtros.getConcepto(), pageable)
                 .map(ConsultaChequesProjection::toDto);
+
+        return Paginacion.paginacion(consultaCheques);
     }
 
     @Override

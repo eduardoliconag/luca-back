@@ -5,5 +5,5 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaA
 
 public interface PersonasService {
 
-    RespuestaAPI<Long> altaPersona(PersonaDTO nuevaPersona);
+    RespuestaAPI<PersonaDTO.PersonaReturn> altaPersona(PersonaDTO nuevaPersona);
 }

@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
@@ -25,11 +26,11 @@ public class ReembolsoServiceImpl implements ReembolsoService {
     }
 
     @Override
-    public Page<XMLReembolsoDTO> obtenerXMLVinculadosReembolsos(XMLReembolsoDTO.filtro filtro){
-        return  datosCFDIXMLRepository.getXMLVinculadosReembolso(filtro.getEmisor(),
+    public Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosReembolsos(XMLReembolsoDTO.filtro filtro){
+        return  Paginacion.paginacion(datosCFDIXMLRepository.getXMLVinculadosReembolso(filtro.getEmisor(),
                 filtro.getUso(), filtro.getTipo(), filtro.getMetodo(),
                 filtro.getFormaPago(), PageRequest.of(filtro.getPage(), 30))
-                .map(XMLReembolsoDTO::fromProjection);
+                .map(XMLReembolsoDTO::fromProjection));
     }
 
     @Override

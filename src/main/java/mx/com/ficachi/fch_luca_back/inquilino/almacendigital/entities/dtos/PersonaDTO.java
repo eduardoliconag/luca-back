@@ -17,4 +17,11 @@ public class PersonaDTO {
     private String rfc;
 
     private Boolean rfcGenerico;
+
+    @Getter
+    @Setter
+    public static class PersonaReturn{
+        private Long idPersona;
+        private String emisor;
+    }
 }

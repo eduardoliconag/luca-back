@@ -12,5 +12,5 @@ public class FiltroChequesDTO {
     String noOperacion;
     String referencia;
     String concepto;
-    Integer page = 0;
+    int page = 0;
 }

@@ -1,10 +1,11 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.PersonaDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
@@ -12,6 +13,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.PersonasService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+import org.apache.poi.ss.formula.functions.T;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +41,7 @@ public class ReembolsoController {
     @PutMapping("/obtenerXMLVinculados")
     public ResponseEntity<?> obtenerXMLVinculados(@RequestBody XMLReembolsoDTO.filtro filtro){
         try{
-            Page<XMLReembolsoDTO> xmlReembolsoDTOPage =
+            Paginacion<XMLReembolsoDTO> xmlReembolsoDTOPage =
                     reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
             return ResponseEntity.ok(xmlReembolsoDTOPage.getContent());
         }catch (Exception e){
@@ -51,7 +53,7 @@ public class ReembolsoController {
     @PutMapping("/obtener-cheques")
     public ResponseEntity<?> obtenerCheques(@RequestBody FiltroChequesDTO filtros){
         try{
-            Page<ConsultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
+            Paginacion<ConsultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
             return  ResponseEntity.ok(consultaCheques);
         } catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -94,7 +96,7 @@ public class ReembolsoController {
     @Transactional
     public ResponseEntity<?> altaPersonas(@RequestBody PersonaDTO nuevaPersona){
         try{
-            RespuestaAPI<Long> estatus = personasService.altaPersona(nuevaPersona);
+            RespuestaAPI<PersonaDTO.PersonaReturn> estatus = personasService.altaPersona(nuevaPersona);
             if(estatus.getEstatus() == 0){
                 return ResponseEntity.ok().body(estatus);
             }else{
