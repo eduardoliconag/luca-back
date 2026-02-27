@@ -80,4 +80,12 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
             where ch.id_cheque = :idCheque
         """, nativeQuery = true)
     BigDecimal getSumaMontoCfdiXmlByIdCheque(@Param("idCheque") Long idCheque);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT count(*)
+        FROM cheques ch
+        where ch.id_cheque = :idCheque
+        """, nativeQuery = true)
+    Integer existByIdCheque(@Param("idCheque") Long idCheque);
 }

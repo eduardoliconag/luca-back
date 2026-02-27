@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.AbonosValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
@@ -15,17 +16,21 @@ public class AbonosServiceImpl implements AbonosService {
 
     private final AbonosRepository abonosRepository;
     private final AbonosValidator abonosValidator;
+    private final DetallesChequesService detallesChequesService;
 
     public  AbonosServiceImpl(AbonosRepository abonosRepository,
-                              AbonosValidator abonosValidator) {
+                              AbonosValidator abonosValidator,
+                              DetallesChequesService detallesChequesService) {
         this.abonosRepository = abonosRepository;
         this.abonosValidator = abonosValidator;
+        this.detallesChequesService = detallesChequesService;
     }
 
-    public RespuestaAPI<Long> altaAbono(Abonos nuevoAbono) {
-        RespuestaAPI<Long> respuesta = abonosValidator.validarAltaAbono(nuevoAbono);
+    public RespuestaAPI<Void> altaAbono(AltaAbonos nuevoAbono) {
+        RespuestaAPI<Void> respuesta = abonosValidator.validarAltaAbono(nuevoAbono);
         if (respuesta.getEstatus() != 0) return respuesta;
         Abonos abono = new Abonos();
+
         if (nuevoAbono.getIdAbono() != null) {
             abono = abonosRepository.findAbonosByIdAbono(nuevoAbono.getIdAbono());
             abono.setIdAbono(nuevoAbono.getIdAbono());
@@ -37,6 +42,7 @@ public class AbonosServiceImpl implements AbonosService {
         abono.setIdAnexoGeneral(nuevoAbono.getIdAnexoGeneral());
         abonosRepository.save(abono);
 
-        return new RespuestaAPI<>( MENSAJE_EXITO, abono.getIdAbono());
+        detallesChequesService.vincularChequesConAbonos(abono.getIdAbono(), nuevoAbono.getIdCheque());
+        return new RespuestaAPI<>( MENSAJE_EXITO, null);
     }
 }

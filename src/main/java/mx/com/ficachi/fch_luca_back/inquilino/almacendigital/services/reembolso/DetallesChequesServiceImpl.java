@@ -53,27 +53,19 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
     }
 
     @Override
-    public RespuestaAPI<Void> vincularChequesConAbonos(List<Long> idAbonos, Long idCheque) {
-        try {
-            for (Long idAbono : idAbonos) {
-                int abono = abonosRepository.existPorId(idAbono);
-                if (abono < 1) {
-                    TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-                    return new RespuestaAPI<>(1, "El abono no existe", null);
-                }
-                BigDecimal importeAbono = abonosRepository.obtenerImporteAbono(idAbono);
-                DetallesCheques nuevoDetalle = new DetallesCheques();
-                nuevoDetalle.setIdCheque(idCheque);
-                nuevoDetalle.setIdDatoCFDIXML(null);
-                nuevoDetalle.setMotoCFDI(importeAbono);
-                nuevoDetalle.setIdAbono(idAbono);
-                detallesChequesRepository.save(nuevoDetalle);
-            }
-            return new RespuestaAPI<>(null, null);
-
-        } catch (Exception e) {
-            return new RespuestaAPI<>(String.format(MENSAJE_CONEXCEPCION, e.getMessage()));
+    public void vincularChequesConAbonos(Long idAbono, Long idCheque) {
+        if(detallesChequesRepository.abonoYaAsignado(idAbono) > 0){
+            return;
         }
+        BigDecimal importeAbono = abonosRepository.obtenerImporteAbono(idAbono);
+        importeAbono = importeAbono != null ? importeAbono : BigDecimal.ZERO;
+
+        DetallesCheques nuevoDetalle = new DetallesCheques();
+        nuevoDetalle.setIdCheque(idCheque);
+        nuevoDetalle.setIdDatoCFDIXML(null);
+        nuevoDetalle.setMotoCFDI(importeAbono);
+        nuevoDetalle.setIdAbono(idAbono);
+        detallesChequesRepository.save(nuevoDetalle);
     }
 
 }

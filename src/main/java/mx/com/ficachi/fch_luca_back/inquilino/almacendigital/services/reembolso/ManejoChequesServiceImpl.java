@@ -76,23 +76,16 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
         for (ReembolsoDTO.VinculacionCheques vinculacion : listaVinculacionCheques) {
             Long idCheque = vinculacion.getIdCheque();
             List<Long> idXMLs = vinculacion.getIdDatosXML();
-            List<Long> idAbonos = vinculacion.getIdAbonos();
 
             RespuestaAPI<Void> chequeValido = chequesValidator.validarChequesVinculacion(idCheque);
             if(chequeValido.getEstatus() != 0) return chequeValido;
 
-            boolean xmlVacio = (idXMLs == null || idXMLs.isEmpty());
-            boolean abonosVacio = (idAbonos == null || idAbonos.isEmpty());
-
-            if (xmlVacio && abonosVacio) {
+            if (idXMLs == null || idXMLs.isEmpty()) {
                 TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
                 return new RespuestaAPI<>(1, "Debes enviar al menos un XML o un abono", null);
             }
 
             response = detallesChequesService.vincularChequesConXML(idXMLs, idCheque);
-            if(response.getEstatus() != 0) return response;
-
-            response = detallesChequesService.vincularChequesConAbonos(idAbonos, idCheque);
             if(response.getEstatus() != 0) return response;
 
         }

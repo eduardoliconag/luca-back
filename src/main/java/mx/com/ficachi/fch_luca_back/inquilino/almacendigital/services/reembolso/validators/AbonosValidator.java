@@ -1,11 +1,11 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators;
 
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.PersonasRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -17,13 +17,16 @@ public class AbonosValidator {
 
     private PersonasRepository personasRepository;
     private AbonosRepository abonosRepository;
+    private final ChequesRepository chequesRepository;
 
     public  AbonosValidator(PersonasRepository personasRepository,
-                            AbonosRepository abonosRepository) {
+                            AbonosRepository abonosRepository,
+                            ChequesRepository chequesRepository) {
         this.personasRepository = personasRepository;
         this.abonosRepository = abonosRepository;
+        this.chequesRepository = chequesRepository;
     }
-    public RespuestaAPI<Long> validarAltaAbono(Abonos abono) {
+    public RespuestaAPI<Void> validarAltaAbono(AltaAbonos abono) {
         if (abono.getFechaAbono().isAfter(LocalDateTime.now())) {
             return new RespuestaAPI<>(2, "La fecha de expedicion no puede ser mayor a la fecha actual", null);
         }
@@ -38,6 +41,9 @@ public class AbonosValidator {
         }
         if(abono.getIdAbono() != null && (abono.getIdAbono() < 1 || !abonosRepository.existsById(abono.getIdAbono()))){
             return new RespuestaAPI<>(1, "Ingrese el id de un abono valido", null);
+        }
+        if(chequesRepository.existByIdCheque(abono.getIdCheque()) <= 0){
+            return new RespuestaAPI<>(1, "Ingrese el id de un cheque valido", null);
         }
         return new RespuestaAPI<>(0, "OK", null);
     }

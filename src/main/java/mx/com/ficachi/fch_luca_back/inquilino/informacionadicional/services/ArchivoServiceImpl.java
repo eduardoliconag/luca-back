@@ -93,7 +93,7 @@ public class ArchivoServiceImpl implements ArchivoService{
             default ->  throw new IllegalStateException("Unexpected value: " + carpeta);
         }
 
-        return body.put(KEY_ESTATUS, CODIGO_VACIO);
+        return body.put(KEY_ESTATUS, CODIGO_EXITO);
     }
 
     private void guardadoEnArchivos(JSONObject body){
@@ -108,6 +108,7 @@ public class ArchivoServiceImpl implements ArchivoService{
         nuevoAnexo.setNombre(body.getString(KEY_NOMBREARCHIVO));
         nuevoAnexo.setRuta(body.getString(ARCHIVO_RUTA));
         anexosGeneralesRepository.save(nuevoAnexo);
+        body.put("idAnexoGeneral", nuevoAnexo.getIdAnexoGeneral());
     }
 
     /**

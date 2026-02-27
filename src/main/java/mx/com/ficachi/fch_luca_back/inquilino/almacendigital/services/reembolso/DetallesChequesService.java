@@ -8,5 +8,5 @@ public interface DetallesChequesService {
 
     RespuestaAPI<Void> vincularChequesConXML(List<Long> idXMLs, Long idCheque);
 
-    RespuestaAPI<Void> vincularChequesConAbonos(List<Long> idAbonos, Long idCheque);
+    void vincularChequesConAbonos(Long idAbonos, Long idCheque);
 }

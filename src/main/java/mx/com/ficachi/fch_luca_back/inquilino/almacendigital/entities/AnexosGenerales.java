@@ -13,7 +13,7 @@ public class AnexosGenerales {
     @Id
     @Column(name = "id_anexo_general")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id_anexo_general;
+    private Long idAnexoGeneral;
 
     @Column(name = "nombre")
     private  String nombre;

@@ -3,10 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ConsultaChequesDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.PersonaDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ReembolsoDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
@@ -18,6 +15,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+
+import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
@@ -78,16 +77,18 @@ public class ReembolsoController {
 
     @PostMapping("/alta-abono")
     @Transactional
-    public ResponseEntity<?> altaAbono(@RequestBody Abonos nuevoAbono){
+    public ResponseEntity<?> altaAbono(@RequestBody AltaAbonos nuevoAbono){
+        RespuestaAPI<Void> estatus;
         try{
-            RespuestaAPI<Long> estatus = abonosService.altaAbono(nuevoAbono);
+            estatus = abonosService.altaAbono(nuevoAbono);
             if(estatus.getEstatus() == 0){
                 return ResponseEntity.ok().body(estatus);
             }else{
                 return ResponseEntity.badRequest().body(estatus);
             }
         }catch (Exception e){
-            return ResponseEntity.badRequest().body(e.getMessage());
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
         }
 
     }
