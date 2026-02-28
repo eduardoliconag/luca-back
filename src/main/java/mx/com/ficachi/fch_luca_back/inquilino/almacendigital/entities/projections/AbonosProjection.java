@@ -1,5 +1,16 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections;
 
 
-public class AbonosProjection {
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AbonosManualesDTO;
+
+import java.math.BigDecimal;
+
+public interface AbonosProjection {
+
+    Long getIdAbono();
+    String getEmisor();
+    String getConcepto();
+    BigDecimal getImporte();
+    Long getIdAnexoGeneral();
+
 }

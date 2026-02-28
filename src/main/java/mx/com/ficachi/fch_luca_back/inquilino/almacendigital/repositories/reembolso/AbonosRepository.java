@@ -38,21 +38,21 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             SELECT
             a.id_abono AS idAbono,
             IF(p.tipo = 'Física',
-                   CONCAT(
-                       p.nombre, ' ',
-                       COALESCE(p.nombres, ''), ' ',
-                       p.primer_apellido, ' ',
-                       COALESCE(p.segundo_apellido, ''),\s
-                       ' - ', p.rfc
-                   ),
-                   CONCAT(
-                       p.razon_social,\s
-                       ' - ', p.rfc
-                   )
-                ) AS emisor,
-            a.concepto,
-            a.importe,
-            a.id_anexo_general
+            CONCAT(
+                p.nombre, ' ',
+                COALESCE(p.nombres, ''), ' ',
+                p.primer_apellido, ' ',
+                COALESCE(p.segundo_apellido, ''),\s
+                ' - ', p.rfc
+            ),
+            CONCAT(
+                p.razon_social,\s
+                ' - ', p.rfc
+            )
+            ) AS emisor,
+            a.concepto as concepto,
+            a.importe as importe,
+            a.id_anexo_general as idAnexoGeneral
             FROM abonos a
             JOIN personas p ON p.id_persona = a.id_persona
             join detalles_cheques dc on dc.id_abono = a.id_abono
