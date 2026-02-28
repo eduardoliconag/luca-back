@@ -1,10 +1,13 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
@@ -68,5 +71,11 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
         detallesChequesRepository.save(nuevoDetalle);
     }
 
+    public Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosReembolsos(XMLReembolsoDTO.filtro filtro){
+        return  Paginacion.paginacion(datosCFDIXMLRepository.getXMLVinculadosReembolso(filtro.getEmisor(),
+                        filtro.getUso(), filtro.getTipo(), filtro.getMetodo(),
+                        filtro.getFormaPago(), PageRequest.of(filtro.getPage(), 30))
+                .map(XMLReembolsoDTO::fromProjection));
+    }
 }
 

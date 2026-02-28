@@ -31,5 +31,34 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             """, nativeQuery = true)
     Abonos findAbonosByIdAbono(@Param("idAbono") Long idAbono);
 
+    
+    @Transactional(readOnly = true)
+    @Query(value = """
+
+            SELECT
+            a.id_abono AS idAbono,
+            IF(p.tipo = 'Física',
+                   CONCAT(
+                       p.nombre, ' ',
+                       COALESCE(p.nombres, ''), ' ',
+                       p.primer_apellido, ' ',
+                       COALESCE(p.segundo_apellido, ''),\s
+                       ' - ', p.rfc
+                   ),
+                   CONCAT(
+                       p.razon_social,\s
+                       ' - ', p.rfc
+                   )
+                ) AS emisor,
+            a.concepto,
+            a.importe,
+            a.id_anexo_general
+            FROM abonos a
+            JOIN personas p ON p.id_persona = a.id_persona
+            join detalles_cheques dc on dc.id_abono = a.id_abono
+            where dc.id_cheque = @idCheque;
+            """, nativeQuery = true)
+    Page<AbonosProjection> obtenerImporteAbono(@Param("idCheque") Long idCheque);
+    
 
 }

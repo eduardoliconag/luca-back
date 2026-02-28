@@ -737,5 +737,30 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                                                            @Param("metodo") String metodo,
                                                            @Param("formaPago") Integer formaPago,
                                                            Pageable pageable);
+    @Transactional(readOnly = true)
+    @Query(value =
+            """
+            select
+            dcx.id_dato_cfdi_xml AS idDato,
+            dcx.fecha_emision AS fechaEmision,
+            CONCAT(
+            COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) AS emisorRFC,
+            dcx.id_catalogo_uso_cfdi AS catalogoUso,
+            dcx.tipo_comprobante AS tipoComprobante,
+            dcx.metodo_pago AS metodoPago,
+            dcx.id_forma_pago AS idFormaPago,
+            dcx.total AS total,
+            dcx.total AS saldo
+            FROM datos_cfdi_xml dcx
+            left join detalles_cheques dc on dc.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml\s
+            where dc.id_cheque = :idCheque
+            and (:emisor IS null OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
+            order by dcx.fecha_emision desc
+           """, nativeQuery = true)
+    Page<XMLReembolsoProjection> getXMLVinculadosAUnCheque(@Param("emisor") String emisor,
+                                                           @Param("idCheque") Integer idCheque,
+                                                           Pageable pageable);
+
+
 
 }

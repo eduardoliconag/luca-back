@@ -4,7 +4,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.Perso
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.PersonasRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
