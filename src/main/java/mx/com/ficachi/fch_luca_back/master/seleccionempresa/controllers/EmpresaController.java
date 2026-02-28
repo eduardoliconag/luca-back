@@ -83,18 +83,23 @@ public class EmpresaController {
     @PostMapping ( "/seleccionar-empresa" )
     ResponseEntity<?> selecionarEmpresa ( @RequestBody String url){
 
+
         try {
             JSONObject urltemp = new JSONObject(url);
+            // Asegura que validaciones de empresa/usuario se hagan contra la BD general.
+            tenantService.changeTenant("fch_luca_general");
             Map<String, Object> body = empresaService.validarUrl(urltemp.getString(CADENA_URL));
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-                tenantService.changeTenant(urltemp.getString(CADENA_URL));
+                tenantService.changeTenant(urltemp.getString(CADENA_URL).toLowerCase());
                 sessionService.registerZonaHoraria(TenantContext.getCurrentUser(),
                         empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
                 return ResponseEntity.ok(body);
             }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, MENSAJE_ERRORINESPERADO, body));
         }catch (Exception e){
+            logger.log(Level.SEVERE, "Error al seleccionar empresa. user={0}, tenant={1}, detalle={2}",
+                    new Object[]{TenantContext.getCurrentUser(), TenantContext.getCurrentTenant(), e.getMessage()});
             return ResponseEntity.badRequest().body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, e.getMessage(), null));
         }
     }
