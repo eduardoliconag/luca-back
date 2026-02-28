@@ -44,10 +44,10 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
               ch.id_cheque, ch.estatus, ch.fecha_expedicion, ch.beneficiario,
               cb.alias, cb.cuenta_bancaria,
               ch.no_operacion, ch.referencia, ch.concepto, ch.importe
-            order by ch.fecha_expedicion
             having ABS(
                 ch.importe - (IFNULL(SUM(dc.monto_cfdi_xml),0) + IFNULL(SUM(a.importe),0))
-            ) > 1;
+            ) > 1
+            order by ch.fecha_expedicion
             """, nativeQuery = true)
     Page<ConsultaChequesProjection> obtenerCheques(@Param("beneficiario") String beneficiario,
                                                    @Param("cuentaOrigen") String cuentaOrigen,
