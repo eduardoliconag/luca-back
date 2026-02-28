@@ -2,12 +2,17 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AbonosManualesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetallesChequeVinculado;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
@@ -71,10 +76,22 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
         detallesChequesRepository.save(nuevoDetalle);
     }
 
-    public Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosReembolsos(XMLReembolsoDTO.filtro filtro){
-        return  Paginacion.paginacion(datosCFDIXMLRepository.getXMLVinculadosReembolso(filtro.getEmisor(),
+    public DetallesChequeVinculado obtenerDetallesChequeVinculado(FiltroDetallesChequesDTO filtro){
+        if(filtro == null){
+            return new DetallesChequeVinculado();
+        }
+        DetallesChequeVinculado detalle = new DetallesChequeVinculado();
+
+
+    }
+
+
+    public Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosReembolsos(FiltroDetallesChequesDTO filtro){
+        int page = filtro.getPage();
+        Pageable pageable = PageRequest.of(page, 30);
+        return  Paginacion.paginacion(datosCFDIXMLRepository.getXMLVinculadosAUnCheque(filtro.getEmisor(),
                         filtro.getUso(), filtro.getTipo(), filtro.getMetodo(),
-                        filtro.getFormaPago(), PageRequest.of(filtro.getPage(), 30))
+                        filtro.getFormaPago(), filtro.getIdCheque(), pageable)
                 .map(XMLReembolsoDTO::fromProjection));
     }
 }

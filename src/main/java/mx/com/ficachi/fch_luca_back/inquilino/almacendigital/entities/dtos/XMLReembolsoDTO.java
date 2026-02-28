@@ -19,7 +19,7 @@ public class XMLReembolsoDTO {
     private String metodoPago;
     private Integer idFormaPago;
     private BigDecimal total;
-    private String abonosBancarios;
+    private String abonosBancarios = "-";
     private BigDecimal saldo;
 
     public XMLReembolsoDTO() {
