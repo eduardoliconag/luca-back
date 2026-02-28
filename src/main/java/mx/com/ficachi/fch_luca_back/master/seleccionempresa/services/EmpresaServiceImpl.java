@@ -813,6 +813,7 @@ public class EmpresaServiceImpl implements EmpresaService{
         Map<String, Object> resultado = new HashMap<>();
         Optional<Empresa> empresa = empresaRepository.findPorUrl(url);
         Usuario current = usuarioRepository.findPorCorreo(TenantContext.getCurrentUser()).get();
+        logger.log(Level.INFO, "Usuario actual: " + current.getCorreo());
 
         if(empresa.isPresent()){
             if(!current.getTipoUsuario().equals(USUARIOGENERAL_TIPOUSUARIO_FABRICA) &&
