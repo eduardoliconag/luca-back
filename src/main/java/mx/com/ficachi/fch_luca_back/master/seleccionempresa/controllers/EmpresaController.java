@@ -94,7 +94,10 @@ public class EmpresaController {
                 tenantService.changeTenant(urltemp.getString(CADENA_URL).toLowerCase());
                 sessionService.registerZonaHoraria(TenantContext.getCurrentUser(),
                         empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
-                return ResponseEntity.ok(body);
+                body.put("Tenant", TenantContext.getCurrentTenant());
+                body.put("User", TenantContext.getCurrentUser());
+                body.put("RFC", TenantContext.getCurrentRfc());
+                return ResponseEntity.ok(new RespuestaAPI<>(CODIGO_EXITO, null, body));
             }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, MENSAJE_ERRORINESPERADO, body));
         }catch (Exception e){
