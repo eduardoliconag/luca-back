@@ -35,7 +35,7 @@ public class DataSourceConfig {
 
     public DataSource createAndAddDataSource(String url){
         return DataSourceBuilder.create()
-                .url("jdbc:mysql://localhost:3306/"+url+"?allowPublicKeyRetrieval=true&useSSL=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC")
+                .url("jdbc:mysql://localhost:3306/"+url.toLowerCase()+"?allowPublicKeyRetrieval=true&useSSL=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC")
                 .username("fch_luca")
                 .password("fchsolu")
                 .driverClassName("com.mysql.cj.jdbc.Driver")
