@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -92,9 +93,9 @@ public class EmpresaController {
                         empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
                 return ResponseEntity.ok(body);
             }
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, MENSAJE_ERRORINESPERADO, body));
         }catch (Exception e){
-            return ResponseEntity.badRequest().body(CODIGO_ERRORINESPERADO);
+            return ResponseEntity.badRequest().body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, e.getMessage(), null));
         }
     }
 
