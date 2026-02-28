@@ -91,7 +91,7 @@ public class EmpresaController {
             Map<String, Object> body = empresaService.validarUrl(urltemp.getString(CADENA_URL));
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
-                tenantService.changeTenant(urltemp.getString(CADENA_URL).toLowerCase());
+                tenantService.changeTenant(urltemp.getString(CADENA_URL));
                 sessionService.registerZonaHoraria(TenantContext.getCurrentUser(),
                         empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
                 body.put("Tenant", TenantContext.getCurrentTenant());
