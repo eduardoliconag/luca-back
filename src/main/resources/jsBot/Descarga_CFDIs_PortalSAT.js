@@ -1,0 +1,609 @@
+const puppeteer = require('puppeteer');
+const path = require('path');
+const fs = require('fs');
+const args = process.argv.slice(2);
+
+const paginaPrincipal = 'https://portalcfdi.facturaelectronica.sat.gob.mx/';
+
+const rutaCert = args[0];
+const rutaKey = args[1];
+const passwordFiel = args[2];
+const selectedYear = args[3];
+const selectedMonth = args[4];
+const diaInicio = parseInt(args[5]);
+const diaFin = parseInt(args[6]);
+const downloadPath = path.resolve(args[7]);
+const rfc = args[10]; 
+const botId = args[8];
+const todoElMes = args[9] === "true";
+
+const resultados = {descargados: 0, isForDay: 1, diaOrPag: 0, totalPag: 0};
+const limiteDePaginas = 20;
+
+async function main() {
+    const { browser, page } = await iniciarNavegador();
+
+    try {
+        await abrirPagina(page);
+        await elementoClick(page, '#buttonFiel', 5000, 3000, '#privateKeyPassword');
+        const rutaCertificado = path.resolve(rutaCert);
+        await subirArchivo(page, '#fileCertificate', rutaCertificado);
+        const rutaLlave = path.resolve(rutaKey);
+        await subirArchivo(page, '#filePrivateKey', rutaLlave);
+        await comprobarRFC(page, '#rfc', 3000);
+        await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
+        await elementoClick(page, '#submit', 5000, 1000, '#ctl00_MainContent_UpnlBusqueda', '#divError');
+        await verificarErroresInternos(page)
+        await verificarCredenciales(page)
+        await verificarBloqueoSesionAntesDeClick(page)
+        await elementoClick(page, 'a[title="Facturas Recibidas"]', 5000);
+        await elementoClick(page, '#ctl00_MainContent_RdoFechas', 5000);
+        await seleccionarOpcion(page, '#DdlAnio', selectedYear, 1000, 1000);
+        await seleccionarOpcion(page, '#ctl00_MainContent_CldFecha_DdlMes', selectedMonth, 1000, 1000);
+        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
+        await seleccionarDia(page, '#ctl00_MainContent_CldFecha_DdlDia', diaInicio, diaFin);
+    } catch (error) {
+        console.error(error);
+        console.log(JSON.stringify(resultados));
+    } finally {
+        if (page.url().includes("ConsultaReceptor.aspx")) {
+            await elementoClick(page, '#anchorClose', 5000, 500);
+        }
+        // console.log(JSON.stringify(resultados));
+        // console.log(`(${botId}) --- Navegador cerrado ---`);
+        await browser.close();
+    }
+}
+
+/**
+ * Inicia una nueva instancia del navegador Puppeteer y configura su comportamiento de descarga.
+ *
+ * @returns {Promise<{browser: import('puppeteer').Browser, page: import('puppeteer').Page}>}
+ *
+ * Funcionalidad:
+ * - Lanza un navegador con opciones para evitar problemas de permisos y extensiones.
+ * - Crea una nueva pestaña con un tamaño de viewport predefinido.
+ * - Configura el navegador para permitir descargas en la ruta especificada.
+ * - Verifica si la carpeta de descargas existe; si no, la crea automáticamente.
+ *
+ * 📌 Nota: `headless: false` permite ver la interacción en tiempo real.
+ */
+async function iniciarNavegador() {
+    // Lanza una nueva instancia del navegador Puppeteer con opciones personalizadas
+    const browser = await puppeteer.launch({
+        headless: false, // Modo visible para depuración (cambiar a true para ejecución en segundo plano)
+        args: [
+            `--disable-extensions`, // Desactiva todas las extensiones para evitar conflictos
+            `--no-sandbox`, // Permite ejecutar Puppeteer sin restricciones de seguridad (necesario en algunos entornos)
+            `--disable-setuid-sandbox` // Otra opción para evitar restricciones en entornos Linux
+        ]
+    });
+
+    // Crea una nueva pestaña en el navegador
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1080, height: 1024 }); // Define el tamaño de la ventana para evitar cambios inesperados en la UI
+
+    // Crea una sesión del protocolo Chrome DevTools (CDP) para configurar opciones avanzadas
+    const client = await page.target().createCDPSession();
+
+    // Configura el comportamiento de descargas automáticas
+    await client.send('Page.setDownloadBehavior', {
+        behavior: 'allow', // Permite descargas automáticas sin mostrar diálogos
+        downloadPath: downloadPath // Define la ruta donde se guardarán los archivos descargados
+    });
+
+    // Verifica si la carpeta de descargas existe; si no, la crea automáticamente
+    if (!fs.existsSync(downloadPath)) {
+        fs.mkdirSync(downloadPath, { recursive: true }); // Crea la carpeta y sus directorios padres si no existen
+        // console.log(`(${botId}) Carpeta creada: ${downloadPath}`);
+    }
+
+    // Retorna el navegador y la pestaña para su uso en otras funciones
+    return { browser, page };
+}
+
+/**
+ * Abre una página en Puppeteer y verifica que la URL cargada sea la esperada.
+ * Si no coincide, reintenta hasta 3 veces antes de lanzar un error.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página en Puppeteer.
+ * @param {string} url - URL a la que se desea acceder.
+ * @param {string} [waitUntil='networkidle2'] - Estrategia de espera antes de continuar (por defecto, 'networkidle2').
+ * @param {number} [timeout=20000] - Tiempo máximo de espera en milisegundos (por defecto, 20 segundos).
+ *
+ * 📌 Estrategia 'networkidle2': Espera hasta que no haya más de 2 conexiones de red activas antes de continuar.
+ */
+async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle2', timeout = 10000) {
+    const intentosMax = 3; // Número máximo de intentos permitidos
+
+    for (let intento = 1; intento <= intentosMax; intento++) {
+        try {
+            await page.goto(url, { waitUntil, timeout }); // Navega a la URL especificada
+
+            const urlActual = page.url(); // Obtiene la URL actual después de la carga
+
+            // Si la URL cargada es la esperada, se finaliza la función exitosamente
+            if (urlActual === url || url === paginaPrincipal) {
+                // console.log(`(${botId}) ✅ Se accedió correctamente a ${url} (Intento ${intento}/${intentosMax})`);
+                return;
+            }
+        } catch (error) {
+            // console.error(`(${botId}) ❌ Error al acceder a ${url} (Intento ${intento}/${intentosMax}).`);
+        }
+
+        // Si no se logró el acceso, intenta nuevamente (hasta el máximo permitido)
+        if (intento === intentosMax) {
+            //throw new Error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
+            //console.error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
+            console.error(`No se pudo acceder a la página.`);
+            process.exit();
+        }
+    }
+}
+
+/**
+ * Verifica si un elemento existe en la página y hace clic en él.
+ * Si se proporciona `selectorAux`, se espera su aparición tras el clic para validar éxito.
+ * Si se proporciona `selectorError`, se captura su mensaje y lanza un error si aparece.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página en Puppeteer.
+ * @param {string} selector - Selector del elemento a hacer clic.
+ * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos.
+ * @param {number} [espera=1000] - Tiempo de espera adicional después del clic.
+ * @param {string} [selectorAux=null] - Selector de un elemento que indica éxito.
+ * @param {string} [selectorError=null] - Selector del mensaje de error.
+ *
+ * @returns {Promise<boolean>} Devuelve `true` si la interacción fue exitosa, o lanza un error con el mensaje del `selectorError`.
+ */
+async function elementoClick(page, selector, timeout = 5000, espera = 1000, selectorAux = null, selectorError = null) {
+    try {
+        // Espera a que el elemento esté disponible en la página
+        const elemento = await page.waitForSelector(selector, { timeout });
+        //await verificarBloqueoSesionAntesDeClick (page);
+        await elemento.click(); // Realiza la acción de clic
+        // console.log(`(${botId}) ✅ Se interactuó con el elemento ${selector}.`);
+
+        // Si hay un selector de error, verificamos si aparece
+        if (selectorError) {
+            const visible = await page.evaluate(selector => {
+                const elemento = document.querySelector(selector);
+                return elemento && window.getComputedStyle(elemento).display !== 'none' && elemento.innerText.trim() !== '';
+            }, selectorError);
+
+            if (visible) {
+                const mensajeError = await page.$eval(selectorError, el => el.innerText.trim());
+                //throw new Error(`login${mensajeError}`);
+            }
+        }
+
+        // Si hay un selector auxiliar, verificamos su aparición
+        if (selectorAux) {
+            try {
+                await page.waitForSelector(selectorAux, { timeout }); // Espera a que aparezca el elemento auxiliar
+               //  console.log(`(${botId}) ✅ Se detectó ${selectorAux}, confirmando que la acción fue exitosa.`);
+            } catch {
+                //throw new Error(`No se encontró el elemento ${selectorAux}, confirmando que la acción no fue exitosa.`);
+            }
+        } else {
+            // Si no hay selector auxiliar, espera un tiempo predeterminado (2s)
+            await new Promise(r => setTimeout(r, espera));
+        }
+        return true; // Indica que la interacción fue exitosa
+    } catch (error) {
+       // throw new Error(`${error.message}`);
+    }
+}
+
+/**
+ * Verifica si existe un mensaje de bloqueo por exceso de sesiones.
+ * Si lo detecta, lanza una excepción antes de continuar con el flujo.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página.
+ * @throws {Error} Si se encuentra el mensaje de bloqueo del SAT.
+ */
+async function verificarBloqueoSesionAntesDeClick(page) {
+    const mensajeBloqueo = await page.evaluate(() => {
+        const posiblesMensajes = Array.from(document.querySelectorAll('div, span, p'))
+            .map(el => el.innerText.trim())
+            .filter(texto => texto.includes('Se ha alcanzado la cantidad máxima de sesiones permitidas'));
+        return posiblesMensajes.length > 0 ? posiblesMensajes[0] : null;
+    });
+
+    if (mensajeBloqueo) {
+        //throw new Error(`Cantidad se sesiones permitidas excedida`);
+        console.error(`Se ha excedido el número de sesiones permitidas. Cierre otra sesión para continuar.`);
+        process.exit();
+
+    }
+}
+
+/**
+ * Verifica si existe un mensaje generado por un error interno.
+ * Si lo detecta, lanza una excepción antes de continuar con el flujo.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página.
+ * @throws {Error} Si se encuentra el mensaje de error por parte del SAT.
+ */
+async function verificarErroresInternos(page) {
+await new Promise(resolve => setTimeout(resolve, 2000));
+ const mensajeBloqueo = await page.evaluate(() => {
+        const bodyText = document.body?.innerText || '';
+        return bodyText.includes('Error: HTTP 500 Internal Server Error') ? 'HTTP 500 Internal Server Error' : null;
+    });
+
+    if (mensajeBloqueo && mensajeBloqueo != null) {
+        //throw new Error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error`);
+        console.error(`Error en el portal. Inténtelo nuevamente más tarde. `);
+        process.exit();
+    }
+}
+
+/**
+ * Sube un archivo a un input de tipo file en Puppeteer.
+ *
+ * @param {import('puppeteer').Page} page - Página de Puppeteer.
+ * @param {string} selector - Selector del input file.
+ * @param {string} rutaArchivo - Ruta absoluta del archivo a subir.
+ * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos.
+ */
+async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
+    try {
+        const inputFile = await page.waitForSelector(selector, { timeout });
+        await inputFile.uploadFile(rutaArchivo);
+
+       //  console.log(`(${botId}) ✅ Archivo subido exitosamente: ${rutaArchivo}`);
+        return true;
+    } catch (error) {
+        //throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
+        console.error(`Error al cargar los archivos .cer y .key. Inténtelo nuevamente.`);
+        process.exit();
+    }
+}
+
+/**
+ * Verifica si un elemento existe en la página y escribe en él con un tiempo total fijo.
+ *
+ * @param {import('puppeteer').Page} page - Página de Puppeteer.
+ * @param {string} selector - Selector del elemento a buscar.
+ * @param {string} texto - Texto a ingresar en el campo.
+ * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos.
+ * @param {number} [tiempoTotal=1000] - Tiempo total para escribir el texto en milisegundos.
+ * @returns {boolean} - Retorna `true` si la escritura fue exitosa, `false` si falló.
+ */
+async function escribirEnElemento(page, selector, texto, timeout = 5000, tiempoTotal = 1500) {
+    try {
+        await page.waitForSelector(selector, { timeout });
+
+        // Calcular el tiempo entre cada tecla
+        const longitudTexto = texto.length;
+        const delayEscritura = longitudTexto > 0 ? tiempoTotal / longitudTexto : 0;
+
+        // Borrar y escribir el texto con el tiempo calculado
+        await page.focus(selector);
+        await page.evaluate(selector => document.querySelector(selector).value = '', selector); // Limpiar campo
+        await page.type(selector, texto, { delay: delayEscritura });
+
+        // console.log(`(${botId}) ✅ Se escribió correctamente en ${selector}.`);
+        return true;
+    } catch (error) {
+        //throw new Error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        console.error(`$$$ No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        process.exit();
+    }
+}
+
+/**
+ * Selecciona una opción en un elemento `<select>` y dispara un evento de cambio.
+ *
+ * @param {import('puppeteer').Page} page - Página de Puppeteer.
+ * @param {string} selector - Selector del `<select>`.
+ * @param {string} valor - Valor de la opción a seleccionar.
+ * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos antes de fallar si el `<select>` no aparece.
+ * @param {number} [espera=3000] - Tiempo de espera después de seleccionar (para simular la reacción del sitio).
+ *
+ * @returns {Promise<boolean>} - `true` si la selección fue exitosa, lanza un error en caso de fallo.
+ */
+async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera = 3000) {
+    try {
+        // Esperar a que el elemento `<select>` esté disponible en la página
+        await page.waitForSelector(selector, { timeout });
+        await page.evaluate(selector => {
+            const element = document.querySelector(selector);
+            if (element) {
+                element.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        }, selector);
+
+        // Verificar si el valor existe dentro de las opciones del `<select>`
+        const existeOpcion = await page.evaluate((selector, valor) => {
+            const select = document.querySelector(selector);
+            if (!select) return false; // Validación extra en caso de que no exista el selector
+            return [...select.options].some(opt => opt.value === valor);
+        }, selector, valor);
+
+        if (!existeOpcion) {
+            //throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
+            console.error(`$$$ El valor ${valor} no está disponible en ${selector}.`);
+            process.exit();
+        }
+
+        // Seleccionar la opción dentro del `<select>`
+        await page.select(selector, valor);
+        // console.log(`(${botId}) ✅ Se seleccionó "${valor}" en ${selector}.`);
+
+        // Disparar manualmente un evento de cambio para asegurar la actualización en la página
+        await page.evaluate(selector => {
+            const event = new Event('change', { bubbles: true });
+            document.querySelector(selector).dispatchEvent(event);
+        }, selector);
+
+        // Espera un tiempo después de la selección para permitir que la UI reaccione
+        await new Promise(r => setTimeout(r, espera));
+
+        return true; // Indicar éxito
+    } catch (error) {
+        //throw new Error(`Error al seleccionar en ${selector}.`);
+        console.error(`$$$ Error al seleccionar en ${selector}.`);
+        process.exit();
+
+    }
+}
+
+/**
+ * Itera sobre un rango de días y los selecciona en un `<select>`, ejecutando búsquedas y descargas.
+ *
+ * @param {import('puppeteer').Page} page - Página de Puppeteer.
+ * @param {string} selector - Selector del `<select>` para seleccionar el día.
+ * @param {number} inicio - Día de inicio del rango.
+ * @param {number} fin - Día final del rango.
+ */
+async function seleccionarDia(page, selector, inicio, fin) {
+    try {
+        let paginas = await page.$$('li.pg-normal a');
+        let numPaginas = paginas.length;
+
+        /*if(todoElMes){
+            if (numPaginas > limiteDePaginas) {
+                resultados.isForDay = 1;
+                await seleccionarDiasConPaginacion(page, selector, inicio, fin);
+            } else {
+                resultados.isForDay = 0;
+                await seleccionarDiasSinPaginacion(page);
+            }
+        } else {
+            resultados.isForDay = 1;
+            await seleccionarDiasConPaginacion(page, selector, inicio, fin);
+        }*/
+        resultados.isForDay = 1;
+            await seleccionarDiasConPaginacion(page, selector, inicio, fin);
+    } catch (error) {
+        if(error.message.includes("Se ha alcanzado el limite de 2,000 descargas por día")){
+            console.error(error)
+            process.exit();
+            //throw error;
+        }
+        //throw new Error(`Error al seleccionar ${selector} :`+ error);
+        console.error(`$$$ Error al seleccionar ${selector} :`+ error);
+        process.exit();
+    }
+}
+
+/**
+ * Maneja la selección de días cuando hay más de 20 páginas de resultados.
+ */
+async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
+    for (let actual = inicio; actual <= fin; actual++) {
+        let valor = String(actual).padStart(2, '0');
+
+        await seleccionarOpcion(page, selector, valor);
+        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
+        resultados.diaOrPag = actual;
+        await buscarbotonesDeDescarga(page, `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}`);
+        console.log(JSON.stringify(resultados));
+
+        let paginas = await page.$$('li.pg-normal a');
+        for (const pagina of paginas) {
+            await pagina.click();
+            await new Promise(r => setTimeout(r, 1000));
+            await buscarbotonesDeDescarga(page, `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}`);
+            console.log(JSON.stringify(resultados));
+        }
+    }
+}
+
+/**
+ * Verifica si se ha alcanzado el límite de 2,000 descargas diarias impuesto por el SAT.
+ *
+ * @param {import('puppeteer').Page} page - Instancia actual de la página.
+ * @throws {Error} Si el mensaje de límite de descarga es visible.
+ */
+async function verificarLimiteDescargasSAT(page) {
+    //await new Promise(resolve => setTimeout(resolve, 1000));
+    const mensajeLimite = await page.evaluate(() => {
+        const elementos = Array.from(document.querySelectorAll('div, span, p'));
+        return elementos.map(el => el.innerText.trim())
+            .find(texto =>
+                texto.includes('Ya no puedes descargar más documentos') ||
+                texto.includes('únicamente se permite descargar un máximo de 2,000')
+            );
+    });
+
+    if (mensajeLimite) {
+        //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
+        console.error(`Se ha alcanzado el limite de 2,000 descargas por día.`);
+        process.exit();
+    }
+}
+
+async function verificarCredenciales(page) {
+    //await new Promise(resolve => setTimeout(resolve, 1000));
+    const mensajeLimite = await page.evaluate(() => {
+        const elementos = Array.from(document.querySelectorAll('div, span, p'));
+        return elementos.map(el => el.innerText.trim())
+            .find(texto =>
+                texto.includes('Certificado, clave privada o contraseña de clave privada inválidos, inténtelo nuevamente.')
+            );
+    });
+
+    if (mensajeLimite) {
+        //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
+        console.error(`Certificado, clave privada o contraseña de clave privada inválidos. Inténtelo nuevamente. 
+`);
+        process.exit();
+    }
+}
+
+/**
+ * Maneja la selección de días cuando hay 20 páginas o menos.
+ */
+async function seleccionarDiasSinPaginacion(page) {
+    let paginas = await page.$$('li.pg-normal a');
+    let numPaginas = paginas.length;
+    resultados.totalPag = numPaginas;
+    await buscarbotonesDeDescarga(page, `Página 1 de ${numPaginas + 1}`);
+    console.log(JSON.stringify(resultados));
+
+    for (let actual = 0; actual < numPaginas; actual++) {
+        paginas = await page.$$('li.pg-normal a');
+        if (paginas[actual]) {
+            resultados.diaOrPag++;
+            await paginas[actual].click();
+            await new Promise(r => setTimeout(r, 100));
+            if(actual == 5){
+                console.log("homlam");
+            }
+            await buscarbotonesDeDescarga(page, `Página ${actual + 2} de ${numPaginas + 1}`);
+            console.log(`${JSON.stringify(resultados)}`);
+        }
+    }
+}
+
+
+/**
+ * Busca los botones de descarga de CFDIs en la página y los activa si están disponibles.
+ *
+ * @param {import('puppeteer').Page} page - Página de Puppeteer.
+ * @param {string} cadena - Texto que identifica donde se encontraron los CFDIs;
+ * @returns {Promise<number>} - Número de CFDIs encontrados y procesados.
+ */
+async function buscarbotonesDeDescarga(page, cadena) {
+    // Obtener todas las filas principales de la tabla (excluyendo sub-filas anidadas)
+    const filasPadre = await page.$$('tr:not(tr tr)');
+    let botones = [];
+
+    for (const fila of filasPadre) {
+        // Obtener el atributo "style" de la fila para verificar si está oculta
+        const style = await fila.evaluate(node => node.getAttribute('style') || '');
+
+        // Si la fila no está oculta, buscar el botón de descarga
+        if (!style.includes('display: none;')) {
+
+            const textos = await fila.$$eval('td', tds => tds.map(td => td.innerText.trim()));
+
+			// Si NO contiene "Nómina" ni "Traslado", agregar el botón
+			const contienePalabraProhibida = textos.some(texto =>
+				texto.includes('Nómina') || texto.includes('Traslado')
+			);
+
+            if (!contienePalabraProhibida) {
+				const boton = await fila.$('span#BtnDescarga');
+				if (boton) botones.push(boton);
+			}
+        }
+    }
+
+    // Si no se encontraron botones, registrar un mensaje de error
+    if (botones.length > 0) {
+        
+        for (const boton of botones) {
+         try{
+            // Hacer clic en cada botón de descarga
+            await page.evaluate(el => el.click(), boton);
+
+            await verificarLimiteDescargasSAT(page);
+            // Esperar a que se complete la descarga antes de continuar
+            await esperarDescarga(downloadPath);
+
+            // Pequeño retraso entre descargas para evitar saturación
+            await new Promise(r => setTimeout(r, 250));
+            }catch(error){
+                console.error('$$$ Error inesperado: ' + error)
+            }
+        }
+        // console.log(`(${botId})  ✅ Se encontraron ${botones.length} CFDIs en la ${cadena}.`);
+    }
+
+    return botones.length;
+}
+
+/**
+ * Función para esperar la descarga de un archivo en una carpeta específica.
+ *
+ * @param {string} downloadPath - Ruta de la carpeta donde se espera la descarga.
+ * @returns {Promise<string>} - Promesa que se resuelve con el nombre del archivo descargado.
+ *
+ * Esta función usa `fs.watch` para monitorear cambios en el directorio `downloadPath`.
+ * Cuando se detecta un evento de tipo 'rename' (creación/movimiento de archivo),
+ * se asume que la descarga ha finalizado y se resuelve la promesa con el nombre del archivo.
+ *
+ * 📌 Nota: `watcher.close()` detiene la observación una vez que se detecta el archivo.
+ */
+/*function esperarDescarga(downloadPath) {
+    return new Promise((resolve) => {
+        const watcher = fs.watch(downloadPath, (eventType, filename) => {
+            if (eventType === 'rename' && filename) {
+                resultados.descargados++;
+                watcher.close();
+                resolve(filename);
+            }
+        });
+    });
+}*/
+function esperarDescarga(downloadPath, timeout = 10000) {
+    return new Promise((resolve, reject) => {
+        const inicio = Date.now();
+
+        const interval = setInterval(() => {
+            const archivos = fs.readdirSync(downloadPath);
+            const archivo = archivos.find(name => !name.endsWith('.crdownload'));
+
+            if (archivo) {
+                clearInterval(interval);
+                resultados.descargados++;
+                resolve(archivo);
+            }
+
+            if (Date.now() - inicio > timeout) {
+                clearInterval(interval);
+                reject(console.error("$$$ Tiempo de espera agotado para descarga"));
+            }
+        }, 500);
+    });
+}
+
+
+async function comprobarRFC(page, selector, timeout = 5000) {
+    try {
+        // Espera a que el elemento esté disponible en la página
+        const elemento = await page.waitForSelector(selector, { timeout });
+		
+		const rfcOnPage = await page.$eval(selector, el => el.value.trim());
+		
+		if(rfc !== rfcOnPage){
+			resultados.error = `Las credenciales no corresponden al RFC registrado. Verifique e inténtelo nuevamente.`;
+			/*console.log(`${JSON.stringify(resultados)}`);
+			throw new Error(`${resultados.error}`);*/
+            console.error(`${resultados.error}`);
+            process.exit();
+		} 
+		
+    } catch (error) {
+		resultados.error = error.message;
+		//console.log(`${JSON.stringify(resultados)}`);
+        //throw new Error(`${error.message}`);
+        console.error(`${resultados.error}`)
+        process.exit();
+    }
+}
+
+main();

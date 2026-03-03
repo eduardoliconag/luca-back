@@ -1,0 +1,25 @@
+{
+  "name": "fch-luca-back",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/jarroniz/fch-luca-back.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://gitlab.com/jarroniz/fch-luca-back/issues"
+  },
+  "homepage": "https://gitlab.com/jarroniz/fch-luca-back#readme",
+  "dependencies": {
+    "chrome": "^0.1.0",
+    "lines-and-columns": "^2.0.4",
+    "puppeteer": "^24.26.1"
+  },
+  "description": ""
+}

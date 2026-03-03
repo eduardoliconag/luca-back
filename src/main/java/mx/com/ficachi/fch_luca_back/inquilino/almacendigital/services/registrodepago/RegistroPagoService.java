@@ -1,0 +1,21 @@
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
+
+import java.util.List;
+import java.util.Map;
+
+public interface RegistroPagoService {
+
+    List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+
+    Map<String, Object> obtenerCuentasBancarias(int page);
+
+    Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO);
+
+    Map<String, Object> calcularSaldo(Map<String, Object> respuesta);
+
+    Map<String, Object> eliminarAbono (Long idRegistroPago);
+}
