@@ -1,0 +1,32 @@
+# Definimos las etapas de nuestro pipeline
+stages:
+  - build
+
+# Creamos un trabajo (job) llamado "construir_y_subir"
+construir_y_subir:
+  stage: build
+  # Usamos una imagen de Docker dentro de GitLab para poder usar comandos Docker
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  
+  # Este bloque se ejecuta antes de construir
+  before_script:
+    # Hacemos login. ¡OJO! No pongas tu contraseña aquí. 
+    # GitLab llena estas variables ($CI_...) automáticamente y de forma segura.
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+  # Los comandos principales
+  script:
+    # 1. Construimos la imagen y la etiquetamos. 
+    # $CI_REGISTRY_IMAGE es la URL de tu proyecto.
+    # $CI_COMMIT_REF_SLUG es el NOMBRE DE TU RAMA ACTUAL (ej. 'pruebas', 'main')
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+    
+    # 2. Subimos la imagen al Container Registry
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+  # ¿Cuándo se ejecuta esto?
+  rules:
+    # Le decimos que se ejecute CADA VEZ que alguien haga push a CUALQUIER rama
+    - if: $CI_COMMIT_BRANCH
