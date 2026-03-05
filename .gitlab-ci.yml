@@ -1,7 +1,7 @@
 stages:
   - build
 
-construir_en_merge:
+construir_imagen:
   stage: build
   image: docker:24.0.5
   services:
@@ -11,10 +11,14 @@ construir_en_merge:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
 
   script:
-    # Seguirá usando el nombre de la rama origen para etiquetar la imagen
-    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
-    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+    # Usamos REF_NAME para respetar mayúsculas y guiones bajos exactos
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
 
   rules:
-    # LA MAGIA ESTÁ AQUÍ: Solo se ejecuta si el evento es un Merge Request
+    # CONDICIÓN 1: Se ejecuta al crear o actualizar un Merge Request
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    
+    # CONDICIÓN 2: Se ejecuta SOLAMENTE cuando se crea una rama nueva
+    # (GitLab lo sabe porque el "commit previo" está vacío, representado por 40 ceros)
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000"
