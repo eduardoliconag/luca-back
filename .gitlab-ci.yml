@@ -11,9 +11,8 @@ construir_imagen:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
 
   script:
-    # Usamos REF_NAME para respetar mayúsculas y guiones bajos exactos
-    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME .
-    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
+    - docker build -t $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_NAME .
+    - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_NAME
 
   rules:
     # CONDICIÓN 1: Se ejecuta al crear o actualizar un Merge Request
