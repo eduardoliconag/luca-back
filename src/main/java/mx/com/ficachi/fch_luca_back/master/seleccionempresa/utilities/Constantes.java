@@ -122,6 +122,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
     public static final String MENSAJE_ERROR_CAMPO_VACIO = "El %s no puede ser nulo o vacio";
 
+    public static final String MENSAJE_ERROR_NAVEGACION = "Error en navegación";
 
     // Mapas de estado con su mensaje
 
@@ -676,6 +677,7 @@ public final class Constantes {
     public static final String CADENA_ESTADO= "Estado";
     public static final String CADENA_ABRIR_STRING= "<string>";
     public static final String CADENA_CERRAR_STRING= "</string>";
+    public static final String CADENA_VARIOS= "Varios";
 
 
     // Formatos para concatenacion de cadenas.
@@ -752,8 +754,12 @@ public final class Constantes {
     public static final Set<String> CONJUNTO_TIPOSCFDIVALIDOS = Set.of("I", "E", "P");
 
     // RUTAS
+    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla";
+    public static final String RUTA_PLANTILLA = "Empresas_Luca_(plantilla).xlsx";
+    public static final String RUTA_PLANTILLA_IMPORTAR_EMPRESAS = "Formato_importar_Empresas(plantilla).xlsx";
+
+
     public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
-    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla\\Empresas_Luca_(plantilla).xlsx";
     public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
     public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
 

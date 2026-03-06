@@ -214,7 +214,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
                     if (idVarios.equals(nuevoEstado)) {
                         filaFactura.setIdCentroCosto(null);
-                        filaFactura.setCentroDeCosto("Varios");
+                        filaFactura.setCentroDeCosto(CADENA_VARIOS);
                     } else if (nuevoEstado == null) {
                         filaFactura.setIdCentroCosto(null);
                         filaFactura.setCentroDeCosto(null);
@@ -717,8 +717,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             boolean hayCambios = cacheTemporalRedis.existenCambiosCentroCostos();
             for (ProductosDTO producto : productos) {
                 Long idProducto = producto.getIdDetalleXML();
-                ProductosDTO.CentroDeCostosDTO cc = producto.getCentroDeCostos();
-                if (cc == null) cc = new ProductosDTO.CentroDeCostosDTO();
+                CentroDeCostosDTO cc = producto.getCentroDeCostos();
+                if (cc == null) cc = new CentroDeCostosDTO();
                 if (hayCambios){
                     cc = getCambiosCCRedis(producto, idProducto, cc);
                 }
@@ -728,6 +728,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                     producto.setCentroDeCostos(null);
                 }
             }
+            
             Map<String, Object> respuesta = new HashMap<>();
             respuesta.put("totalElementos", total);
             respuesta.put("totalPaginas", productosDB.getTotalPages());
@@ -741,7 +742,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
     }
 
-    private ProductosDTO.CentroDeCostosDTO getCambiosCCRedis(ProductosDTO producto, Long idProducto, ProductosDTO.CentroDeCostosDTO cc) {
+    private CentroDeCostosDTO getCambiosCCRedis(ProductosDTO producto, Long idProducto, CentroDeCostosDTO cc) {
         Long idCentroCosto = obtenerCentroCostoDeRedis(idProducto);
 
         if (idCentroCosto == null){
@@ -749,7 +750,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             cc.setNombre(null);
         } else if (idCentroCosto == -1){
             cc = producto.getCentroDeCostos();
-            if (cc == null) cc = new ProductosDTO.CentroDeCostosDTO();
+            if (cc == null) cc = new CentroDeCostosDTO();
         } else {
             cc.setId(idCentroCosto);
             cc.setNombre(detallesXMLRepository.findNombreCentroCosto(idCentroCosto));
@@ -800,32 +801,23 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             if (izquierda) {
                 if (indexActual > 0) {
                     idFacturaAMostrar = listaFacturasMaestra.get(indexActual - 1);
-                }
-                if (indexActual == 0) {
+                }else if (indexActual == 0) {
                     idFacturaAMostrar = listaFacturasMaestra.get(listaFacturasMaestra.size() - 1);
                 }
             } else if (derecha){
                 if (indexActual < (listaFacturasMaestra.size() - 1)) {
                     idFacturaAMostrar = listaFacturasMaestra.get(indexActual + 1);
-                }
-                if (indexActual == (listaFacturasMaestra.size() - 1)) {
+                }else if (indexActual == (listaFacturasMaestra.size() - 1)) {
                     idFacturaAMostrar = listaFacturasMaestra.get(0);
                 }
             }
-            
-            Map<String, Object> factura = new HashMap<>(datosCFDIXMLRepository.findFacturabyId(idFacturaAMostrar));
-
-            Long idPrimerProducto = datosCFDIXMLRepository.findFirstProducto(idFacturaAMostrar);
-            
-            factura.put("detalleTotal", datosCFDIXMLRepository.facturaTotalDetalleById(idFacturaAMostrar));
+            FacturasDTO facturaDto = datosCFDIXMLRepository.findFacturaProjectionbyId(idFacturaAMostrar).toDto();
 
             if (!cacheTemporalRedis.existenCambiosCentroCostos()){
-                factura.put(CENTRODECOSTO, datosCFDIXMLRepository.findCentroCostoFactura(idPrimerProducto));
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, factura);
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
 
             }
 
-            Map<String, Object> datosCentroCostoRedis =  new HashMap<>();
             String nombreCentroCosto = "";
 
             Long idCentroCosto = obtenerCentroCostoResumido(idFacturaAMostrar);
@@ -833,20 +825,62 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 nombreCentroCosto = null;
             }else if (idCentroCosto == -1L){
                 idCentroCosto = null;
-                nombreCentroCosto = "Varios";
+                nombreCentroCosto = CADENA_VARIOS;
             }else if (idCentroCosto > 0) {
                 nombreCentroCosto = detallesXMLRepository.findNombreCentroCosto(idCentroCosto);
             }
+            CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
+            cc.setNombre(nombreCentroCosto);
+            cc.setId(idCentroCosto);
+            facturaDto.setCentroDeCostos(cc);
 
-            datosCentroCostoRedis.put("centro_de_costo", nombreCentroCosto);
-            datosCentroCostoRedis.put(CENTRODECOSTO_ID, idCentroCosto);
-            factura.put(CENTRODECOSTO, datosCentroCostoRedis);
-
-
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, factura);
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en navegación");
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NAVEGACION);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Error en navegacion");
+        }
+    }
+
+    @Override
+    public Map<String, Object> getDetalleFacturaPaginadoV2(List<Long> idFacturas) {
+        if (idFacturas.isEmpty()) {
+            return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "ID de factura vacío");
+        }
+
+        try{
+
+            Long indexActual = idFacturas.get(2);
+            if (indexActual == -1) {
+                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
+            }
+
+            Long idFacturaAMostrar = (long) indexActual;
+
+            FacturasDTO facturaDto = datosCFDIXMLRepository.findFacturaProjectionbyId(idFacturaAMostrar).toDto();
+
+            if (!cacheTemporalRedis.existenCambiosCentroCostos()){
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
+            }
+
+            String nombreCentroCosto = null;
+
+            Long idCentroCosto = obtenerCentroCostoResumido(idFacturaAMostrar);
+            if (idCentroCosto != null && idCentroCosto == -1L){
+                idCentroCosto = null;
+                nombreCentroCosto = CADENA_VARIOS;
+            }else if (idCentroCosto != null && idCentroCosto > 0) {
+                nombreCentroCosto = detallesXMLRepository.findNombreCentroCosto(idCentroCosto);
+            }
+
+            CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
+            cc.setNombre(nombreCentroCosto);
+            cc.setId(idCentroCosto);
+            facturaDto.setCentroDeCostos(cc);
+
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, MENSAJE_ERROR_NAVEGACION);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  MENSAJE_ERROR_NAVEGACION);
         }
     }
 

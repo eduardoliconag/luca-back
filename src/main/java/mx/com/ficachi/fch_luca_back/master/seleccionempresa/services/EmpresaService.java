@@ -20,7 +20,9 @@ public interface EmpresaService {
     Map<String, Object> comprobarEmpresa(Empresa empresa);
     void guardarEmpresa (Empresa empresa, Cliente cliente, Persona persona);
     Empresa buscarPorUrl (String url);
+
     Map<String,Object> obtenerAltaEmpresa (Long idEmpresa) throws JsonProcessingException;
+
     Map<String,Object> ordenarJsonEmpresa (String json);
     Map<String, Object> guardarDatos( String request);
     void guardarEmpresaMoral(Persona persona, Moral moral, Empresa empresa, Cliente cliente, Grupo grupo,

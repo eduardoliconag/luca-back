@@ -29,6 +29,7 @@ public class TenantService {
                 ((TenantRoutingDataSource) dsConfig.dataSource())
                         .getResolvedDataSources()
                         .get(url);
+
     if(existingDS == null){
         dsConfig.getRoutingDataSource().addDataSource(url, dsConfig.createAndAddDataSource(url));
     }

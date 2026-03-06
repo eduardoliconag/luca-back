@@ -28,30 +28,4 @@ public class ProductosDTO {
     private CentroDeCostosDTO centroDeCostos;
 
     private BigDecimal precioU;
-
-    // ===== Nested DTOs (mismo archivo) =====
-
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    @Getter
-    @Setter
-    public static class DetalleTotalDTO {
-
-        private BigDecimal descuento;
-        private BigDecimal total;
-        private BigDecimal trasladado;
-        private BigDecimal subtotal;
-        private BigDecimal retenido;
-
-        @JsonProperty("id_moneda")
-        private String idMoneda;
-    }
-
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    @Getter
-    @Setter
-    public static class CentroDeCostosDTO {
-        private String nombre;
-        private Long id;
-
-    }
 }

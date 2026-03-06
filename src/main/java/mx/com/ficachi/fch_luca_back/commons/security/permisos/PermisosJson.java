@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos;
+package mx.com.ficachi.fch_luca_back.commons.security.permisos;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -66,7 +66,7 @@ public class PermisosJson {
                       }
                    }
               }
-            
+           
             """;
 
     String fabrica = """  

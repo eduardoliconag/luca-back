@@ -58,8 +58,7 @@ public class TenantFilter extends OncePerRequestFilter {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Falta el token de autorización (Bearer). Inicie sesión de nuevo.");
                 return;
             }
-
-            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim();
+            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
             asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
 
             asignarTenantDelUsuarioActual(uri);

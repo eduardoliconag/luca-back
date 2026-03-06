@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -82,19 +83,27 @@ public class EmpresaController {
     @PostMapping ( "/seleccionar-empresa" )
     ResponseEntity<?> selecionarEmpresa ( @RequestBody String url){
 
+
         try {
             JSONObject urltemp = new JSONObject(url);
+            // Asegura que validaciones de empresa/usuario se hagan contra la BD general.
+            tenantService.changeTenant("fch_luca_general");
             Map<String, Object> body = empresaService.validarUrl(urltemp.getString(CADENA_URL));
 
             if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
                 tenantService.changeTenant(urltemp.getString(CADENA_URL));
                 sessionService.registerZonaHoraria(TenantContext.getCurrentUser(),
                         empresaService.obtenerZonaHoraria(urltemp.getString(CADENA_URL)));
-                return ResponseEntity.ok(body);
+                body.put("Tenant", TenantContext.getCurrentTenant());
+                body.put("User", TenantContext.getCurrentUser());
+                body.put("RFC", TenantContext.getCurrentRfc());
+                return ResponseEntity.ok(new RespuestaAPI<>(CODIGO_EXITO, null, body));
             }
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, MENSAJE_ERRORINESPERADO, body));
         }catch (Exception e){
-            return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage()));
+            logger.log(Level.SEVERE, "Error al seleccionar empresa. user={0}, tenant={1}, detalle={2}",
+                    new Object[]{TenantContext.getCurrentUser(), TenantContext.getCurrentTenant(), e.getMessage()});
+            return ResponseEntity.badRequest().body(new RespuestaAPI<>(CODIGO_ERRORINESPERADO, e.getMessage(), null));
         }
     }
 
@@ -105,11 +114,7 @@ public class EmpresaController {
     public ResponseEntity<?> obtenerPermisos(){
         try{
             Map<String,Object> body = sessionService.getPermisosRedis(TenantContext.getCurrentUser());
-
-            if(body.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
-                return ResponseEntity.ok().body(body);
-            }
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+            return ResponseEntity.ok().body(body);
         }catch (Exception e){
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());

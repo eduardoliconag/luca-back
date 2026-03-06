@@ -53,11 +53,11 @@ public class TenantContext {
      * @param tenant Nombre de la bd a la cual se va a cambiar.
      */
     public static void setCurrentTenant(String tenant) {
-        currentTenant.set(tenant);
+        currentTenant.set(tenant.toLowerCase());
 
         String usuario = getCurrentUser();
         String tenantAnterior = listaDeConexiones.get(usuario);
-        listaDeConexiones.put(usuario, getCurrentTenant());
+        listaDeConexiones.put(usuario, getCurrentTenant().toLowerCase());
         String tenantActual = listaDeConexiones.get(usuario);
 
         String mensaje = String.format(
@@ -114,7 +114,7 @@ public class TenantContext {
     }
 
     private static void setLastCurrentTenant() {
-        lastCurrentTenantList.put(getCurrentUser(), getCurrentTenant());
+        lastCurrentTenantList.put(getCurrentUser(), getCurrentTenant().toLowerCase());
     }
 
     private static Map<String, String> getLastCurrentTenantList() {
@@ -165,7 +165,7 @@ public class TenantContext {
 
     public static void setTenantContext(String correo, String rfc) {
         TenantContext.setCurrentUserByCorreo(correo);
-        TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc);
+        TenantContext.setCurrentTenant(CADENA_PRETENANT + rfc.toLowerCase());
     }
 
 }

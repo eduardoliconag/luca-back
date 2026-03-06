@@ -1,7 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.altadeempresas.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import mx.com.ficachi.fch_luca_back.master.altadeempresas.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.service.ModificacionesBDService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.services.EmpresaService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
@@ -91,8 +91,7 @@ public class GestionEmpresa {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
 
-        String rute = FilesPath.ABSOLUTE_PATH + "IMP_Plantilla\\Formato_importar_Empresas(plantilla)" +
-                EXTENSION_XLSX;
+        String rute = FilesPath.ABSOLUTE_PATH + (File.separator.concat(RUTA_PLANTILLA_EMPRESA).concat(File.separator.concat(RUTA_PLANTILLA_IMPORTAR_EMPRESAS)));
         File plantilla = new File(rute);
 
         // Depuración: Verificar la ruta del archivo
@@ -132,7 +131,7 @@ public class GestionEmpresa {
         }
 
         // Llama al metodo exportarAExcel para crear el archivo
-        String newFilePath = FilesPath.ABSOLUTE_PATH + RUTA_PLANTILLA_EMPRESA;
+        String newFilePath = FilesPath.ABSOLUTE_PATH + (File.separator.concat(RUTA_PLANTILLA_EMPRESA).concat(File.separator.concat(RUTA_PLANTILLA)));
         empresaService.exportarAExcel(newFilePath);
 
         // Prepara el archivo para la descarga
