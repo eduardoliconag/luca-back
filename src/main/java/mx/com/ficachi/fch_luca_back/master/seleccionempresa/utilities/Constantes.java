@@ -751,8 +751,12 @@ public final class Constantes {
     public static final Set<String> CONJUNTO_TIPOSCFDIVALIDOS = Set.of("I", "E", "P");
 
     // RUTAS
+    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla";
+    public static final String RUTA_PLANTILLA = "Empresas_Luca_(plantilla).xlsx";
+    public static final String RUTA_PLANTILLA_IMPORTAR_EMPRESAS = "Formato_importar_Empresas(plantilla).xlsx";
+
+
     public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
-    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla\\Empresas_Luca_(plantilla).xlsx";
     public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
     public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
 

@@ -68,7 +68,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
-        String rfc = rfcEmpresa;
+        String rfc = rfcEmpresa.toUpperCase();
         if(idEmpresa != null){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
@@ -125,9 +125,8 @@ public class ConexionSATImpl implements ConexionSAT{
             throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
         String rfc = rfcEmpresa;
-        Integer idEmpresaRedis = idEmpresa == null ?sessionServ.getIdEmpresa(TenantContext.getCurrentUser()) : idEmpresa;
-        if(idEmpresaRedis != null){
-            rfc = empresaRepo.obtenerRfcPorId(idEmpresaRedis);
+        if(idEmpresa != 0){
+            rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
         String tenantActual = "fch_luca_" + rfc.toUpperCase();
 
