@@ -81,8 +81,7 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
             return new DetallesChequeVinculado();
         }
         DetallesChequeVinculado detalle = new DetallesChequeVinculado();
-
-
+        return detalle;
     }
 
 
