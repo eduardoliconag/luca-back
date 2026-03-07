@@ -250,9 +250,10 @@ public class EmpresaServiceImpl implements EmpresaService{
             empresa.setZonaHoraria(FECHA_ZONA_MEXICO);
         }
 
+        String url = CADENA_PRETENANT + persona.getRfc() + ((numeroRFC>0) ? CARACTER_GUION + numeroRFC : CARACTER_VACIO);
         empresa.setIdPersona(persona.getIdPersona());
         empresa.setIdCliente(cliente.getIdCliente());
-        empresa.setUrl(CADENA_PRETENANT + persona.getRfc() + ((numeroRFC>0) ? CARACTER_GUION + numeroRFC : CARACTER_VACIO));
+        empresa.setUrl(url.toLowerCase());
         empresa.setEjercicioActivo(LocalDate.now().getYear());
         empresa.setPeriodoActivo(LocalDate.now().getMonthValue());
         TenantContext.regresarAGeneral();
