@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reemb
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -59,7 +60,7 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             join detalles_cheques dc on dc.id_abono = a.id_abono
             where dc.id_cheque = @idCheque;
             """, nativeQuery = true)
-    Page<AbonosProjection> getAbonosVinculados(@Param("idCheque") Long idCheque);
+    Page<AbonosProjection> getAbonosVinculados(@Param("idCheque") Long idCheque, Pageable pageable);
     
 
 }
