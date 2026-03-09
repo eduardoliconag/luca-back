@@ -69,15 +69,21 @@ async function main() {
  * 📌 Nota: `headless: false` permite ver la interacción en tiempo real.
  */
 async function iniciarNavegador() {
-    // Lanza una nueva instancia del navegador Puppeteer con opciones personalizadas
-    const browser = await puppeteer.launch({
-        headless: false, // Modo visible para depuración (cambiar a true para ejecución en segundo plano)
+    const headless = process.env.PUPPETEER_HEADLESS === 'true' || process.platform !== 'win32';
+    const launchOpts = {
+        headless,
         args: [
-            `--disable-extensions`, // Desactiva todas las extensiones para evitar conflictos
-            `--no-sandbox`, // Permite ejecutar Puppeteer sin restricciones de seguridad (necesario en algunos entornos)
-            `--disable-setuid-sandbox` // Otra opción para evitar restricciones en entornos Linux
+            '--disable-extensions',
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-gpu'
         ]
-    });
+    };
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+        launchOpts.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+    }
+    const browser = await puppeteer.launch(launchOpts);
 
     // Crea una nueva pestaña en el navegador
     const page = await browser.newPage();

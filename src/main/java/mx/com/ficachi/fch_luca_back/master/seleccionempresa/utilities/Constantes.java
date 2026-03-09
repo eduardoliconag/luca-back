@@ -101,7 +101,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_TOKENEXISTENTE = "El token aún es valido";
     public static final String MENSAJE_ERROR_CREARBOT = "No se pudo crear el bot.";
     public static final String MENSAJE_ERROR_BOT = "El bot no concluyo su proceso";
-    public static final String MENSAJE_ERROR_ERRORGENERAL = "Error inesperado. Inténtelo nuevamente.";
+    public static final String MENSAJE_ERROR_ERRORGENERAL = "Error inesperado dentro del Portal del SAT. Inténtelo nuevamente.";
     public static final String MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO = "Error al generar el Archivo: %s. Inténtelo nuevamente.";
     public static final String MENSAJE_ERROR_RECIBIRARCHIVOS = "No se recibieron archivos.";
     public static final String MENSAJE_ERROR_PERIODO = "Error en el periodo.";
@@ -675,8 +675,8 @@ public final class Constantes {
     public static final String CADENA_EL_ARCHIVO= "El archivo ";
     public static final String CADENA_SESION_ACTIVA= "sesionActiva";
     public static final String CADENA_ESTADO= "Estado";
-    public static final String CADENA_ABRIR_STRING= "<string>";
-    public static final String CADENA_CERRAR_STRING= "</string>";
+    public static final String CADENA_ABRIR_STRING= "<strong>";
+    public static final String CADENA_CERRAR_STRING= "</strong>";
     public static final String CADENA_VARIOS= "Varios";
 
 
@@ -759,9 +759,14 @@ public final class Constantes {
     public static final String RUTA_PLANTILLA_IMPORTAR_EMPRESAS = "Formato_importar_Empresas(plantilla).xlsx";
 
 
-    public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
-    public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
-    public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
+    /** Ruta de node_modules para el bot SAT. En Docker usar env APP_NODE_MODULES (ej: /app/node_modules). */
+    public static final String RUTA_LIBRERIAS_NODE = System.getenv("APP_NODE_MODULES") != null && !System.getenv("APP_NODE_MODULES").isEmpty()
+            ? System.getenv("APP_NODE_MODULES") : "C:\\git\\fch-luca-back\\node_modules";
+    /** Ruta base del proyecto (working dir del proceso Node). En Docker usar env APP_HOME (ej: /app). */
+    public static final String RUTA_PROYECTO = System.getenv("APP_HOME") != null && !System.getenv("APP_HOME").isEmpty()
+            ? System.getenv("APP_HOME") : "C:\\git\\fch-luca-back";
+    public static final String RUTA_JSBOT = "jsBot";
+    public static final String RUTA_JSBOT_DESCARGA = "Descarga_CFDIs_PortalSAT.js";
 
     //Nombres Archivos
     public static final String NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS = "ReporteXML_Incidencias";
