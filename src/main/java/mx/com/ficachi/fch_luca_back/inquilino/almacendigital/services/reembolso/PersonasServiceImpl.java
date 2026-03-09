@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Service
 public class PersonasServiceImpl implements PersonasService {
 
@@ -20,6 +23,19 @@ public class PersonasServiceImpl implements PersonasService {
                                PersonasRepository personasRepository){
         this.personaValidator = personaValidator;
         this.personasRepository = personasRepository;
+    }
+
+    public List<PersonaDTO.PersonaReturn> obtenerEmisores(String nombre, String rfc) {
+        List<Personas> personas = personasRepository.obtenerPersonasPorNombre(nombre, rfc);
+        return personas.stream()
+            .map(p -> {
+                PersonaDTO.PersonaReturn personaReturn = new PersonaDTO.PersonaReturn();
+                personaReturn.setIdPersona(p.getIdPersona());
+                personaReturn.setEmisor(obtenerEmisor(p));
+                personaReturn.setRfc(p.getRfc());
+                return personaReturn;
+            })
+            .collect(Collectors.toList());
     }
 
     @Override
@@ -42,11 +58,11 @@ public class PersonasServiceImpl implements PersonasService {
         if(emisor == null) {
             StringBuilder emisorBuilder = new StringBuilder();
             String dato;
-            emisorBuilder.append(persona.getNombre());
-            dato = persona.getNombres() != null ? persona.getNombres() : " ";
+            emisorBuilder.append(persona.getNombre() + " ");
+            dato = persona.getNombres() != null ? persona.getNombres() + " " : "";
             emisorBuilder.append(dato);
             emisorBuilder.append(persona.getPrimerApellido());
-            dato = persona.getSegundoApellido() != null ? persona.getSegundoApellido() : " ";
+            dato = persona.getSegundoApellido() != null ? " " + persona.getSegundoApellido() : "";
             emisorBuilder.append(dato);
             emisor = emisorBuilder.toString();
         }

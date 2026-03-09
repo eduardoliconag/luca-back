@@ -8,6 +8,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLRe
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.data.domain.Page;
@@ -27,13 +28,16 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
     private final DetallesChequesRepository detallesChequesRepository;
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final AbonosRepository abonosRepository;
+    private final ChequesRepository chequesRepository;
 
     public DetallesChequesServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepository,
                                       DetallesChequesRepository detallesChequesRepository,
-                                      AbonosRepository abonosRepository) {
+                                      AbonosRepository abonosRepository,
+                                      ChequesRepository chequesRepository) {
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.detallesChequesRepository = detallesChequesRepository;
         this.abonosRepository = abonosRepository;
+        this.chequesRepository = chequesRepository;
     }
 
     @Override
@@ -53,6 +57,7 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                 nuevoDetalle.setIdAbono(null);
                 detallesChequesRepository.save(nuevoDetalle);
             }
+            chequesRepository.actualizarEstatusCheque(idCheque, 1);
             return new RespuestaAPI<>(null, null);
 
         } catch (Exception e) {

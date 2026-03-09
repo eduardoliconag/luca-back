@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projection
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -89,4 +90,11 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
         where ch.id_cheque = :idCheque
         """, nativeQuery = true)
     Integer existByIdCheque(@Param("idCheque") Long idCheque);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        UPDATE cheques c SET c.estatus = :estatus WHERE c.id_cheque = :idCheque
+        """, nativeQuery = true)
+    void actualizarEstatusCheque(@Param("idCheque") Long idCheque, @Param("estatus") Integer estatus);
 }

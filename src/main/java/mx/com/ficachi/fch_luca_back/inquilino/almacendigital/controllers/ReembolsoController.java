@@ -10,6 +10,8 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.PersonasService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+
+import org.json.JSONObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -119,6 +122,15 @@ public class ReembolsoController {
         try {
             return ResponseEntity.ok(detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque()));
         } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/obtener-emisores")
+    public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, String> nombre){
+        try{
+            return ResponseEntity.ok(personasService.obtenerEmisores(nombre.get("nombre"), nombre.get("rfc")));
+        }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
