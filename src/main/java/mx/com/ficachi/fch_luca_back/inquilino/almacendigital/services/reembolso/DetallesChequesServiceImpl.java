@@ -10,6 +10,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identi
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.ChequesValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +20,7 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
@@ -29,20 +31,35 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
     private final DatosCFDIXMLRepository datosCFDIXMLRepository;
     private final AbonosRepository abonosRepository;
     private final ChequesRepository chequesRepository;
+    private final ChequesValidator chequesValidator;
 
     public DetallesChequesServiceImpl(DatosCFDIXMLRepository datosCFDIXMLRepository,
                                       DetallesChequesRepository detallesChequesRepository,
                                       AbonosRepository abonosRepository,
-                                      ChequesRepository chequesRepository) {
+                                      ChequesRepository chequesRepository,
+                                      ChequesValidator chequesValidator) {
         this.datosCFDIXMLRepository = datosCFDIXMLRepository;
         this.detallesChequesRepository = detallesChequesRepository;
         this.abonosRepository = abonosRepository;
         this.chequesRepository = chequesRepository;
+        this.chequesValidator = chequesValidator;
     }
 
     @Override
     public RespuestaAPI<Void> vincularChequesConXML(List<Long> idXMLs, Long idCheque) {
         try {
+            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+            BigDecimal sumaTotalXML = idXMLs.stream()
+                .map(idDatoXML -> datosCFDIXMLRepository.obtenerTotalDatos(idDatoXML))
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
+
+            BigDecimal sumaTotal = sumaMontoCfdiXml.add(sumaTotalXML != null ? sumaTotalXML : BigDecimal.ZERO);
+            if(sumaTotal.compareTo(chequesRepository.findByIdCheque(idCheque).get().getImporte()) >= 0){
+                TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
+            }
+
             for (Long idDatoXML : idXMLs) {
                 int datosCFDIXML = datosCFDIXMLRepository.existPorId(idDatoXML);
                 if (datosCFDIXML < 1) {
@@ -58,6 +75,9 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                 detallesChequesRepository.save(nuevoDetalle);
             }
             chequesRepository.actualizarEstatusCheque(idCheque, 1);
+
+            RespuestaAPI<Void> response = chequesValidator.validarChequesVinculacion(idCheque);
+            if(response.getEstatus() != 0) return response;
             return new RespuestaAPI<>(null, null);
 
         } catch (Exception e) {

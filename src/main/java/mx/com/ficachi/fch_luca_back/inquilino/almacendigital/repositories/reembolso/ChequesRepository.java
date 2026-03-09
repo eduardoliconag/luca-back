@@ -35,8 +35,7 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
             join cuentas_bancarias cb on cb.id_cuenta_bancaria = ch.id_cuenta_bancaria
             left join detalles_cheques dc on dc.id_cheque = ch.id_cheque
             left join abonos a on a.id_abono = dc.id_abono
-            where ch.estatus <> 4
-              and (:beneficiario is null or ch.beneficiario like Concat('%',:beneficiario,'%'))
+            where (:beneficiario is null or ch.beneficiario like Concat('%',:beneficiario,'%'))
               and (:cuentaOrigen is null or CONCAT_WS(' *', cb.alias, SUBSTRING(cb.cuenta_bancaria, 5, 4)) like Concat('%',:cuentaOrigen,'%'))
               and (:noOperacion is null or ch.no_operacion like Concat('%',:noOperacion,'%'))
               and (:referencia is null or ch.referencia like Concat('%',:referencia,'%'))

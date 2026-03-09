@@ -83,6 +83,16 @@ public class ReembolsoController {
 
     }
 
+    @PostMapping("/cancelar-cheque")
+    @Transactional
+    public ResponseEntity<?> cancelarCheque(@RequestParam Long idCheque){
+        try{
+            return ResponseEntity.ok().body(manejoChequesService.cancelarCheque(idCheque));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     @PostMapping("/alta-abono")
     @Transactional
     public ResponseEntity<?> altaAbono(@RequestBody AltaAbonos nuevoAbono){

@@ -70,6 +70,16 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
         }
         return new RespuestaAPI<>(0, MENSAJE_EXITO, null);
     }
+    
+    @Override
+    public RespuestaAPI<Void> cancelarCheque(Long idCheque) {
+        try {
+            chequesRepository.actualizarEstatusCheque(idCheque, 4);
+            return new RespuestaAPI<>(0, MENSAJE_EXITO, null);
+        } catch (Exception e) {
+            return new RespuestaAPI<>("Error al cancelar el cheque: " + e.getMessage());
+        }
+    }
 
     public RespuestaAPI<Void> vinculacionCheques(List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques) {
         RespuestaAPI<Void> response = new RespuestaAPI<>(null);
