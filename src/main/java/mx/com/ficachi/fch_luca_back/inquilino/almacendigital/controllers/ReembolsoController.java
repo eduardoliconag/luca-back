@@ -34,19 +34,19 @@ public class ReembolsoController {
         this.abonosService = abonosService;
     }
 
-    @PutMapping("/obtenerXMLVinculados")
+    @PostMapping("/obtenerXMLVinculados")
     public ResponseEntity<?> obtenerXMLVinculados(@RequestBody XMLReembolsoDTO.filtro filtro){
         try{
             Paginacion<XMLReembolsoDTO> xmlReembolsoDTOPage =
                     reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
-            return ResponseEntity.ok(xmlReembolsoDTOPage.getContent());
+            return ResponseEntity.ok(xmlReembolsoDTOPage);
         }catch (Exception e){
             ResponseEntity.badRequest().body(e.getMessage());
             throw new UnsupportedOperationException(e.getMessage());
         }
     }
 
-    @PutMapping("/obtener-cheques")
+    @PostMapping("/obtener-cheques")
     public ResponseEntity<?> obtenerCheques(@RequestBody FiltroChequesDTO filtros){
         try{
             Paginacion<ConsultaChequesDTO> consultaCheques = manejoChequesService.obtenerCheques(filtros);
