@@ -61,7 +61,7 @@ public class ArchivoServiceImpl implements ArchivoService{
         String rutaCompleta;
 
         rutaCompleta = switch (carpeta){
-            case 1 -> FilesPath.pathGenerator(rfc, "M04", "M04-AD", "M05-AD01", "ARC", name);
+            case 1 -> FilesPath.pathGenerator(rfc, "M04", "M04-AD", "M04-AD01", "ARC", name);
             case 2 ->  FilesPath.pathGenerator(rfc, "M01", "M01-AL", "M01-AL01", "REM", name);
             default -> throw new IllegalStateException("Unexpected value: " + carpeta);
         };

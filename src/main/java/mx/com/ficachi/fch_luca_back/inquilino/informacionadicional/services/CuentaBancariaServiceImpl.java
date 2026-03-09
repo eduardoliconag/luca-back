@@ -58,7 +58,7 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         resultado.put("ID", isEmpresa ? bancoEmpresaRepo.existPorIDBancoEmpresa(idBanco) :
                 bancoEmpresaRepo.existPorIDBanco(idBanco));
         if(resultado.get(CUENTABANCARIA_ALIAS_CAPITAL).equals(0)){
-            resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, ComDatosGen.comprobarCadenasAlfY8Simb(alias));
+            resultado.put(CUENTABANCARIA_ALIAS_CAPITAL.trim(), ComDatosGen.comprobarCadenasAlfY8Simb(alias));
         }
         if(resultado.get(CUENTABANCARIA_CUENTA_CAPITAL).equals(0)){
             resultado.put(CUENTABANCARIA_CUENTA_CAPITAL, ComDatosGen.comprobarCuentaBancaria(cuenta));

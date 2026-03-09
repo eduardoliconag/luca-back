@@ -125,16 +125,12 @@ public class ComDatosGen {
      * Valida que solo se contengan caracteres alfanuméricos y 8 signos.
      * @param cadena Cadena a evaluar.
      */
-    public static int comprobarCadenasAlfY8Simb(String cadena){
-        Pattern pattern=Pattern.compile("^[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789&\\s]+" +
-                "[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789/_\\-&\\s]*" +
-                "[a-zA-ZáéíóúÁÉÍÓÚñÑäëïöüÄËÏÖÜ0123456789&\\s]+$");
-        Matcher matcher=pattern.matcher(cadena);
-        if (!cadena.isEmpty()){
-            if (matcher.find()){
-                return 0;
-            }return 2;
-        }return 1;
+    public static int comprobarCadenasAlfY8Simb(String cadena) {
+        if (cadena == null || cadena.isEmpty()) {
+            return 1;
+        }
+        Pattern pattern = Pattern.compile("^[A-Za-zÁÉÍÓÚáéíóúÄËÏÖÜäëïöüÑñ0-9_\\-/&\\s]+$");
+        return pattern.matcher(cadena).matches() ? 0 : 2;
     }
 
     /**
