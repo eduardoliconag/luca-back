@@ -28,6 +28,7 @@ public final class Constantes {
     public static final String MENSAJE_ERRORINESPERADO = "Ocurrió un error inesperado en el servidor.";
     public static final String MENSAJE_SNCOINCIDENCIASREDIS = "No se encontraron datos en la sesión temporal.";
     public static final String MENSAJE_SNPERMISOS = "No cuenta con los permisos necesarios para realizar esta acción.";
+    public static final String MENSAJE_CONEXCEPCION = "Ocurrió un error inesperado: %s";
 
     public static final String MENSAJE_MULTIESTADO = "Algunos registros fallaron.";
 
@@ -119,6 +120,8 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_USUARIO_NO_ACTIVO= "El usuario no se encuentra loggeado.";
     public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
+    public static final String MENSAJE_ERROR_CAMPO_VACIO = "El %s no puede ser nulo o vacio";
+
     public static final String MENSAJE_ERROR_NAVEGACION = "Error en navegación";
 
     // Mapas de estado con su mensaje
@@ -751,8 +754,12 @@ public final class Constantes {
     public static final Set<String> CONJUNTO_TIPOSCFDIVALIDOS = Set.of("I", "E", "P");
 
     // RUTAS
+    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla";
+    public static final String RUTA_PLANTILLA = "Empresas_Luca_(plantilla).xlsx";
+    public static final String RUTA_PLANTILLA_IMPORTAR_EMPRESAS = "Formato_importar_Empresas(plantilla).xlsx";
+
+
     public static final String RUTA_LIBRERIAS_NODE = "C:\\git\\fch-luca-back\\node_modules";
-    public static final String RUTA_PLANTILLA_EMPRESA = "IMP_Plantilla\\Empresas_Luca_(plantilla).xlsx";
     public static final String RUTA_PROYECTO = "C:\\git\\fch-luca-back";
     public static final String RUTA_JSBOT = "jsBot/Descarga_CFDIs_PortalSAT.js";
 

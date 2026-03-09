@@ -53,6 +53,7 @@ public class TenantFilter extends OncePerRequestFilter {
                 return;
             }
 
+            // Si no hay cabecera Authorization, no intentar extraer token (evita NPE y sesión con token equivocado)
             if (header == null || header.isBlank()) {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Falta el token de autorización (Bearer). Inicie sesión de nuevo.");
                 return;

@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.Getter;
+import lombok.Setter;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
@@ -8,6 +9,8 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
  * Objeto para estandarizar las respuestas que darán mis API a las solicitudes entrantes.
  * @param <T> Generics para retornar cualquier tipo de datos.
  */
+@Getter
+@Setter
 public class RespuestaAPI<T> {
 
     private int estatus;
@@ -17,6 +20,9 @@ public class RespuestaAPI<T> {
     public RespuestaAPI() {
     }
 
+    public RespuestaAPI(int estatus, String mensaje) {
+         new RespuestaAPI<>(estatus, mensaje, null);
+    }
     /**
      * Constructor basico para una respuesta completamente personalizable.
      * @param estatus Indicador numérico del estado de la solicitud.
@@ -24,7 +30,6 @@ public class RespuestaAPI<T> {
      * @param data Datos obtenidos del proceso que se solicitó.
      * NOTA: El @Autowired hace que este constructor sea el predeterminado.
      */
-    @Autowired
     public RespuestaAPI(int estatus, String mensaje, T data) {
         this.estatus = estatus;
         this.mensaje = (mensaje != null) ? mensaje : "Mensaje no disponible";
@@ -51,31 +56,6 @@ public class RespuestaAPI<T> {
         this.mensaje = (mensaje != null) ? mensaje : MENSAJE_EXITO;
         this.data = data;
     }
-
-    public int getEstatus() {
-        return estatus;
-    }
-
-    public void setEstatus(int estatus) {
-        this.estatus = estatus;
-    }
-
-    public String getMensaje() {
-        return mensaje;
-    }
-
-    public void setMensaje(String mensaje) {
-        this.mensaje = mensaje;
-    }
-
-    public T getData() {
-        return data;
-    }
-
-    public void setData(T data) {
-        this.data = data;
-    }
-
     @Override
     public String toString() {
         return "RespuestaAPI{" +

@@ -1,8 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.controller;
 
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivoService;
 import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivoService;
+import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.ArchivosValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
+import org.apache.tika.Tika;
 import org.json.JSONObject;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -28,14 +30,21 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @RequestMapping( "/fch-luca/archivos" )
 public class AdministradorDeArchivos {
 
+    private final Tika tika = new Tika();
+    public static final int CARPETA_INFO_ADICIONAL = 1;
+    public static final int CARPETA_REEMBOLSO_ANEXOS = 2;
+    
     private final ArchivoService archivoServ;
     private final ConsultaDePermisos consultaDePermisos;
+    private final ArchivosValidator archivosValidator;
 
     Logger logger = Logger.getLogger(AdministradorDeArchivos.class.getName());
 
-    public AdministradorDeArchivos(ArchivoService archivoServ, ConsultaDePermisos consultaDePermisos) {
+    public AdministradorDeArchivos(ArchivoService archivoServ, ConsultaDePermisos consultaDePermisos,
+                                   ArchivosValidator archivosValidator) {
         this.consultaDePermisos = consultaDePermisos;
         this.archivoServ = archivoServ;
+        this.archivosValidator = archivosValidator;
     }
 
     /**
@@ -63,13 +72,10 @@ public class AdministradorDeArchivos {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
         try {
-            String fileName = file.getOriginalFilename();
-            if (fileName == null){
-                return ResponseEntity.badRequest().body("1");
-            } else if (!(fileName.endsWith(".pdf") || fileName.endsWith(".xls") || fileName.endsWith(EXTENSION_XLSX))) {
-                return ResponseEntity.badRequest().body("2");
-            }
-            return ResponseEntity.ok().body(archivoServ.subirArchivo(file.getInputStream(), fileName).toMap());
+            String response = archivosValidator.validarFormato(file, CARPETA_INFO_ADICIONAL);
+            if(!"0".equals(response)) return  ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+
+            return ResponseEntity.ok().body(archivoServ.subirArchivo(file.getInputStream(), file.getOriginalFilename(), CARPETA_INFO_ADICIONAL).toMap());
         } catch (Exception e) {
             logger.log(Level.SEVERE,e.getMessage(),e);
             return ResponseEntity.status(500).body(e.getMessage());
@@ -156,6 +162,25 @@ public class AdministradorDeArchivos {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error borrando el archivo: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Permite subir un archivo a la BD actual.
+     * @param file Archivo a subir.
+     */
+    @PostMapping("/subir-archivos-anexos")
+    public ResponseEntity<?> subirArchivosAnexos(@RequestParam("file") MultipartFile file) {
+        try {
+            String response = archivosValidator.validarFormato(file, CARPETA_REEMBOLSO_ANEXOS);
+            if(!"0".equals(response)) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(archivoServ.obtenerRespuesta(response));
+            }
+
+            return ResponseEntity.ok().body(archivoServ.subirArchivo(file.getInputStream(), file.getOriginalFilename(), CARPETA_REEMBOLSO_ANEXOS).toMap());
+        } catch (Exception e) {
+            logger.log(Level.SEVERE,e.getMessage(),e);
+            return ResponseEntity.status(500).body(e.getMessage());
         }
     }
 

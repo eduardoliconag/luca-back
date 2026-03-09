@@ -274,7 +274,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     LEFT JOIN datos_cfdi_xml padre_xml ON padre_xml.id_catalogo_cfdi = j.id_catalogo_cfdi_superior
     WHERE
         -- Por defecto
-        dcx.estatus = 3
+        dcx.estatus = 1
         AND dcx.tipo_comprobante IN ('P', 'E', 'I')
         AND (cat_padre.estatus IS NULL OR cat_padre.estatus = 0)
       

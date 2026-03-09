@@ -1,4 +1,4 @@
-package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos;
+package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Getter;

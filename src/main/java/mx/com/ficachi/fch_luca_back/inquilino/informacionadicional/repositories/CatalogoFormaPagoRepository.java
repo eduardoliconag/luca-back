@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 
 @Repository
-public interface CatalogoFormaPagoRepository extends JpaRepository<CatalogoFormaPago, Integer> {
+public interface CatalogoFormaPagoRepository extends JpaRepository<CatalogoFormaPago, String> {
 
     @Transactional(readOnly = true)
     @Query(value = """
