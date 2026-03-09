@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public class ConsultaChequesDTO {
 
     private Integer idCheque;
+    private Integer estatus;
     private LocalDateTime fechaExpedicion;
     private String beneficiario;
     private String cuentaOrigen;

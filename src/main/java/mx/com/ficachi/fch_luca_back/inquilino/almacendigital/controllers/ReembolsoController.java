@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.DetallesChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.PersonasService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
@@ -15,6 +16,10 @@ import org.springframework.web.bind.annotation.*;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.stream.Collectors;
+
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
 public class ReembolsoController {
@@ -23,15 +28,18 @@ public class ReembolsoController {
     private final ManejoChequesService manejoChequesService;
     private final PersonasService personasService;
     private final AbonosService abonosService;
+    private final DetallesChequesService detallesChequesService;
 
     public ReembolsoController(ReembolsoService reembolsoService,
                                ManejoChequesService manejoChequesService,
                                PersonasService personasService,
-                               AbonosService abonosService) {
+                               AbonosService abonosService,
+                               DetallesChequesService detallesChequesService) {
         this.reembolsoService = reembolsoService;
         this.manejoChequesService = manejoChequesService;
         this.personasService = personasService;
         this.abonosService = abonosService;
+        this.detallesChequesService = detallesChequesService;
     }
 
     @PostMapping("/obtenerXMLVinculados")
@@ -105,6 +113,15 @@ public class ReembolsoController {
         }
     }
 
+    @PostMapping("/vincular-cheques-xml")
+    @Transactional
+    public ResponseEntity<?> vincularChequesConXML(@RequestBody VinculacionXMLChequeDTO vinculacionXMLChequeDTO) {
+        try {
+            return ResponseEntity.ok(detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 
     @PostMapping("/guardado-temporal")
     @Transactional

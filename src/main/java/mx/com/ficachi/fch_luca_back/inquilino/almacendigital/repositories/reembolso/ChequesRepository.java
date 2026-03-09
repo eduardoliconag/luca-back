@@ -20,7 +20,7 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
     @Query(value = """
             select
               ch.id_cheque as idCheque,
-              ch.estatus,
+              ch.estatus as estatus,
               ch.fecha_expedicion as fechaExpedicion,
               ch.beneficiario,
               CONCAT_WS(' *', cb.alias, SUBSTRING(cb.cuenta_bancaria, 5, 4)) AS cuentaOrigen,
