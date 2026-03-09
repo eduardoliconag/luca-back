@@ -612,37 +612,35 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     void reciboLiquidado(@Param("idDato") Long idDato, @Param("pagado") int pagado);
 
     @Transactional(readOnly = true)
-    @Query(value =
-            """
-            SELECT
-    dcx.id_dato_cfdi_xml AS idDato,
-    dcx.fecha_emision AS fechaEmision,
-    CONCAT(
-            COALESCE(dcx.razon_social, dcx.nombre_completo),
-                      '-',
-    dcx.RFC_emisor
-                  ) AS emisorRFC,
-    dcx.id_catalogo_uso_cfdi AS catalogoUso,
-    dcx.tipo_comprobante AS tipoComprobante,
-    dcx.metodo_pago AS metodoPago,
-    dcx.id_forma_pago AS idFormaPago,
-    dcx.total AS total,
-    '-' AS abonosBancarios,
-    dcx.total AS saldo
-    FROM datos_cfdi_xml dcx
-    where (:emisor IS NULL
-                    OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor)
-    LIKE CONCAT('%', :emisor, '%')
-                  )
-    AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
-    AND dcx.metodo_pago = 'PUE'
-    AND dcx.tipo_comprobante = 'I'
-    AND dcx.id_forma_pago = 1
-    AND (:tipo IS NULL OR :tipo = 'I')
-    AND (:metodo IS NULL OR :metodo = 'PUE')
-    AND (:formaPago IS NULL OR :formaPago = 1)
-    order by dcx.fecha_emision desc
-           """, nativeQuery = true)
+    @Query(value ="""
+        SELECT
+            dcx.id_dato_cfdi_xml AS idDato,
+            dcx.fecha_emision AS fechaEmision,
+            CONCAT(
+                    COALESCE(dcx.razon_social, dcx.nombre_completo),
+                            '-',
+            dcx.RFC_emisor
+                        ) AS emisorRFC,
+            dcx.id_catalogo_uso_cfdi AS catalogoUso,
+            dcx.tipo_comprobante AS tipoComprobante,
+            dcx.metodo_pago AS metodoPago,
+            dcx.id_forma_pago AS idFormaPago,
+            dcx.total AS total,
+            '-' AS abonosBancarios,
+            dcx.total AS saldo
+        FROM datos_cfdi_xml dcx
+        where (:emisor IS NULL OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor)
+                LIKE CONCAT('%', :emisor, '%')
+            )
+            AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+            AND dcx.metodo_pago = 'PUE'
+            AND dcx.tipo_comprobante = 'I'
+            AND dcx.id_forma_pago = 1
+            AND (:tipo IS NULL OR :tipo = 'I')
+            AND (:metodo IS NULL OR :metodo = 'PUE')
+            AND (:formaPago IS NULL OR :formaPago = 1)
+            order by dcx.fecha_emision desc
+        """, nativeQuery = true)
     Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
                                                            @Param("uso") String uso,
                                                            @Param("tipo") String tipo,
@@ -653,28 +651,28 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Query(value =
             """
             select
-            dcx.id_dato_cfdi_xml AS idDato,
-            dcx.fecha_emision AS fechaEmision,
-            CONCAT(
-            COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) AS emisorRFC,
-            dcx.id_catalogo_uso_cfdi AS catalogoUso,
-            dcx.tipo_comprobante AS tipoComprobante,
-            dcx.metodo_pago AS metodoPago,
-            dcx.id_forma_pago AS idFormaPago,
-            dcx.total AS total,
-            dcx.total AS saldo
+                dcx.id_dato_cfdi_xml AS idDato,
+                dcx.fecha_emision AS fechaEmision,
+                CONCAT(
+                COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) AS emisorRFC,
+                dcx.id_catalogo_uso_cfdi AS catalogoUso,
+                dcx.tipo_comprobante AS tipoComprobante,
+                dcx.metodo_pago AS metodoPago,
+                dcx.id_forma_pago AS idFormaPago,
+                dcx.total AS total,
+                dcx.total AS saldo
             FROM datos_cfdi_xml dcx
             left join detalles_cheques dc on dc.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml\s
             where dc.id_cheque = :idCheque
-            and (:emisor IS null OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
-            AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
-            AND dcx.metodo_pago = 'PUE'
-            AND dcx.tipo_comprobante = 'I'
-            AND dcx.id_forma_pago = 1
-            AND (:tipo IS NULL OR :tipo = 'I')
-            AND (:metodo IS NULL OR :metodo = 'PUE')
-            AND (:formaPago IS NULL OR :formaPago = 1)
-            order by dcx.fecha_emision desc
+                and (:emisor IS null OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
+                AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+                AND dcx.metodo_pago = 'PUE'
+                AND dcx.tipo_comprobante = 'I'
+                AND dcx.id_forma_pago = 1
+                AND (:tipo IS NULL OR :tipo = 'I')
+                AND (:metodo IS NULL OR :metodo = 'PUE')
+                AND (:formaPago IS NULL OR :formaPago = 1)
+                order by dcx.fecha_emision desc
            """, nativeQuery = true)
     Page<XMLReembolsoProjection> getXMLVinculadosAUnCheque(@Param("emisor") String emisor,
                                                            @Param("uso") String uso,
@@ -685,6 +683,10 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                                                            Pageable pageable);
 
 
-
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT * FROM datos_cfdi_xml WHERE id_dato_cfdi_xml = :idDato
+        """, nativeQuery = true)
+    XMLReembolsoProjection obtenerXMLVinculadosCheques(@Param("idDato") Long idDato);
 
 }
