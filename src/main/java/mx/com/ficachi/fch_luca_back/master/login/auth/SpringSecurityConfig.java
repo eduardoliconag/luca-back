@@ -105,7 +105,7 @@ public class SpringSecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200", "http://192.168.80.57:4300", "http://192.168.81.129:4200"));
+        config.setAllowedOrigins(List.of("http://localhost:4200", "http://192.168.80.57:4300", "http://192.168.81.129:4200", "http://localhost"));
         //config.setAllowedOriginPatterns(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
