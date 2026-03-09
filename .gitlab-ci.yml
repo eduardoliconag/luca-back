@@ -12,8 +12,15 @@ construir_imagen:
 
   script:
     # Usamos REF_NAME para respetar mayúsculas y guiones bajos exactos
-    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME .
-    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_NAME
+   - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        TAG="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      else
+        TAG="$CI_COMMIT_REF_NAME"
+      fi
+      docker build -t "$CI_REGISTRY_IMAGE:$TAG" .
+      docker push "$CI_REGISTRY_IMAGE:$TAG"
+
 
   rules:
     # CONDICIÓN 1: Se ejecuta al crear o actualizar un Merge Request

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
-public interface CatalogoCFDIRepository extends JpaRepository<CatalogoCFDI, Long> {
+public interface CatalogoCFDIRepository extends JpaRepository<CatalogoCFDI, String> {
 
     /**
      * Compara el UUID con todos los registros de la tabla catalogo_cfdi para buscar coincidencias.
