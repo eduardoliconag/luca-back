@@ -663,6 +663,9 @@ public class SessionService {
                     body.put(KEY_TOKENPRINCIPAL, mn);
                 }
                 registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response);
+                if (response != null && body.containsKey(KEY_TOKENTEMPORAL)) {
+                    SessionService.setCookie(response, TOKEN_TEMPORAL, body.get(KEY_TOKENTEMPORAL).toString(), TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                }
                 return body;
             }
             body.put(KEY_MENSAJE, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
@@ -772,6 +775,7 @@ public class SessionService {
         eliminarCookie(TOKEN_MAIN, response);
         eliminarCookie(CADENA_UUID, response);
         eliminarCookie(TOKEN_FUSION, response);
+        eliminarCookie(TOKEN_TEMPORAL, response);
     }
 
     public static void eliminarCookiesRecuperacion(HttpServletResponse response) {

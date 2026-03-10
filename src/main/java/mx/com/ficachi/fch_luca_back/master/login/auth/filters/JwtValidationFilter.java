@@ -159,6 +159,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
         SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoTmp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
         autenticarUsuario(correo);
         TenantContext.setCurrentUserByCorreo(correo);
         chain.doFilter(request, response);
@@ -189,19 +190,23 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         }
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
-        String tokenValido = SessionService.getCookieValue(request, TOKEN_MAIN); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
+        String tokenMainCookie = SessionService.getCookieValue(request, TOKEN_MAIN);
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
 
         if (esValidoTokenTemporal(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
-            mensajeDeError(response, 3, tokenValido, 200, true);
+            String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId);
+            if (tokenTemporalRedis != null) {
+                SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+            }
+            mensajeDeError(response, 3, tokenTemporalRedis != null ? tokenTemporalRedis : tokenMainCookie, 200, true);
             return;
         }
 
         String fusionTokenStored = sessionServ.getFusionToken(usuario+sessionId); // Obtención del Token Fusion proveniente de Redis.
-        if (fusionTokenStored != null && tokenValido.equals(fusionTokenStored.substring(0, fusionTokenStored.indexOf("|")))) { // Si existe el Token Fusion en Redis y la parte del mismo que tiene el ultimo Token Main registrado coincide con el recibido por medio de la solicitud.
+        if (fusionTokenStored != null && tokenMainCookie != null && tokenMainCookie.equals(fusionTokenStored.substring(0, fusionTokenStored.indexOf("|")))) { // Si existe el Token Fusion en Redis y la parte del mismo que tiene el ultimo Token Main registrado coincide con el recibido por medio de la solicitud.
 
             UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(tokenValido, null, Collections.emptyList()); // Indicamos que las solicitudes de este usuario son validas.
+                    new UsernamePasswordAuthenticationToken(tokenMainCookie, null, Collections.emptyList()); // Indicamos que las solicitudes de este usuario son validas.
 
             SecurityContextHolder.getContext().setAuthentication(authToken);
             chain.doFilter(request, response);
