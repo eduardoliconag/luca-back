@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators;
 
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_ERROR_CAMPO_VACIO;
 
@@ -45,6 +47,15 @@ public class AbonosValidator {
         if(chequesRepository.existByIdCheque(abono.getIdCheque()) <= 0){
             return new RespuestaAPI<>(1, "Ingrese el id de un cheque valido", null);
         }
+
+        Optional<Cheques> cheque = chequesRepository.findByIdCheque(abono.getIdCheque());
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(abono.getIdCheque());
+        BigDecimal sumaTotalXML = abono.getImporte().add(sumaMontoCfdiXml);
+
+        if(cheque.get().getEstatus() == 1 || sumaTotalXML.compareTo(cheque.get().getImporte()) > 0){
+            return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
+        }
+
         return new RespuestaAPI<>(0, "OK", null);
     }
 }

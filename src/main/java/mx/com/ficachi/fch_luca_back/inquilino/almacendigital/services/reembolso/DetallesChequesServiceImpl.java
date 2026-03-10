@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AbonosManualesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetallesChequeVinculado;
@@ -23,6 +24,7 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
@@ -50,15 +52,8 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
     @Override
     public RespuestaAPI<Void> vincularChequesConXML(List<Long> idXMLs, Long idCheque) {
         try {
-            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
-            BigDecimal sumaTotalXML = idXMLs.stream()
-                .map(idDatoXML -> datosCFDIXMLRepository.obtenerTotalDatos(idDatoXML))
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
 
-            BigDecimal sumaTotal = (sumaMontoCfdiXml != null ? sumaMontoCfdiXml : BigDecimal.ZERO).add(sumaTotalXML != null ? sumaTotalXML : BigDecimal.ZERO);
-            if(sumaTotal.compareTo(chequesRepository.findByIdCheque(idCheque).get().getImporte()) >= 0){
-                TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            if(!chequesValidator.validarMontoVinculacion(idCheque, idXMLs)){
                 return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
             }
 
@@ -76,7 +71,10 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                 nuevoDetalle.setIdAbono(null);
                 detallesChequesRepository.save(nuevoDetalle);
             }
-            chequesRepository.actualizarEstatusCheque(idCheque, 1);
+
+            Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
+            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+            chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
 
             RespuestaAPI<Void> response = chequesValidator.validarChequesVinculacion(idCheque);
             if(response.getEstatus() != 0) return response;

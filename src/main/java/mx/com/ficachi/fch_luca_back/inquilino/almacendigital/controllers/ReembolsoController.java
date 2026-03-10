@@ -12,17 +12,13 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 
-import org.json.JSONObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
@@ -49,8 +45,7 @@ public class ReembolsoController {
     @PostMapping("/obtenerXMLVinculados")
     public ResponseEntity<?> obtenerXMLVinculados(@RequestBody XMLReembolsoDTO.filtro filtro){
         try{
-            Paginacion<XMLReembolsoDTO> xmlReembolsoDTOPage =
-                    reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
+            Paginacion<XMLReembolsoDTO> xmlReembolsoDTOPage = reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
             return ResponseEntity.ok(xmlReembolsoDTOPage);
         }catch (Exception e){
             ResponseEntity.badRequest().body(e.getMessage());
@@ -130,10 +125,17 @@ public class ReembolsoController {
     @PostMapping("/vincular-cheques-xml")
     @Transactional
     public ResponseEntity<?> vincularChequesConXML(@RequestBody VinculacionXMLChequeDTO vinculacionXMLChequeDTO) {
-        try {
-            return ResponseEntity.ok(detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque()));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+        RespuestaAPI<Void> estatus;
+        try{
+            estatus = detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque());
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
         }
     }
 
