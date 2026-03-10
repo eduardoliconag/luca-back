@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.Abono
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetallesChequeVinculado;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.XMLReembolsoProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
@@ -54,7 +55,7 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
 
-            BigDecimal sumaTotal = sumaMontoCfdiXml.add(sumaTotalXML != null ? sumaTotalXML : BigDecimal.ZERO);
+            BigDecimal sumaTotal = (sumaMontoCfdiXml != null ? sumaMontoCfdiXml : BigDecimal.ZERO).add(sumaTotalXML != null ? sumaTotalXML : BigDecimal.ZERO);
             if(sumaTotal.compareTo(chequesRepository.findByIdCheque(idCheque).get().getImporte()) >= 0){
                 TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
                 return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
@@ -109,14 +110,16 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
         return detalle;
     }
 
-
-    public Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosReembolsos(FiltroDetallesChequesDTO filtro){
+    @Override
+    public Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosCheque(FiltroDetallesChequesDTO filtro){
         int page = filtro.getPage();
         Pageable pageable = PageRequest.of(page, 30);
-        return  Paginacion.paginacion(datosCFDIXMLRepository.getXMLVinculadosAUnCheque(filtro.getEmisor(),
-                        filtro.getUso(), filtro.getTipo(), filtro.getMetodo(),
-                        filtro.getFormaPago(), filtro.getIdCheque(), pageable)
-                .map(XMLReembolsoDTO::fromProjection));
+
+        Page<XMLReembolsoProjection> xmlVinculados = datosCFDIXMLRepository.getXMLVinculadosCheque(filtro.getEmisor(),
+                    filtro.getUso(), filtro.getTipo(), filtro.getMetodo(),
+                    filtro.getFormaPago(), filtro.getIdCheque(), pageable);
+        
+        return  Paginacion.paginacion(xmlVinculados.map(XMLReembolsoDTO::fromProjection));
     }
 }
 

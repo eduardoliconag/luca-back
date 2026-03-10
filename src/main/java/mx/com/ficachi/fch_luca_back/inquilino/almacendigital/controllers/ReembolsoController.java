@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.DetallesChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
@@ -140,6 +141,15 @@ public class ReembolsoController {
     public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, String> nombre){
         try{
             return ResponseEntity.ok(personasService.obtenerEmisores(nombre.get("nombre"), nombre.get("rfc")));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/xml-vinculados-cheque")
+    public ResponseEntity<?> obtenerXMLVinculados(@RequestBody FiltroDetallesChequesDTO filtro){
+        try{
+            return ResponseEntity.ok(detallesChequesService.obtenerXMLVinculadosCheque(filtro));
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }

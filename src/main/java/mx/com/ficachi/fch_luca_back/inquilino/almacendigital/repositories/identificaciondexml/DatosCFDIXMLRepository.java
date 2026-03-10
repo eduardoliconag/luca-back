@@ -649,44 +649,35 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                                                            Pageable pageable);
     @Transactional(readOnly = true)
     @Query(value =
-            """
-            select
-                dcx.id_dato_cfdi_xml AS idDato,
-                dcx.fecha_emision AS fechaEmision,
-                CONCAT(
-                COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) AS emisorRFC,
-                dcx.id_catalogo_uso_cfdi AS catalogoUso,
-                dcx.tipo_comprobante AS tipoComprobante,
-                dcx.metodo_pago AS metodoPago,
-                dcx.id_forma_pago AS idFormaPago,
-                dcx.total AS total,
-                dcx.total AS saldo
-            FROM datos_cfdi_xml dcx
-            left join detalles_cheques dc on dc.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml\s
-            where dc.id_cheque = :idCheque
-                and (:emisor IS null OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
-                AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
-                AND dcx.metodo_pago = 'PUE'
-                AND dcx.tipo_comprobante = 'I'
-                AND dcx.id_forma_pago = 1
-                AND (:tipo IS NULL OR :tipo = 'I')
-                AND (:metodo IS NULL OR :metodo = 'PUE')
-                AND (:formaPago IS NULL OR :formaPago = 1)
-                order by dcx.fecha_emision desc
-           """, nativeQuery = true)
-    Page<XMLReembolsoProjection> getXMLVinculadosAUnCheque(@Param("emisor") String emisor,
+        """
+          SELECT
+            dcx.id_dato_cfdi_xml AS idDato,
+            dcx.fecha_emision AS fechaEmision,
+            CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) AS emisorRFC,
+            dcx.id_catalogo_uso_cfdi AS catalogoUso,
+            dcx.tipo_comprobante AS tipoComprobante,
+            dcx.metodo_pago AS metodoPago,
+            dcx.id_forma_pago AS idFormaPago,
+            dcx.total AS total,
+            dcx.total AS saldo
+        FROM datos_cfdi_xml dcx
+            LEFT JOIN detalles_cheques dc on dc.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE dc.id_cheque = :idCheque
+            AND (:emisor IS null OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
+            AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+            AND dcx.metodo_pago = 'PUE'
+            AND dcx.tipo_comprobante = 'I'
+            AND dcx.id_forma_pago = 1
+            AND (:tipo IS NULL OR :tipo = 'I')
+            AND (:metodo IS NULL OR :metodo = 'PUE')
+            AND (:formaPago IS NULL OR :formaPago = 1)
+            ORDER BY dcx.fecha_emision DESC  
+        """, nativeQuery = true)
+    Page<XMLReembolsoProjection> getXMLVinculadosCheque(@Param("emisor") String emisor,
                                                            @Param("uso") String uso,
                                                            @Param("tipo") String tipo,
                                                            @Param("metodo") String metodo,
                                                            @Param("formaPago") String formaPago,
                                                            @Param("idCheque") Long idCheque,
                                                            Pageable pageable);
-
-
-    @Transactional(readOnly = true)
-    @Query(value = """
-        SELECT * FROM datos_cfdi_xml WHERE id_dato_cfdi_xml = :idDato
-        """, nativeQuery = true)
-    XMLReembolsoProjection obtenerXMLVinculadosCheques(@Param("idDato") Long idDato);
-
 }
