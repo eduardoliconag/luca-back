@@ -1,10 +1,16 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.AbonosValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -44,5 +50,11 @@ public class AbonosServiceImpl implements AbonosService {
 
         detallesChequesService.vincularChequesConAbonos(abono.getIdAbono(), nuevoAbono.getIdCheque());
         return new RespuestaAPI<>( MENSAJE_EXITO, null);
+    }
+
+    public Paginacion<AbonosProjection> getAbonosVinculados(String emisor, Long idCheque, int page) {
+        Pageable pageable = PageRequest.of(page, 30);
+        Page<AbonosProjection> abonos = abonosRepository.getAbonosVinculados(emisor, idCheque, pageable);
+        return Paginacion.paginacion(abonos);
     }
 }

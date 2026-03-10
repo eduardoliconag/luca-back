@@ -164,6 +164,18 @@ public class ReembolsoController {
         }
     }
 
+    @PostMapping("/obtener-abonos-vinculados")
+    public ResponseEntity<?> obtenerAbonosVinculados(@RequestBody Map<String, Object> filtro){
+        try{
+            String emisor = (String) filtro.get("emisor");
+            Long idCheque = (Long) ((Integer) filtro.get("idCheque")).longValue();
+            Integer page = (Integer) filtro.get("page");
+            return ResponseEntity.ok(abonosService.getAbonosVinculados(emisor, idCheque, page));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     @PostMapping("/guardado-temporal")
     @Transactional
     public ResponseEntity<?> guardadoTemporalReembolso(@RequestBody ReembolsoDTO jsonSuperMamalon){

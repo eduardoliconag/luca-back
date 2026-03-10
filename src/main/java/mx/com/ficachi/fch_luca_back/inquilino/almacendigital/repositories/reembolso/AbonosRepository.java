@@ -36,31 +36,40 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
 
     
     @Transactional(readOnly = true)
-    @Query(value = """
-            SELECT
-            a.id_abono AS idAbono,
-            IF(p.tipo = 'Física',
-            CONCAT(
-                p.nombre, ' ',
-                COALESCE(p.nombres, ''), ' ',
-                p.primer_apellido, ' ',
-                COALESCE(p.segundo_apellido, ''),\s
-                ' - ', p.rfc
-            ),
-            CONCAT(
-                p.razon_social,\s
-                ' - ', p.rfc
+    @Query(value = 
+        """
+            WITH abonos_vinculados AS (
+                SELECT
+                    a.id_abono AS idAbono,
+                    IF(p.tipo = 'Física',
+                        CONCAT(
+                            p.nombre, ' ',
+                            COALESCE(p.nombres, ''), ' ',
+                            p.primer_apellido, ' ',
+                            COALESCE(p.segundo_apellido, ''),
+                            ' - ', p.rfc
+                        ),
+                        CONCAT(
+                            p.razon_social,
+                            ' - ', p.rfc
+                        )
+                    ) AS emisor,
+                    a.concepto as concepto,
+                    a.importe as importe,
+                    a.id_anexo_general as idAnexoGeneral
+                FROM abonos a
+                    JOIN personas p ON p.id_persona = a.id_persona
+                    JOIN detalles_cheques dc ON dc.id_abono = a.id_abono
+                WHERE dc.id_cheque = :idCheque
             )
-            ) AS emisor,
-            a.concepto as concepto,
-            a.importe as importe,
-            a.id_anexo_general as idAnexoGeneral
-            FROM abonos a
-            JOIN personas p ON p.id_persona = a.id_persona
-            join detalles_cheques dc on dc.id_abono = a.id_abono
-            where dc.id_cheque = @idCheque;
-            """, nativeQuery = true)
-    Page<AbonosProjection> getAbonosVinculados(@Param("idCheque") Long idCheque, Pageable pageable);
-    
-
+            SELECT
+                av.idAbono,
+                av.emisor,
+                av.concepto,
+                av.importe,
+                av.idAnexoGeneral
+            FROM abonos_vinculados av
+            WHERE (:emisor IS NULL OR av.emisor LIKE CONCAT('%', :emisor, '%'))
+        """, nativeQuery = true)
+    Page<AbonosProjection> getAbonosVinculados(@Param("emisor") String emisor, @Param("idCheque") Long idCheque, Pageable pageable);
 }

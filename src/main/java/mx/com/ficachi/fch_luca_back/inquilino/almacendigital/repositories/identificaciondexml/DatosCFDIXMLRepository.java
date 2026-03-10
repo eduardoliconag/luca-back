@@ -616,22 +616,21 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         SELECT
             dcx.id_dato_cfdi_xml AS idDato,
             dcx.fecha_emision AS fechaEmision,
-            CONCAT(
-                    COALESCE(dcx.razon_social, dcx.nombre_completo),
-                            '-',
-            dcx.RFC_emisor
-                        ) AS emisorRFC,
+            CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) AS emisorRFC,
             dcx.id_catalogo_uso_cfdi AS catalogoUso,
             dcx.tipo_comprobante AS tipoComprobante,
             dcx.metodo_pago AS metodoPago,
             dcx.id_forma_pago AS idFormaPago,
             dcx.total AS total,
             '-' AS abonosBancarios,
-            dcx.total AS saldo
+            dcx.total AS saldo,
+            (
+                SELECT COUNT(*)
+                FROM detalles_cheques dc
+                WHERE dc.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            ) AS estatus
         FROM datos_cfdi_xml dcx
-        where (:emisor IS NULL OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor)
-                LIKE CONCAT('%', :emisor, '%')
-            )
+        WHERE (:emisor IS NULL OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
             AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
             AND dcx.metodo_pago = 'PUE'
             AND dcx.tipo_comprobante = 'I'
@@ -639,7 +638,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:tipo IS NULL OR :tipo = 'I')
             AND (:metodo IS NULL OR :metodo = 'PUE')
             AND (:formaPago IS NULL OR :formaPago = 1)
-            order by dcx.fecha_emision desc
+        ORDER BY dcx.fecha_emision DESC
         """, nativeQuery = true)
     Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
                                                            @Param("uso") String uso,
