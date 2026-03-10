@@ -123,7 +123,7 @@ public class ConexionSATImpl implements ConexionSAT{
             throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
         String rfc = rfcEmpresa;
-        if(idEmpresa != 0){
+        if(idEmpresa != null && idEmpresa != 0){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
         String tenantActual = "fch_luca_" + rfc.toUpperCase();

@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,5 +18,5 @@ public interface CuentaBancariaService {
 
     Map<String, Object> actualizarCuentaBancaria(Long id, String trim, String trim1, Long idBanco, boolean isEmpresa);
 
-    Map<String, Object> eliminarCuentaBancaria(Long id);
+    RespuestaAPI<Void> eliminarCuentaBancaria(Long id);
 }

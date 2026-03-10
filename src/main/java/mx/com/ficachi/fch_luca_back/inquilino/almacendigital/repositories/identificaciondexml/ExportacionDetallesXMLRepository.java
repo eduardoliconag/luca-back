@@ -15,7 +15,10 @@ public interface ExportacionDetallesXMLRepository extends JpaRepository<Exportac
 
     @Transactional (readOnly = true)
     @Query(value = """
-            SELECT * FROM exportacion_detalles_xml WHERE fecha_emision LIKE CONCAT('%', :fecha, '%')
+            SELECT * 
+            FROM exportacion_detalles_xml 
+            WHERE fecha_emision LIKE CONCAT('%', :fecha, '%')
+            and tipo != 'P'
             order by fecha_emision
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerDetallesPorFecha(@Param("fecha") String fecha);
@@ -23,6 +26,7 @@ public interface ExportacionDetallesXMLRepository extends JpaRepository<Exportac
     @Transactional (readOnly = true)
     @Query(value = """
             SELECT * FROM exportacion_detalles_xml WHERE emisor_RFC LIKE CONCAT('%', :emisor, '%')
+            and tipo != 'P'
             order by fecha_emision
             """, nativeQuery = true)
     List<Map<String, Object>> obtenerDetallesPorEmisor(@Param("emisor") String emisor);
