@@ -17,4 +17,6 @@ public interface DetallesChequesService {
     Paginacion<XMLReembolsoDTO> obtenerXMLVinculadosCheque(FiltroDetallesChequesDTO filtro);
 
     TotalDetallesChequesProjection getTotalDetallesCheques(Long idCheque);
+
+    RespuestaAPI<Void> desvincularChequesConXML(Long idXML, Long idCheque);
 }

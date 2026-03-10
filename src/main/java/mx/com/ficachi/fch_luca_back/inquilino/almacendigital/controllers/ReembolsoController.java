@@ -139,6 +139,21 @@ public class ReembolsoController {
         }
     }
 
+    @PostMapping("/desvincular-cheques-xml")
+    @Transactional
+    public ResponseEntity<?> desvincularChequesConXML(@RequestBody Map<String, Object> desvinculacionXMLChequeDTO) {
+        RespuestaAPI<Void> estatus;
+        try{
+            Long idXML = ((Integer) desvinculacionXMLChequeDTO.get("idXML")).longValue();
+            Long idCheque = ((Integer) desvinculacionXMLChequeDTO.get("idCheque")).longValue();
+            estatus = detallesChequesService.desvincularChequesConXML(idXML, idCheque);
+            return ResponseEntity.ok().body(estatus);
+        } catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
     @PostMapping("/obtener-emisores")
     public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, String> nombre){
         try{

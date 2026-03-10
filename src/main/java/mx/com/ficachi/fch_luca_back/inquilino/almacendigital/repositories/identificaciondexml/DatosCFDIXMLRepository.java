@@ -639,7 +639,19 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:metodo IS NULL OR :metodo = 'PUE')
             AND (:formaPago IS NULL OR :formaPago = 1)
         ORDER BY dcx.fecha_emision DESC
-        """, nativeQuery = true)
+        """, 
+        countQuery = """
+            SELECT COUNT(dcx.id_dato_cfdi_xml) FROM datos_cfdi_xml dcx
+            WHERE (:emisor IS NULL OR CONCAT(COALESCE(dcx.razon_social, dcx.nombre_completo), '-', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%'))
+                AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+                AND dcx.metodo_pago = 'PUE'
+                AND dcx.tipo_comprobante = 'I'
+                AND dcx.id_forma_pago = 1
+                AND (:tipo IS NULL OR :tipo = 'I')
+                AND (:metodo IS NULL OR :metodo = 'PUE')
+                AND (:formaPago IS NULL OR :formaPago = 1)
+        """,
+        nativeQuery = true)
     Page<XMLReembolsoProjection> getXMLVinculadosReembolso(@Param("emisor") String emisor,
                                                            @Param("uso") String uso,
                                                            @Param("tipo") String tipo,

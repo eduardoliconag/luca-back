@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCh
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.TotalDetallesChequesProjection;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -27,4 +28,11 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
         FROM detalles_cheques dc WHERE dc.id_cheque = :idCheque
     """, nativeQuery = true)
     TotalDetallesChequesProjection getTotalDetallesCheques(@Param("idCheque") Long idCheque);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM detalles_cheques dc WHERE id_dato_cfdi_xml = :idDatoCfdiXml
+    """, nativeQuery = true)
+    void desvincularChequesConXML(@Param("idDatoCfdiXml") Long idDatoCfdiXml);
 }

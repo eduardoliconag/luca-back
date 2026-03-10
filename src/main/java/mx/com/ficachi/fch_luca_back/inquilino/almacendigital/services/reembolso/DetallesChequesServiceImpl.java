@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AbonosManualesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetallesChequeVinculado;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
@@ -23,8 +22,6 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
@@ -124,6 +121,14 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
     @Override
     public TotalDetallesChequesProjection getTotalDetallesCheques(Long idCheque) {
         return detallesChequesRepository.getTotalDetallesCheques(idCheque);
+    }
+
+    @Override
+    public RespuestaAPI<Void> desvincularChequesConXML(Long idXML, Long idCheque) {
+        detallesChequesRepository.desvincularChequesConXML(idXML);
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(BigDecimal.ZERO) == 0 ? 3 : 2);
+        return new RespuestaAPI<>(null, null);
     }
 }
 
