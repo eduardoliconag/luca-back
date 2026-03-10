@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.Abono
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetallesChequeVinculado;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.TotalDetallesChequesProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.XMLReembolsoProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
@@ -120,6 +121,11 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                     filtro.getFormaPago(), filtro.getIdCheque(), pageable);
         
         return  Paginacion.paginacion(xmlVinculados.map(XMLReembolsoDTO::fromProjection));
+    }
+
+    @Override
+    public TotalDetallesChequesProjection getTotalDetallesCheques(Long idCheque) {
+        return detallesChequesRepository.getTotalDetallesCheques(idCheque);
     }
 }
 

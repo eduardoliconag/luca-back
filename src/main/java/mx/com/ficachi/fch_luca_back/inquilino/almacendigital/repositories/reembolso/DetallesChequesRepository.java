@@ -1,6 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.TotalDetallesChequesProjection;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,4 +17,14 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
         select count(*) FROM detalles_cheques dc where dc.id_abono = :idAbono
     """, nativeQuery = true)
     int abonoYaAsignado(@Param("idAbono") Long idAbono);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT
+            SUM(IF(dc.id_dato_cfdi_xml IS NOT NULL, dc.monto_cfdi_xml, 0)) AS totalXmlVinculados,
+            SUM(IF(dc.id_abono IS NOT NULL, dc.monto_cfdi_xml, 0)) AS totalAbonosManuales,
+            SUM(dc.monto_cfdi_xml) AS total
+        FROM detalles_cheques dc WHERE dc.id_cheque = :idCheque
+    """, nativeQuery = true)
+    TotalDetallesChequesProjection getTotalDetallesCheques(@Param("idCheque") Long idCheque);
 }

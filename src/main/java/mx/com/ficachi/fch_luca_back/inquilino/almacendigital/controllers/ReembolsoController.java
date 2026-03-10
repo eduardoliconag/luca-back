@@ -155,6 +155,15 @@ public class ReembolsoController {
         }
     }
 
+    @GetMapping("/total-detalles-cheque")
+    public ResponseEntity<?> obtenerTotalDetallesCheque(@RequestParam Long idCheque) {
+        try{
+            return ResponseEntity.ok(detallesChequesService.getTotalDetallesCheques(idCheque));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     @PostMapping("/guardado-temporal")
     @Transactional
     public ResponseEntity<?> guardadoTemporalReembolso(@RequestBody ReembolsoDTO jsonSuperMamalon){
