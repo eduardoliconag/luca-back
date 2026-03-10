@@ -66,6 +66,10 @@ public class ControlDeTokens {
 
             if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 body.remove(KEY_TOKENPRINCIPAL);
+                String tokenTemp = body.get(KEY_TOKENTEMPORAL).toString();
+                if(mn != null && mn.equals(tokenTemp)) {
+                    body.put(KEY_TOKENPRINCIPAL, sessionServ.getTempToken(correo));
+                }
                 return ResponseEntity.ok(body);
             }
             return ResponseEntity.status(401).body(body);

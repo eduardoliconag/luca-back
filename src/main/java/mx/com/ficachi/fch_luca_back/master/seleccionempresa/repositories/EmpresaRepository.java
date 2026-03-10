@@ -34,7 +34,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Query(value = """
             SELECT e.url, CASE
                 WHEN f.id_fisica IS NOT NULL
-                    THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
+                    THEN CONCAT_WS(' ', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
                     ELSE m.razon_social
                 END AS nombre_empresa
             FROM
@@ -61,7 +61,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
     @Query(value = """
             SELECT e.url, CASE
                     WHEN f.id_fisica IS NOT NULL
-                        THEN CONCAT_WS('', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
+                        THEN CONCAT_WS(' ', f.nombre, f.nombres, f.primer_apellido, f.segundo_apellido)
                         ELSE m.razon_social
                     END AS nombre_empresa
                 FROM
@@ -111,6 +111,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
 
     @Transactional (readOnly = true)
     @Query (value = """
+
         SELECT
             empresas.id_empresa,
             empresas.url,
@@ -125,6 +126,7 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             fisica.segundo_apellido,
             grupos_empresas.id_grupo_empresa,
             grupos_empresas.id_grupo,
+            grupos.nombre_grupo,
             DATE_FORMAT(empresas.fecha_operacion, '%Y-%m-%d') AS fecha_operacion, -- Formateo de la fecha
             DATE_FORMAT(empresas.fecha_uso, '%Y-%m-%d') AS fecha_uso, -- Formateo de la fecha,
             clientes.id_cliente,
@@ -145,8 +147,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             domicilios.estado,
             domicilios.pais,
             domicilios.referencia,
-            GROUP_CONCAT( DISTINCT tipos_regimenes.nombre_tipo) AS regimen_fiscal,
-            GROUP_CONCAT( DISTINCT regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
+            GROUP_CONCAT(concat_ws('-', tipos_regimenes.regimen_fiscal, tipos_regimenes.nombre_tipo)) AS regimen_fiscal,
+            GROUP_CONCAT(regimenes_fiscales.id_tipo_regimen) AS id_tipo_regimen,
             IFNULL(GROUP_CONCAT( DISTINCT usuarios_empresas.id_usuario_general), '') AS id_usuario_general
         FROM
             fch_luca_general.empresas
@@ -156,6 +158,8 @@ public interface EmpresaRepository extends JpaRepository <Empresa, Long> {
             fch_luca_general.fisica ON personas.id_persona = fisica.id_persona
                 LEFT JOIN
             fch_luca_general.grupos_empresas ON grupos_empresas.id_empresa = empresas.id_empresa
+				LEFT JOIN
+            fch_luca_general.grupos ON grupos_empresas.id_grupo= grupos.id_grupo
                 LEFT JOIN
             fch_luca_general.regimenes_fiscales ON regimenes_fiscales.id_persona = empresas.id_persona
                 LEFT JOIN

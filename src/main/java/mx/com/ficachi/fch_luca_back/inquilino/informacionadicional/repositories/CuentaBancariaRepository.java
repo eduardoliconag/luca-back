@@ -48,36 +48,48 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
      */
     @Transactional(readOnly = true)
     @Query(value = """
+
             WITH bancosG AS (
-            SELECT
-            b.id_banco AS id,
-            b.nombre_banco AS nombre
-            FROM fch_luca_general.bancos b
-            ),
-            bancosEmp AS (
-            SELECT
-            be.id_banco_empresa AS id,
-            be.nombre
-            FROM bancos_empresa be
-            )
-            SELECT
-            c.id_cuenta_bancaria AS id,
-            c.alias,
-            CASE WHEN c.id_banco IS NOT NULL
-            THEN bG.nombre
-            ELSE bE.nombre
-            END AS banco,
-            c.cuenta_bancaria
-            FROM cuentas_bancarias c
-            LEFT JOIN bancosG bG ON id_banco = bG.id
-            LEFT JOIN bancosEmp bE ON id_banco_empresa = bE.id
-            WHERE c.alias LIKE CONCAT('%', :fAlias, '%') AND
-            CASE WHEN c.id_banco IS NOT NULL
-            THEN bG.nombre LIKE CONCAT('%', :fBanco, '%')
-            ELSE bE.nombre LIKE CONCAT('%', :fBanco, '%')
-            END AND
-            c.cuenta_bancaria LIKE CONCAT('%', :fCuenta, '%')
-            ORDER BY c.alias
+                              SELECT
+                                  b.id_banco AS id,
+                                  b.nombre_banco AS nombre
+                              FROM fch_luca_general.bancos b
+                          ),
+                          bancosEmp AS (
+                              SELECT
+                                  be.id_banco_empresa AS id,
+                                  be.nombre
+                              FROM bancos_empresa be
+                          )
+                          SELECT
+                              c.id_cuenta_bancaria AS id,
+                              c.alias,
+                              CASE
+                                  WHEN c.id_banco IS NOT NULL THEN bG.nombre
+                                  ELSE bE.nombre
+                              END AS banco,
+                              c.cuenta_bancaria,
+                              CASE
+                                  WHEN EXISTS (
+                                      SELECT 1
+                                      FROM registro_pago rp
+                                      WHERE rp.id_cuenta_bancaria = c.id_cuenta_bancaria
+                                  ) THEN 1
+                                  ELSE 0
+                              END AS en_uso
+                          
+                          FROM cuentas_bancarias c
+                          LEFT JOIN bancosG bG ON c.id_banco = bG.id
+                          LEFT JOIN bancosEmp bE ON c.id_banco_empresa = bE.id
+                          WHERE c.alias LIKE CONCAT('%', :fAlias, '%')
+                            AND (
+                                  CASE
+                                      WHEN c.id_banco IS NOT NULL THEN bG.nombre
+                                      ELSE bE.nombre
+                                  END
+                                ) LIKE CONCAT('%', :fBanco, '%')
+                            AND c.cuenta_bancaria LIKE CONCAT('%', :fCuenta, '%')
+                          ORDER BY c.alias;
             """, nativeQuery = true)
     Page<Map<String, Object>> obtenerCuentasBan(String fAlias, String fBanco, String fCuenta, Pageable pageable);
 
@@ -99,4 +111,13 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
     @Modifying
     @Query(value = "DELETE FROM cuentas_bancarias WHERE id_cuenta_bancaria = :id", nativeQuery = true)
     void eliminarCuentaBancariaPorId(Long id);
+
+    @Transactional(readOnly = true)
+    @Modifying
+    @Query(value = """
+            SELECT count(*)
+            FROM fch_luca_gca950503pt4.registro_pago rp
+            where rp.id_cuenta_bancaria = :idCuentaBancaria
+            """, nativeQuery = true)
+    Long cuentaBancariaEnUso(@Param("idCuenta") Long idCuentaBancaria);
 }

@@ -46,7 +46,8 @@ public class EmpresaController {
     ResponseEntity<?> obtenerEmpresas(@RequestParam String filtro, @RequestParam int pagina){
         tenantService.changeTenant("fch_luca_general");
         String correo =  TenantContext.getCurrentUser();
-        return ResponseEntity.ok().body(empresaService.obtenerEmpresas(filtro, correo, pagina));
+        List<Map<String,Object>> listaEmpresas = empresaService.obtenerEmpresas(filtro.replace(" ",""), correo, pagina);
+        return ResponseEntity.ok().body(listaEmpresas);
     }
 
     /**
