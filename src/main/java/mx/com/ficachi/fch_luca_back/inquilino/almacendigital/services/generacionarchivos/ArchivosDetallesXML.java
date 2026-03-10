@@ -518,7 +518,7 @@ public class ArchivosDetallesXML {
     private XSSFRichTextString createRichTextIncidencia(String incidenciaText, XSSFFont fontNormal, XSSFFont fontBold) {
         XSSFRichTextString richString = new XSSFRichTextString();
         // Regex to find text inside <strong> tags and text outside
-        Pattern pattern = Pattern.compile("<Strong>(.*?)</Strong>|([^<]+)");
+        Pattern pattern = Pattern.compile("(?i)<strong>(.*?)</strong>|([^<]+)");
         Matcher matcher = pattern.matcher(incidenciaText);
 
         while (matcher.find()) {
@@ -590,7 +590,7 @@ public class ArchivosDetallesXML {
             if (rawIncidencia.startsWith(", ")) rawIncidencia = rawIncidencia.replaceFirst(",\\s*", "");
             if (!rawIncidencia.isEmpty()) rawIncidencia = Character.toUpperCase(rawIncidencia.charAt(0)) + rawIncidencia.substring(1);
 
-            rawIncidencia = rawIncidencia.replaceAll("<Strong>(.*?)</Strong>", "$1");
+            rawIncidencia = rawIncidencia.replaceAll("(?i)<strong>(.*?)</strong>", "$1");
             sb.append(incidenceIndex++).append(") ");
 
             if (unArchivo) {
