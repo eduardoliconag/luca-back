@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
@@ -676,7 +677,7 @@ public class AdministradorDeCFDIs {
             Object valArchivos = incidenciasData.get("archivo");
             Object valIncidencias = incidenciasData.get("Incidencia");
             if(incidenciasData == null || valArchivos.equals("Vacio") || valIncidencias.equals("Vacio")){
-                return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_MENSAJE, "No se encontraron incidencias"));
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO ,KEY_MENSAJE, "No se encontraron incidencias"));
 
             }
 
