@@ -16,10 +16,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -297,17 +299,24 @@ public class AdministradorDeCFDIs {
      */
     private List<File> unzip(MultipartFile zipFile) throws IOException {
         List<File> extractedFiles = new ArrayList<>();
-        File tempDir = Files.createTempDirectory("uploaded_cfdi").toFile();
+        Path tempDir = Files.createTempDirectory("uploaded_cfdi");
 
         try (ZipInputStream zis = new ZipInputStream(zipFile.getInputStream())) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                File newFile = new File(tempDir, entry.getName());
+                Path resolved = tempDir.resolve(entry.getName()).normalize();
+                if (!resolved.startsWith(tempDir)) {
+                    logger.warning("Zip slip rechazado: " + entry.getName());
+                    continue;
+                }
+                File newFile = resolved.toFile();
                 if (entry.isDirectory()) {
                     newFile.mkdirs();
                     continue;
                 }
-
+                if (newFile.getParentFile() != null && !newFile.getParentFile().exists()) {
+                    newFile.getParentFile().mkdirs();
+                }
                 try (FileOutputStream fos = new FileOutputStream(newFile)) {
                     byte[] buffer = new byte[1024];
                     int len;
@@ -317,7 +326,7 @@ public class AdministradorDeCFDIs {
                 }
                 extractedFiles.add(newFile);
             }
-        } catch (IllegalArgumentException e){
+        } catch (IllegalArgumentException e) {
             logger.severe(MENSAJE_ERROR_CARACTERESESPECIALES);
             return Collections.emptyList();
         }
@@ -668,7 +677,7 @@ public class AdministradorDeCFDIs {
             Object valArchivos = incidenciasData.get("archivo");
             Object valIncidencias = incidenciasData.get("Incidencia");
             if(incidenciasData == null || valArchivos.equals("Vacio") || valIncidencias.equals("Vacio")){
-                return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_MENSAJE, "No se encontraron incidencias"));
+                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO ,KEY_MENSAJE, "No se encontraron incidencias"));
 
             }
 

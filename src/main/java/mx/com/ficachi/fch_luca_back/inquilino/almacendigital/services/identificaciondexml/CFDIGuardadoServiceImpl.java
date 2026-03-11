@@ -78,7 +78,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     public void guardarCFDIsProcesados(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
                                                   String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos, boolean esSubida) {
 
-
         if (Thread.currentThread().isInterrupted()) {
             return;
         }
@@ -111,18 +110,19 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                             procesado.getNombreOriginal()) + MENSAJE_EXITO_CONCATENADO_CFDI_SUBIDA);
                 }
 
-
             } catch (Exception e) {
-
                     logger.log(Level.SEVERE, "Error al guardar " + uuidOriginal + ": " + e.getMessage());
-
                     archivosInvalidos.add(String.format("Error al guardar %s: %s",
                                           procesado.getNombreOriginal(), e.getMessage()));
-
                 }
             finally {
                 if (!Thread.currentThread().isInterrupted()) {
-                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt(); // Respetar la interrupción del hilo
+                    }
+                    sessionServ.registerSubidaBot(100, total, totalAux, botId);
                 }
             }
         }
@@ -213,6 +213,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
         nuevo.setTotal(cfdi.getTotal()); // En P será 0
         nuevo.setSubtotal(cfdi.getSubTotal()); // En P será 0
+        nuevo.setSubtotal(cfdi.getSubTotal()); // En P será 0
 
         nuevo.setEstatusSat(jerarquiaCFDIRepo.validarRelacionPorUUID(uuidActual));
         nuevo.setEstatus(nuevo.getEstatusSat());
@@ -264,8 +265,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      */
     private void guardarDetallesXML(CFDI cfdi, Long id) {
 
-
-
         if ("P".equals(cfdi.getTipoDeComprobante())) {
             if (cfdi.getComplemento() != null && cfdi.getComplemento().getPagos() != null) {
                 List<Pago> listaPagos = cfdi.getComplemento().getPagos().getPago();
@@ -290,7 +289,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                                 nuevo.setPrecioUnitario(importePagado);
                                 nuevo.setSubtotal(importePagado);
                                 nuevo.setTotal(importePagado);
-
 
                                 detallesXMLRepo.save(nuevo);
                             }
@@ -339,9 +337,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         }
     }
 
-
-
-
     /**
      * Method auxiliar para guardar la relación entre UUIDs y obtener el ID inmediatamente.
      */
@@ -372,7 +367,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         }
     }
 
-
     private void asegurarExistenciaEnCatalogo(String uuid) {
         if (catalogoCFDIRepo.existPorUUID(uuid) == 0) {
             CatalogoCFDI nuevo = new CatalogoCFDI();
@@ -381,8 +375,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             catalogoCFDIRepo.saveAndFlush(nuevo);
         }
     }
-
-
 
     /**
      * Guarda un pago genérico cuando no tiene documentos relacionados
@@ -412,7 +404,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 DatosPago nuevoPago = new DatosPago();
                 nuevoPago.setIdDatoCfdiXml(idHeaderDatosCfdiXml);
 
-
                 nuevoPago.setFechaPago(convertirFechaSAT(pagoXml.getFechaPago()));
                 nuevoPago.setFormaPago(pagoXml.getFormaDePagoP());
                 nuevoPago.setMetodoPago("PUE");
@@ -425,7 +416,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                                     ? totalesGlobales.getTotalTrasladosImpuestoIVA16()
                                     : BigDecimal.ZERO
                     );
-
 
                     nuevoPago.setImpuestosTrasladadoIeps(BigDecimal.ZERO);// Checar si vienen IEPS
 
@@ -464,12 +454,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         }
     }
 
-
-
-
-
-
-
     /**
      * Se verifica el tipo de comprobante para luego comprobar si cuenta con relaciones, donde en caso de ser así se
      *  suben a catalogo_cfdi para luego relacionarlo en jerarquia_cfdi.
@@ -486,15 +470,14 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                     guardarJerarquiaCFDI(uuidOriginal, uuidRelacion, relacion.getTipoRelacion());
                 });
             }
-
     }
 
     /**
-     * Se encarga de guardar la relación entre 2 CFDIs con ayuda de sus identifacadores y el tipo de la relación que
+     * Se encarga de guardar la relación entre 2 CFDI con ayuda de sus identificadores y el tipo de la relación que
      *  tienen.
-     * @param uuidOr Identificador del CFDI que se esta leyendo actualmente.
-     * @param uuidRel Identificador del CFDI que esta relacionado al CFDI antes mencionado.
-     * @param tipo identificador del tipo de relación que tienen los CFDIs.
+     * @param uuidOr Identificador del CFDI que se está leyendo actualmente.
+     * @param uuidRel Identificador del CFDI que está relacionado con el CFDI antes mencionado.
+     * @param tipo identificador del tipo de relación que tienen los CFDI.
      */
     private void guardarJerarquiaCFDI(String uuidOr, String uuidRel, String tipo){
         JerarquiaCFDI nuevo = new JerarquiaCFDI();

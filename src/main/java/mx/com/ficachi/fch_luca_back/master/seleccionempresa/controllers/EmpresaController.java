@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.master.seleccionempresa.controllers;
 
+import mx.com.ficachi.fch_luca_back.master.altadeempresas.repositories.MoralRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.multitenant.services.TenantService;
@@ -22,36 +23,40 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class EmpresaController {
 
     private final EmpresaService empresaService;
-
+    private final MoralRepository moralRepository;
     private final TenantService tenantService;
-
-
     private final SessionService sessionService;
 
     Logger logger = Logger.getLogger(EmpresaController.class.getName());
 
-    public EmpresaController(EmpresaService empresaService, TenantService tenantService, SessionService sessionService) {
+    public EmpresaController(EmpresaService empresaService, TenantService tenantService, SessionService sessionService,
+                             MoralRepository moralRepository) {
         this.empresaService = empresaService;
         this.tenantService = tenantService;
         this.sessionService = sessionService;
+        this.moralRepository = moralRepository;
     }
 
 
     /**
      * Regresa una lista de empresas
      * @param filtro Cadena para filtrar los resultados.
-     * @return retorna una lista con el nombre y la url relacionadas al correo  si es encuentra el usuario sino,un manda un BAD_REQUEST
+     * @return retorna una lista con el nombre y la url relacionadas con el correo si es encuentra el usuario si no, una manda un BAD_REQUEST
      */
     @GetMapping ("/obtener-empresas")
     ResponseEntity<?> obtenerEmpresas(@RequestParam String filtro, @RequestParam int pagina){
         tenantService.changeTenant("fch_luca_general");
         String correo =  TenantContext.getCurrentUser();
-        return ResponseEntity.ok().body(empresaService.obtenerEmpresas(filtro, correo, pagina));
+        if(filtro != null && moralRepository.esMoral(filtro) == 0){
+            filtro = filtro.replace(" ", "");
+        }
+        List<Map<String,Object>> listaEmpresas = empresaService.obtenerEmpresas(filtro, correo, pagina);
+        return ResponseEntity.ok().body(listaEmpresas);
     }
 
     /**
      * Este metodo sirve para obtener los años subsecuentes de la fecha de inicio
-     * @param url Busca la fecha de operacion en base a la url de la empresa
+     * @param url Busca la fecha de operación con base en la url de la empresa
      * @return Retorna desde el año de Inicio hasta 4 años después de la fecha actual;
      */
     @GetMapping ("/obtener-operacion")
@@ -66,7 +71,7 @@ public class EmpresaController {
      * @param url Sirve para obtener el año de operación
      * @param year Sirve para compararlo con el que se encuentra en la base de datos
      * @return Si el año es igual al de la base de datos entrega la lista de meses a partir del mes de fecha de
-     * operación del mismo, sino retorna la lista de meses completos.
+     * operación del mismo, si no retorna la lista de meses completos.
      */
     @GetMapping ( "/obtener-meses" )
     ResponseEntity<?> obtenerMeses ( @RequestParam String url, @RequestParam int year ){

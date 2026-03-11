@@ -41,8 +41,6 @@ public class ConexionSATImpl implements ConexionSAT{
     private final ExecutorService executorService = Executors.newCachedThreadPool();
     private String lastIdBot = "";
 
-
-
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
 
     public Map<String, Object> obtenerResultadosHilos() {
@@ -125,7 +123,7 @@ public class ConexionSATImpl implements ConexionSAT{
             throws IOException {
         // Obtener el RFC y validar que no sea "GENERAL"
         String rfc = rfcEmpresa;
-        if(idEmpresa != 0){
+        if(idEmpresa != null && idEmpresa != 0){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
         String tenantActual = "fch_luca_" + rfc.toUpperCase();
@@ -396,7 +394,7 @@ public class ConexionSATImpl implements ConexionSAT{
         body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
 
         try (InputStream inputStream = ConexionSATImpl.class.getClassLoader()
-                .getResourceAsStream(RUTA_JSBOT)) {
+                .getResourceAsStream(RUTA_JSBOT + File.separator + RUTA_JSBOT_DESCARGA)) {
 
             // Crear archivo temporal para el script
             File tempScript = File.createTempFile(CADENA_JSTEMP, EXTENSION_JS);
@@ -647,7 +645,7 @@ public class ConexionSATImpl implements ConexionSAT{
         }
         if (!errorBuilder.isEmpty()) {
 
-            procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder.toString()));
+            procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder));
             sessionServ.registerDescargaBot(-1, 0, 0, botId);
             procesosActivos.remove(keyProceso);
             throw new InterruptedException(errorBuilder.toString());

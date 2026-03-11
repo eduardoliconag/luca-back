@@ -614,7 +614,7 @@ public class GenerarArchivoPDF {
                         Element.ALIGN_LEFT, blanco, Rectangle.BOX));
                 String error = incidencia.get(CADENA_INCIDENCIA);
                 error = Character.toUpperCase(error.charAt(0)) + error.substring(1);
-                table.addCell(createContentCell(" " + CADENA_EL_ARCHIVO + error, opnS9,
+                table.addCell(createContentCellWithBold(" " + CADENA_EL_ARCHIVO + error, opnS9, opnS9N,
                         Element.ALIGN_LEFT, blanco, Rectangle.BOX));
             }
         }
@@ -647,7 +647,7 @@ public class GenerarArchivoPDF {
                     error = error.replaceFirst(",\\s*", ""); // Elimina la coma y espacio inicial
                 }
                 error = Character.toUpperCase(error.charAt(0)) + error.substring(1); // Capitaliza primera letra
-                table.addCell(createContentCell(" " + error, opnS9, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
+                table.addCell(createContentCellWithBold(" " + error, opnS9, opnS9N, Element.ALIGN_LEFT, blanco, Rectangle.BOX));
             }
         }
         return table;
@@ -1123,35 +1123,60 @@ public class GenerarArchivoPDF {
 
     private PdfPCell createContentCell(String text, Font font, int align, BaseColor bgColor, int border) {
         PdfPCell cell;
-        Phrase phrase = new Phrase();  // Utilizamos Phrase para agregar varios elementos
+        Phrase phrase = new Phrase();
 
-        // Busca todas las ocurrencias de <strong> y </strong>
         while (text.contains(CADENA_ABRIR_STRING) && text.contains(CADENA_CERRAR_STRING)) {
             int startIndex = text.indexOf(CADENA_ABRIR_STRING);
             int endIndex = text.indexOf(CADENA_CERRAR_STRING);
+            if (endIndex <= startIndex) break;
 
-            // Añadir texto normal antes de la etiqueta <strong>
             String normalText = text.substring(0, startIndex);
             phrase.add(new Chunk(normalText, font));
 
-            // Obtener el texto en negrita
-            String boldText = text.substring(startIndex + 8, endIndex);
-            Font boldFont = new Font(font.getFamily(), font.getSize(), Font.BOLD);  // Fuente en negrita
+            String boldText = text.substring(startIndex + CADENA_ABRIR_STRING.length(), endIndex);
+            Font boldFont = font.getBaseFont() != null
+                    ? new Font(font.getBaseFont(), font.getSize(), Font.BOLD)
+                    : font;
             phrase.add(new Chunk(boldText, boldFont));
 
-            // Eliminar el texto procesado (que incluye las etiquetas <strong>...</strong>)
-            text = text.substring(endIndex + 9);
+            text = text.substring(endIndex + CADENA_CERRAR_STRING.length());
         }
-
-        // Agregar cualquier texto restante
         if (!text.isEmpty()) phrase.add(new Chunk(text, font));
 
-        // Crear la celda con la frase ya procesada
         cell = new PdfPCell(phrase);
         cell.setBackgroundColor(bgColor);
         cell.setHorizontalAlignment(align);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setBorder(border);  // Control de borde individual
+        cell.setBorder(border);
+        return cell;
+    }
+
+    /**
+     * Crea una celda con texto que puede contener &lt;strong&gt;...&lt;/strong&gt; para negritas.
+     * Usa la fuente negrita del documento (opnS9N) para que se vea correctamente en el PDF.
+     */
+    private PdfPCell createContentCellWithBold(String text, Font fontNormal, Font fontBold, int align, BaseColor bgColor, int border) {
+        Phrase phrase = new Phrase();
+        while (text.contains(CADENA_ABRIR_STRING) && text.contains(CADENA_CERRAR_STRING)) {
+            int startIndex = text.indexOf(CADENA_ABRIR_STRING);
+            int endIndex = text.indexOf(CADENA_CERRAR_STRING);
+            if (endIndex <= startIndex) break;
+
+            String normalText = text.substring(0, startIndex);
+            phrase.add(new Chunk(normalText, fontNormal));
+
+            String boldText = text.substring(startIndex + CADENA_ABRIR_STRING.length(), endIndex);
+            phrase.add(new Chunk(boldText, fontBold));
+
+            text = text.substring(endIndex + CADENA_CERRAR_STRING.length());
+        }
+        if (!text.isEmpty()) phrase.add(new Chunk(text, fontNormal));
+
+        PdfPCell cell = new PdfPCell(phrase);
+        cell.setBackgroundColor(bgColor);
+        cell.setHorizontalAlignment(align);
+        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        cell.setBorder(border);
         return cell;
     }
 

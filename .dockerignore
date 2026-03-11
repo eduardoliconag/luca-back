@@ -1,0 +1,22 @@
+# Build y artefactos (el JAR se genera en la etapa builder)
+target/
+*.jar
+*.war
+
+# Git e IDE
+.git
+.gitignore
+.idea
+*.iml
+.vscode
+*.md
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Logs y temporales
+*.log
+tmp
+temp

@@ -72,6 +72,11 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                    )
                 )
             )
+        AND NOT (
+            	dcx.tipo_comprobante = 'I'
+            	AND dcx.metodo_pago = 'PUE'
+           		AND dcx.id_forma_pago = '01'
+           		)
         ORDER BY dcx.fecha_emision DESC
 """, nativeQuery = true)
     List<Map<String, Object>> obtenerListaXML(
@@ -138,6 +143,11 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                         )
                     )
                 )
+                        AND NOT (
+                            	dcx.tipo_comprobante = 'I'
+                            	AND dcx.metodo_pago = 'PUE'
+                           		AND dcx.id_forma_pago = '01'
+                           		)
             """, nativeQuery = true)
     long contarTotalPadres(
             @Param("uso") String uso,

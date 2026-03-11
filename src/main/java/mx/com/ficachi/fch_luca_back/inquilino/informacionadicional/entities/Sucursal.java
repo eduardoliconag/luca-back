@@ -33,5 +33,4 @@ public class Sucursal {
     @Column ( name = CODIGOPOSTAL_CODIGO)
     @JsonProperty (CODIGOPOSTAL_CODIGO)
     private Long codigoPostal;
-
 }

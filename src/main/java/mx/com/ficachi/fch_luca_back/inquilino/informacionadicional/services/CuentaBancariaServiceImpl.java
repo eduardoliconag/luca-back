@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.Cuen
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.BancoEmpresaRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CuentaBancariaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -58,7 +59,7 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
         resultado.put("ID", isEmpresa ? bancoEmpresaRepo.existPorIDBancoEmpresa(idBanco) :
                 bancoEmpresaRepo.existPorIDBanco(idBanco));
         if(resultado.get(CUENTABANCARIA_ALIAS_CAPITAL).equals(0)){
-            resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, ComDatosGen.comprobarCadenasAlfY8Simb(alias));
+            resultado.put(CUENTABANCARIA_ALIAS_CAPITAL.trim(), ComDatosGen.comprobarCadenasAlfY8Simb(alias));
         }
         if(resultado.get(CUENTABANCARIA_CUENTA_CAPITAL).equals(0)){
             resultado.put(CUENTABANCARIA_CUENTA_CAPITAL, ComDatosGen.comprobarCuentaBancaria(cuenta));
@@ -143,6 +144,7 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
             resultado.put(CADENA_ESTADO, 4);
             return resultado;
         }
+
         resultado.put(CADENA_ESTADO, 5);
         resultado.put(CUENTABANCARIA_ALIAS_CAPITAL, cuentaBOptional.get().getAlias().equals(alias) ? 0 :
                 cuentaBancariaRepo.existPorAlias(alias));
@@ -157,18 +159,20 @@ public class CuentaBancariaServiceImpl implements CuentaBancariaService {
      * @param id Identificador de la cuenta bancaria a eliminar.
      */
     @Override
-    public Map<String, Object> eliminarCuentaBancaria(Long id) {
-        Map<String, Object> resultado = new HashMap<>();
+    public RespuestaAPI<Void> eliminarCuentaBancaria(Long id) {
         Optional<CuentaBancaria> cuentaBOptional = cuentaBancariaRepo.findPorIdCuenta(id);
 
-        if(!cuentaBOptional.isPresent()){
-            resultado.put(CADENA_ESTADO, 4);
-            return resultado;
+        if (cuentaBOptional.isEmpty()) {
+            return new RespuestaAPI<>(4, "La cuenta bancaria no existe", null);
+        }
+
+        if(cuentaBancariaRepo.cuentaBancariaEnUso(id) > 1){
+            return new RespuestaAPI<>(3, "La cuenta bancaria ya se encuentra en uso", null);
         }
 
         cuentaBancariaRepo.eliminarCuentaBancariaPorId(id);
-        resultado.put(CADENA_ESTADO, 0);
-        return resultado;
+        return new RespuestaAPI<>("La cuenta bancaria se ha eliminado con éxito", null);
+
     }
 
 }
