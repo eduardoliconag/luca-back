@@ -9,6 +9,8 @@ public interface ConsultaChequesProjection {
 
     Integer getIdCheque();
 
+    Integer getEstatus();
+
     LocalDateTime getFechaExpedicion();
 
     String getBeneficiario();
@@ -28,6 +30,7 @@ public interface ConsultaChequesProjection {
     default ConsultaChequesDTO toDto() {
         return new ConsultaChequesDTO(
                 getIdCheque(),
+                getEstatus(),
                 getFechaExpedicion(),
                 getBeneficiario(),
                 getCuentaOrigen(),

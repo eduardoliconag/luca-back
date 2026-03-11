@@ -15,5 +15,7 @@ public interface ManejoChequesService {
 
     RespuestaAPI<Void> altaCheques(Cheques cheques);
 
+    RespuestaAPI<Void> cancelarCheque(Long idCheque);
+
     RespuestaAPI<Void> vinculacionCheques(List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques);
 }

@@ -21,13 +21,14 @@ public class XMLReembolsoDTO {
     private BigDecimal total;
     private String abonosBancarios = "-";
     private BigDecimal saldo;
+    private Integer estatus;
 
     public XMLReembolsoDTO() {
     }
 
     public XMLReembolsoDTO(Long idDato, LocalDateTime fechaEmision, String emisorRFC, String catalogoUso,
                             String tipoComprobante, String metodoPago, Integer idFormaPago,
-                            BigDecimal total, String abonosBancarios, BigDecimal saldo) {
+                            BigDecimal total, String abonosBancarios, BigDecimal saldo, Integer estatus) {
         this.idDato = idDato;
         this.fechaEmision = fechaEmision;
         this.emisorRFC = emisorRFC;
@@ -38,6 +39,7 @@ public class XMLReembolsoDTO {
         this.total = total;
         this.abonosBancarios = abonosBancarios;
         this.saldo = saldo;
+        this.estatus = estatus;
     }
     @Getter
     @Setter
@@ -62,7 +64,8 @@ public class XMLReembolsoDTO {
                 p.getIdFormaPago(),
                 p.getTotal(),
                 p.getAbonosBancarios(),
-                p.getSaldo()
+                p.getSaldo(),
+                p.getEstatus()
         );
     }
 }

@@ -9,7 +9,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projection
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.ChequesValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
-import org.apache.poi.ss.formula.functions.T;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -52,9 +51,9 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
         int page = filtros.getPage();
         Pageable pageable = PageRequest.of(page, 30);
 
-        Page<ConsultaChequesDTO> consultaCheques = chequesRepository.obtenerCheques(filtros.getBeneficiario(), filtros.getCuentaOrigen(),
-                        filtros.getNoOperacion(), filtros.getReferencia(), filtros.getConcepto(), pageable)
-                .map(ConsultaChequesProjection::toDto);
+        Page<ConsultaChequesDTO> consultaCheques = chequesRepository.obtenerCheques(filtros.getBeneficiario(), 
+            filtros.getCuentaOrigen(), filtros.getNoOperacion(), filtros.getReferencia(), filtros.getConcepto(), pageable)
+            .map(ConsultaChequesProjection::toDto);
 
         return Paginacion.paginacion(consultaCheques);
     }
@@ -69,6 +68,16 @@ public class ManejoChequesServiceImpl implements ManejoChequesService {
             return new RespuestaAPI<>("Error al guardar el cheque: " + e.getMessage());
         }
         return new RespuestaAPI<>(0, MENSAJE_EXITO, null);
+    }
+    
+    @Override
+    public RespuestaAPI<Void> cancelarCheque(Long idCheque) {
+        try {
+            chequesRepository.actualizarEstatusCheque(idCheque, 4);
+            return new RespuestaAPI<>(0, MENSAJE_EXITO, null);
+        } catch (Exception e) {
+            return new RespuestaAPI<>("Error al cancelar el cheque: " + e.getMessage());
+        }
     }
 
     public RespuestaAPI<Void> vinculacionCheques(List<ReembolsoDTO.VinculacionCheques> listaVinculacionCheques) {
