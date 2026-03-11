@@ -150,7 +150,7 @@ async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle
         if (intento === intentosMax) {
             //throw new Error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
             //console.error(`No se pudo acceder a ${url} después de ${intentosMax} intentos.`);
-            console.error(`No se pudo acceder a la página.`);
+            console.error("No se pudo acceder a la p\u00E1gina.");
             process.exit();
         }
     }
@@ -220,13 +220,13 @@ async function verificarBloqueoSesionAntesDeClick(page) {
     const mensajeBloqueo = await page.evaluate(() => {
         const posiblesMensajes = Array.from(document.querySelectorAll('div, span, p'))
             .map(el => el.innerText.trim())
-            .filter(texto => texto.includes('Se ha alcanzado la cantidad máxima de sesiones permitidas'));
+            .filter(texto => texto.includes('Se ha alcanzado la cantidad m\u00E1xima de sesiones permitidas'));
         return posiblesMensajes.length > 0 ? posiblesMensajes[0] : null;
     });
 
     if (mensajeBloqueo) {
         //throw new Error(`Cantidad se sesiones permitidas excedida`);
-        console.error(`Se ha excedido el número de sesiones permitidas. Cierre otra sesión para continuar.`);
+        console.error("Se ha excedido el n\u00FAmero de sesiones permitidas. Cierre otra sesi\u00F3n para continuar.");
         process.exit();
 
     }
@@ -248,7 +248,7 @@ await new Promise(resolve => setTimeout(resolve, 2000));
 
     if (mensajeBloqueo && mensajeBloqueo != null) {
         //throw new Error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error`);
-        console.error(`Error en el portal. Inténtelo nuevamente más tarde. `);
+        console.error("Error en el portal. Int\u00E9ntelo nuevamente m\u00E1s tarde.");
         process.exit();
     }
 }
@@ -270,7 +270,7 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
         return true;
     } catch (error) {
         //throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
-        console.error(`Error al cargar los archivos .cer y .key. Inténtelo nuevamente.`);
+        console.error("Error al cargar los archivos .cer y .key. Int\u00E9ntelo nuevamente.");
         process.exit();
     }
 }
@@ -302,7 +302,7 @@ async function escribirEnElemento(page, selector, texto, timeout = 5000, tiempoT
         return true;
     } catch (error) {
         //throw new Error(`No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
-        console.error(`$$$ No se pudo escribir en ${selector} dentro del tiempo límite (${timeout}ms).`);
+        console.error("$$$ No se pudo escribir en " + selector + " dentro del tiempo l\u00EDmite (" + timeout + "ms).");
         process.exit();
     }
 }
@@ -338,7 +338,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 
         if (!existeOpcion) {
             //throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
-            console.error(`$$$ El valor ${valor} no está disponible en ${selector}.`);
+            console.error("$$$ El valor " + valor + " no est\u00E1 disponible en " + selector + ".");
             process.exit();
         }
 
@@ -392,7 +392,7 @@ async function seleccionarDia(page, selector, inicio, fin) {
         resultados.isForDay = 1;
             await seleccionarDiasConPaginacion(page, selector, inicio, fin);
     } catch (error) {
-        if(error.message.includes("Se ha alcanzado el limite de 2,000 descargas por día")){
+        if (error.message.includes("Se ha alcanzado el limite de 2,000 descargas por d\u00EDa")) {
             console.error(error)
             process.exit();
             //throw error;
@@ -438,14 +438,14 @@ async function verificarLimiteDescargasSAT(page) {
         const elementos = Array.from(document.querySelectorAll('div, span, p'));
         return elementos.map(el => el.innerText.trim())
             .find(texto =>
-                texto.includes('Ya no puedes descargar más documentos') ||
-                texto.includes('únicamente se permite descargar un máximo de 2,000')
+                texto.includes('Ya no puedes descargar m\u00E1s documentos') ||
+                texto.includes('\u00FAnicamente se permite descargar un m\u00E1ximo de 2,000')
             );
     });
 
     if (mensajeLimite) {
         //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
-        console.error(`Se ha alcanzado el limite de 2,000 descargas por día.`);
+        console.error("Se ha alcanzado el limite de 2,000 descargas por d\u00EDa.");
         process.exit();
     }
 }
@@ -456,14 +456,13 @@ async function verificarCredenciales(page) {
         const elementos = Array.from(document.querySelectorAll('div, span, p'));
         return elementos.map(el => el.innerText.trim())
             .find(texto =>
-                texto.includes('Certificado, clave privada o contraseña de clave privada inválidos, inténtelo nuevamente.')
+                texto.includes('Certificado, clave privada o contrase\u00F1a de clave privada inv\u00E1lidos, int\u00E9ntelo nuevamente.')
             );
     });
 
     if (mensajeLimite) {
         //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
-        console.error(`Certificado, clave privada o contraseña de clave privada inválidos. Inténtelo nuevamente. 
-`);
+        console.error("Certificado, clave privada o contrase\u00F1a de clave privada inv\u00E1lidos. Int\u00E9ntelo nuevamente.");
         process.exit();
     }
 }
@@ -517,7 +516,7 @@ async function buscarbotonesDeDescarga(page, cadena) {
 
 			// Si NO contiene "Nómina" ni "Traslado", agregar el botón
 			const contienePalabraProhibida = textos.some(texto =>
-				texto.includes('Nómina') || texto.includes('Traslado')
+				texto.includes('N\u00F3mina') || texto.includes('Traslado')
 			);
 
             if (!contienePalabraProhibida) {
@@ -605,7 +604,7 @@ async function comprobarRFC(page, selector, timeout = 5000) {
 		const rfcOnPage = await page.$eval(selector, el => el.value.trim());
 		
 		if(rfc !== rfcOnPage){
-			resultados.error = `Las credenciales no corresponden al RFC registrado. Verifique e inténtelo nuevamente.`;
+			resultados.error = "Las credenciales no corresponden al RFC registrado. Verifique e int\u00E9ntelo nuevamente.";
 			/*console.log(`${JSON.stringify(resultados)}`);
 			throw new Error(`${resultados.error}`);*/
             console.error(`${resultados.error}`);
