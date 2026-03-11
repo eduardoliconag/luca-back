@@ -179,9 +179,12 @@ public class ReembolsoController {
     }
 
     @PostMapping("/obtener-emisores")
-    public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, String> nombre){
+    public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, Object> params){
         try{
-            return ResponseEntity.ok(personasService.obtenerEmisores(nombre.get("nombre"), nombre.get("rfc")));
+            Integer page = (Integer) params.get("page");
+            String nombre = (String) params.get("nombre");
+            String rfc = (String) params.get("rfc");
+            return ResponseEntity.ok(personasService.obtenerEmisores(nombre, rfc, page));
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }

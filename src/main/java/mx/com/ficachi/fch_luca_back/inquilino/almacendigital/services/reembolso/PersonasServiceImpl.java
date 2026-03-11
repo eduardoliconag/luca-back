@@ -1,17 +1,17 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.PersonaDTO;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Personas;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.PersonasRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.PersonaValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class PersonasServiceImpl implements PersonasService {
@@ -25,17 +25,18 @@ public class PersonasServiceImpl implements PersonasService {
         this.personasRepository = personasRepository;
     }
 
-    public List<PersonaDTO.PersonaReturn> obtenerEmisores(String nombre, String rfc) {
-        List<Personas> personas = personasRepository.obtenerPersonasPorNombre(nombre, rfc);
-        return personas.stream()
-            .map(p -> {
-                PersonaDTO.PersonaReturn personaReturn = new PersonaDTO.PersonaReturn();
-                personaReturn.setIdPersona(p.getIdPersona());
-                personaReturn.setEmisor(obtenerEmisor(p));
-                personaReturn.setRfc(p.getRfc());
-                return personaReturn;
-            })
-            .collect(Collectors.toList());
+    public Paginacion<PersonaDTO.PersonaReturn> obtenerEmisores(String nombre, String rfc, int page) {
+        PageRequest pageable = PageRequest.of(page, 30);
+        Page<Personas> personas = personasRepository.obtenerPersonasPorNombre(nombre, rfc, pageable);
+
+        Page<PersonaDTO.PersonaReturn> personaReturns = personas.map(p -> {
+            PersonaDTO.PersonaReturn personaReturn = new PersonaDTO.PersonaReturn();
+            personaReturn.setIdPersona(p.getIdPersona());
+            personaReturn.setEmisor(obtenerEmisor(p));
+            personaReturn.setRfc(p.getRfc());
+            return personaReturn;
+        });
+        return Paginacion.paginacion(personaReturns);
     }
 
     @Override
