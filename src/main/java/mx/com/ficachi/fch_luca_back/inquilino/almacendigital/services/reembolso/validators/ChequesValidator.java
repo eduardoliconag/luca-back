@@ -1,13 +1,15 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_ERROR_CAMPO_VACIO;
@@ -16,9 +18,11 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 public class ChequesValidator{
 
     private final ChequesRepository chequesRepository;
+    private final DatosCFDIXMLRepository datosCFDIXMLRepository;
 
-    public ChequesValidator(ChequesRepository chequesRepository) {
+    public ChequesValidator(ChequesRepository chequesRepository, DatosCFDIXMLRepository datosCFDIXMLRepository) {
         this.chequesRepository = chequesRepository;
+        this.datosCFDIXMLRepository = datosCFDIXMLRepository;
     }
 
     /**VALIDACIONES**/
@@ -63,5 +67,21 @@ public class ChequesValidator{
             return new RespuestaAPI<>(5, "El monto del cheque ya ha sido liquidado", null);
         }
         return new RespuestaAPI<>( null, null);
+    }
+
+    public boolean validarMontoVinculacion(Long idCheque, List<Long> idXMLs){ 
+        Optional<Cheques> cheque = chequesRepository.findByIdCheque(idCheque);
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+        
+        BigDecimal sumaTotalXML = idXMLs.stream()
+            .map(idDatoXML -> datosCFDIXMLRepository.obtenerTotalDatos(idDatoXML))
+            .filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, (a, b) -> a.add(b)).add(sumaMontoCfdiXml);
+
+        if(cheque.get().getEstatus() == 1 || sumaTotalXML.compareTo(cheque.get().getImporte()) > 0){
+            return false;
+        }
+
+        return true;
     }
 }

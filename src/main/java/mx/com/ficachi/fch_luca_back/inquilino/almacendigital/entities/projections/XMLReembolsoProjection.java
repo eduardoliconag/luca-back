@@ -24,4 +24,6 @@ public interface XMLReembolsoProjection {
     String getAbonosBancarios();
 
     BigDecimal getSaldo();
+
+    Integer getEstatus();
 }
