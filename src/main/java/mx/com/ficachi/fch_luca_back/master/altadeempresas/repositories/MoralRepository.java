@@ -26,4 +26,12 @@ public interface MoralRepository extends JpaRepository <Moral, Long > {
         )
     """, nativeQuery = true)
     Long existsByPropiedadIgnoreCaseAndAccent(@Param("valor") String valor);
+
+    @Transactional( readOnly = true )
+    @Query(value = """
+        SELECT count(*)
+        FROM fch_luca_general.moral
+        where razon_social = :filtro
+    """, nativeQuery = true)
+    int esMoral(@Param("filtro") String filtro);
 }

@@ -1,7 +1,16 @@
+// encoding: utf-8
 const puppeteer = require('puppeteer');
 const path = require('path');
 const fs = require('fs');
 const args = process.argv.slice(2);
+
+// Forzar UTF-8 en consola Windows para que los acentos se muestren correctamente
+if (process.platform === 'win32') {
+    try {
+        const { execSync } = require('child_process');
+        execSync('chcp 65001 >nul 2>&1', { stdio: 'ignore', windowsHide: true });
+    } catch (_) { /* ignorar si falla */ }
+}
 
 const paginaPrincipal = 'https://portalcfdi.facturaelectronica.sat.gob.mx/';
 

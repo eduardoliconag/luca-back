@@ -4,6 +4,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.Banc
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.BancoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CuentaBancariaService;
 import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -169,20 +170,26 @@ public class AdministradorDeCuentasBancarias {
      */
     @DeleteMapping("/eliminar-cuenta-bancaria")
     public ResponseEntity<?> eliminarCuentaBancaria(@RequestBody String request) {
-        boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CUENTAS_BANCARIAS, CADENA_ELIMINAR);
-        if(!permisoAcceso){
-            Map<String, Object> body = new HashMap<>();
-            body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
-            body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        RespuestaAPI<Void> respuesta;
+        try {
+            boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_CUENTAS_BANCARIAS, CADENA_ELIMINAR);
+            if (!permisoAcceso) {
+                Map<String, Object> body = new HashMap<>();
+                body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+                body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+            }
+            JSONObject json = new JSONObject(request);
+            Long id = json.getLong("id");
+            respuesta = cuentaBancariaServ.eliminarCuentaBancaria(id);
+            if (respuesta.getEstatus() == 0) {
+                return ResponseEntity.ok(respuesta);
+            }
+            return ResponseEntity.badRequest().body(respuesta);
+        }catch (IllegalArgumentException e){
+            respuesta = new RespuestaAPI<>(5, String.format(MENSAJE_ERROR_NOCONTROLADO, e.getMessage()), null);
+            throw new IllegalArgumentException (String.valueOf(respuesta));
         }
-        JSONObject json = new JSONObject(request);
-        Long id = json.getLong("id");
-        Map<String, Object> body = cuentaBancariaServ.eliminarCuentaBancaria(id);
-        if(body.get(CADENA_ESTADO).equals(0)){
-            return ResponseEntity.ok(body);
-        }
-        return ResponseEntity.badRequest().body(body);
     }
 
 }
