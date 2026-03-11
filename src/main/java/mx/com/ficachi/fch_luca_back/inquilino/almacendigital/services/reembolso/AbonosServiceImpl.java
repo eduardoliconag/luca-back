@@ -22,17 +22,25 @@ public class AbonosServiceImpl implements AbonosService {
     private final AbonosValidator abonosValidator;
     private final DetallesChequesService detallesChequesService;
 
-    public  AbonosServiceImpl(AbonosRepository abonosRepository,
-                              AbonosValidator abonosValidator,
-                              DetallesChequesService detallesChequesService) {
+    public AbonosServiceImpl(AbonosRepository abonosRepository, AbonosValidator abonosValidator,
+            DetallesChequesService detallesChequesService) {
         this.abonosRepository = abonosRepository;
         this.abonosValidator = abonosValidator;
         this.detallesChequesService = detallesChequesService;
     }
 
+    public RespuestaAPI<Abonos> obtenerAbono(Long idAbono) {
+        Abonos abono = abonosRepository.findAbonosByIdAbono(idAbono);
+        if (abono == null) {
+            return new RespuestaAPI<>(1, "El abono no existe", null);
+        }
+        return new RespuestaAPI<>(0, "OK", abono);
+    }
+
     public RespuestaAPI<Void> altaAbono(AltaAbonos nuevoAbono) {
         RespuestaAPI<Void> respuesta = abonosValidator.validarAltaAbono(nuevoAbono);
-        if (respuesta.getEstatus() != 0) return respuesta;
+        if (respuesta.getEstatus() != 0)
+            return respuesta;
         Abonos abono = new Abonos();
 
         if (nuevoAbono.getIdAbono() != null) {
@@ -47,7 +55,24 @@ public class AbonosServiceImpl implements AbonosService {
         abonosRepository.save(abono);
 
         detallesChequesService.vincularChequesConAbonos(abono.getIdAbono(), nuevoAbono.getIdCheque());
-        return new RespuestaAPI<>( MENSAJE_EXITO, null);
+        return new RespuestaAPI<>(MENSAJE_EXITO, null);
+    }
+
+    @Override
+    public RespuestaAPI<Void> editarAbono(Abonos abono) {
+        //RespuestaAPI<Void> respuesta = abonosValidator.validarAltaAbono(nuevoAbono);
+        //if (respuesta.getEstatus() != 0) {
+        //    return respuesta;
+        //}
+//
+        //abonosRepository.save(abono);
+        return new RespuestaAPI<>(MENSAJE_EXITO, null);
+    }
+
+    @Override
+    public RespuestaAPI<Void> cancelarAbono(Long idAbono) {
+        
+        return new RespuestaAPI<>(MENSAJE_EXITO, null);
     }
 
     public Paginacion<AbonosProjection> getAbonosVinculados(String emisor, Long idCheque, int page) {

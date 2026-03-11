@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
@@ -82,10 +83,33 @@ public class ReembolsoController {
     @PostMapping("/cancelar-cheque")
     @Transactional
     public ResponseEntity<?> cancelarCheque(@RequestParam Long idCheque){
+        RespuestaAPI<Void> estatus;
         try{
-            return ResponseEntity.ok().body(manejoChequesService.cancelarCheque(idCheque));
+            estatus = manejoChequesService.cancelarCheque(idCheque);    
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
         }catch (Exception e){
-            return ResponseEntity.badRequest().body(e.getMessage());
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @GetMapping("/obtener-abono")
+    public ResponseEntity<?> obtenerAbono(@RequestParam Long idAbono){
+        RespuestaAPI<Abonos> estatus;
+        try{
+            estatus = abonosService.obtenerAbono(idAbono);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }   
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
         }
     }
 
