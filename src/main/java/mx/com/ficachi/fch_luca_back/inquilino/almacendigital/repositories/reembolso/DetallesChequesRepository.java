@@ -35,4 +35,17 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
         DELETE FROM detalles_cheques dc WHERE id_dato_cfdi_xml = :idDatoCfdiXml
     """, nativeQuery = true)
     void desvincularChequesConXML(@Param("idDatoCfdiXml") Long idDatoCfdiXml);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT * FROM detalles_cheques dc WHERE id_cheque = :idCheque AND id_abono = :idAbono
+    """, nativeQuery = true)
+    DetallesCheques obtenerPorIdChequeIdAbono(@Param("idCheque") Long idCheque, @Param("idAbono") Long idAbono);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM detalles_cheques dc WHERE dc.id_abono = :idAbono
+    """, nativeQuery = true)
+    void desvincularAbono(@Param("idAbono") Long idAbono);
 }

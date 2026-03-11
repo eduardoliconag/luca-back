@@ -12,9 +12,9 @@ public interface AbonosService {
 
     RespuestaAPI<Void> altaAbono(AltaAbonos nuevoAbono);
 
-    RespuestaAPI<Void> editarAbono(Abonos abono);
+    RespuestaAPI<Void> editarAbono(AltaAbonos abono);
 
-    RespuestaAPI<Void> cancelarAbono(Long idAbono);
+    RespuestaAPI<Void> eliminarAbono(Long idAbono, Long idCheque);
 
     Paginacion<AbonosProjection> getAbonosVinculados(String emisor, Long idCheque, int page);
 }

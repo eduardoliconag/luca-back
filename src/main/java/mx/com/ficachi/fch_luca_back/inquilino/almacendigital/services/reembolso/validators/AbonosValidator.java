@@ -53,7 +53,12 @@ public class AbonosValidator {
         BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(abono.getIdCheque());
         BigDecimal sumaTotalXML = abono.getImporte().add(sumaMontoCfdiXml);
 
-        if(cheque.get().getEstatus() == 1 || sumaTotalXML.compareTo(cheque.get().getImporte()) > 0){
+        if(abono.getIdAbono() != null){
+            Abonos abonoExistente = abonosRepository.findAbonosByIdAbono(abono.getIdAbono());
+            sumaTotalXML = sumaTotalXML.subtract(abonoExistente.getImporte());
+        }
+
+        if(sumaTotalXML.compareTo(cheque.get().getImporte()) > 0){
             return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
         }
 

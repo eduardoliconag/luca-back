@@ -29,8 +29,8 @@ public interface ChequesRepository extends JpaRepository<Cheques, Long> {
                 ch.referencia,
                 ch.concepto,
                 ch.importe,
-                IFNULL(SUM(dc.monto_cfdi_xml),0) + IFNULL(SUM(a.importe),0) AS vinculado,
-                ch.importe - (IFNULL(SUM(dc.monto_cfdi_xml),0) + IFNULL(SUM(a.importe),0)) AS pendVincular
+                IFNULL(SUM(dc.monto_cfdi_xml),0) AS vinculado,
+                ch.importe - IFNULL(SUM(dc.monto_cfdi_xml),0) AS pendVincular
             FROM cheques ch
                 JOIN cuentas_bancarias cb ON cb.id_cuenta_bancaria = ch.id_cuenta_bancaria
                 LEFT JOIN detalles_cheques dc ON dc.id_cheque = ch.id_cheque

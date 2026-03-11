@@ -5,6 +5,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projection
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -72,4 +73,11 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             WHERE (:emisor IS NULL OR av.emisor LIKE CONCAT('%', :emisor, '%'))
         """, nativeQuery = true)
     Page<AbonosProjection> getAbonosVinculados(@Param("emisor") String emisor, @Param("idCheque") Long idCheque, Pageable pageable);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM abonos a WHERE a.id_abono = :idAbono
+    """, nativeQuery = true)
+    void eliminarAbono(@Param("idAbono") Long idAbono);
 }

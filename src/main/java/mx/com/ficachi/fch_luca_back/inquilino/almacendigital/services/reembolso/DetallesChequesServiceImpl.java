@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetallesChequeVinculado;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.XMLReembolsoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
@@ -96,6 +97,22 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
         nuevoDetalle.setMotoCFDI(importeAbono);
         nuevoDetalle.setIdAbono(idAbono);
         detallesChequesRepository.save(nuevoDetalle);
+
+        Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
+    }
+
+    @Override
+    public void actualizarVinculacionCheque(AltaAbonos abono, Long idCheque) {
+        DetallesCheques detalle = detallesChequesRepository.obtenerPorIdChequeIdAbono(idCheque, abono.getIdAbono());
+        detalle.setMotoCFDI(abono.getImporte());
+        detalle.setIdAbono(abono.getIdAbono());
+        detallesChequesRepository.save(detalle);
+
+        Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
     }
 
     public DetallesChequeVinculado obtenerDetallesChequeVinculado(FiltroDetallesChequesDTO filtro){
