@@ -23,5 +23,6 @@ public class PersonaDTO {
     public static class PersonaReturn{
         private Long idPersona;
         private String emisor;
+        private String rfc;
     }
 }

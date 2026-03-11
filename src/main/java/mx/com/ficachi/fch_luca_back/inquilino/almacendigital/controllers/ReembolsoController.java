@@ -1,19 +1,25 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroDetallesChequesDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.AbonosService;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.DetallesChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ManejoChequesService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.PersonasService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
@@ -23,22 +29,24 @@ public class ReembolsoController {
     private final ManejoChequesService manejoChequesService;
     private final PersonasService personasService;
     private final AbonosService abonosService;
+    private final DetallesChequesService detallesChequesService;
 
     public ReembolsoController(ReembolsoService reembolsoService,
                                ManejoChequesService manejoChequesService,
                                PersonasService personasService,
-                               AbonosService abonosService) {
+                               AbonosService abonosService,
+                               DetallesChequesService detallesChequesService) {
         this.reembolsoService = reembolsoService;
         this.manejoChequesService = manejoChequesService;
         this.personasService = personasService;
         this.abonosService = abonosService;
+        this.detallesChequesService = detallesChequesService;
     }
 
     @PostMapping("/obtenerXMLVinculados")
     public ResponseEntity<?> obtenerXMLVinculados(@RequestBody XMLReembolsoDTO.filtro filtro){
         try{
-            Paginacion<XMLReembolsoDTO> xmlReembolsoDTOPage =
-                    reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
+            Paginacion<XMLReembolsoDTO> xmlReembolsoDTOPage = reembolsoService.obtenerXMLVinculadosReembolsos(filtro);
             return ResponseEntity.ok(xmlReembolsoDTOPage);
         }catch (Exception e){
             ResponseEntity.badRequest().body(e.getMessage());
@@ -70,6 +78,39 @@ public class ReembolsoController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
 
+    }
+
+    @PostMapping("/cancelar-cheque")
+    @Transactional
+    public ResponseEntity<?> cancelarCheque(@RequestParam Long idCheque){
+        RespuestaAPI<Void> estatus;
+        try{
+            estatus = manejoChequesService.cancelarCheque(idCheque);    
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @GetMapping("/obtener-abono")
+    public ResponseEntity<?> obtenerAbono(@RequestParam Long idAbono){
+        RespuestaAPI<Abonos> estatus;
+        try{
+            estatus = abonosService.obtenerAbono(idAbono);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }   
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
     }
 
     @PostMapping("/alta-abono")
@@ -105,6 +146,76 @@ public class ReembolsoController {
         }
     }
 
+    @PostMapping("/vincular-cheques-xml")
+    @Transactional
+    public ResponseEntity<?> vincularChequesConXML(@RequestBody VinculacionXMLChequeDTO vinculacionXMLChequeDTO) {
+        RespuestaAPI<Void> estatus;
+        try{
+            estatus = detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque());
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @PostMapping("/desvincular-cheques-xml")
+    @Transactional
+    public ResponseEntity<?> desvincularChequesConXML(@RequestBody Map<String, Object> desvinculacionXMLChequeDTO) {
+        RespuestaAPI<Void> estatus;
+        try{
+            Long idXML = ((Integer) desvinculacionXMLChequeDTO.get("idXML")).longValue();
+            Long idCheque = ((Integer) desvinculacionXMLChequeDTO.get("idCheque")).longValue();
+            estatus = detallesChequesService.desvincularChequesConXML(idXML, idCheque);
+            return ResponseEntity.ok().body(estatus);
+        } catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @PostMapping("/obtener-emisores")
+    public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, String> nombre){
+        try{
+            return ResponseEntity.ok(personasService.obtenerEmisores(nombre.get("nombre"), nombre.get("rfc")));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/xml-vinculados-cheque")
+    public ResponseEntity<?> obtenerXMLVinculados(@RequestBody FiltroDetallesChequesDTO filtro){
+        try{
+            return ResponseEntity.ok(detallesChequesService.obtenerXMLVinculadosCheque(filtro));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/total-detalles-cheque")
+    public ResponseEntity<?> obtenerTotalDetallesCheque(@RequestParam Long idCheque) {
+        try{
+            return ResponseEntity.ok(detallesChequesService.getTotalDetallesCheques(idCheque));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/obtener-abonos-vinculados")
+    public ResponseEntity<?> obtenerAbonosVinculados(@RequestBody Map<String, Object> filtro){
+        try{
+            String emisor = (String) filtro.get("emisor");
+            Long idCheque = (Long) ((Integer) filtro.get("idCheque")).longValue();
+            Integer page = (Integer) filtro.get("page");
+            return ResponseEntity.ok(abonosService.getAbonosVinculados(emisor, idCheque, page));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 
     @PostMapping("/guardado-temporal")
     @Transactional
