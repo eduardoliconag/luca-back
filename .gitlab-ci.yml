@@ -2,32 +2,20 @@ stages:
 
   - build
 
-
-
 construir_imagen:
-
   stage: build
-
   image: docker:24.0.5
-
   services:
-
     - docker:24.0.5-dind
-
  
-
   before_script:
 
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
 
-
-
   script:
 
     # Usamos REF_NAME para respetar mayúsculas y guiones bajos exactos
-
    - |
-
       if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
 
         TAG="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
@@ -41,10 +29,6 @@ construir_imagen:
       docker build -t "$CI_REGISTRY_IMAGE:$TAG" .
 
       docker push "$CI_REGISTRY_IMAGE:$TAG"
-
-
-
-
 
   rules:
 
