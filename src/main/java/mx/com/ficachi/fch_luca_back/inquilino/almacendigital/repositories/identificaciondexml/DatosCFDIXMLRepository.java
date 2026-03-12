@@ -323,11 +323,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:timbradoInicio IS NULL OR (dcx.fecha_timbrado >= :timbradoInicio AND dcx.fecha_timbrado < :timbradoFin))
             AND (
                 :serieFolio IS NULL
-                OR (INSTR(:serieFolio, '-') > 0 AND CONCAT(dcx.serie, '-', dcx.folio) = :serieFolio)
-                OR (INSTR(:serieFolio, '-') = 0 AND (
-                    dcx.serie LIKE CONCAT('%', :serieFolio, '%')
-                    OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')
-                ))
+                OR CONCAT_WS('-', dcx.serie, dcx.folio) LIKE CONCAT('%', :serieFolio, '%')
             )
             AND (
                 :emisor IS NULL
