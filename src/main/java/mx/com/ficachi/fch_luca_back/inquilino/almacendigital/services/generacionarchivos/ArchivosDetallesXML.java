@@ -321,9 +321,14 @@ public class ArchivosDetallesXML {
         Row rowEjercicioPeriodo = sheet.createRow(rowNum++);
         XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
         XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
-        rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-        String ejPer = incidenciasData.get(CADENA_PERIODO) + "-" +
+
+        String periodo = incidenciasData.get(CADENA_PERIODO).toString();
+        if(periodo.length() == 1 && periodo.length()<2){
+            periodo = "0"+ periodo;
+        }
+        String ejPer = periodo + "-" +
         incidenciasData.get(CADENA_EJERCICIO);
+        rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
         rsEjercicioPeriodo.append(DateFormatUtils.convertirMesAnio(ejPer), fontNormal);
         celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
         celdaEjercicioPeriodo.setCellStyle(styleHeader);
@@ -555,8 +560,13 @@ public class ArchivosDetallesXML {
 
             sb.append("Fecha de Descarga: ").append(fechaDescarga).append("\n");
             sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
-            String ejPer = (incidenciasData.get(CADENA_EJERCICIO).toString()).concat("-").concat(incidenciasData.get(CADENA_PERIODO).toString());
-            sb.append("Ejercicio-Periodo: ").append(ejPer).append("\n");
+            String periodo = incidenciasData.get(CADENA_PERIODO).toString();
+            if(periodo.length() == 1 && periodo.length()<2){
+                periodo = "0"+ periodo;
+            }
+            String ejPer = periodo + "-" +
+                    incidenciasData.get(CADENA_EJERCICIO);
+            sb.append("Ejercicio-Periodo: ").append(DateFormatUtils.convertirMesAnio(ejPer)).append("\n");
 
             if (unArchivo) sb.append("Archivo: ").append(nombreArchivo).append("\n");
 

@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identi
 
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
@@ -611,7 +612,8 @@ public class AdministradorDeCFDIs {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(true, periodo, ejercicio, idDetalleXML);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = "incidencias" + ".pdf";
+                    String fileName = TenantContext.getCurrentRfc().toUpperCase();
+                    fileName = "ReporteXML_" + fileName + ".pdf";
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
@@ -645,8 +647,7 @@ public class AdministradorDeCFDIs {
                     int bytesRead = txtBytes.read(txtByteArray);
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_TXT;
-                    filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_TXT);
+                    String filename = "ReporteXML_" + TenantContext.getCurrentRfc().toUpperCase() + EXTENSION_TXT;
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, filename);
                     return ResponseEntity.ok()
                             .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")

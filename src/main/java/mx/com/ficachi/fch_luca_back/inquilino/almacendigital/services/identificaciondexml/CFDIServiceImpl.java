@@ -808,4 +808,5 @@ public class CFDIServiceImpl implements CFDIService{
     public void setEsSubida(boolean esSubida) {
         this.esSubida = esSubida;
     }
+
 }

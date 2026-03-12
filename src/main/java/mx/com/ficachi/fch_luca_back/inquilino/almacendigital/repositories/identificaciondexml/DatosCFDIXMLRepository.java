@@ -178,7 +178,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Query(value = """
             SELECT id_catalogo_cfdi from datos_cfdi_xml where id_dato_cfdi_xml = :id
             """, nativeQuery = true)
-    String obtenerIdCatalogoCFDI(@Param("id") int id);
+    String obtenerIdCatalogoCFDI(@Param("id") Integer id);
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -323,11 +323,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:timbradoInicio IS NULL OR (dcx.fecha_timbrado >= :timbradoInicio AND dcx.fecha_timbrado < :timbradoFin))
             AND (
                 :serieFolio IS NULL
-                OR (INSTR(:serieFolio, '-') > 0 AND CONCAT(dcx.serie, '-', dcx.folio) = :serieFolio)
-                OR (INSTR(:serieFolio, '-') = 0 AND (
-                    dcx.serie LIKE CONCAT('%', :serieFolio, '%')
-                    OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')
-                ))
+                OR CONCAT_WS('-', dcx.serie, dcx.folio) LIKE CONCAT('%', :serieFolio, '%')
             )
             AND (
                 :emisor IS NULL
