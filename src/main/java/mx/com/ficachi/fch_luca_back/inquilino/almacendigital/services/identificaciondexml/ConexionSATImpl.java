@@ -403,7 +403,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Ruta de trabajo
             String rutaCom = FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
-            String rfcActual = TenantContext.getCurrentRfc().toLowerCase();
+            String rfcActual = TenantContext.getCurrentRfc();
 
             // Configurar el proceso
             ProcessBuilder processBuilder = new ProcessBuilder(
@@ -631,6 +631,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String line;
         while ((line = errorReader.readLine()) != null) {
             logger.severe(line);
+
             if (line.startsWith("$")
                     || line.contains("$$$")
                     || line.toLowerCase().contains("execution context was destroyed")
@@ -640,7 +641,10 @@ public class ConexionSATImpl implements ConexionSAT{
 
                 errorBuilder = new StringBuilder(MENSAJE_ERROR_ERRORGENERAL);
                 break;
-            }else {
+            }else if(line.startsWith("Debugger listening")){
+                break;
+            }
+            else {
                 errorBuilder.append(line);
             }
         }

@@ -6,6 +6,7 @@ import lombok.Setter;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DetallesXMLRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.DateFormatUtils;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
@@ -321,8 +322,9 @@ public class ArchivosDetallesXML {
         XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
         XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
         rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-        rsEjercicioPeriodo.append(incidenciasData.get(CADENA_EJERCICIO) + "-" +
-                incidenciasData.get(CADENA_PERIODO), fontNormal);
+        String ejPer = incidenciasData.get(CADENA_PERIODO) + "-" +
+        incidenciasData.get(CADENA_EJERCICIO);
+        rsEjercicioPeriodo.append(DateFormatUtils.convertirMesAnio(ejPer), fontNormal);
         celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
         celdaEjercicioPeriodo.setCellStyle(styleHeader);
         sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
@@ -553,7 +555,8 @@ public class ArchivosDetallesXML {
 
             sb.append("Fecha de Descarga: ").append(fechaDescarga).append("\n");
             sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
-            sb.append("Ejercicio-Periodo: ").append(incidenciasData.get(CADENA_EJERCICIO)).append("-").append(incidenciasData.get(CADENA_PERIODO)).append("\n");
+            String ejPer = (incidenciasData.get(CADENA_EJERCICIO).toString()).concat("-").concat(incidenciasData.get(CADENA_PERIODO).toString());
+            sb.append("Ejercicio-Periodo: ").append(ejPer).append("\n");
 
             if (unArchivo) sb.append("Archivo: ").append(nombreArchivo).append("\n");
 

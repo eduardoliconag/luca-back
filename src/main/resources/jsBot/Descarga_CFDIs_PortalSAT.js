@@ -36,9 +36,9 @@ async function main() {
         await abrirPagina(page);
         await elementoClick(page, '#buttonFiel', 5000, 3000, '#privateKeyPassword');
         const rutaCertificado = path.resolve(rutaCert);
-        await subirArchivo(page, '#fileCertificate', rutaCertificado);
+        await subirArchivoConBoton(page, '#btnCertificate', '#fileCertificate', rutaCertificado);
         const rutaLlave = path.resolve(rutaKey);
-        await subirArchivo(page, '#filePrivateKey', rutaLlave);
+        await subirArchivoConBoton(page, '#btnPrivateKey', '#filePrivateKey', rutaLlave);
         await comprobarRFC(page, '#rfc', 3000);
         await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
         await elementoClick(page, '#submit', 5000, 1000, '#ctl00_MainContent_UpnlBusqueda', '#divError');
@@ -270,6 +270,43 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
         return true;
     } catch (error) {
         //throw new Error(`Error al subir el archivo (${rutaArchivo}).`);
+        console.error("Error al cargar los archivos .cer y .key. Int\u00E9ntelo nuevamente.");
+        process.exit();
+    }
+}
+
+/**
+ * Simula el flujo de "abrir explorador" del portal: hace clic en el botón que
+ * dispara la selección de archivo y luego sube el archivo al input. Así el sitio
+ * ejecuta sus listeners (p. ej. para extraer el RFC del .cer) como en uso real.
+ * Funciona en Docker/headless porque no se abre diálogo real, solo se dispara el
+ * mismo flujo DOM y después se inyecta el archivo vía Puppeteer.
+ *
+ * @param {import('puppeteer').Page} page - Página de Puppeteer.
+ * @param {string} selectorBoton - Selector del botón (ej. #btnCertificate, #btnPrivateKey).
+ * @param {string} selectorInput - Selector del input type=file.
+ * @param {string} rutaArchivo - Ruta absoluta del archivo a subir.
+ * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos.
+ */
+async function subirArchivoConBoton(page, selectorBoton, selectorInput, rutaArchivo, timeout = 5000) {
+    try {
+        const inputFile = await page.waitForSelector(selectorInput, { timeout });
+        const boton = await page.$(selectorBoton);
+        if (boton) {
+            await boton.click();
+            await new Promise(r => setTimeout(r, 300));
+        }
+        await inputFile.uploadFile(rutaArchivo);
+        await page.evaluate(selector => {
+            const input = document.querySelector(selector);
+            if (input) {
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }, selectorInput);
+        await new Promise(r => setTimeout(r, 400));
+        return true;
+    } catch (error) {
         console.error("Error al cargar los archivos .cer y .key. Int\u00E9ntelo nuevamente.");
         process.exit();
     }

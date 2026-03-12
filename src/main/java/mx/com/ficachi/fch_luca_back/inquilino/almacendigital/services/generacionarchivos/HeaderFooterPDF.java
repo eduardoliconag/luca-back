@@ -182,7 +182,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
 
         // Línea divisoria del encabezado
         writer.getDirectContent().setLineWidth(Utilities.convertPointsToFloat(3));
-        writer.getDirectContent().setColorStroke(new BaseColor(71, 125, 175));
+        writer.getDirectContent().setColorStroke(new BaseColor(88, 62, 38));
         writer.getDirectContent().moveTo(document.leftMargin(),
                 document.getPageSize().getHeight() - Utilities.convertCmToPoints(2.4f) + 5);
         writer.getDirectContent().lineTo(document.getPageSize().getWidth() - document.rightMargin(),
@@ -203,7 +203,7 @@ public class HeaderFooterPDF extends PdfPageEventHelper {
 
         // Línea divisoria del pie de página
         writer.getDirectContent().setLineWidth(Utilities.convertPointsToFloat(3));
-        writer.getDirectContent().setColorStroke(new BaseColor(71, 125, 175));
+        writer.getDirectContent().setColorStroke(new BaseColor(88, 62, 38));
         writer.getDirectContent().moveTo(document.leftMargin(), document.bottomMargin() + 5);
         writer.getDirectContent().lineTo(document.getPageSize().getWidth() - document.rightMargin(),
                 document.bottomMargin() + 5);

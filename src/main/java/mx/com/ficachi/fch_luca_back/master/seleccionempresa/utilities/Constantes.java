@@ -708,6 +708,8 @@ public final class Constantes {
     public static final String FECHA_DDMMYYYY= "dd-MM-yyyy";
     public static final String FECHA_DMMYYYY = "d-MM-yyyy";
     public static final String FECHA_JUNTA = "ddMMyyyy";
+    public static final String FECHA_MMYYYY= "MM-yyyy";
+    public static final String FECHA_MMMYYYY= "MMM-yyyy";
     public static final String FECHA_SMALLDATETIME = "dd-MMM-yyyy HH:mm:ss";
     public static final String FECHA_ZONA_MEXICO = "America/Mexico_City";
 
