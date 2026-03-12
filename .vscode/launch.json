@@ -7,31 +7,6 @@
       "request": "attach",
       "hostName": "localhost",
       "port": 5005
-    },
-    {
-      "type": "node",
-      "request": "attach",
-      "name": "Attach Node en Docker",
-      "address": "localhost",
-      "port": 9229,
-      "restart": true,
-      "localRoot": "${workspaceFolder}/src/main/resources",
-      "remoteRoot": "/app",
-      "skipFiles": [
-        "<node_internals>/**"
-      ]
-    },
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Debug Descarga_CFDIs_PortalSAT.js (local)",
-      "program": "${workspaceFolder}/src/main/resources/jsBot/Descarga_CFDIs_PortalSAT.js",
-      "cwd": "${workspaceFolder}",
-      "args": [],
-      "console": "integratedTerminal",
-      "skipFiles": [
-        "<node_internals>/**"
-      ]
     }
   ]
 }
