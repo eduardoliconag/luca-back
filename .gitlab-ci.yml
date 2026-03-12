@@ -1,35 +1,61 @@
 stages:
+
   - build
 
-variables:
-  DOCKER_HOST: tcp://docker:2375
-  DOCKER_TLS_CERTDIR: ""
+
 
 construir_imagen:
+
   stage: build
+
   image: docker:24.0.5
+
   services:
+
     - docker:24.0.5-dind
 
+ 
+
   before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    - docker buildx create --use
-    - docker buildx inspect --bootstrap
+
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+
 
   script:
-    - |
+
+    # Usamos REF_NAME para respetar mayúsculas y guiones bajos exactos
+
+   - |
+
       if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+
         TAG="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+
       else
+
         TAG="$CI_COMMIT_REF_NAME"
+
       fi
 
-      docker buildx build \
-        --platform linux/amd64,linux/arm64 \
-        -t "$CI_REGISTRY_IMAGE:$TAG" \
-        --push \
-        .
+      docker build -t "$CI_REGISTRY_IMAGE:$TAG" .
+
+      docker push "$CI_REGISTRY_IMAGE:$TAG"
+
+
+
+
 
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000"'
+
+    # CONDICIÓN 1: Se ejecuta al crear o actualizar un Merge Request
+
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+   
+
+    # CONDICIÓN 2: Se ejecuta SOLAMENTE cuando se crea una rama nueva
+
+    # (GitLab lo sabe porque el "commit previo" está vacío, representado por 40 ceros)
+
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BEFORE_SHA == "0000000000000000000000000000000000000000"
