@@ -14,6 +14,7 @@ public class NodeTree {
     public static final String SUPERIOR = "superior";
     public static final String HIJOS = "hijos";
     public static final String NIVEL = "nivel";
+    public static final String EN_USO = "en_uso";
 
     private NodeTree() {
         throw new IllegalStateException(CADENA_CLASEDEUTILERIA);
@@ -39,6 +40,7 @@ public class NodeTree {
          * Nivel en el que se encuentra el objeto en la BD.
          */
         int nivel;
+        Long enUso;
         /**
          * Lista que almacena los hijos o nodos que tengan como superior o padre al objeto actual.
          */
@@ -52,11 +54,12 @@ public class NodeTree {
          * @param nombre Nombre que posee el objeto en la BD.
          * @param nivel Nivel en el que se encuentra el objeto en la BD.
          */
-        public Node(int id, Integer idPadre, String nombre, int nivel) {
+        public Node(int id, Integer idPadre, String nombre, int nivel, Long enUso) {
             this.id = id;
             this.idPadre = idPadre;
             this.nombre = nombre;
             this.nivel = nivel;
+            this.enUso = enUso;
         }
 
         /**
@@ -67,6 +70,7 @@ public class NodeTree {
             map.put(ID, id);
             map.put(NOMBRE, nombre);
             map.put(NIVEL, nivel);
+            map.put(EN_USO, enUso);
             map.put(HIJOS, hijos.stream().map(Node::toMap).toList());
             return map;
         }
@@ -126,7 +130,8 @@ public class NodeTree {
                     (int) original.get(ID),
                     (Integer) original.get(SUPERIOR),
                     (String) original.get(NOMBRE),
-                    (int) original.get(NIVEL)
+                    (int) original.get(NIVEL),
+                    (Long) original.get(EN_USO)
             );
             listaResultante.add(nuevo);
         });

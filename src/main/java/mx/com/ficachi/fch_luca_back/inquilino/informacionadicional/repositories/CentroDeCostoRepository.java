@@ -71,11 +71,25 @@ public interface CentroDeCostoRepository  extends JpaRepository<CentroDeCosto, L
         WITH RECURSIVE descendientes AS (
             SELECT * FROM centros_de_costos WHERE id_centro_de_costo IN (:nodeIds)
             UNION ALL
-            SELECT c.* FROM centros_de_costos c
+            SELECT c.* FROM centros_de_costos cccDetalles
             JOIN descendientes d ON c.categoria_superior = d.id_centro_de_costo
         )
         SELECT id_centro_de_costo AS id, categoria_superior AS superior, nombre, nivel 
         FROM descendientes;
         """, nativeQuery = true)
     List<Map<String, Object>> obtenerDescendientes(@Param("nodeIds") List<Long> nodeIds);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        select distinct(dx.id_centro_de_costo) from detalles_xml dx where dx.id_dato_cfdi_xml = :idDato
+    """,nativeQuery = true)
+    List<Long> obtenerCentroDeCostosDetalles(@Param("idDato") Long idDato);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+                select cc.nombre from centros_de_costos cc where cc.id_centro_de_costo = :cc
+                    limit 1
+    """,nativeQuery = true)
+    String getNameByID(@Param("cc") Long cc);
+
 }

@@ -812,6 +812,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 }
             }
             FacturasDTO facturaDto = datosCFDIXMLRepository.findFacturaProjectionbyId(idFacturaAMostrar).toDto();
+            CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
+            List<Long> ccDetalles = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idFacturaAMostrar);
+            if(ccDetalles.size() > 1){
+                cc.setId(0L);
+                cc.setNombre("Varios...");
+            }else{
+                cc.setId(ccDetalles.get(0));
+                cc.setNombre(centroDeCostoRepository.getNameByID(ccDetalles.get(0)));
+            }
 
             if (!cacheTemporalRedis.existenCambiosCentroCostos()){
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
@@ -829,7 +838,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }else if (idCentroCosto > 0) {
                 nombreCentroCosto = detallesXMLRepository.findNombreCentroCosto(idCentroCosto);
             }
-            CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
+            cc = facturaDto.getCentroDeCostos();
             cc.setNombre(nombreCentroCosto);
             cc.setId(idCentroCosto);
             facturaDto.setCentroDeCostos(cc);

@@ -786,7 +786,7 @@ public class ArchivosDetallesXML {
 
             int filasDelGrupo = 1 + listaIncidencias.size();
 
-            if (filasEnHoja > 0 && filasEnHoja + filasDelGrupo > MAX_FILAS_POR_HOJA) {
+            if (filasEnHoja > 0 && filasEnHoja + filasDelGrupo > 500) {
                 currentSheet = workbook.createSheet("XML-" + sheetNum++);
                 rowNum = crearCabeceraDeHojaAgrupada(
                         currentSheet,
@@ -837,15 +837,9 @@ public class ArchivosDetallesXML {
             String archivo = incidenciaMap.get(CADENA_ARCHIVO);
             String rawIncidencia = incidenciaMap.get(CADENA_INCIDENCIA);
 
-            if (rawIncidencia == null) {
-                rawIncidencia = "";
-            }
-            if (rawIncidencia.startsWith(", ")) {
-                rawIncidencia = rawIncidencia.replaceFirst(",\\s*", "");
-            }
-            if (!rawIncidencia.isEmpty()) {
-                rawIncidencia = Character.toUpperCase(rawIncidencia.charAt(0)) + rawIncidencia.substring(1);
-            }
+            if (rawIncidencia.startsWith(", ")) rawIncidencia = rawIncidencia.replaceFirst(",\\s*", "");
+            if (!rawIncidencia.isEmpty()) rawIncidencia = Character.toUpperCase(rawIncidencia.charAt(0)) + rawIncidencia.substring(1);
+
             rawIncidencia = rawIncidencia.replaceAll("(?i)<strong>(.*?)</strong>", "$1");
             sb.append(incidenceIndex++).append(") ");
 
