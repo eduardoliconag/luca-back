@@ -2,7 +2,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identi
 
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
@@ -17,7 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
@@ -588,6 +586,22 @@ public class AdministradorDeCFDIs {
         return filename;
     }
 
+    @GetMapping("/consultar-incidencias-xml")
+    public ResponseEntity<?> obtenerIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio){
+        try{
+            Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, 0);
+            if(incidenciasData == null)
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+            List<String> listaIncidencias = generarArchivoPDF.formatearIncicencias((List<Map<String, Object>>) incidenciasData.get("Incidencia"));
+            incidenciasData.clear();
+            incidenciasData.put("listaIncidencias", listaIncidencias);
+
+            return ResponseEntity.ok().body(incidenciasData);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     /**
      * Metodo que lee los archivos subidos por el usuario o por el bot, guardados en la base de datos y el servidor para generar reportes de incidencias de los CFDI.
      * El usuario tiene la opción de descargar el reporte de uno o varios archivos en formato PDF, Excel o TXT.
@@ -699,7 +713,6 @@ public class AdministradorDeCFDIs {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-
 
 
 
