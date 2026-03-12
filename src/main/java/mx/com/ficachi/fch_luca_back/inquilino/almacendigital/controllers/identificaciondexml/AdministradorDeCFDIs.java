@@ -364,8 +364,8 @@ public class AdministradorDeCFDIs {
 
         try {
             // Obtener rutas de certificados y llaves
-            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc());
-            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc());
+            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc().toLowerCase());
+            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc().toLowerCase());
 
             // Crear el bot y obtener la respuesta
             respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud);
