@@ -66,7 +66,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String llave = CARACTER_VACIO;
         String cert = CARACTER_VACIO;
         int est;
-        String rfc = rfcEmpresa.toUpperCase();
+        String rfc = rfcEmpresa;
         if(idEmpresa != null){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
@@ -403,12 +403,13 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Ruta de trabajo
             String rutaCom = FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
+            String rfcActual = TenantContext.getCurrentRfc();
 
             // Configurar el proceso
             ProcessBuilder processBuilder = new ProcessBuilder(
                     CADENA_NODE, tempScript.getAbsolutePath(),
                     rutaCert, rutaKey, solicitud.getPassword(), solicitud.getYear(), solicitud.getMonth(),
-                    solicitud.getDiaInicio(), solicitud.getDiaFin(), rutaCom, botId, isMesCompleto, TenantContext.getCurrentRfc());
+                    solicitud.getDiaInicio(), solicitud.getDiaFin(), rutaCom, botId, isMesCompleto, rfcActual);
 
             processBuilder.environment().put(KEY_NODEPATH, RUTA_LIBRERIAS_NODE);
             processBuilder.directory(new File(RUTA_PROYECTO)); // Ruta base
@@ -630,6 +631,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String line;
         while ((line = errorReader.readLine()) != null) {
             logger.severe(line);
+
             if (line.startsWith("$")
                     || line.contains("$$$")
                     || line.toLowerCase().contains("execution context was destroyed")
@@ -639,7 +641,10 @@ public class ConexionSATImpl implements ConexionSAT{
 
                 errorBuilder = new StringBuilder(MENSAJE_ERROR_ERRORGENERAL);
                 break;
-            }else {
+            }else if(line.startsWith("Debugger listening")){
+                break;
+            }
+            else {
                 errorBuilder.append(line);
             }
         }

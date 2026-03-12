@@ -2,9 +2,12 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.AbonosValidator;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 
@@ -15,18 +18,26 @@ import org.springframework.stereotype.Service;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_EXITO;
 
+import java.math.BigDecimal;
+
 @Service
 public class AbonosServiceImpl implements AbonosService {
 
     private final AbonosRepository abonosRepository;
     private final AbonosValidator abonosValidator;
+    private final DetallesChequesRepository detallesChequesRepository;
     private final DetallesChequesService detallesChequesService;
+    private final ChequesRepository chequesRepository;
 
     public AbonosServiceImpl(AbonosRepository abonosRepository, AbonosValidator abonosValidator,
-            DetallesChequesService detallesChequesService) {
+            DetallesChequesRepository detallesChequesRepository,
+            DetallesChequesService detallesChequesService,
+            ChequesRepository chequesRepository) {
         this.abonosRepository = abonosRepository;
         this.abonosValidator = abonosValidator;
+        this.detallesChequesRepository = detallesChequesRepository;
         this.detallesChequesService = detallesChequesService;
+        this.chequesRepository = chequesRepository;
     }
 
     public RespuestaAPI<Abonos> obtenerAbono(Long idAbono) {
@@ -59,19 +70,32 @@ public class AbonosServiceImpl implements AbonosService {
     }
 
     @Override
-    public RespuestaAPI<Void> editarAbono(Abonos abono) {
-        //RespuestaAPI<Void> respuesta = abonosValidator.validarAltaAbono(nuevoAbono);
-        //if (respuesta.getEstatus() != 0) {
-        //    return respuesta;
-        //}
-//
-        //abonosRepository.save(abono);
+    public RespuestaAPI<Void> editarAbono(AltaAbonos abono) {
+        RespuestaAPI<Void> respuesta = abonosValidator.validarAltaAbono(abono);
+        if (respuesta.getEstatus() != 0) {
+            return respuesta;
+        }
+        Abonos abonoEditado = new Abonos();
+        abonoEditado.setIdAbono(abono.getIdAbono());
+        abonoEditado.setFechaAbono(abono.getFechaAbono());
+        abonoEditado.setImporte(abono.getImporte());
+        abonoEditado.setIdPersona(abono.getIdPersona());
+        abonoEditado.setConcepto(abono.getConcepto());
+        abonoEditado.setIdAnexoGeneral(abono.getIdAnexoGeneral());
+        abonosRepository.save(abonoEditado);
+
+        detallesChequesService.actualizarVinculacionCheque(abono, abono.getIdCheque());
         return new RespuestaAPI<>(MENSAJE_EXITO, null);
     }
 
     @Override
-    public RespuestaAPI<Void> cancelarAbono(Long idAbono) {
+    public RespuestaAPI<Void> eliminarAbono(Long idAbono, Long idCheque) {
+        detallesChequesRepository.desvincularAbono(idAbono);
+        abonosRepository.eliminarAbono(idAbono);
         
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(BigDecimal.ZERO) == 0 ? 3 : 2);
+
         return new RespuestaAPI<>(MENSAJE_EXITO, null);
     }
 

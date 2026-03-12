@@ -131,6 +131,36 @@ public class ReembolsoController {
 
     }
 
+    @PutMapping("/editar-abono")
+    @Transactional
+    public ResponseEntity<?> editarAbono(@RequestBody AltaAbonos abono){
+        RespuestaAPI<Void> estatus;
+        try {
+            estatus = abonosService.editarAbono(abono);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @DeleteMapping("/eliminar-abono")
+    @Transactional
+    public ResponseEntity<?> eliminarAbono(@RequestParam Long idAbono, @RequestParam Long idCheque){
+        RespuestaAPI<Void> estatus;
+        try{
+            estatus = abonosService.eliminarAbono(idAbono, idCheque);
+            return ResponseEntity.ok().body(estatus);
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
     @PostMapping("/alta-personas")
     @Transactional
     public ResponseEntity<?> altaPersonas(@RequestBody PersonaDTO nuevaPersona){
@@ -179,9 +209,12 @@ public class ReembolsoController {
     }
 
     @PostMapping("/obtener-emisores")
-    public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, String> nombre){
+    public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, Object> params){
         try{
-            return ResponseEntity.ok(personasService.obtenerEmisores(nombre.get("nombre"), nombre.get("rfc")));
+            Integer page = (Integer) params.get("page");
+            String nombre = (String) params.get("nombre");
+            String rfc = (String) params.get("rfc");
+            return ResponseEntity.ok(personasService.obtenerEmisores(nombre, rfc, page));
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }

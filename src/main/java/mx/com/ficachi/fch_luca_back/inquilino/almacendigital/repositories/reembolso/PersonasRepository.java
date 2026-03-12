@@ -3,8 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reemb
 import io.lettuce.core.dynamic.annotation.Param;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Personas;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -23,5 +23,5 @@ public interface PersonasRepository extends JpaRepository<Personas, Long> {
     @Query(value = """
              SELECT * FROM personas WHERE nombre LIKE CONCAT('%', :nombre, '%') OR rfc = CONCAT('%', :rfc, '%')
             """, nativeQuery = true)
-    List<Personas> obtenerPersonasPorNombre(@Param("nombre") String nombre, @Param("rfc") String rfc);
+    Page<Personas> obtenerPersonasPorNombre(@Param("nombre") String nombre, @Param("rfc") String rfc, Pageable pageable);
 }
