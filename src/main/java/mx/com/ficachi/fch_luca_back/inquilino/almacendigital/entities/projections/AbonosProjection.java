@@ -3,6 +3,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projectio
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AbonosManualesDTO;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public interface AbonosProjection {
 
@@ -11,6 +12,7 @@ public interface AbonosProjection {
     String getConcepto();
     BigDecimal getImporte();
     Long getIdAnexoGeneral();
+    LocalDateTime getFechaReembolso();
 
     default AbonosManualesDTO toDto() {
         return new AbonosManualesDTO(
