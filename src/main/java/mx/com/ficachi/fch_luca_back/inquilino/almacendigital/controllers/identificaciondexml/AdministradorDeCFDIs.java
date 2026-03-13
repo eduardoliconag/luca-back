@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identi
 
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
@@ -40,6 +41,7 @@ public class AdministradorDeCFDIs {
     private final EmpresaRepository empresaRepo;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final ArchivosDetallesXML archivosDetallesXML;
+    private final DatosCFDIXMLRepository datosCFDIXMLRepo;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
 
@@ -50,12 +52,14 @@ public class AdministradorDeCFDIs {
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
-                                ArchivosDetallesXML archivosDetallesXML) {
+                                ArchivosDetallesXML archivosDetallesXML,
+                                DatosCFDIXMLRepository datosCFDIXMLRepo) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
         this.generarArchivoPDF = generarArchivoPDF;
         this.archivosDetallesXML = archivosDetallesXML;
+        this.datosCFDIXMLRepo = datosCFDIXMLRepo;
     }
 
     /**
@@ -512,7 +516,7 @@ public class AdministradorDeCFDIs {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(false, null, null, null);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = "incidencias" + ".pdf";
+                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + ".pdf";
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
@@ -550,12 +554,11 @@ public class AdministradorDeCFDIs {
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
 
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_TXT;
-                    filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_TXT);
-                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, filename);
+                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + EXTENSION_TXT;
+                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
 
                     return ResponseEntity.ok()
-                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")
+                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + fileName + "\"")
                             .contentType(MediaType.parseMediaType("text/plain"))
                             .body(txtByteArray);
 
@@ -620,14 +623,14 @@ public class AdministradorDeCFDIs {
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, tipoReporte);
             if(incidenciasData == null)
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+            String serieFolio = datosCFDIXMLRepo.obtenerSerieFolio(idDetalleXML);
 
             switch (tipoReporte) {
                 case 1: {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(true, periodo, ejercicio, idDetalleXML);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = TenantContext.getCurrentRfc().toUpperCase();
-                    fileName = "ReporteXML_" + fileName + ".pdf";
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
@@ -638,7 +641,7 @@ public class AdministradorDeCFDIs {
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 
                     ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
-                    String fileName = (String) resultado.get(FILE_NAME);
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
                     MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
 
                     // Convertir ByteArrayInputStream a byte[]
@@ -661,10 +664,10 @@ public class AdministradorDeCFDIs {
                     int bytesRead = txtBytes.read(txtByteArray);
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = "ReporteXML_" + TenantContext.getCurrentRfc().toUpperCase() + EXTENSION_TXT;
-                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, filename);
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
+                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     return ResponseEntity.ok()
-                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")
+                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + fileName + "\"")
                             .contentType(MediaType.parseMediaType("text/plain"))
                             .body(txtByteArray);
 
