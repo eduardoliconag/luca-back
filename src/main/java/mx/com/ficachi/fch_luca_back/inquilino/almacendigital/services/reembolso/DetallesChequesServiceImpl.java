@@ -141,8 +141,8 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
     }
 
     @Override
-    public RespuestaAPI<Void> desvincularChequesConXML(Long idXML, Long idCheque) {
-        detallesChequesRepository.desvincularChequesConXML(idXML);
+    public RespuestaAPI<Void> desvincularChequesConXML(List<Long> idXMLs, Long idCheque) {
+        detallesChequesRepository.desvincularChequesConXML(idXMLs);
         BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
         chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(BigDecimal.ZERO) == 0 ? 3 : 2);
         return new RespuestaAPI<>(null, null);
