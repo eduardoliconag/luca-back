@@ -29,14 +29,27 @@ WORKDIR $APP_HOME
 COPY --from=builder /build/app.jar ./app.jar
 # Script del bot (desde resources)
 COPY --from=builder /build/src/main/resources/jsBot ./jsBot
+
 # Puppeteer usa Chromium del sistema
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+# CAMBIO AQUÍ: Instalación en una carpeta segura (fuera de /app)
+RUN mkdir -p /puppeteer-env
+WORKDIR /puppeteer-env
 RUN npm init -y && npm install puppeteer --save
+
+# Volvemos a la carpeta de trabajo del backend
+WORKDIR $APP_HOME
+
 # Carpeta de descargas del bot
 RUN mkdir -p /srv/luca_files && chmod 1777 /srv/luca_files
+
+# CAMBIO AQUÍ: Actualizamos las rutas a la carpeta segura
+ENV NODE_PATH=/puppeteer-env/node_modules
+ENV APP_NODE_MODULES=/puppeteer-env/node_modules
+
 # Rutas para el backend
-ENV APP_NODE_MODULES=$APP_HOME/node_modules
 ENV PUPPETEER_HEADLESS=true
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]

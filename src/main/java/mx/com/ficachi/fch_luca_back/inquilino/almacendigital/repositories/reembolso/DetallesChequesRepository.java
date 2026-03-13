@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reemb
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.TotalDetallesChequesProjection;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -32,9 +34,9 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
     @Transactional
     @Modifying
     @Query(value = """
-        DELETE FROM detalles_cheques dc WHERE id_dato_cfdi_xml = :idDatoCfdiXml
+        DELETE FROM detalles_cheques dc WHERE id_dato_cfdi_xml IN (:idDatoCfdiXmls)
     """, nativeQuery = true)
-    void desvincularChequesConXML(@Param("idDatoCfdiXml") Long idDatoCfdiXml);
+    void desvincularChequesConXML(@Param("idDatoCfdiXmls") List<Long> idDatoCfdiXmls);
 
     @Transactional(readOnly = true)
     @Query(value = """
