@@ -816,7 +816,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             List<Long> ccDetalles = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idFacturaAMostrar);
             if(ccDetalles.size() > 1){
                 cc.setId(0L);
-                cc.setNombre("Varios...");
+                cc.setNombre(CADENA_VARIOS);
             }else{
                 cc.setId(ccDetalles.get(0));
                 cc.setNombre(centroDeCostoRepository.getNameByID(ccDetalles.get(0)));
