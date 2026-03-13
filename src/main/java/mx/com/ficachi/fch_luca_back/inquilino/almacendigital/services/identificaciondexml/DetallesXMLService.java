@@ -34,7 +34,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> getFacturaConProductoPaginado(Long idDatoXML, Integer pagina, String filtroProducto);
 
-    Map<String, Object> getDetalleFacturaPaginado(Long idDetalleXML, boolean izquierda, boolean derecha);
+    Map<String, Object> getDetalleFacturaPaginado(Long idDetalleXML, boolean izquierda, boolean derecha, boolean reembolso);
 
     Map<String, Object> getDetalleFacturaPaginadoV2(List<Long> idFacturas);
 
