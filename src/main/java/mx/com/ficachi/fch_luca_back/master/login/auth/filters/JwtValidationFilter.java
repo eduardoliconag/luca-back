@@ -122,12 +122,37 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     private boolean sesionActivaEnRedis(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
                                         boolean sesionActiva, boolean tempIgualRedis, String correo) throws IOException, ServletException {
         if (sesionActiva && tempIgualRedis) {
+            renovarCookiesSiPresentes(request, response);
             autenticarUsuario(correo);
             TenantContext.setCurrentUserByCorreo(correo);
             chain.doFilter(request, response);
             return true;
         }
         return false;
+    }
+
+    /**
+     * Reenvía las cookies MAIN, FUSION, UUID y TEMP_TOKEN con el mismo valor y TTL, para que el navegador
+     * renueve su fecha de expiración (sliding). Así, mientras el usuario haga requests, las cookies no mueren
+     * y no se depende de un contador en el front para llamar reconexión.
+     */
+    private void renovarCookiesSiPresentes(HttpServletRequest request, HttpServletResponse response) {
+        String main = SessionService.getCookieValue(request, TOKEN_MAIN);
+        String fusion = SessionService.getCookieValue(request, TOKEN_FUSION);
+        String uuid = SessionService.getCookieValue(request, CADENA_UUID);
+        String temp = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        if (main != null && !main.isBlank()) {
+            SessionService.setCookie(response, TOKEN_MAIN, main, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        }
+        if (fusion != null && !fusion.isBlank()) {
+            SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        }
+        if (uuid != null && !uuid.isBlank()) {
+            SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        }
+        if (temp != null && !temp.isBlank()) {
+            SessionService.setCookie(response, TOKEN_TEMPORAL, temp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+        }
     }
 
     public static String obtenerCorreoSinUUID(Claims claims) {
