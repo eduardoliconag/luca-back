@@ -782,7 +782,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @return
      */
     @Override
-    public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha) {
+    public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha, boolean reembolso) {
         if (idFacturaActual == null || idFacturaActual == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "ID de factura vacío");
         }
@@ -792,7 +792,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             logger.log(Level.INFO, "LISTA PROCESADA: {0}", listaFacturasMaestra);
 
             int indexActual = listaFacturasMaestra.indexOf(idFacturaActual);
-            if (indexActual == -1) {
+            if (indexActual == -1 && !reembolso) {
                 return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
             }
 

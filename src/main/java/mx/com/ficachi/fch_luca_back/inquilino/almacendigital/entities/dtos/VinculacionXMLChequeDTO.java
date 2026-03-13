@@ -15,6 +15,6 @@ public class VinculacionXMLChequeDTO {
 
     private List<Long> idXMLs;
     private Long idCheque;
-    private boolean vincular;
+    private boolean vincular = true;
 
 }
