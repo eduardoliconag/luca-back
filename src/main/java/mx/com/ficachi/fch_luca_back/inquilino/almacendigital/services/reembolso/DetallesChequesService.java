@@ -21,5 +21,5 @@ public interface DetallesChequesService {
 
     TotalDetallesChequesProjection getTotalDetallesCheques(Long idCheque);
 
-    RespuestaAPI<Void> desvincularChequesConXML(List<Long> idXMLs, Long idCheque);
+    RespuestaAPI<Void> desvincularChequesConXML(List<Long> idXMLs, Long idCheque, boolean todos);
 }

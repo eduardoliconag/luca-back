@@ -81,7 +81,7 @@ public class ArchivoServiceImpl implements ArchivoService{
             return body;
         }
 
-        String rutaCompleta = obtenerRuta(TenantContext.getCurrentRfc(), name, carpeta);
+        String rutaCompleta = obtenerRuta(TenantContext.getCurrentRfc().toLowerCase(), name, carpeta);
         body = FilesPath.saveFile(inputStream, rutaCompleta, true);
         if(body.getInt(KEY_ESTATUS) != CODIGO_EXITO) {
             return body;

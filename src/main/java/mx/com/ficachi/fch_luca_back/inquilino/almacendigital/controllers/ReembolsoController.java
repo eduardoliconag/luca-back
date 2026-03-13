@@ -181,10 +181,7 @@ public class ReembolsoController {
     public ResponseEntity<?> vincularChequesConXML(@RequestBody VinculacionXMLChequeDTO vinculacionXMLChequeDTO) {
         RespuestaAPI<Void> estatus;
         try{
-            estatus = vinculacionXMLChequeDTO.isVincular() 
-                ? detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque()) 
-                : detallesChequesService.desvincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque());
-
+            estatus = detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque());
             if(estatus.getEstatus() == 0){
                 return ResponseEntity.ok().body(estatus);
             }else{
@@ -201,9 +198,7 @@ public class ReembolsoController {
     public ResponseEntity<?> desvincularChequesConXML(@RequestBody VinculacionXMLChequeDTO vinculacionXMLChequeDTO) {
         RespuestaAPI<Void> estatus;
         try{
-            estatus = vinculacionXMLChequeDTO.isVincular() 
-                ? detallesChequesService.vincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque()) 
-                : detallesChequesService.desvincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque());
+            estatus = detallesChequesService.desvincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque(), vinculacionXMLChequeDTO.isTodos());
             return ResponseEntity.ok().body(estatus);
         } catch (Exception e){
             estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
