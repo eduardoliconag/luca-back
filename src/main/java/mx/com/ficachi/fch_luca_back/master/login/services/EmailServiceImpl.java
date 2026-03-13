@@ -2,6 +2,9 @@ package mx.com.ficachi.fch_luca_back.master.login.services;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeUtility;
+
+import java.io.UnsupportedEncodingException;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.configuration.SessionNotifier;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
@@ -55,6 +58,19 @@ public class EmailServiceImpl implements EmailService {
     }
 
     /**
+     * Codifica el asunto del correo en UTF-8 para que acentos y caracteres especiales (á, é, ñ, etc.)
+     * se muestren correctamente en todos los clientes de correo.
+     */
+    private static String encodeSubject(String subject) {
+        if (subject == null || subject.isBlank()) return subject;
+        try {
+            return MimeUtility.encodeText(subject, "UTF-8", "B");
+        } catch (UnsupportedEncodingException e) {
+            return subject;
+        }
+    }
+
+    /**
      * Se encarga de generar un codigo de verificación para recuperar una cuenta y este mismo se le envia al asignado
      * como destinatario por medio de un correo, siempre y cuando pase todas las validaciones.
      *
@@ -90,7 +106,8 @@ public class EmailServiceImpl implements EmailService {
 
                 helper.setFrom(sender); // Remitente
                 helper.setTo(destinatario); // Destinatario
-                mailMessage.setSubject("Recuperación de contraseña en <Strong>Luca</Strong> – Código de verificación"); // Asunto
+                // Asunto con acentos: se setea como header ya codificado para que JavaMail no lo vuelva a codificar en ASCII
+                mailMessage.setHeader("Subject", encodeSubject("Recuperación de contraseña en Luca – Código de verificación"));
 
                 String htmlContent = templateEngine.process(CORREO_PLANTILLA_RECUPERACION, context); // Uso de template
                 helper.setText(htmlContent, true);
@@ -141,7 +158,7 @@ public class EmailServiceImpl implements EmailService {
 
             helper.setFrom(sender); // Remitente
             helper.setTo(destinatario); // Destinatario
-            mailMessage.setSubject("Activación de cuenta en Luca"); // Asunto
+            mailMessage.setHeader("Subject", encodeSubject("Activación de cuenta en Luca"));
 
             String htmlContent = templateEngine.process("correoNuevoUsuario.html", context); // Uso de template
             helper.setText(htmlContent, true);
