@@ -29,6 +29,18 @@ const todoElMes = args[9] === "true";
 const resultados = {descargados: 0, isForDay: 1, diaOrPag: 0, totalPag: 0};
 const limiteDePaginas = 20;
 
+
+/** Devuelve el número de días del mes (1-12); considera año bisiesto en febrero. */
+function diasEnMes(anio, mes) {
+    const m = Number(mes);
+    if (m === 2) {
+        const esBisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+        return esBisiesto ? 29 : 28;
+    }
+    if ([4, 6, 9, 11].includes(m)) return 30;
+    return 31;
+}
+
 async function main() {
     const { browser, page } = await iniciarNavegador();
 
@@ -41,16 +53,46 @@ async function main() {
         await subirArchivoConBoton(page, '#btnPrivateKey', '#filePrivateKey', rutaLlave);
         await comprobarRFC(page, '#rfc', 3000);
         await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
-        await elementoClick(page, '#submit', 5000, 1000, '#ctl00_MainContent_UpnlBusqueda', '#divError');
-        await verificarErroresInternos(page)
-        await verificarCredenciales(page)
-        await verificarBloqueoSesionAntesDeClick(page)
+        await enviarFormularioEfirma(page);
+        await esperarPaginaEstable(page, 3000);
+        await verificarErroresInternos(page);
+        await verificarCredenciales(page);
+        await verificarBloqueoSesionAntesDeClick(page);
         await elementoClick(page, 'a[title="Facturas Recibidas"]', 5000);
         await elementoClick(page, '#ctl00_MainContent_RdoFechas', 5000);
-        await seleccionarOpcion(page, '#DdlAnio', selectedYear, 1000, 1000);
-        await seleccionarOpcion(page, '#ctl00_MainContent_CldFecha_DdlMes', selectedMonth, 1000, 1000);
-        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
-        await seleccionarDia(page, '#ctl00_MainContent_CldFecha_DdlDia', diaInicio, diaFin);
+        await seleccionarOpcion(page, '#DdlAnio', selectedYear, 2000, 2000);
+        await page.waitForFunction(() => {
+                const select = document.querySelector('#ctl00_MainContent_CldFecha_DdlMes');
+                return select && select.options.length > 1;
+        }, { timeout: 10000 });
+
+    await seleccionarOpcion(page, '#ctl00_MainContent_CldFecha_DdlMes', selectedMonth, 2000, 2000);
+        const selectorDia = '#ctl00_MainContent_CldFecha_DdlDia';
+        const anioNum = parseInt(selectedYear, 10) || new Date().getFullYear();
+        const mesNum = parseInt(selectedMonth, 10) || 1;
+        const maxDia = diasEnMes(anioNum, mesNum);
+        const diaInicioNum = Math.max(1, Math.min(parseInt(diaInicio, 10) || 1, maxDia));
+        const diaFinNum = Math.max(diaInicioNum, Math.min(parseInt(diaFin, 10) || 31, maxDia));
+        for (let intento = 0; intento < 3; intento++) {
+            await page.waitForSelector(selectorDia, { timeout: 5000 }).catch(() => null);
+            await new Promise(r => setTimeout(r, 600 + intento * 500));
+            const listo = await page.evaluate(sel => {
+                const select = document.querySelector(sel);
+                if (!select) return false;
+                const opts = [...select.options].filter(o => o.value && o.value.length > 0);
+                return opts.length > 0;
+            }, selectorDia);
+            if (listo) break;
+            await page.evaluate(selector => {
+                const el = document.querySelector(selector);
+                if (el) el.dispatchEvent(new Event('change', { bubbles: true }));
+            }, '#ctl00_MainContent_CldFecha_DdlMes');
+            await new Promise(r => setTimeout(r, 1000));
+        }
+        await new Promise(r => setTimeout(r, 500));
+        await seleccionarOpcion(page, selectorDia, String(diaInicioNum).padStart(2, '0'), 5000, 1500);
+        await clicBuscarCFDI(page);
+        await seleccionarDia(page, selectorDia, diaInicioNum, diaFinNum);
     } catch (error) {
         console.error(error);
         console.log(JSON.stringify(resultados));
@@ -78,7 +120,7 @@ async function main() {
  * 📌 Nota: `headless: false` permite ver la interacción en tiempo real.
  */
 async function iniciarNavegador() {
-    const headless = process.env.PUPPETEER_HEADLESS === 'true' || process.platform !== 'win32';
+    const headless = process.env.PUPPETEER_HEADLESS === 'false' || process.platform !== 'win32';
     const launchOpts = {
         headless,
         args: [
@@ -96,6 +138,7 @@ async function iniciarNavegador() {
 
     // Crea una nueva pestaña en el navegador
     const page = await browser.newPage();
+    await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     await page.setViewport({ width: 1080, height: 1024 }); // Define el tamaño de la ventana para evitar cambios inesperados en la UI
 
     // Crea una sesión del protocolo Chrome DevTools (CDP) para configurar opciones avanzadas
@@ -210,6 +253,82 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
 }
 
 /**
+ * Clic robusto en el botón "Buscar CFDI". La página del SAT es sensible: se hace scroll al elemento,
+ * se espera a que esté habilitado, se disparan eventos y se usa reintento por si el primer clic no responde.
+ *
+ * @param {import('puppeteer').Page} page - Instancia de la página.
+ * @param {number} [reintentos=3] - Número de intentos de clic.
+ */
+async function clicBuscarCFDI(page, reintentos = 3) {
+    const selector = '#ctl00_MainContent_BtnBusqueda';
+    for (let i = 0; i < reintentos; i++) {
+        try {
+            await page.waitForSelector(selector, { timeout: 8000 });
+            await page.evaluate(selector => {
+                const btn = document.querySelector(selector);
+                if (btn) {
+                    btn.scrollIntoView({ behavior: 'instant', block: 'center' });
+                }
+            }, selector);
+            await new Promise(r => setTimeout(r, 400));
+            const estaHabilitado = await page.evaluate(selector => {
+                const btn = document.querySelector(selector);
+                return btn && !btn.disabled && window.getComputedStyle(btn).visibility !== 'hidden';
+            }, selector);
+            if (!estaHabilitado) {
+                await new Promise(r => setTimeout(r, 800));
+            }
+            await page.evaluate(selector => {
+                const btn = document.querySelector(selector);
+                if (btn) {
+                    btn.focus();
+                    btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+                }
+            }, selector);
+            await new Promise(r => setTimeout(r, 2000));
+            const tablaOResultado = await page.$('#ctl00_MainContent_UpnlBusqueda table, #ctl00_MainContent_UpdatePanel1, .GridStyle, [id*="GridView"]');
+            if (tablaOResultado) return;
+            await new Promise(r => setTimeout(r, 2500));
+        } catch (e) {
+            if (i === reintentos - 1) {
+                console.error("$$$ No se pudo ejecutar la b\u00FAsqueda CFDI. Compruebe que A\u00F1o, Mes y D\u00EDa est\u00E9n seleccionados.");
+                throw e;
+            }
+            await new Promise(r => setTimeout(r, 1200));
+        }
+    }
+}
+
+/**
+ * Envía el formulario de e.firma (Enviar) con pausa previa y espera de navegación
+ * para reducir errores 500 del servidor del SAT.
+ */
+async function enviarFormularioEfirma(page) {
+    const selectorBoton = '#submit';
+    await page.waitForSelector(selectorBoton, { timeout: 8000 });
+    await new Promise(r => setTimeout(r, 4000));
+    const navPromise = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
+    await page.evaluate(sel => {
+        const btn = document.querySelector(sel);
+        if (btn) {
+            btn.scrollIntoView({ behavior: 'instant', block: 'center' });
+            btn.focus();
+            btn.click();
+        }
+    }, selectorBoton);
+    await navPromise;
+    try {
+        await page.waitForSelector('#ctl00_MainContent_UpnlBusqueda', { timeout: 15000 });
+    } catch (_) {
+        const bodyText = await evaluateConReintento(page, () => document.body ? document.body.innerText : '').catch(() => '');
+        if (esPaginaErrorServidor(bodyText)) {
+            console.error("El portal del SAT respondi\u00F3 con un error del servidor (Runtime Error / 500). Es un fallo del lado del SAT. Intente de nuevo en unos minutos o m\u00E1s tarde.");
+            process.exit();
+        }
+    }
+}
+
+/**
  * Verifica si existe un mensaje de bloqueo por exceso de sesiones.
  * Si lo detecta, lanza una excepción antes de continuar con el flujo.
  *
@@ -217,7 +336,7 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
  * @throws {Error} Si se encuentra el mensaje de bloqueo del SAT.
  */
 async function verificarBloqueoSesionAntesDeClick(page) {
-    const mensajeBloqueo = await page.evaluate(() => {
+    const mensajeBloqueo = await evaluateConReintento(page, () => {
         const posiblesMensajes = Array.from(document.querySelectorAll('div, span, p'))
             .map(el => el.innerText.trim())
             .filter(texto => texto.includes('Se ha alcanzado la cantidad m\u00E1xima de sesiones permitidas'));
@@ -233,22 +352,52 @@ async function verificarBloqueoSesionAntesDeClick(page) {
 }
 
 /**
+ * Espera a que la página esté estable tras una navegación (evita "Execution context was destroyed").
+ */
+async function esperarPaginaEstable(page, ms = 3000) {
+    try {
+        await page.waitForFunction(() => document.readyState === 'complete', { timeout: 10000 });
+    } catch (_) { /* ignorar */ }
+    await new Promise(r => setTimeout(r, ms));
+}
+
+/**
+ * Ejecuta page.evaluate con reintentos si el contexto se destruye por una navegación.
+ */
+async function evaluateConReintento(page, pageFunction, maxReintentos = 3) {
+    for (let i = 0; i < maxReintentos; i++) {
+        try {
+            return await page.evaluate(pageFunction);
+        } catch (e) {
+            const msg = e && e.message ? e.message : '';
+            if (i === maxReintentos - 1 || !msg.includes('Execution context was destroyed')) throw e;
+            await new Promise(r => setTimeout(r, 2000));
+        }
+    }
+}
+
+/**
  * Verifica si existe un mensaje generado por un error interno.
  * Si lo detecta, lanza una excepción antes de continuar con el flujo.
  *
  * @param {import('puppeteer').Page} page - Instancia de la página.
  * @throws {Error} Si se encuentra el mensaje de error por parte del SAT.
  */
-async function verificarErroresInternos(page) {
-await new Promise(resolve => setTimeout(resolve, 2000));
- const mensajeBloqueo = await page.evaluate(() => {
-        const bodyText = document.body?.innerText || '';
-        return bodyText.includes('Error: HTTP 500 Internal Server Error') ? 'HTTP 500 Internal Server Error' : null;
-    });
+function esPaginaErrorServidor(bodyText) {
+    if (!bodyText) return false;
+    const t = bodyText.toLowerCase();
+    return t.includes('server error in') ||
+           t.includes("runtime error") ||
+           t.includes('error: http 500') ||
+           t.includes('error 500') ||
+           t.includes("an exception occurred while processing your request");
+}
 
-    if (mensajeBloqueo && mensajeBloqueo != null) {
-        //throw new Error(`Ha ocurrido un error con el portal: HTTP 500 Internal Server Error`);
-        console.error("Error en el portal. Int\u00E9ntelo nuevamente m\u00E1s tarde.");
+async function verificarErroresInternos(page) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    const bodyText = await evaluateConReintento(page, () => document.body ? document.body.innerText : '').catch(() => '');
+    if (esPaginaErrorServidor(bodyText)) {
+        console.error("El portal del SAT respondi\u00F3 con un error del servidor (Runtime Error / 500). Es un fallo del lado del SAT. Intente de nuevo en unos minutos o m\u00E1s tarde.");
         process.exit();
     }
 }
@@ -276,26 +425,19 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 5000) {
 }
 
 /**
- * Simula el flujo de "abrir explorador" del portal: hace clic en el botón que
- * dispara la selección de archivo y luego sube el archivo al input. Así el sitio
- * ejecuta sus listeners (p. ej. para extraer el RFC del .cer) como en uso real.
- * Funciona en Docker/headless porque no se abre diálogo real, solo se dispara el
- * mismo flujo DOM y después se inyecta el archivo vía Puppeteer.
+ * Sube el archivo al input type=file SIN hacer clic en "Buscar", para que no se abra
+ * el explorador de archivos del sistema (que se queda abierto y bloquea las descargas).
+ * Se inyecta el archivo y se disparan change/input para que el portal procese el .cer/.key.
  *
  * @param {import('puppeteer').Page} page - Página de Puppeteer.
- * @param {string} selectorBoton - Selector del botón (ej. #btnCertificate, #btnPrivateKey).
- * @param {string} selectorInput - Selector del input type=file.
+ * @param {string} selectorBoton - No se usa (se mantiene por compatibilidad de firma).
+ * @param {string} selectorInput - Selector del input type=file (#fileCertificate, #filePrivateKey).
  * @param {string} rutaArchivo - Ruta absoluta del archivo a subir.
  * @param {number} [timeout=5000] - Tiempo máximo de espera en milisegundos.
  */
 async function subirArchivoConBoton(page, selectorBoton, selectorInput, rutaArchivo, timeout = 5000) {
     try {
         const inputFile = await page.waitForSelector(selectorInput, { timeout });
-        const boton = await page.$(selectorBoton);
-        if (boton) {
-            await boton.click();
-            await new Promise(r => setTimeout(r, 300));
-        }
         await inputFile.uploadFile(rutaArchivo);
         await page.evaluate(selector => {
             const input = document.querySelector(selector);
@@ -304,7 +446,7 @@ async function subirArchivoConBoton(page, selectorBoton, selectorInput, rutaArch
                 input.dispatchEvent(new Event('input', { bubbles: true }));
             }
         }, selectorInput);
-        await new Promise(r => setTimeout(r, 400));
+        await new Promise(r => setTimeout(r, 800));
         return true;
     } catch (error) {
         console.error("Error al cargar los archivos .cer y .key. Int\u00E9ntelo nuevamente.");
@@ -366,21 +508,28 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
             }
         }, selector);
 
-        // Verificar si el valor existe dentro de las opciones del `<select>`
-        const existeOpcion = await page.evaluate((selector, valor) => {
-            const select = document.querySelector(selector);
-            if (!select) return false; // Validación extra en caso de que no exista el selector
-            return [...select.options].some(opt => opt.value === valor);
-        }, selector, valor);
+        // El SAT a veces usa "1","2"... y en config usamos "01","02"... Normalizar: probar con y sin cero a la izquierda.
+        const valorSinCero = /^\d+$/.test(valor) ? String(parseInt(valor, 10)) : valor;
+        const valorConCero = /^\d+$/.test(valor) && valor.length <= 2 ? valor.padStart(2, '0') : valor;
+        const valoresAProbar = [valor, valorSinCero, valorConCero].filter((v, i, a) => a.indexOf(v) === i);
 
-        if (!existeOpcion) {
-            //throw new Error(`El valor ${valor} no está disponible en ${selector}.`);
-            console.error("$$$ El valor " + valor + " no est\u00E1 disponible en " + selector + ".");
+        const valorEnPagina = await page.evaluate((selector, valores) => {
+            const select = document.querySelector(selector);
+            if (!select) return null;
+            const opts = [...select.options];
+            for (const v of valores) {
+                if (opts.some(opt => opt.value === v)) return v;
+            }
+            return null;
+        }, selector, valoresAProbar);
+
+        if (valorEnPagina === null) {
+            console.error("$$$ El valor " + valor + " no est\u00E1 disponible en " + selector + ". Valores del dropdown: use 1-12 para mes, 1-31 para d\u00EDa (con o sin cero).");
             process.exit();
         }
 
-        // Seleccionar la opción dentro del `<select>`
-        await page.select(selector, valor);
+        // Seleccionar la opción dentro del `<select>` con el valor que sí tiene la página
+        await page.select(selector, valorEnPagina);
         // console.log(`(${botId}) ✅ Se seleccionó "${valor}" en ${selector}.`);
 
         // Disparar manualmente un evento de cambio para asegurar la actualización en la página
@@ -448,7 +597,7 @@ async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
         let valor = String(actual).padStart(2, '0');
 
         await seleccionarOpcion(page, selector, valor);
-        await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
+        await clicBuscarCFDI(page);
         resultados.diaOrPag = actual;
         await buscarbotonesDeDescarga(page, `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}`);
         console.log(JSON.stringify(resultados));
@@ -488,8 +637,7 @@ async function verificarLimiteDescargasSAT(page) {
 }
 
 async function verificarCredenciales(page) {
-    //await new Promise(resolve => setTimeout(resolve, 1000));
-    const mensajeLimite = await page.evaluate(() => {
+    const mensajeLimite = await evaluateConReintento(page, () => {
         const elementos = Array.from(document.querySelectorAll('div, span, p'));
         return elementos.map(el => el.innerText.trim())
             .find(texto =>
@@ -498,7 +646,6 @@ async function verificarCredenciales(page) {
     });
 
     if (mensajeLimite) {
-        //throw new Error(`Se ha alcanzado el limite de 2,000 descargas por día`);
         console.error("Certificado, clave privada o contrase\u00F1a de clave privada inv\u00E1lidos. Int\u00E9ntelo nuevamente.");
         process.exit();
     }
@@ -567,18 +714,17 @@ async function buscarbotonesDeDescarga(page, cadena) {
     if (botones.length > 0) {
         
         for (const boton of botones) {
-         try{
-            // Hacer clic en cada botón de descarga
-            await page.evaluate(el => el.click(), boton);
-
-            await verificarLimiteDescargasSAT(page);
-            // Esperar a que se complete la descarga antes de continuar
-            await esperarDescarga(downloadPath);
-
-            // Pequeño retraso entre descargas para evitar saturación
-            await new Promise(r => setTimeout(r, 250));
-            }catch(error){
-                console.error('$$$ Error inesperado: ' + error)
+            try {
+                await verificarLimiteDescargasSAT(page);
+                await page.evaluate(el => el.click(), boton);
+                await new Promise(r => setTimeout(r, 600));
+                await esperarDescarga(downloadPath);
+                await new Promise(r => setTimeout(r, 400));
+            } catch (error) {
+                const msg = error && error.message ? error.message : String(error);
+                if (!msg.includes('Tiempo de espera agotado')) {
+                    console.error('$$$ Error inesperado:', msg);
+                }
             }
         }
         // console.log(`(${botId})  ✅ Se encontraron ${botones.length} CFDIs en la ${cadena}.`);
@@ -610,25 +756,40 @@ async function buscarbotonesDeDescarga(page, cadena) {
         });
     });
 }*/
-function esperarDescarga(downloadPath, timeout = 10000) {
+/**
+ * Espera a que aparezca un archivo nuevo en downloadPath (no .crdownload).
+ * Solo cuenta archivos que no existían al iniciar, para no confundir con descargas anteriores.
+ */
+function esperarDescarga(downloadPath, timeout = 25000) {
+    const archivosIniciales = new Set();
+    try {
+        if (fs.existsSync(downloadPath)) {
+            fs.readdirSync(downloadPath).forEach(name => archivosIniciales.add(name));
+        }
+    } catch (_) { /* carpeta no existe aún */ }
+
+    const inicio = Date.now();
     return new Promise((resolve, reject) => {
-        const inicio = Date.now();
-
         const interval = setInterval(() => {
-            const archivos = fs.readdirSync(downloadPath);
-            const archivo = archivos.find(name => !name.endsWith('.crdownload'));
-
-            if (archivo) {
-                clearInterval(interval);
-                resultados.descargados++;
-                resolve(archivo);
-            }
+            try {
+                const archivos = fs.existsSync(downloadPath) ? fs.readdirSync(downloadPath) : [];
+                const nuevoCompleto = archivos.find(name =>
+                    !name.endsWith('.crdownload') && !archivosIniciales.has(name)
+                );
+                if (nuevoCompleto) {
+                    clearInterval(interval);
+                    archivosIniciales.add(nuevoCompleto);
+                    resultados.descargados++;
+                    return resolve(nuevoCompleto);
+                }
+            } catch (_) { /* ignorar error de lectura */ }
 
             if (Date.now() - inicio > timeout) {
                 clearInterval(interval);
-                reject(console.error("$$$ Tiempo de espera agotado para descarga"));
+                console.error("$$$ Tiempo de espera agotado para descarga");
+                reject(new Error("Tiempo de espera agotado para descarga"));
             }
-        }, 500);
+        }, 400);
     });
 }
 

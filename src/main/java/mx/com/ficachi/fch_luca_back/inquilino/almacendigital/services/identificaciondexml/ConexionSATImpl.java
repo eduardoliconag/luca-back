@@ -496,7 +496,7 @@ public class ConexionSATImpl implements ConexionSAT{
      */
     private void iniciarSubidaBot(String rfc, String month, String year, String botId) {
         String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(rfc, true);
-        File carpeta = new File(rutaCFDIsSAT);
+        File carpeta = new File(rutaCFDIsSAT.replace("//", "/"));
         List<File> cfdisDescargados = obtenerArchivosDesdeCarpeta(carpeta);
 
         SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(month, year, rfc);

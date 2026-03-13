@@ -3,6 +3,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "FchLucaBackApplication",
+      "request": "launch",
+      "mainClass": "mx.com.ficachi.fch_luca_back.FchLucaBackApplication",
+      "projectName": "fch-luca-back"
+    },
+    {
+      "type": "java",
       "name": "Attach a Docker Backend",
       "request": "attach",
       "hostName": "localhost",
