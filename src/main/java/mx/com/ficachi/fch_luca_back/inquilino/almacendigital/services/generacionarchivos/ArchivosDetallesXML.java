@@ -6,7 +6,6 @@ import lombok.Setter;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DetallesXMLRepository;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.DateFormatUtils;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.Utilities;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.ArchivoRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CatalogoFormaPagoRepository;
@@ -37,6 +36,7 @@ import java.util.zip.ZipOutputStream;
 
 import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml.AdministradorDeCFDIs.*;
 import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.excel.CellStyleUtils.*;
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.DateFormatUtils.normalizarFechaMesAnio;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Getter
@@ -322,15 +322,9 @@ public class ArchivosDetallesXML {
         Row rowEjercicioPeriodo = sheet.createRow(rowNum++);
         XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
         XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
-
-        String periodo = incidenciasData.get(CADENA_PERIODO).toString();
-        if(periodo.length() == 1 && periodo.length()<2){
-            periodo = "0"+ periodo;
-        }
-        String ejPer = periodo + "-" +
-        incidenciasData.get(CADENA_EJERCICIO);
+        String ejPer = normalizarFechaMesAnio(incidenciasData, false);
         rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-        rsEjercicioPeriodo.append(DateFormatUtils.convertirMesAnio(ejPer), fontNormal);
+        rsEjercicioPeriodo.append(ejPer, fontNormal);
         celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
         celdaEjercicioPeriodo.setCellStyle(styleHeader);
         sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
@@ -381,6 +375,8 @@ public class ArchivosDetallesXML {
         }
         return rowNum + 1;
     }
+
+
 
     private void llenarHojasPaginadas(XSSFWorkbook workbook, List<Map<String, String>> incidencias,
                                       Map<String, Object> incidenciasData, XSSFFont fontNormal,
@@ -559,13 +555,8 @@ public class ArchivosDetallesXML {
 
             sb.append("Fecha de Descarga: ").append(fechaDescarga).append("\n");
             sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
-            String periodo = incidenciasData.get(CADENA_PERIODO).toString();
-            if(periodo.length() == 1 && periodo.length()<2){
-                periodo = "0"+ periodo;
-            }
-            String ejPer = periodo + "-" +
-                    incidenciasData.get(CADENA_EJERCICIO);
-            sb.append("Ejercicio-Periodo: ").append(DateFormatUtils.convertirMesAnio(ejPer)).append("\n");
+            String ejPer = normalizarFechaMesAnio(incidenciasData, false);
+            sb.append("Ejercicio-Periodo: ").append(ejPer).append("\n");
 
             if (unArchivo) sb.append("Archivo: ").append(nombreArchivo).append("\n");
 
@@ -604,9 +595,10 @@ public class ArchivosDetallesXML {
 
             if (totalFilasRenderizadas <= MAX_REGISTROS_POR_ARCHIVO) {
                 byte[] excelBytes = generarBytesDeUnExcelAgrupado(incidenciasAgrupadas);
+                String ejPer = normalizarFechaMesAnio(incidenciasData, true);
                 return Map.of(
                         STREAM, new ByteArrayInputStream(excelBytes),
-                        FILE_NAME, NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_XLSX,
+                        FILE_NAME, "IncidenciasXML_" + ejPer + EXTENSION_XLSX,
                         CONTENT_TYPE, MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 );
             }

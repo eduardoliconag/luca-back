@@ -64,7 +64,7 @@ public final class Constantes {
     public static final String TOKEN_RECUPERACION = "RECUPERACION_TOKEN";
 
     //Etiquetas para los Headers.
-    public static final String HEADER_ATTACHMENT_FILENAME = "\"attachment; filename=\\\"\"";
+    public static final String HEADER_ATTACHMENT_FILENAME = "attachment; filename=\"";
     public static final String HEADER_ATTACHMENT = "attachment";
 
     // Mensajes de loggers.
@@ -677,7 +677,7 @@ public final class Constantes {
     public static final String CADENA_ESTADO= "Estado";
     public static final String CADENA_ABRIR_STRING= "<strong>";
     public static final String CADENA_CERRAR_STRING= "</strong>";
-    public static final String CADENA_VARIOS= "Varios";
+    public static final String CADENA_VARIOS= "Varios...";
 
 
     // Formatos para concatenacion de cadenas.
@@ -708,8 +708,9 @@ public final class Constantes {
     public static final String FECHA_DDMMYYYY= "dd-MM-yyyy";
     public static final String FECHA_DMMYYYY = "d-MM-yyyy";
     public static final String FECHA_JUNTA = "ddMMyyyy";
-    public static final String FECHA_MMYYYY= "MM-yyyy";
+    public static final String FECHA_MMMMYYYY= "MMMM-yyyy";
     public static final String FECHA_MMMYYYY= "MMM-yyyy";
+    public static final String FECHA_MMYYYY= "MM-yyyy";
     public static final String FECHA_SMALLDATETIME = "dd-MMM-yyyy HH:mm:ss";
     public static final String FECHA_ZONA_MEXICO = "America/Mexico_City";
 
@@ -772,6 +773,7 @@ public final class Constantes {
 
     //Nombres Archivos
     public static final String NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS = "ReporteXML_Incidencias";
+    public static final String NOMBRE_ARCHIVO_REPORTE = "ReporteXML_";
 
     //Nombres Fuentes
     public static final String FUENTE_ARIAL = "Arial";

@@ -34,9 +34,13 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
     @Transactional
     @Modifying
     @Query(value = """
-        DELETE FROM detalles_cheques dc WHERE id_dato_cfdi_xml IN (:idDatoCfdiXmls)
+        DELETE FROM detalles_cheques dc
+        WHERE IF(:idCheque IS NOT NULL,
+            dc.id_cheque = :idCheque AND dc.id_dato_cfdi_xml IS NOT NULL,
+            dc.id_dato_cfdi_xml IN (:idDatoCfdiXmls)
+        )
     """, nativeQuery = true)
-    void desvincularChequesConXML(@Param("idDatoCfdiXmls") List<Long> idDatoCfdiXmls);
+    void desvincularChequesConXML(@Param("idDatoCfdiXmls") List<Long> idDatoCfdiXmls, @Param("idCheque") Long idCheque);
 
     @Transactional(readOnly = true)
     @Query(value = """

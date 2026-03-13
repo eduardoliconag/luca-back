@@ -116,7 +116,7 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
     @Query(value = """
             SELECT count(*)
             FROM registro_pago 
-            where id_cuenta_bancaria = :idCuentaBancaria
+            where id_cuenta_bancaria = :idCuenta
             """, nativeQuery = true)
     Long cuentaBancariaEnUso(@Param("idCuenta") Long idCuentaBancaria);
 }

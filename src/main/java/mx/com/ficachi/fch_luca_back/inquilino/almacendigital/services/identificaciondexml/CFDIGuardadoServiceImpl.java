@@ -117,12 +117,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 }
             finally {
                 if (!Thread.currentThread().isInterrupted()) {
-                    try {
-                        Thread.sleep(100);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt(); // Respetar la interrupción del hilo
-                    }
-                    sessionServ.registerSubidaBot(100, total, totalAux, botId);
+                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
                 }
             }
         }
