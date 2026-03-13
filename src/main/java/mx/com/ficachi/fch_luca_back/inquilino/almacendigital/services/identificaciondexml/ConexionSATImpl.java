@@ -6,18 +6,25 @@ import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantCon
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.*;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-
 import java.util.concurrent.*;
+import java.util.Base64;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -31,6 +38,10 @@ public class ConexionSATImpl implements ConexionSAT{
     private final EmpresaRepository empresaRepo;
     private final CFDIService cfdiServ;
 
+    @Value("${bot-sat.api.url:}")
+    private String botSatApiUrl;
+    @Value("${bot-sat.download-path-base:}")
+    private String botSatDownloadPathBase;
 
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
@@ -309,29 +320,52 @@ public class ConexionSATImpl implements ConexionSAT{
     @Override
     public Map<String, Object> seguirProceso(boolean isDescarga) {
         String rfc = TenantContext.getCurrentRfc();
+        if (rfc == null || rfc.isBlank()) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "RFC no disponible en sesión.");
+        }
 
-
-
-        if(!sessionServ.isBotLoggedIn(rfc)){
+        if (!sessionServ.isBotLoggedIn(rfc)) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No existe un bot activo de tu empresa.");
         }
 
-        String idBot = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
+        Map<String, Object> infoBot = sessionServ.getInfoBot(rfc);
+        Object idBotObj = infoBot != null ? infoBot.get(CADENA_IDBOT) : null;
+        if (idBotObj == null) {
+            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No se encontró información del bot activo.");
+        }
+        String idBot = idBotObj.toString();
         lastIdBot = idBot;
 
-        Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
-                (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_PORCENTAJE);
-        Integer descarga = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_DESCARGADOS) :
-                (Integer) sessionServ.getAvanceSubidaBot(idBot).get(DATOSCFDIXML_TOTAL);
-        Integer dia = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_UBICACION) :
-                (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_UBICACION);
+        Map<String, Object> avanceDescarga = sessionServ.getAvanceDescargaBot(idBot);
+        Map<String, Object> avanceSubida = sessionServ.getAvanceSubidaBot(idBot);
 
-        if(avance == null){
+        Integer avance;
+        Integer descarga;
+        Integer dia;
+
+        if (isDescarga) {
+            avance = avanceDescarga != null ? (Integer) avanceDescarga.get(CADENA_PORCENTAJE) : null;
+            descarga = avanceDescarga != null ? (Integer) avanceDescarga.get(CADENA_DESCARGADOS) : null;
+            dia = avanceDescarga != null ? (Integer) avanceDescarga.get(CADENA_UBICACION) : null;
+        } else {
+            avance = avanceSubida != null ? (Integer) avanceSubida.get(CADENA_PORCENTAJE) : null;
+            descarga = avanceSubida != null ? (Integer) avanceSubida.get(DATOSCFDIXML_TOTAL) : null;
+            dia = avanceSubida != null ? (Integer) avanceSubida.get(CADENA_UBICACION) : null;
+
+            // Transición: descarga al 100% pero subida aún no registrada en Redis (hilo async acaba de disparar la subida)
+            if (avance == null && avanceDescarga != null && Integer.valueOf(100).equals(avanceDescarga.get(CADENA_PORCENTAJE))) {
+                Integer totalDescargados = (Integer) avanceDescarga.get(CADENA_DESCARGADOS);
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, 0, DATOSCFDIXML_TOTAL,
+                        totalDescargados != null ? totalDescargados : 0, CADENA_UBICACION, 0);
+            }
+        }
+
+        if (avance == null) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
                     (isDescarga ? "descargando" : "subiendo") + " nada.");
         }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
-                DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia);
+                DATOSCFDIXML_TOTAL, descarga != null ? descarga : 0, CADENA_UBICACION, dia != null ? dia : 0);
     }
 
     /**
@@ -387,43 +421,48 @@ public class ConexionSATImpl implements ConexionSAT{
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, botId, correoActual);
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, correoActual);
 
-        // Verificar si el rango de fechas es válido
         String isMesCompleto = String.valueOf(verificarRango(solicitud.getYear(), solicitud.getMonth(),
                 solicitud.getDiaInicio(), solicitud.getDiaFin()));
 
         body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
 
+        if (botSatApiUrl != null && !botSatApiUrl.isBlank()) {
+            try {
+                sessionServ.registerBot(rfc, botId, solicitud.getMonth(), solicitud.getYear());
+                crearHiloAsincronoViaApi(solicitud, botId, key, keyProceso, rutaCert, rutaKey);
+                body.put(KEY_ESTATUS, CODIGO_EXITO);
+            } catch (Exception e) {
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, MENSAJE_ERROR_CREARBOT));
+                logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
+            }
+            return body;
+        }
+
         try (InputStream inputStream = ConexionSATImpl.class.getClassLoader()
                 .getResourceAsStream(RUTA_JSBOT + File.separator + RUTA_JSBOT_DESCARGA)) {
 
-            // Crear archivo temporal para el script
             File tempScript = File.createTempFile(CADENA_JSTEMP, EXTENSION_JS);
             Files.copy(inputStream, tempScript.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            tempScript.deleteOnExit();  // Marcar para eliminación automática
+            tempScript.deleteOnExit();
 
-            // Ruta de trabajo
             String rutaCom = FilesPath.controlDeCarpetaDescargaMasiva(rfc, false);
             String rfcActual = TenantContext.getCurrentRfc();
 
-            // Configurar el proceso
             ProcessBuilder processBuilder = new ProcessBuilder(
                     CADENA_NODE, tempScript.getAbsolutePath(),
                     rutaCert, rutaKey, solicitud.getPassword(), solicitud.getYear(), solicitud.getMonth(),
                     solicitud.getDiaInicio(), solicitud.getDiaFin(), rutaCom, botId, isMesCompleto, rfcActual);
 
             processBuilder.environment().put(KEY_NODEPATH, RUTA_LIBRERIAS_NODE);
-            processBuilder.directory(new File(RUTA_PROYECTO)); // Ruta base
+            processBuilder.directory(new File(RUTA_PROYECTO));
 
-            // Registrar el bot y comenzar el proceso
             sessionServ.registerBot(rfc, botId, solicitud.getMonth(), solicitud.getYear());
 
             Process process = processBuilder.start();
 
-            // Guardar el proceso y crear hilo para seguimiento
             procesosActivos.put(keyProceso, process);
             crearHiloAsincrono(solicitud, process, botId);
 
-            // Resultado exitoso
             body.put(KEY_ESTATUS, CODIGO_EXITO);
         } catch (Exception e) {
             procesosActivos.remove(keyProceso);
@@ -432,6 +471,130 @@ public class ConexionSATImpl implements ConexionSAT{
             logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
         }
         return body;
+    }
+
+    /**
+     * Hilo asíncrono cuando el bot se usa vía API HTTP: llama al servicio bot-sat, lee el stream NDJSON
+     * y actualiza Redis igual que con el proceso local.
+     */
+    private void crearHiloAsincronoViaApi(SolicitudCrearBotDTO solicitud, String botId, String key,
+                                          String keyProceso, String rutaCert, String rutaKey) {
+        String correoActual = TenantContext.getCurrentUser();
+        String rfc = solicitud.getRfc();
+
+        executorService.submit(() -> {
+            try {
+                TenantContext.setTenantContext(correoActual, rfc);
+                manejarProcesoViaApi(solicitud, botId, rutaCert, rutaKey);
+
+                Map<String, Object> avance = sessionServ.getAvanceDescargaBot(botId);
+                if (avance != null && Integer.valueOf(100).equals(avance.get(CADENA_PORCENTAJE))) {
+                    sessionServ.registerSubidaBot(1, 0,
+                            (Integer) avance.get(CADENA_DESCARGADOS), botId);
+                    iniciarSubidaBot(rfc, solicitud.getMonth(), solicitud.getYear(), botId);
+                }
+            } catch (IOException e) {
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, MENSAJE_ERROR_BOT));
+                logger.log(Level.SEVERE, String.format(LOGGER_ERROR_IOBOT, botId, e.getMessage()), e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, e.getMessage()));
+                logger.log(Level.WARNING, String.format(LOGGER_ERROR_INTERRUPCIONBOT, botId, e.getMessage()), e);
+            } catch (Exception e) {
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, MENSAJE_ERROR_BOT));
+                logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
+            } finally {
+                TenantContext.clear();
+            }
+        });
+    }
+
+    /**
+     * Llama al API del bot-sat, lee la respuesta en streaming (NDJSON) y actualiza Redis con el avance.
+     */
+    private void manejarProcesoViaApi(SolicitudCrearBotDTO solicitud, String botId, String rutaCert, String rutaKey)
+            throws IOException, InterruptedException {
+        String rfc = solicitud.getRfc();
+        String baseUrl = botSatApiUrl.replaceAll("/$", "");
+        String downloadPathRel = rfc + File.separator + CADENA_NOMBRE_CARPETACFDI;
+
+        byte[] certBytes = Files.readAllBytes(Paths.get(rutaCert));
+        byte[] keyBytes = Files.readAllBytes(Paths.get(rutaKey));
+        String certBase64 = Base64.getEncoder().encodeToString(certBytes);
+        String keyBase64 = Base64.getEncoder().encodeToString(keyBytes);
+
+        String jsonBody = new JSONObject()
+                .put("certBase64", certBase64)
+                .put("keyBase64", keyBase64)
+                .put("passwordFiel", solicitud.getPassword())
+                .put("year", solicitud.getYear())
+                .put("month", solicitud.getMonth())
+                .put("diaInicio", solicitud.getDiaInicio())
+                .put("diaFin", solicitud.getDiaFin())
+                .put("downloadPath", downloadPathRel.replace(File.separator, "/"))
+                .put("botId", botId)
+                .put("todoElMes", String.valueOf(verificarRango(solicitud.getYear(), solicitud.getMonth(),
+                        solicitud.getDiaInicio(), solicitud.getDiaFin())))
+                .put("rfc", rfc)
+                .toString();
+
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(30))
+                .build();
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/sat/descargar"))
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofHours(2))
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
+                .build();
+
+        HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+
+        if (response.statusCode() != 200) {
+            try (InputStream err = response.body()) {
+                String errBody = new String(err.readAllBytes(), StandardCharsets.UTF_8);
+                throw new IOException("Bot SAT API respondió " + response.statusCode() + ": " + errBody);
+            }
+        }
+
+        sessionServ.registerDescargaBot(3, Integer.parseInt(solicitud.getDiaInicio()), 0, botId);
+
+        int totalElementos = 1;
+        int nLinea = 1;
+        int diasTotales = Integer.parseInt(solicitud.getDiaFin()) - Integer.parseInt(solicitud.getDiaInicio()) + 1;
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty()) continue;
+                logger.info(line);
+                try {
+                    JSONObject jsnObj = new JSONObject(line);
+                    sessionServ.registerBot(rfc, botId, solicitud.getMonth(), solicitud.getYear());
+                    if (nLinea == 1) {
+                        totalElementos = calcularTotalElementos(jsnObj, solicitud.getDiaInicio(), solicitud.getDiaFin());
+                    }
+                    int porcentaje = (int) Math.round((nLinea * 100.0) / totalElementos);
+                    int ubicacion;
+                    if (jsnObj.getInt(CADENA_ISFORDAY) == 1) {
+                        ubicacion = jsnObj.getInt(CADENA_DIAORPAG);
+                    } else {
+                        ubicacion = jsnObj.getInt(CADENA_TOTALPAG) == 0
+                                ? diasTotales
+                                : (int) Math.round((double) jsnObj.getInt(CADENA_DIAORPAG)
+                                        / jsnObj.getInt(CADENA_TOTALPAG) * diasTotales);
+                        ubicacion = Math.max(1, ubicacion);
+                    }
+                    sessionServ.registerDescargaBot(porcentaje, ubicacion, jsnObj.getInt(CADENA_DESCARGADOS), botId);
+                    nLinea++;
+                } catch (Exception e) {
+                    throw new IOException(e.getMessage());
+                }
+            }
+        }
     }
 
     /**
@@ -495,7 +658,9 @@ public class ConexionSATImpl implements ConexionSAT{
      * @param botId Identificador del bot de la descarga que se reutiliza para la subida.
      */
     private void iniciarSubidaBot(String rfc, String month, String year, String botId) {
-        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(rfc, true);
+        String rutaCFDIsSAT = (botSatDownloadPathBase != null && !botSatDownloadPathBase.isBlank())
+                ? FilesPath.pathGenerator(botSatDownloadPathBase, rfc, CADENA_NOMBRE_CARPETACFDI)
+                : FilesPath.controlDeCarpetaDescargaMasiva(rfc, true);
         File carpeta = new File(rutaCFDIsSAT.replace("//", "/"));
         List<File> cfdisDescargados = obtenerArchivosDesdeCarpeta(carpeta);
 
