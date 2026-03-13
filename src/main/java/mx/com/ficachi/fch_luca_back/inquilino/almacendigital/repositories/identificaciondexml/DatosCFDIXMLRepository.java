@@ -632,6 +632,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:tipo IS NULL OR :tipo = 'I')
             AND (:metodo IS NULL OR :metodo = 'PUE')
             AND (:formaPago IS NULL OR :formaPago = 1)
+            AND dcx.estatus = 3
         ORDER BY dcx.fecha_emision DESC
         """, 
         countQuery = """
