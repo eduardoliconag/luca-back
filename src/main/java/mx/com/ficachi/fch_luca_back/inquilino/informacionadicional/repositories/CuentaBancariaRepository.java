@@ -113,11 +113,10 @@ public interface CuentaBancariaRepository extends JpaRepository<CuentaBancaria, 
     void eliminarCuentaBancariaPorId(Long id);
 
     @Transactional(readOnly = true)
-    @Modifying
     @Query(value = """
             SELECT count(*)
-            FROM fch_luca_gca950503pt4.registro_pago rp
-            where rp.id_cuenta_bancaria = :idCuentaBancaria
+            FROM registro_pago 
+            where id_cuenta_bancaria = :idCuentaBancaria
             """, nativeQuery = true)
     Long cuentaBancariaEnUso(@Param("idCuenta") Long idCuentaBancaria);
 }

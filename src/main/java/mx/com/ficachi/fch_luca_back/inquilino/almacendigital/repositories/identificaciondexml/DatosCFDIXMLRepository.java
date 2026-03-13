@@ -534,10 +534,8 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             dcx.metodo_pago AS pago,
             dcx.RFC_emisor AS rfcEmisor,
             COALESCE(NULLIF(dcx.razon_social, ''), dcx.nombre_completo) AS emisor,
-        
             (dcx.impuestos_trasladado_iva + dcx.impuesto_trasladado_ieps + dcx.impuestos_trasladado_local) AS trasladado,
             (dcx.impuestos_retenido_iva + dcx.impuesto_retenido_isr + dcx.impuesto_retenido_ieps + dcx.impuestos_retenido_local) AS retenido,
-        
             rc.centroDeCostos,
             cc.id_centro_de_costo AS idCentroDeCosto
         FROM datos_cfdi_xml dcx
