@@ -24,6 +24,7 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -208,12 +209,27 @@ public class CFDIServiceImpl implements CFDIService{
 
         body.put(KEY_INVALIDO, archivosInvalidos);
         body.put(KEY_VALIDO, archivosValidos);
-        body.put(CADENA_IDBOT, botId);
-        body.put(CADENA_YEAR, year);
-        body.put(CADENA_MONTH, obtenerNombreMes(Integer.parseInt(month)));
+        body.put(CADENA_IDBOT, botId != null ? botId : "");
+        String yearSafe = year != null && !year.isBlank() ? year : String.valueOf(LocalDate.now().getYear());
+        String monthSafe = month != null && !month.isBlank() ? month : "1";
+        body.put(CADENA_YEAR, yearSafe);
+        try {
+            body.put(CADENA_MONTH, obtenerNombreMes(Integer.parseInt(monthSafe)));
+        } catch (NumberFormatException e) {
+            body.put(CADENA_MONTH, obtenerNombreMes(1));
+        }
         body.put(KEY_TOTALVALIDOS, archivosValidos.size());
         body.put(KEY_TOTALINVALIDOS, archivosInvalidos.size());
         body.put(KEY_TOTALPROCESADOS, archivosInvalidos.size() + archivosValidos.size());
+        try {
+            int y = Integer.parseInt(yearSafe);
+            int m = Integer.parseInt(monthSafe);
+            if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
+                body.put("fechaPeriodo", LocalDate.of(y, m, 1).format(DateTimeFormatter.ISO_LOCAL_DATE));
+            }
+        } catch (NumberFormatException e) {
+            // year/month no numéricos: no se agrega fechaPeriodo; el front puede usar year/month por separado
+        }
     }
 
 

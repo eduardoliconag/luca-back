@@ -48,6 +48,7 @@ public class ConexionSATImpl implements ConexionSAT{
     private static final Map<String, Map<String,Object>> resultadosHilos = new ConcurrentHashMap<>();
     private static final Map<String, String> procesosErrores = new ConcurrentHashMap<>();
     private static final int LIMITE_BOTS = 5;
+    private static final String KEY_DATE_INIT = "dateInit";
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
     private String lastIdBot = "";
@@ -344,19 +345,24 @@ public class ConexionSATImpl implements ConexionSAT{
         Integer dia;
 
         if (isDescarga) {
-            avance = avanceDescarga != null ? (Integer) avanceDescarga.get(CADENA_PORCENTAJE) : null;
-            descarga = avanceDescarga != null ? (Integer) avanceDescarga.get(CADENA_DESCARGADOS) : null;
-            dia = avanceDescarga != null ? (Integer) avanceDescarga.get(CADENA_UBICACION) : null;
+            avance = toInteger(avanceDescarga, CADENA_PORCENTAJE);
+            descarga = toInteger(avanceDescarga, CADENA_DESCARGADOS);
+            dia = toInteger(avanceDescarga, CADENA_UBICACION);
         } else {
-            avance = avanceSubida != null ? (Integer) avanceSubida.get(CADENA_PORCENTAJE) : null;
-            descarga = avanceSubida != null ? (Integer) avanceSubida.get(DATOSCFDIXML_TOTAL) : null;
-            dia = avanceSubida != null ? (Integer) avanceSubida.get(CADENA_UBICACION) : null;
+            avance = toInteger(avanceSubida, CADENA_PORCENTAJE);
+            descarga = toInteger(avanceSubida, DATOSCFDIXML_TOTAL);
+            dia = toInteger(avanceSubida, CADENA_UBICACION);
 
             // Transición: descarga al 100% pero subida aún no registrada en Redis (hilo async acaba de disparar la subida)
-            if (avance == null && avanceDescarga != null && Integer.valueOf(100).equals(avanceDescarga.get(CADENA_PORCENTAJE))) {
-                Integer totalDescargados = (Integer) avanceDescarga.get(CADENA_DESCARGADOS);
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, 0, DATOSCFDIXML_TOTAL,
-                        totalDescargados != null ? totalDescargados : 0, CADENA_UBICACION, 0);
+            if (avance == null && avanceDescarga != null && Integer.valueOf(100).equals(toInteger(avanceDescarga, CADENA_PORCENTAJE))) {
+                Integer totalDescargados = toInteger(avanceDescarga, CADENA_DESCARGADOS);
+                Map<String, Object> trans = new HashMap<>();
+                trans.put(KEY_ESTATUS, CODIGO_EXITO);
+                trans.put(CADENA_PORCENTAJE, 0);
+                trans.put(DATOSCFDIXML_TOTAL, totalDescargados != null ? totalDescargados : 0);
+                trans.put(CADENA_UBICACION, 0);
+                trans.put(KEY_DATE_INIT, buildDateInitFromInfoBot(infoBot, 1));
+                return trans;
             }
         }
 
@@ -364,8 +370,41 @@ public class ConexionSATImpl implements ConexionSAT{
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
                     (isDescarga ? "descargando" : "subiendo") + " nada.");
         }
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
-                DATOSCFDIXML_TOTAL, descarga != null ? descarga : 0, CADENA_UBICACION, dia != null ? dia : 0);
+        Map<String, Object> ok = new HashMap<>();
+        ok.put(KEY_ESTATUS, CODIGO_EXITO);
+        ok.put(CADENA_PORCENTAJE, avance);
+        ok.put(isDescarga ? CADENA_DESCARGADOS : DATOSCFDIXML_TOTAL, descarga != null ? descarga : 0);
+        ok.put(CADENA_UBICACION, dia != null ? dia : 0);
+        ok.put(KEY_DATE_INIT, buildDateInitFromInfoBot(infoBot, dia != null ? dia : 1));
+        return ok;
+    }
+
+    private static String buildDateInitFromInfoBot(Map<String, Object> infoBot, int dia) {
+        if (infoBot == null) return LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        Integer y = infoBot.get(CADENA_YEAR) instanceof Integer ? (Integer) infoBot.get(CADENA_YEAR) : null;
+        Integer m = infoBot.get(CADENA_MONTH) instanceof Integer ? (Integer) infoBot.get(CADENA_MONTH) : null;
+        if (y == null) y = LocalDate.now().getYear();
+        if (m == null) m = 1;
+        int mes = Math.max(1, Math.min(12, m));
+        int d = Math.max(1, Math.min(31, dia));
+        try {
+            return LocalDate.of(y, mes, d).format(DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (Exception e) {
+            return LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        }
+    }
+
+    private static Integer toInteger(Map<String, Object> map, String key) {
+        if (map == null) return null;
+        Object v = map.get(key);
+        if (v == null) return null;
+        if (v instanceof Integer) return (Integer) v;
+        if (v instanceof Number) return ((Number) v).intValue();
+        try {
+            return Integer.parseInt(String.valueOf(v));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**
@@ -431,6 +470,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 sessionServ.registerBot(rfc, botId, solicitud.getMonth(), solicitud.getYear());
                 crearHiloAsincronoViaApi(solicitud, botId, key, keyProceso, rutaCert, rutaKey);
                 body.put(KEY_ESTATUS, CODIGO_EXITO);
+                body.put(KEY_DATE_INIT, buildDateInit(solicitud.getYear(), solicitud.getMonth(), solicitud.getDiaInicio()));
             } catch (Exception e) {
                 procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, MENSAJE_ERROR_CREARBOT));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
@@ -464,6 +504,7 @@ public class ConexionSATImpl implements ConexionSAT{
             crearHiloAsincrono(solicitud, process, botId);
 
             body.put(KEY_ESTATUS, CODIGO_EXITO);
+            body.put(KEY_DATE_INIT, buildDateInit(solicitud.getYear(), solicitud.getMonth(), solicitud.getDiaInicio()));
         } catch (Exception e) {
             procesosActivos.remove(keyProceso);
             procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
@@ -471,6 +512,22 @@ public class ConexionSATImpl implements ConexionSAT{
             logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
         }
         return body;
+    }
+
+    /**
+     * Construye una fecha en formato ISO (yyyy-MM-dd) para que el front (DatePipe) no reciba Invalid Date.
+     */
+    private static String buildDateInit(String year, String month, String dia) {
+        try {
+            int y = year != null && !year.isBlank() ? Integer.parseInt(year.trim()) : LocalDate.now().getYear();
+            int m = month != null && !month.isBlank() ? Integer.parseInt(month.trim()) : 1;
+            int d = dia != null && !dia.isBlank() ? Integer.parseInt(dia.trim()) : 1;
+            m = Math.max(1, Math.min(12, m));
+            d = Math.max(1, Math.min(31, d));
+            return LocalDate.of(y, m, d).format(DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (NumberFormatException e) {
+            return LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        }
     }
 
     /**
@@ -494,14 +551,17 @@ public class ConexionSATImpl implements ConexionSAT{
                     iniciarSubidaBot(rfc, solicitud.getMonth(), solicitud.getYear(), botId);
                 }
             } catch (IOException e) {
-                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, MENSAJE_ERROR_BOT));
+                sessionServ.eliminarRegistrosBot(rfc, botId);
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, e.getMessage()));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_IOBOT, botId, e.getMessage()), e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                sessionServ.eliminarRegistrosBot(rfc, botId);
                 procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, e.getMessage()));
                 logger.log(Level.WARNING, String.format(LOGGER_ERROR_INTERRUPCIONBOT, botId, e.getMessage()), e);
             } catch (Exception e) {
-                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, MENSAJE_ERROR_BOT));
+                sessionServ.eliminarRegistrosBot(rfc, botId);
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES, botId, e.getMessage()));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
             } finally {
                 TenantContext.clear();
