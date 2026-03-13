@@ -1138,9 +1138,20 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         if (listaDeSoloLectura == null) {
             return new ArrayList<>();
         }
-        return listaDeSoloLectura.stream()
-                .map(map -> objectMapper.convertValue(map, IdentificacionXMLConsulta.class))
-                .toList();
+        List<IdentificacionXMLConsulta> resultado = new ArrayList<>();
+
+        for (Map<String, Object> map : listaDeSoloLectura) {
+            IdentificacionXMLConsulta consulta = objectMapper.convertValue(map, IdentificacionXMLConsulta.class);
+            Long idDato = consulta.getIdDatoCfdiXml();
+            List<Long> cc = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idDato);
+            if(cc.size() > 1){
+                consulta.setCentroDeCosto(CADENA_VARIOS);
+                consulta.setIdCentroCosto(0L);
+            }
+            resultado.add(consulta);
+        }
+
+        return resultado;
     }
 
     /**
