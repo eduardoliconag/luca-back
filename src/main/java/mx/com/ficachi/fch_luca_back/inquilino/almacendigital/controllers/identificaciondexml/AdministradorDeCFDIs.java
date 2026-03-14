@@ -441,34 +441,28 @@ public class AdministradorDeCFDIs {
 
     /**
      * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.
-     * Siempre devuelve 200 OK con el cuerpo (estatus/mensaje) para que el front pueda detenerse y mostrar error.
      */
     @GetMapping("/seguimiento-subida")
     public ResponseEntity<?> revisarProcesoSubida() {
-        try {
-            Map<String, Object> respuesta = conexionSATServ.seguirProceso(false);
-            return ResponseEntity.ok(respuesta);
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en seguimiento-subida: " + e.getMessage(), e);
-            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,
-                    "Error al consultar el avance. " + (e.getMessage() != null ? e.getMessage() : "")));
+        Map<String, Object> respuesta = conexionSATServ.seguirProceso(false);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
+        return ResponseEntity.ok(respuesta);
     }
 
     /**
-     * Nos permite consultar el porcentaje de avance que lleva el proceso de descarga del bot creado.
-     * Siempre devuelve 200 OK con el cuerpo (estatus/mensaje) para que el front pueda detenerse y mostrar error.
+     * Nos permite consulta el porcentaje de avance que lleva el proceso de descarga del bot creado.
      */
     @GetMapping("/seguimiento-descarga")
     public ResponseEntity<?> revisarProcesoDescarga() {
-        try {
-            Map<String, Object> respuesta = conexionSATServ.seguirProceso(true);
-            return ResponseEntity.ok(respuesta);
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en seguimiento-descarga: " + e.getMessage(), e);
-            return ResponseEntity.ok(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,
-                    "Error al consultar el avance. " + (e.getMessage() != null ? e.getMessage() : "")));
+        Map<String, Object> respuesta = conexionSATServ.seguirProceso(true);
+
+        if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
+        return ResponseEntity.ok(respuesta);
     }
 
     /**
