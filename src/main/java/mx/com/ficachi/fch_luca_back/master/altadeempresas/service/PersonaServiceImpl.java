@@ -41,6 +41,8 @@ public class PersonaServiceImpl implements PersonaService{
                 body.put(PERSONA_RFC, CODIGO_SNFORMATO);
                 return body;
             }
+            if( personaRepository.existsPorRfc(persona.getRfc().trim()) > 0) return CODIGO_EXISTENTE;
+
             body.put(PERSONA_RFC, CODIGO_EXITO);
 
             return body;

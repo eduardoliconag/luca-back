@@ -3,6 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reemb
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.DetallesCheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.TotalDetallesChequesProjection;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -32,7 +34,24 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
     @Transactional
     @Modifying
     @Query(value = """
-        DELETE FROM detalles_cheques dc WHERE id_dato_cfdi_xml = :idDatoCfdiXml
+        DELETE FROM detalles_cheques dc
+        WHERE IF(:idCheque IS NOT NULL,
+            dc.id_cheque = :idCheque AND dc.id_dato_cfdi_xml IS NOT NULL,
+            dc.id_dato_cfdi_xml IN (:idDatoCfdiXmls)
+        )
     """, nativeQuery = true)
-    void desvincularChequesConXML(@Param("idDatoCfdiXml") Long idDatoCfdiXml);
+    void desvincularChequesConXML(@Param("idDatoCfdiXmls") List<Long> idDatoCfdiXmls, @Param("idCheque") Long idCheque);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT * FROM detalles_cheques dc WHERE id_cheque = :idCheque AND id_abono = :idAbono
+    """, nativeQuery = true)
+    DetallesCheques obtenerPorIdChequeIdAbono(@Param("idCheque") Long idCheque, @Param("idAbono") Long idAbono);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM detalles_cheques dc WHERE dc.id_abono = :idAbono
+    """, nativeQuery = true)
+    void desvincularAbono(@Param("idAbono") Long idAbono);
 }

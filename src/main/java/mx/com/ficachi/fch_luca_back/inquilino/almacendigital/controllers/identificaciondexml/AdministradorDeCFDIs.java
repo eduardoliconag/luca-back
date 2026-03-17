@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identi
 
 import lombok.extern.slf4j.Slf4j;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
@@ -16,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
@@ -41,22 +41,25 @@ public class AdministradorDeCFDIs {
     private final EmpresaRepository empresaRepo;
     private final GenerarArchivoPDF generarArchivoPDF;
     private final ArchivosDetallesXML archivosDetallesXML;
+    private final DatosCFDIXMLRepository datosCFDIXMLRepo;
 
     Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
-    
-    private static final String STREAM = "stream";
-    private static final String FILE_NAME = "fileName";
-    private static final String CONTENT_TYPE = "contentType";
-    private static final String ATTACHMENT = "attachment; filename=\"";
+
+    public static final String STREAM = "stream";
+    public static final String FILE_NAME = "fileName";
+    public static final String CONTENT_TYPE = "contentType";
+    public static final String ATTACHMENT = "attachment; filename=\"";
 
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
-                                ArchivosDetallesXML archivosDetallesXML) {
+                                ArchivosDetallesXML archivosDetallesXML,
+                                DatosCFDIXMLRepository datosCFDIXMLRepo) {
         this.cfdiServ = cfdiServ;
         this.conexionSATServ = conexionSATServ;
         this.empresaRepo = empresaRepo;
         this.generarArchivoPDF = generarArchivoPDF;
         this.archivosDetallesXML = archivosDetallesXML;
+        this.datosCFDIXMLRepo = datosCFDIXMLRepo;
     }
 
     /**
@@ -364,8 +367,8 @@ public class AdministradorDeCFDIs {
 
         try {
             // Obtener rutas de certificados y llaves
-            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc());
-            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc());
+            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc().toLowerCase());
+            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc().toLowerCase());
 
             // Crear el bot y obtener la respuesta
             respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud);
@@ -513,7 +516,7 @@ public class AdministradorDeCFDIs {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(false, null, null, null);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = "incidencias" + ".pdf";
+                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + ".pdf";
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
@@ -551,12 +554,11 @@ public class AdministradorDeCFDIs {
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
 
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_TXT;
-                    filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_TXT);
-                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, filename);
+                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + EXTENSION_TXT;
+                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
 
                     return ResponseEntity.ok()
-                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")
+                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + fileName + "\"")
                             .contentType(MediaType.parseMediaType("text/plain"))
                             .body(txtByteArray);
 
@@ -587,6 +589,22 @@ public class AdministradorDeCFDIs {
         return filename;
     }
 
+    @GetMapping("/consultar-incidencias-xml")
+    public ResponseEntity<?> obtenerIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio){
+        try{
+            Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, 0);
+            if(incidenciasData == null)
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+            List<String> listaIncidencias = generarArchivoPDF.formatearIncicencias((List<Map<String, Object>>) incidenciasData.get("Incidencia"));
+            incidenciasData.clear();
+            incidenciasData.put("listaIncidencias", listaIncidencias);
+
+            return ResponseEntity.ok().body(incidenciasData);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     /**
      * Metodo que lee los archivos subidos por el usuario o por el bot, guardados en la base de datos y el servidor para generar reportes de incidencias de los CFDI.
      * El usuario tiene la opción de descargar el reporte de uno o varios archivos en formato PDF, Excel o TXT.
@@ -605,13 +623,14 @@ public class AdministradorDeCFDIs {
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, tipoReporte);
             if(incidenciasData == null)
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+            String serieFolio = datosCFDIXMLRepo.obtenerSerieFolio(idDetalleXML);
 
             switch (tipoReporte) {
                 case 1: {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(true, periodo, ejercicio, idDetalleXML);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = "incidencias" + ".pdf";
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
                     return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
@@ -622,7 +641,7 @@ public class AdministradorDeCFDIs {
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 
                     ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
-                    String fileName = (String) resultado.get(FILE_NAME);
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
                     MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
 
                     // Convertir ByteArrayInputStream a byte[]
@@ -645,11 +664,10 @@ public class AdministradorDeCFDIs {
                     int bytesRead = txtBytes.read(txtByteArray);
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
                     HttpHeaders headers = new HttpHeaders();
-                    String filename = NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_TXT;
-                    filename = generarNombreArchivos(incidenciasData, filename, EXTENSION_TXT);
-                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, filename);
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
+                    headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     return ResponseEntity.ok()
-                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + filename + "\"")
+                            .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + fileName + "\"")
                             .contentType(MediaType.parseMediaType("text/plain"))
                             .body(txtByteArray);
 
@@ -670,35 +688,57 @@ public class AdministradorDeCFDIs {
      * @return xlsx o zip
      */
     @GetMapping("/exportar-incidencias-todos-xml")
-    public ResponseEntity<?> exportarIncidenciasTodosXml(String periodo, String ejercicio) {
-        try{
-            Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo( periodo, ejercicio);
+    public ResponseEntity<?> exportarIncidenciasTodosXml(
+            @RequestParam("periodo") String periodo,
+            @RequestParam("ejercicio") String ejercicio) {
+        try {
+            Map<String, Object> incidenciasData =
+                    generarArchivoPDF.obtenerIncidenciasEjercicioPeriodo(periodo, ejercicio);
 
-            Object valArchivos = incidenciasData.get("archivo");
-            Object valIncidencias = incidenciasData.get("Incidencia");
-            if(incidenciasData == null || valArchivos.equals("Vacio") || valIncidencias.equals("Vacio")){
-                return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO ,KEY_MENSAJE, "No se encontraron incidencias"));
-
+            if (incidenciasData == null) {
+                return ResponseEntity.badRequest().body(
+                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se encontraron incidencias")
+                );
             }
 
+            Object valArchivos = incidenciasData.get(CADENA_ARCHIVO);
+            Object valIncidencias = incidenciasData.get(CADENA_INCIDENCIA);
 
-            Map<String, Object> resultado = archivosDetallesXML.generarTipoReporteIncidenciasExcel(incidenciasData);
-            if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            if ("Vacio".equals(valArchivos) || "Vacio".equals(valIncidencias)) {
+                return ResponseEntity.badRequest().body(
+                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se encontraron incidencias")
+                );
+            }
+
+            Map<String, Object> resultado =
+                    archivosDetallesXML.generarTipoReporteIncidenciasExcelAgrupado(incidenciasData);
+
+            if (resultado == null) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                        Map.of(KEY_ESTATUS, 500, KEY_MENSAJE, "No fue posible generar el reporte")
+                );
+            }
+
             ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
             String fileName = (String) resultado.get(FILE_NAME);
             MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
-            // Convertir ByteArrayInputStream a byte[]
+
             InputStreamResource resource = new InputStreamResource(stream);
             HttpHeaders headers = new HttpHeaders();
-            headers.add(HttpHeaders.CONTENT_DISPOSITION, ATTACHMENT + fileName + "\"");
-            headers.setContentDispositionFormData(HEADER_ATTACHMENT_FILENAME, fileName);
-            return ResponseEntity.ok().headers(headers).contentType(contentType).body(resource);
-        } catch (Exception e ){
-            logger.log(Level.SEVERE, String.format("Error generating excel report: %s", e.getMessage()));
-            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+            headers.setContentDispositionFormData("attachment", fileName);
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentType(contentType)
+                    .body(resource);
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error generating excel report", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                    Map.of(KEY_ESTATUS, 500, KEY_MENSAJE, "Error interno al generar el reporte")
+            );
         }
     }
-
 
 
 

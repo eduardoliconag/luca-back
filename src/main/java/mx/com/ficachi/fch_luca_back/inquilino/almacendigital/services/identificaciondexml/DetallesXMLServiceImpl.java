@@ -782,7 +782,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @return
      */
     @Override
-    public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha) {
+    public Map<String, Object> getDetalleFacturaPaginado(Long idFacturaActual, boolean izquierda, boolean derecha, boolean reembolso) {
         if (idFacturaActual == null || idFacturaActual == 0) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO,  KEY_MENSAJE, "ID de factura vacío");
         }
@@ -792,7 +792,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             logger.log(Level.INFO, "LISTA PROCESADA: {0}", listaFacturasMaestra);
 
             int indexActual = listaFacturasMaestra.indexOf(idFacturaActual);
-            if (indexActual == -1) {
+            if (indexActual == -1 && !reembolso) {
                 return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
             }
 
@@ -812,6 +812,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 }
             }
             FacturasDTO facturaDto = datosCFDIXMLRepository.findFacturaProjectionbyId(idFacturaAMostrar).toDto();
+            CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
+            List<Long> ccDetalles = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idFacturaAMostrar);
+            if(ccDetalles.size() > 1){
+                cc.setId(0L);
+                cc.setNombre(CADENA_VARIOS);
+            }else{
+                cc.setId(ccDetalles.get(0));
+                cc.setNombre(centroDeCostoRepository.getNameByID(ccDetalles.get(0)));
+            }
 
             if (!cacheTemporalRedis.existenCambiosCentroCostos()){
                 return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
@@ -829,7 +838,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }else if (idCentroCosto > 0) {
                 nombreCentroCosto = detallesXMLRepository.findNombreCentroCosto(idCentroCosto);
             }
-            CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
+            cc = facturaDto.getCentroDeCostos();
             cc.setNombre(nombreCentroCosto);
             cc.setId(idCentroCosto);
             facturaDto.setCentroDeCostos(cc);
@@ -1129,9 +1138,20 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         if (listaDeSoloLectura == null) {
             return new ArrayList<>();
         }
-        return listaDeSoloLectura.stream()
-                .map(map -> objectMapper.convertValue(map, IdentificacionXMLConsulta.class))
-                .toList();
+        List<IdentificacionXMLConsulta> resultado = new ArrayList<>();
+
+        for (Map<String, Object> map : listaDeSoloLectura) {
+            IdentificacionXMLConsulta consulta = objectMapper.convertValue(map, IdentificacionXMLConsulta.class);
+            Long idDato = consulta.getIdDatoCfdiXml();
+            List<Long> cc = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idDato);
+            if(cc.size() > 1){
+                consulta.setCentroDeCosto(CADENA_VARIOS);
+                consulta.setIdCentroCosto(0L);
+            }
+            resultado.add(consulta);
+        }
+
+        return resultado;
     }
 
     /**

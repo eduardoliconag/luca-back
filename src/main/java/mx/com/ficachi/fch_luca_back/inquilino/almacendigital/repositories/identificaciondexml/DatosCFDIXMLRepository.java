@@ -178,7 +178,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Query(value = """
             SELECT id_catalogo_cfdi from datos_cfdi_xml where id_dato_cfdi_xml = :id
             """, nativeQuery = true)
-    String obtenerIdCatalogoCFDI(@Param("id") int id);
+    String obtenerIdCatalogoCFDI(@Param("id") Integer id);
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -323,11 +323,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:timbradoInicio IS NULL OR (dcx.fecha_timbrado >= :timbradoInicio AND dcx.fecha_timbrado < :timbradoFin))
             AND (
                 :serieFolio IS NULL
-                OR (INSTR(:serieFolio, '-') > 0 AND CONCAT(dcx.serie, '-', dcx.folio) = :serieFolio)
-                OR (INSTR(:serieFolio, '-') = 0 AND (
-                    dcx.serie LIKE CONCAT('%', :serieFolio, '%')
-                    OR dcx.folio LIKE CONCAT('%', :serieFolio, '%')
-                ))
+                OR CONCAT_WS('-', dcx.serie, dcx.folio) LIKE CONCAT('%', :serieFolio, '%')
             )
             AND (
                 :emisor IS NULL
@@ -538,10 +534,8 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             dcx.metodo_pago AS pago,
             dcx.RFC_emisor AS rfcEmisor,
             COALESCE(NULLIF(dcx.razon_social, ''), dcx.nombre_completo) AS emisor,
-        
             (dcx.impuestos_trasladado_iva + dcx.impuesto_trasladado_ieps + dcx.impuestos_trasladado_local) AS trasladado,
             (dcx.impuestos_retenido_iva + dcx.impuesto_retenido_isr + dcx.impuesto_retenido_ieps + dcx.impuestos_retenido_local) AS retenido,
-        
             rc.centroDeCostos,
             cc.id_centro_de_costo AS idCentroDeCosto
         FROM datos_cfdi_xml dcx
@@ -638,6 +632,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (:tipo IS NULL OR :tipo = 'I')
             AND (:metodo IS NULL OR :metodo = 'PUE')
             AND (:formaPago IS NULL OR :formaPago = 1)
+            AND dcx.estatus = 3
         ORDER BY dcx.fecha_emision DESC
         """, 
         countQuery = """
@@ -691,4 +686,10 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                                                            @Param("formaPago") String formaPago,
                                                            @Param("idCheque") Long idCheque,
                                                            Pageable pageable);
+
+    @Transactional(readOnly = true)
+    @Query(value= """
+    SELECT concat_ws("-",dcx.serie, dcx.folio) FROM fch_luca_gca950503pt4.datos_cfdi_xml AS dcx where dcx.id_dato_cfdi_xml = :id
+    """,nativeQuery = true)
+    String obtenerSerieFolio(@Param("id") Integer idDetalleXML);
 }

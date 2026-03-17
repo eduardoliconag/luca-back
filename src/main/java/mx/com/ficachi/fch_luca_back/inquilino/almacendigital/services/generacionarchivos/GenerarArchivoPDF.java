@@ -1310,6 +1310,21 @@ public class GenerarArchivoPDF {
         return Collections.emptyMap();
     }
 
+    public List<String> formatearIncicencias(List<Map<String, Object>> incidenciasList){
+        List<String> incidenciasString = new ArrayList<>();
+        for(Map<String, Object> incidencias : incidenciasList){
+            String mensaje = incidencias.get(CADENA_INCIDENCIA).toString();
+            if(mensaje == null || mensaje.isEmpty()){
+                continue;
+            }
+            if(mensaje.startsWith(", ")){
+                mensaje = mensaje.replace(", ", "");
+            }
+            mensaje = Character.toUpperCase(mensaje.charAt(0)) + mensaje.substring(1);
+            incidenciasString.add(mensaje);
+        }
+        return incidenciasString;
+    }
 
     /**
      * Obtiene las incidencias de unicamente la fecha  seleccionada

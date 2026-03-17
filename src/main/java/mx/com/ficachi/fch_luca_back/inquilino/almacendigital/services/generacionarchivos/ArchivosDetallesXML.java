@@ -18,7 +18,6 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.*;
 import org.springframework.http.MediaType;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.spring6.SpringTemplateEngine;
@@ -35,6 +34,9 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml.AdministradorDeCFDIs.*;
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.excel.CellStyleUtils.*;
+import static mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.DateFormatUtils.normalizarFechaMesAnio;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 @Getter
@@ -240,7 +242,7 @@ public class ArchivosDetallesXML {
             workbook.write(out);
             return new ByteArrayInputStream(out.toByteArray());
         } catch (Exception e) {
-            logger.log(Level.SEVERE, MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO, e.getMessage());
+            logger.log(Level.SEVERE, MENSAJE_ERROR_ERROR_GENERAR_ARCHIVO, e);
             return null;
         }
     }
@@ -320,9 +322,9 @@ public class ArchivosDetallesXML {
         Row rowEjercicioPeriodo = sheet.createRow(rowNum++);
         XSSFCell celdaEjercicioPeriodo = (XSSFCell) rowEjercicioPeriodo.createCell(0);
         XSSFRichTextString rsEjercicioPeriodo = new XSSFRichTextString();
+        String ejPer = normalizarFechaMesAnio(incidenciasData, false);
         rsEjercicioPeriodo.append("Ejercicio-Periodo: ", fontBold);
-        rsEjercicioPeriodo.append(incidenciasData.get(CADENA_EJERCICIO) + "-" +
-                incidenciasData.get(CADENA_PERIODO), fontNormal);
+        rsEjercicioPeriodo.append(ejPer, fontNormal);
         celdaEjercicioPeriodo.setCellValue(rsEjercicioPeriodo);
         celdaEjercicioPeriodo.setCellStyle(styleHeader);
         sheet.addMergedRegion(new CellRangeAddress(rowNum-1, rowNum-1, 0, 7));
@@ -373,6 +375,8 @@ public class ArchivosDetallesXML {
         }
         return rowNum + 1;
     }
+
+
 
     private void llenarHojasPaginadas(XSSFWorkbook workbook, List<Map<String, String>> incidencias,
                                       Map<String, Object> incidenciasData, XSSFFont fontNormal,
@@ -506,8 +510,6 @@ public class ArchivosDetallesXML {
         return new ByteArrayInputStream(baos.toByteArray());
     }
 
-
-
     /**
      * Metodo el cual se encarga de crear un objeto de tipo XSSFRichTextString con el texto de la incidencia
      * @param incidenciaText el texto de la incidencia que se va a formatear
@@ -553,7 +555,8 @@ public class ArchivosDetallesXML {
 
             sb.append("Fecha de Descarga: ").append(fechaDescarga).append("\n");
             sb.append(unArchivo ? "Empresa: " : "Nombre de la Empresa: ").append(nombreEmpresa).append("\n");
-            sb.append("Ejercicio-Periodo: ").append(incidenciasData.get(CADENA_EJERCICIO)).append("-").append(incidenciasData.get(CADENA_PERIODO)).append("\n");
+            String ejPer = normalizarFechaMesAnio(incidenciasData, false);
+            sb.append("Ejercicio-Periodo: ").append(ejPer).append("\n");
 
             if (unArchivo) sb.append("Archivo: ").append(nombreArchivo).append("\n");
 
@@ -573,6 +576,245 @@ public class ArchivosDetallesXML {
             logger.log(Level.SEVERE, String.format("Error al generar el reporte: %s", e.getMessage()));
             return null;
         }
+    }
+
+    /**
+     * Genera el reporte agrupado por XML/archivo con estructura:
+     * # | XML / Incidencias
+     * 1 | UUID-SERIE-FOLIO: xxx
+     * 1 | incidencia...
+     * 2 | incidencia...
+     */
+    public Map<String, Object> generarTipoReporteIncidenciasExcelAgrupado(Map<String, Object> incidenciasData) {
+        try {
+            List<Map<String, String>> todasLasIncidencias =
+                    (List<Map<String, String>>) incidenciasData.get(CADENA_INCIDENCIA);
+
+            Map<String, List<String>> incidenciasAgrupadas = agruparIncidenciasPorArchivo(todasLasIncidencias);
+            int totalFilasRenderizadas = contarFilasAgrupadas(incidenciasAgrupadas);
+
+            if (totalFilasRenderizadas <= MAX_REGISTROS_POR_ARCHIVO) {
+                byte[] excelBytes = generarBytesDeUnExcelAgrupado(incidenciasAgrupadas);
+                String ejPer = normalizarFechaMesAnio(incidenciasData, true);
+                return Map.of(
+                        STREAM, new ByteArrayInputStream(excelBytes),
+                        FILE_NAME, "IncidenciasXML_" + ejPer + EXTENSION_XLSX,
+                        CONTENT_TYPE, MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                );
+            }
+
+            List<byte[]> listaDeArchivosExcel = new ArrayList<>();
+            List<Map<String, List<String>>> bloques = partirAgrupadoPorLimite(incidenciasAgrupadas, MAX_REGISTROS_POR_ARCHIVO);
+
+            for (Map<String, List<String>> bloque : bloques) {
+                byte[] archivoBytes = generarBytesDeUnExcelAgrupado(bloque);
+                listaDeArchivosExcel.add(archivoBytes);
+            }
+
+            String anio = String.valueOf(incidenciasData.get(CADENA_EJERCICIO));
+            String mes = String.valueOf(incidenciasData.get(CADENA_PERIODO));
+            ByteArrayInputStream zipStream = empaquetarEnZip(listaDeArchivosExcel, anio, mes);
+
+            return Map.of(
+                    STREAM, zipStream,
+                    FILE_NAME, NOMBRE_ARCHIVO_REPORTE_INCIDENCIAS + EXTENSION_ZIP,
+                    CONTENT_TYPE, MediaType.parseMediaType("application/zip")
+            );
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al generar reporte agrupado de incidencias", e);
+            return null;
+        }
+    }
+
+    private byte[] generarBytesDeUnExcelAgrupado(Map<String, List<String>> incidenciasAgrupadas) throws IOException {
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            XSSFFont fontNormal = workbook.createFont();
+            fontNormal.setBold(false);
+            fontNormal.setFontName(FUENTE_ARIAL);
+            fontNormal.setFontHeightInPoints((short) 9);
+
+            XSSFFont fontBold = workbook.createFont();
+            fontBold.setBold(true);
+            fontBold.setFontName(FUENTE_ARIAL);
+            fontBold.setFontHeightInPoints((short) 9);
+
+            XSSFFont fontHeader = workbook.createFont();
+            fontHeader.setBold(true);
+            fontHeader.setFontName(FUENTE_ARIAL);
+            fontHeader.setFontHeightInPoints((short) 8);
+
+            XSSFColor headerTableColor = new XSSFColor(new byte[]{(byte) 153, (byte) 204, (byte) 255}, null);
+            XSSFCellStyle styleHeaderNum = generarNumeracionStyle(workbook, fontHeader, headerTableColor);
+            XSSFCellStyle styleHeaderText = generarHeaderTableStyle(workbook, fontHeader, headerTableColor);
+
+            XSSFCellStyle stylePadreNum = crearEstiloFilaPadreNumero(workbook, fontBold);
+            XSSFCellStyle stylePadreTexto = crearEstiloFilaPadreTexto(workbook, fontBold);
+            XSSFCellStyle styleIncidenciaNum = crearEstiloFilaIncidenciaNumero(workbook, fontBold, headerTableColor);
+            XSSFCellStyle styleIncidenciaTexto = generarIncidenciasStyle(workbook);
+
+            llenarHojasPaginadasAgrupadas(workbook, incidenciasAgrupadas, fontNormal, fontBold,
+                    styleHeaderNum, styleHeaderText, stylePadreNum, stylePadreTexto, styleIncidenciaNum,
+                    styleIncidenciaTexto);
+
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    private Map<String, List<String>> agruparIncidenciasPorArchivo(List<Map<String, String>> incidencias) {
+        Map<String, List<String>> agrupado = new LinkedHashMap<>();
+
+        if (incidencias == null || incidencias.isEmpty()) {
+            return agrupado;
+        }
+
+        for (Map<String, String> incidenciaMap : incidencias) {
+            if (incidenciaMap == null) continue;
+
+            String archivo = incidenciaMap.get(CADENA_ARCHIVO);
+            String incidencia = incidenciaMap.get(CADENA_INCIDENCIA);
+
+            if (archivo == null || archivo.trim().isEmpty()) {
+                archivo = "SIN_ARCHIVO";
+            }
+
+            incidencia = normalizarTextoIncidencia(incidencia);
+
+            agrupado.computeIfAbsent(archivo, key -> new ArrayList<>()).add(incidencia);
+        }
+
+        return agrupado;
+    }
+
+    private String normalizarTextoIncidencia(String incidencia) {
+        if (incidencia == null) {
+            return "";
+        }
+
+        incidencia = incidencia.trim();
+
+        if (incidencia.startsWith(", ")) {
+            incidencia = incidencia.replaceFirst(",\\s*", "");
+        }
+
+        if (!incidencia.isEmpty()) {
+            incidencia = Character.toUpperCase(incidencia.charAt(0)) + incidencia.substring(1);
+        }
+
+        return incidencia;
+    }
+
+    private int contarFilasAgrupadas(Map<String, List<String>> incidenciasAgrupadas) {
+        int total = 0;
+
+        for (Map.Entry<String, List<String>> entry : incidenciasAgrupadas.entrySet()) {
+            total++; // fila padre
+            List<String> incidencias = entry.getValue();
+            total += incidencias != null ? incidencias.size() : 0;
+        }
+
+        return total;
+    }
+
+    private List<Map<String, List<String>>> partirAgrupadoPorLimite(Map<String, List<String>> agrupado, int limiteFilas) {
+        List<Map<String, List<String>>> bloques = new ArrayList<>();
+        Map<String, List<String>> bloqueActual = new LinkedHashMap<>();
+        int filasActuales = 0;
+
+        for (Map.Entry<String, List<String>> entry : agrupado.entrySet()) {
+            int filasDelGrupo = 1 + (entry.getValue() != null ? entry.getValue().size() : 0);
+
+            if (!bloqueActual.isEmpty() && filasActuales + filasDelGrupo > limiteFilas) {
+                bloques.add(bloqueActual);
+                bloqueActual = new LinkedHashMap<>();
+                filasActuales = 0;
+            }
+
+            bloqueActual.put(entry.getKey(), entry.getValue());
+            filasActuales += filasDelGrupo;
+        }
+
+        if (!bloqueActual.isEmpty()) {
+            bloques.add(bloqueActual);
+        }
+
+        return bloques;
+    }
+
+    private int crearCabeceraDeHojaAgrupada(XSSFSheet sheet, XSSFCellStyle styleHeaderNum,
+                                            XSSFCellStyle styleHeaderText) {
+
+        int rowNum = 0;
+        Row headerRow = sheet.createRow(rowNum);
+        setCell(headerRow, 0, "#", styleHeaderNum);
+        setCell(headerRow, 1, "XML / Incidencias", styleHeaderText);
+
+        sheet.setColumnWidth(0, 5 * 256);
+        sheet.setColumnWidth(1, 150 * 256);
+        sheet.createFreezePane(0, 1);
+
+        return rowNum + 1;
+    }
+    private void llenarHojasPaginadasAgrupadas(XSSFWorkbook workbook, Map<String, List<String>> incidenciasAgrupadas,
+                                               XSSFFont fontNormal, XSSFFont fontBold, XSSFCellStyle styleHeaderNum,
+                                               XSSFCellStyle styleHeaderText, XSSFCellStyle stylePadreNum,
+                                               XSSFCellStyle stylePadreTexto, XSSFCellStyle styleIncidenciaNum,
+                                               XSSFCellStyle styleIncidenciaTexto) {
+
+        int sheetNum = 1;
+        XSSFSheet currentSheet = workbook.createSheet("XML-" + sheetNum++);
+        int rowNum = crearCabeceraDeHojaAgrupada(currentSheet, styleHeaderNum, styleHeaderText);
+
+        int filasEnHoja = 0;
+        int indicePadre = 1;
+
+        for (Map.Entry<String, List<String>> entry : incidenciasAgrupadas.entrySet()) {
+            String archivo = entry.getKey();
+            List<String> listaIncidencias = entry.getValue() != null ? entry.getValue() : Collections.emptyList();
+
+            int filasDelGrupo = 1 + listaIncidencias.size();
+
+            if (filasEnHoja > 0 && filasEnHoja + filasDelGrupo > 500) {
+                currentSheet = workbook.createSheet("XML-" + sheetNum++);
+                rowNum = crearCabeceraDeHojaAgrupada(
+                        currentSheet,
+                        styleHeaderNum,
+                        styleHeaderText
+                );
+                filasEnHoja = 0;
+            }
+
+            Row rowPadre = currentSheet.createRow(rowNum++);
+            rowPadre.setHeightInPoints(18);
+            setCell(rowPadre, 0, indicePadre++, stylePadreNum);
+            setCell(rowPadre, 1, construirTextoPadre(archivo), stylePadreTexto);
+            filasEnHoja++;
+
+            int indiceHijo = 1;
+            for (String incidencia : listaIncidencias) {
+                Row rowHija = currentSheet.createRow(rowNum++);
+                rowHija.setHeightInPoints(18);
+
+                setCell(rowHija, 0, indiceHijo++, styleIncidenciaNum);
+
+                XSSFCell incidenciaCell = (XSSFCell) rowHija.createCell(1);
+                incidenciaCell.setCellValue(createRichTextIncidencia(incidencia, fontNormal, fontBold));
+                incidenciaCell.setCellStyle(styleIncidenciaTexto);
+
+                filasEnHoja++;
+            }
+        }
+    }
+
+    private String construirTextoPadre(String archivo) {
+        if (archivo == null || archivo.trim().isEmpty()) {
+            return "UUID-SERIE-FOLIO: SIN_DATO";
+        }
+        return "UUID-SERIE-FOLIO: " + archivo;
     }
 
     /**
@@ -718,125 +960,4 @@ public class ArchivosDetallesXML {
 
         return cfdi;
     }
-
-    //GENERACION DE ESTILOS PARA EL EXCEL
-    @NotNull
-    private static XSSFCellStyle generarIncidenciasStyle(XSSFWorkbook workbook) {
-        XSSFCellStyle styleIncidencias = workbook.createCellStyle();
-        styleIncidencias.setAlignment(HorizontalAlignment.LEFT);
-        byte[] rgb = new byte[]{(byte) 255, (byte) 255, (byte) 255}; // R, G, B
-        XSSFColor colorDefault = new XSSFColor(rgb, null);
-        styleIncidencias.setFillForegroundColor(colorDefault);
-        styleIncidencias.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        styleIncidencias.setBorderBottom(BorderStyle.THIN);
-        styleIncidencias.setBorderTop(BorderStyle.THIN);
-        styleIncidencias.setBorderLeft(BorderStyle.THIN);
-        styleIncidencias.setBorderRight(BorderStyle.THIN);
-        styleIncidencias.setWrapText(true);
-        return styleIncidencias;
-    }
-
-    @NotNull
-    private static XSSFCellStyle generarNumeracionStyle(XSSFWorkbook workbook, XSSFFont fontBold, XSSFColor headerTableColor) {
-        XSSFCellStyle styleNumeracion = workbook.createCellStyle();
-        styleNumeracion.setFont(fontBold);
-        styleNumeracion.setAlignment(HorizontalAlignment.RIGHT);
-        styleNumeracion.setFillForegroundColor(headerTableColor);
-        styleNumeracion.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        styleNumeracion.setBorderBottom(BorderStyle.THIN);
-        styleNumeracion.setBorderTop(BorderStyle.THIN);
-        styleNumeracion.setBorderLeft(BorderStyle.THIN);
-        styleNumeracion.setBorderRight(BorderStyle.THIN);
-        styleNumeracion.setWrapText(true);
-        return styleNumeracion;
-    }
-
-    @NotNull
-    private static XSSFCellStyle generarHeaderTableStyle(XSSFWorkbook workbook, XSSFFont fontBold, XSSFColor headerTableColor) {
-        XSSFCellStyle styleHeaderTable = workbook.createCellStyle();
-        styleHeaderTable.setFont(fontBold);
-        styleHeaderTable.setAlignment(HorizontalAlignment.CENTER);
-        styleHeaderTable.setFillForegroundColor(headerTableColor);
-        styleHeaderTable.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        styleHeaderTable.setBorderBottom(BorderStyle.THIN);
-        styleHeaderTable.setBorderTop(BorderStyle.THIN);
-        styleHeaderTable.setBorderLeft(BorderStyle.THIN);
-        styleHeaderTable.setBorderRight(BorderStyle.THIN);
-        styleHeaderTable.setWrapText(true);
-        return styleHeaderTable;
-    }
-
-    @NotNull
-    private static XSSFCellStyle crearEstiloDecimal(XSSFWorkbook workbook, XSSFCellStyle estiloCuerpo, DataFormat formato) {
-        XSSFCellStyle estiloDecimal = workbook.createCellStyle();
-        estiloDecimal.cloneStyleFrom(estiloCuerpo);
-        estiloDecimal.setDataFormat(formato.getFormat("\"$\"#,##0.00"));
-        return estiloDecimal;
-    }
-
-
-    @NotNull
-    private static XSSFCellStyle crearEstiloCuerpo(XSSFWorkbook workbook, XSSFFont fuenteCuerpo, boolean ajusteIzquierda) {
-        XSSFCellStyle estiloCuerpo = workbook.createCellStyle();
-        byte[] rgb = new byte[]{(byte) 204, (byte) 255, (byte) 255}; // R, G, B
-        XSSFColor colorPersonalizado = new XSSFColor(rgb, null);
-        estiloCuerpo.setFont(fuenteCuerpo);
-        estiloCuerpo.setFillForegroundColor(colorPersonalizado);
-        estiloCuerpo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        estiloCuerpo.setAlignment(HorizontalAlignment.CENTER);
-        if (ajusteIzquierda) {
-            estiloCuerpo.setAlignment(HorizontalAlignment.LEFT);
-        }
-        estiloCuerpo.setVerticalAlignment(VerticalAlignment.CENTER);
-        estiloCuerpo.setBorderBottom(BorderStyle.THIN);
-        estiloCuerpo.setBorderTop(BorderStyle.THIN);
-        estiloCuerpo.setBorderLeft(BorderStyle.THIN);
-        estiloCuerpo.setBorderRight(BorderStyle.THIN);
-        estiloCuerpo.setWrapText(true);
-        return estiloCuerpo;
-    }
-
-    @NotNull
-    private static XSSFCellStyle crearEstiloCabecera(XSSFWorkbook workbook, XSSFFont fuenteCabecera, boolean esIndice) {
-        XSSFCellStyle estiloCabecera = workbook.createCellStyle();
-        byte[] rgb = new byte[]{(byte) 132, (byte) 151, (byte) 176}; // R, G, B
-        XSSFColor colorPersonalizado = new XSSFColor(rgb, null);
-        estiloCabecera.setFillForegroundColor(colorPersonalizado);
-        estiloCabecera.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        estiloCabecera.setFont(fuenteCabecera);
-        estiloCabecera.setAlignment(HorizontalAlignment.CENTER);
-        if(esIndice) {
-            estiloCabecera.setAlignment(HorizontalAlignment.RIGHT);
-        }
-        estiloCabecera.setVerticalAlignment(VerticalAlignment.CENTER);
-        estiloCabecera.setBorderBottom(BorderStyle.THIN);
-        estiloCabecera.setBorderTop(BorderStyle.THIN);
-        estiloCabecera.setBorderLeft(BorderStyle.THIN);
-        estiloCabecera.setBorderRight(BorderStyle.THIN);
-        estiloCabecera.setWrapText(true);
-        return estiloCabecera;
-    }
-    @NotNull
-    private static XSSFCellStyle crearEstiloIndicePadre(XSSFWorkbook workbook, XSSFFont fuenteCabecera, int ajuste) {
-        XSSFCellStyle estilo = workbook.createCellStyle();
-        byte[] rgb = new byte[]{(byte) 51, (byte) 153, (byte) 102}; // R, G, B
-        XSSFColor colorPersonalizado = new XSSFColor(rgb, null);
-        estilo.setFillForegroundColor(colorPersonalizado);
-        estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        estilo.setFont(fuenteCabecera);
-        estilo.setAlignment(HorizontalAlignment.CENTER);
-        if (ajuste == 2) {
-            estilo.setAlignment(HorizontalAlignment.LEFT);
-        }
-        estilo.setVerticalAlignment(VerticalAlignment.CENTER);
-        estilo.setBorderBottom(BorderStyle.THIN);
-        estilo.setBorderTop(BorderStyle.THIN);
-        estilo.setBorderLeft(BorderStyle.THIN);
-        estilo.setBorderRight(BorderStyle.THIN);
-        if(ajuste == 1){
-            estilo.setWrapText(true);
-        }
-        return estilo;
-    }
-
 }

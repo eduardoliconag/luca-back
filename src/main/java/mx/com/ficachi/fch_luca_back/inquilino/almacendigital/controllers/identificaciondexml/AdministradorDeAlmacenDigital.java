@@ -376,12 +376,13 @@ public class AdministradorDeAlmacenDigital {
      */
     @GetMapping("/detalle-factura")
     public ResponseEntity<?> obtenerDetalleFactura(
-            @RequestParam("idFactura") Long idFactura,
-            @RequestParam("derecha") boolean derecha,
-            @RequestParam("izquierda") boolean izquierda) {
+            @RequestParam Long idFactura,
+            @RequestParam boolean derecha,
+            @RequestParam boolean izquierda,
+            @RequestParam(required = false) boolean reembolso) {
 
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.getDetalleFacturaPaginado(idFactura, izquierda, derecha));
+                detallesXMLService.getDetalleFacturaPaginado(idFactura, izquierda, derecha, reembolso));
 
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = respuestaDelHelper.getBody();

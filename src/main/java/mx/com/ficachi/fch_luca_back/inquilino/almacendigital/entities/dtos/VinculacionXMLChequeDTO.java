@@ -15,5 +15,6 @@ public class VinculacionXMLChequeDTO {
 
     private List<Long> idXMLs;
     private Long idCheque;
+    private boolean todos = false;
 
 }

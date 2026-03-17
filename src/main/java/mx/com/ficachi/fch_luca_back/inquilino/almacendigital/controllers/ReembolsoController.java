@@ -131,6 +131,36 @@ public class ReembolsoController {
 
     }
 
+    @PutMapping("/editar-abono")
+    @Transactional
+    public ResponseEntity<?> editarAbono(@RequestBody AltaAbonos abono){
+        RespuestaAPI<Void> estatus;
+        try {
+            estatus = abonosService.editarAbono(abono);
+            if(estatus.getEstatus() == 0){
+                return ResponseEntity.ok().body(estatus);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @DeleteMapping("/eliminar-abono")
+    @Transactional
+    public ResponseEntity<?> eliminarAbono(@RequestParam Long idAbono, @RequestParam Long idCheque){
+        RespuestaAPI<Void> estatus;
+        try{
+            estatus = abonosService.eliminarAbono(idAbono, idCheque);
+            return ResponseEntity.ok().body(estatus);
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
     @PostMapping("/alta-personas")
     @Transactional
     public ResponseEntity<?> altaPersonas(@RequestBody PersonaDTO nuevaPersona){
@@ -165,12 +195,10 @@ public class ReembolsoController {
 
     @PostMapping("/desvincular-cheques-xml")
     @Transactional
-    public ResponseEntity<?> desvincularChequesConXML(@RequestBody Map<String, Object> desvinculacionXMLChequeDTO) {
+    public ResponseEntity<?> desvincularChequesConXML(@RequestBody VinculacionXMLChequeDTO vinculacionXMLChequeDTO) {
         RespuestaAPI<Void> estatus;
         try{
-            Long idXML = ((Integer) desvinculacionXMLChequeDTO.get("idXML")).longValue();
-            Long idCheque = ((Integer) desvinculacionXMLChequeDTO.get("idCheque")).longValue();
-            estatus = detallesChequesService.desvincularChequesConXML(idXML, idCheque);
+            estatus = detallesChequesService.desvincularChequesConXML(vinculacionXMLChequeDTO.getIdXMLs(), vinculacionXMLChequeDTO.getIdCheque(), vinculacionXMLChequeDTO.isTodos());
             return ResponseEntity.ok().body(estatus);
         } catch (Exception e){
             estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
