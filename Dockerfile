@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn package -DskipTests -B -q && cp target/*.jar /build/app.jar
 
 # ========== Stage 2: Runtime (Solo Java) ==========
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre
 
 ENV APP_HOME=/app
 WORKDIR $APP_HOME
