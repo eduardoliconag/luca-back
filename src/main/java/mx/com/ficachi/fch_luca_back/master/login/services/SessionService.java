@@ -70,7 +70,7 @@ public class SessionService {
      * Limite de tiempo que debe cumplir un token Temporal para poder generar uno nuevo, y de esta manera no generar
      *  tokens basura que se mantenga en el sistema sin que los esten usando.
      */
-    public static final long TIME_FOR_NEW_TMPTKN = 20;
+    public static final long TIME_FOR_NEW_TMPTKN = 5;
 
     /**
      * Tiempo limite en minutos de vida de un bot desde su ultima interacción registrada, se usa para que en caso de
@@ -200,10 +200,9 @@ public class SessionService {
      * Actualiza en redis el token fusion.
      * @param mn Token main.
      * @param tmp Token temporal.
-     * @param dispositivo Dispositivo del usuario.
      */
-    public String registerSessionFusion(String mn, String tmp, String dispositivo, String correo, String ip, HttpServletResponse response) {
-        String fusion = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
+    public String registerSessionFusion(String mn, String tmp, String correo, String ip, HttpServletResponse response) {
+        String fusion = String.format(CONCATENACIONCONSEPARADOR_3_VALORES, mn, tmp, ip);
 
         if(response != null) {
             SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
@@ -648,13 +647,13 @@ public class SessionService {
     }
 
         /**
-         * Combinamos ambos tokens junto con el dispositivo y lo comparamos con el token fusion de redis para en caso de ser
+         * Combinamos ambos tokens y lo comparamos con el token fusion de redis para en caso de ser
          *  válido retornar los nuevos tokens.
          */
-        public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
+        public Map<String, Object> comprobarFusion(String correo, String mn, String tmp,
                                                    String ip, boolean reconexion, HttpServletResponse response) {
             Map<String, Object> body = new HashMap<>();
-            String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, dispositivo, tmp, ip);
+            String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, tmp, ip);
             String fusionRedis = getFusionToken(correo);
 
             if (Objects.equals(fusionRedis, fusionActual)) {
@@ -662,7 +661,7 @@ public class SessionService {
                 if (body.containsKey(KEY_TOKENPRINCIPAL_TIME)) { // Validamos si el token Main actual sigue siendo el mismo.
                     body.put(KEY_TOKENPRINCIPAL, mn);
                 }
-                registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response);
+                registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), correo, ip, response);
                 if (response != null && body.containsKey(KEY_TOKENTEMPORAL)) {
                     SessionService.setCookie(response, TOKEN_TEMPORAL, body.get(KEY_TOKENTEMPORAL).toString(), TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
                 }

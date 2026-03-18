@@ -683,6 +683,7 @@ public final class Constantes {
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
     public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
+    public static final String CONCATENACIONCONSEPARADOR_3_VALORES = "%s|%s|%s";
     public static final String CONCATENACIONCONARROBA_4_VALORES = "%s|%s|%s|%s";
     public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong>%s</strong>";
 

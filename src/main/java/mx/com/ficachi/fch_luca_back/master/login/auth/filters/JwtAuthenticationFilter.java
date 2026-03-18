@@ -119,7 +119,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             }
         }
 
-        String fusion = sessionServ.registerSessionFusion(tokenMn, tokenTemp, ua, correo + uuid, ip, null);
+        String fusion = sessionServ.registerSessionFusion(tokenMn, tokenTemp, correo + uuid, ip, null);
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);
         sessionServ.actualizarUltimaConexion(correo);

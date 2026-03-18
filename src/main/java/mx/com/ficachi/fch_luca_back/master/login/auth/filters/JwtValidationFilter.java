@@ -61,11 +61,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             }
 
             String[] partes = fusionToken.split("\\|");
-            if (partes.length != 4) {
+            if (partes.length != 3) {
                 throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
             }
 
-            String ip = partes[3];
+            String ip = partes[2];
             String ipActual = obtenerIpActual(request);
             if(!ip.equals(ipActual)) {
                 throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
@@ -168,19 +168,18 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private void regenerarTokenMainYFusion(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String[] partes, String sessionId, String ip, String ipActual) throws IOException, ServletException {
         String tokenMain = partes[0];
-        String userAgent = partes[1];
-        String tokenTemp = partes[2];
+        String tokenTemp = partes[1];
         Claims claims = TokenJwtConfig.parseToken(tokenMain);
         String correo = claims.getSubject();
 
-        Map<String, Object> respuesta = sessionServ.comprobarFusion(correo + sessionId, tokenMain, tokenTemp, userAgent, ip, false, response);
+        Map<String, Object> respuesta = sessionServ.comprobarFusion(correo + sessionId, tokenMain, tokenTemp, ip, false, response);
         if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
             throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
         }
 
         String nuevoMn = respuesta.get(KEY_TOKENPRINCIPAL).toString();
         String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
-        String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
+        String nuevoFusion = nuevoMn + "|" + nuevoTmp + "|" + ipActual;
 
         SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
