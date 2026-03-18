@@ -28,7 +28,7 @@ public class DataSourceConfig {
         return DataSourceBuilder.create()
                 .url("jdbc:mysql://host.docker.internal:3306/fch_luca_general?allowPublicKeyRetrieval=true&useSSL=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC")
                  .username("fch_luca")
-                .password("fchsolu")
+                .password("FCHServ09*/")
                 .driverClassName("com.mysql.cj.jdbc.Driver")
                 .build();
     }
@@ -37,7 +37,7 @@ public class DataSourceConfig {
         return DataSourceBuilder.create()
                 .url("jdbc:mysql://host.docker.internal:3306/"+url.toLowerCase()+"?allowPublicKeyRetrieval=true&useSSL=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC")
                 .username("fch_luca")
-                .password("fchsolu")
+                .password("FCHServ09*/")
                 .driverClassName("com.mysql.cj.jdbc.Driver")
                 .build();
     }
