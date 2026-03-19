@@ -76,7 +76,7 @@ public class SpringSecurityConfig {
     @SuppressWarnings("removal")
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
-        String pattern = "/api/fch-luca/**";
+        String pattern = "/fch-luca/**";
         http
                 .authorizeRequests() // Configura permisos
                 .requestMatchers(HttpMethod.GET, pattern).permitAll()
@@ -84,7 +84,13 @@ public class SpringSecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, pattern).permitAll()
                 .requestMatchers(HttpMethod.PUT, pattern).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, pattern).permitAll()
-                .requestMatchers("/login", "/api/fch-luca/login", "/api/login", "/fch-luca/login", "/api/fch-luca/s-validation/forgot-password").permitAll()              
+                .requestMatchers(
+                    "/login", 
+                    "/fch-luca/login", 
+                    "/login", 
+                    "/fch-luca/login", 
+                    "/fch-luca/s-validation/forgot-password"
+                ).permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 //                .requestMatchers("/ws/**", "/ws-sockjs/**", "/app/**", "/topic/**").permitAll()
                 .anyRequest().authenticated()
