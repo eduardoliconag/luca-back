@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 public interface AbonosProjection {
 
     Long getIdAbono();
+    Long getIdPersona();
     String getEmisor();
     String getConcepto();
     BigDecimal getImporte();

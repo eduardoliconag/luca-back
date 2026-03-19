@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -42,6 +43,7 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             WITH abonos_vinculados AS (
                 SELECT
                     a.id_abono AS idAbono,
+                    a.id_persona AS idPersona,
                     IF(p.tipo = 'Física',
                         CONCAT(
                             p.nombre, ' ',
@@ -66,6 +68,7 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             )
             SELECT
                 av.idAbono,
+                av.idPersona,
                 av.emisor,
                 av.concepto,
                 av.importe,

@@ -2,10 +2,12 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AnexosGeneralesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.ChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.DetallesChequesRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.validators.AbonosValidator;
@@ -28,16 +30,19 @@ public class AbonosServiceImpl implements AbonosService {
     private final DetallesChequesRepository detallesChequesRepository;
     private final DetallesChequesService detallesChequesService;
     private final ChequesRepository chequesRepository;
+    private final AnexosGeneralesRepository anexosGeneralesRepository;
 
     public AbonosServiceImpl(AbonosRepository abonosRepository, AbonosValidator abonosValidator,
             DetallesChequesRepository detallesChequesRepository,
             DetallesChequesService detallesChequesService,
-            ChequesRepository chequesRepository) {
+            ChequesRepository chequesRepository,
+            AnexosGeneralesRepository anexosGeneralesRepository) {
         this.abonosRepository = abonosRepository;
         this.abonosValidator = abonosValidator;
         this.detallesChequesRepository = detallesChequesRepository;
         this.detallesChequesService = detallesChequesService;
         this.chequesRepository = chequesRepository;
+        this.anexosGeneralesRepository = anexosGeneralesRepository;
     }
 
     public RespuestaAPI<Abonos> obtenerAbono(Long idAbono) {
@@ -103,5 +108,13 @@ public class AbonosServiceImpl implements AbonosService {
         Pageable pageable = PageRequest.of(page, 30);
         Page<AbonosProjection> abonos = abonosRepository.getAbonosVinculados(emisor, idCheque, pageable);
         return Paginacion.paginacion(abonos);
+    }
+
+    public RespuestaAPI<AnexosGenerales> obtenerAnexoAbono(Long idAnexoGeneral) {
+        AnexosGenerales anexo = anexosGeneralesRepository.findById(idAnexoGeneral).orElse(null);
+        if (anexo == null) {
+            return new RespuestaAPI<>(1, "El anexo no existe", null);
+        }
+        return new RespuestaAPI<>(0, "OK", anexo);
     }
 }
