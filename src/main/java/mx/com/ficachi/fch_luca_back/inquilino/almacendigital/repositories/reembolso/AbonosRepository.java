@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Repository
 public interface AbonosRepository extends JpaRepository<Abonos, Long> {
@@ -85,4 +86,11 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
         DELETE FROM abonos a WHERE a.id_abono = :idAbono
     """, nativeQuery = true)
     void eliminarAbono(@Param("idAbono") Long idAbono);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM abonos a WHERE a.id_abono IN (:idAbonos)
+    """, nativeQuery = true)
+    void eliminarAbonos(@Param("idAbonos") List<Long> idAbonos);
 }

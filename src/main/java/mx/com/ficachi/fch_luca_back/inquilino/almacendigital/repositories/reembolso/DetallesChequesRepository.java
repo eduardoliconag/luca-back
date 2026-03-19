@@ -54,4 +54,11 @@ public interface DetallesChequesRepository extends JpaRepository<DetallesCheques
         DELETE FROM detalles_cheques dc WHERE dc.id_abono = :idAbono
     """, nativeQuery = true)
     void desvincularAbono(@Param("idAbono") Long idAbono);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM detalles_cheques dc WHERE dc.id_abono IN (:idAbonos)
+    """, nativeQuery = true)
+    void desvincularAbonos(@Param("idAbonos") List<Long> idAbonos);
 }

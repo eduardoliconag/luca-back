@@ -1,5 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso;
 
+import java.util.List;
+
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
@@ -16,6 +18,8 @@ public interface AbonosService {
     RespuestaAPI<Void> editarAbono(AltaAbonos abono);
 
     RespuestaAPI<Void> eliminarAbono(Long idAbono, Long idCheque);
+
+    RespuestaAPI<Void> eliminarAbonos(List<Long> idAbonos, Long idCheque);
 
     Paginacion<AbonosProjection> getAbonosVinculados(String emisor, Long idCheque, int page);
 

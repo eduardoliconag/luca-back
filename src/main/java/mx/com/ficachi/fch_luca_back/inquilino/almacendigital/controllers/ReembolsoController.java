@@ -27,7 +27,9 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
@@ -162,6 +164,21 @@ public class ReembolsoController {
         RespuestaAPI<Void> estatus;
         try{
             estatus = abonosService.eliminarAbono(idAbono, idCheque);
+            return ResponseEntity.ok().body(estatus);
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
+    @PostMapping("/eliminar-abonos")
+    @Transactional
+    public ResponseEntity<?> eliminarAbonos(@RequestBody Map<String, Object> params){
+        RespuestaAPI<Void> estatus;
+        try{
+            List<Long> idAbonos = ((List<Integer>) params.get("idAbonos")).stream().map(Integer::longValue).collect(Collectors.toList());
+            Long idCheque = ((Integer) params.get("idCheque")).longValue();
+            estatus = abonosService.eliminarAbonos(idAbonos, idCheque);
             return ResponseEntity.ok().body(estatus);
         }catch (Exception e){
             estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);

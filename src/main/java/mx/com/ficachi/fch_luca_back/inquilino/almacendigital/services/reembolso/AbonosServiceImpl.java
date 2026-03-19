@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_EXITO;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 public class AbonosServiceImpl implements AbonosService {
@@ -98,6 +99,17 @@ public class AbonosServiceImpl implements AbonosService {
         detallesChequesRepository.desvincularAbono(idAbono);
         abonosRepository.eliminarAbono(idAbono);
         
+        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(BigDecimal.ZERO) == 0 ? 3 : 2);
+
+        return new RespuestaAPI<>(MENSAJE_EXITO, null);
+    }
+
+    @Override
+    public RespuestaAPI<Void> eliminarAbonos(List<Long> idAbonos, Long idCheque) {
+        detallesChequesRepository.desvincularAbonos(idAbonos);
+        abonosRepository.eliminarAbonos(idAbonos);
+
         BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
         chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(BigDecimal.ZERO) == 0 ? 3 : 2);
 
