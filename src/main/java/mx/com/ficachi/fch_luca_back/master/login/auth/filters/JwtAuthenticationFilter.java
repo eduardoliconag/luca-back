@@ -77,8 +77,8 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response,
                                             FilterChain chain, Authentication authResult) throws IOException {
-        String correo = ((User) authResult.getPrincipal()).getUsername();
-        String ua = request.getHeader(CADENA_USERAGENT);
+        String correo = ((User) authResult.getPrincipal()).getUsername(); //DEVUELVE EL CORREO DEL USUARIO QUE SE ESTÁ LOGUEANDO
+        String ua = request.getHeader(CADENA_USERAGENT); //SE TRAE EL NAVEGADOR QUE ESTÁ APLICANDO
         String ip = request.getHeader("X-Forwarded-For");
 
         if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
@@ -119,7 +119,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             }
         }
 
-        String fusion = sessionServ.registerSessionFusion(tokenMn, tokenTemp, correo + uuid, ip, null);
+        String fusion = sessionServ.registerSessionFusion(tokenMn, tokenTemp, ua, correo + uuid, ip, null);
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);
         sessionServ.actualizarUltimaConexion(correo);

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import io.jsonwebtoken.io.Decoders;
 import javax.crypto.SecretKey;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
@@ -21,15 +22,15 @@ public class TokenJwtConfig {
     //private static final Key SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
 
     private static SecretKey getSigningKey() {
-        String secret = System.getenv("JWT_SECRET");
-        byte[] keyBytes = Decoders.BASE64.decode(secret);
+        String secret = "JWTSECRETFCHLUCA19032026SEGURAKEY32";
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
     /**
      * Tiempo de vida que tendrán los tokens temporal en segundos.
      */
-    public static final long TEMPORAL_TOKEN_EXPIRATION = 60;
+    public static final long TEMPORAL_TOKEN_EXPIRATION = 1800;
     /**
      * Tiempo de vida que tendrán los tokens main en segundos.
      */

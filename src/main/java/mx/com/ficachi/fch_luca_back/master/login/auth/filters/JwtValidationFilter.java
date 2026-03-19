@@ -35,19 +35,23 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         super(authenticationManager);
         this.sessionServ = sessionServ;
     }
-    
+
+    /**
+    * ESTE METODO FILTRA TODAS LAS PETICIONES DEL PROYECTO
+     * CUALQUIER INTERACCION DEL USUARIO PASA POR AQUÍ
+    * */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
-        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION);
+        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
 
-        if (header == null || header.isBlank()) {
+        if (header == null || header.isBlank()) { //SI EL HEADER NO ES DE AUTORIZACION CONTINUA CON SU EJECUCION
             chain.doFilter(request, response);
             return;
         }
 
-        String reqUri = request.getRequestURI();
+        String reqUri = request.getRequestURI(); //OBTIENE LA RUTA DE LA PETICION
 
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
 
@@ -61,11 +65,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             }
 
             String[] partes = fusionToken.split("\\|");
-            if (partes.length != 3) {
+            if (partes.length != 4) {
                 throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
             }
 
-            String ip = partes[2];
+            String ip = partes[3];
             String ipActual = obtenerIpActual(request);
             if(!ip.equals(ipActual)) {
                 throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
@@ -101,18 +105,22 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
     }
 
+    /*
+    * ESTE METODO FILTRA DE NUEVO LA RUTA OMITIENDO ALGUNAS
+    *
+    * */
     private boolean endpointsSinBearerYReconexion(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String reqUri, String header) throws IOException, ServletException {
         if ( reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/ws") || reqUri.contains("/swagger")) {
             chain.doFilter(request, response);
             return true;
         }
 
-        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")
+        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") //AUN NO SÉ COMO FUNCIONA
                 || reqUri.contains("/inactividad")|| reqUri.contains("/sesion-activa")) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain);
             return true;
         }
-        if (reqUri.contains("reconexion")) { // Si la solicitud es una reconexión y paso los filtros.
+        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION
             reconexionMain(request, response, chain, header);
             return true;
         }
@@ -168,18 +176,20 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private void regenerarTokenMainYFusion(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String[] partes, String sessionId, String ip, String ipActual) throws IOException, ServletException {
         String tokenMain = partes[0];
-        String tokenTemp = partes[1];
+        String userAgent = partes[1];
+        String tokenTemp = partes[2];
+
         Claims claims = TokenJwtConfig.parseToken(tokenMain);
         String correo = claims.getSubject();
 
-        Map<String, Object> respuesta = sessionServ.comprobarFusion(correo + sessionId, tokenMain, tokenTemp, ip, false, response);
+        Map<String, Object> respuesta = sessionServ.comprobarFusion(correo + sessionId, tokenMain, tokenTemp, userAgent,  ip, false, response);
         if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
             throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
         }
 
         String nuevoMn = respuesta.get(KEY_TOKENPRINCIPAL).toString();
         String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
-        String nuevoFusion = nuevoMn + "|" + nuevoTmp + "|" + ipActual;
+        String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
 
         SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
@@ -200,7 +210,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
         String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
 
-        if(token.isEmpty()){
+        if(token.isEmpty()){ //SI NO HAY BEARER
             mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
             return;
         }
@@ -214,10 +224,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return;
         }
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
-        String tokenMainCookie = SessionService.getCookieValue(request, TOKEN_MAIN);
-        String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
+        String tokenMainCookie = SessionService.getCookieValue(request, TOKEN_MAIN); //DEVUELVE EL TOKEN MAIN
+        String sessionId = SessionService.getCookieValue(request, CADENA_UUID); //DEVUELVE EL UUID DE LA SESSION
 
-        if (esValidoTokenTemporal(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
+        if (esValidoTokenMainV2(usuario + sessionId) && !esValidoTokenTemporalV2(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
+            sessionServ.deleteKey(usuario, false);
             String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId);
             if (tokenTemporalRedis != null) {
                 SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
@@ -247,6 +258,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     private boolean esValidoTokenTemporal(String correo){
         return sessionServ.isUserLoggedIn(correo, false);
     }
+    private boolean esValidoTokenTemporalV2(String correo){
+        return sessionServ.getSessionTTL(correo, false) != 2;
+    }
+    private boolean esValidoTokenMainV2(String correo){
+        return sessionServ.getSessionTTL(correo, true) != 2;
+    }
+
 
     private static String obtenerIpActual(HttpServletRequest request) {
         String ipActual = request.getHeader("X-Forwarded-For");

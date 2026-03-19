@@ -62,7 +62,7 @@ public class ControlDeTokens {
 
             String correo = TenantContext.getCurrentUser();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo + uuid, mn, tmp, ip, true, response);
+            Map<String, Object> body = sessionServ.comprobarFusion(correo + uuid, mn, tmp, ip, userAgent,true, response);
 
             if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
                 body.remove(KEY_TOKENPRINCIPAL);
