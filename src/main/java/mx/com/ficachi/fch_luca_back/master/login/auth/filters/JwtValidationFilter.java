@@ -44,18 +44,36 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
-        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
+//        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
+//
+//        if (header == null || header.isBlank()) { //SI EL HEADER NO ES DE AUTORIZACION CONTINUA CON SU EJECUCION
+//            chain.doFilter(request, response);
+//            return;
+//        }
 
-        if (header == null || header.isBlank()) { //SI EL HEADER NO ES DE AUTORIZACION CONTINUA CON SU EJECUCION
+
+        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
+        String tempToken = null;
+
+        // TRATA DE BUSCAR EL TOKEN TEMPORAL EN REDIS, SI NO LO ENCUENTRA LO CREA
+        if (header != null && !header.isBlank() && header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) {
+            tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim();
+        } else {
+            tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        }
+
+        // SI NO HAY TOKEN TEMPORAL SIGUE EL RECORRIDO
+        if (tempToken == null || tempToken.isBlank()) {
             chain.doFilter(request, response);
             return;
         }
 
         String reqUri = request.getRequestURI(); //OBTIENE LA RUTA DE LA PETICION
 
+        // ESTE METODO SE ENCARGA DE HACER LA RECONEXION EN CASO DE NO TENER SU TOKEN BEARER
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
 
-        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
+//        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
         String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
 
@@ -115,12 +133,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             return true;
         }
 
-        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") //AUN NO SÉ COMO FUNCIONA
+        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") // HASTA ESTE PUNTO NO HAY UN TOKEN BEARER
                 || reqUri.contains("/inactividad")|| reqUri.contains("/sesion-activa")) { // Si la solicitud es de recuperación y paso los filtros.
-            sinBearer(request, response, chain);
+            sinBearer(request, response, chain); // CONTROLA LA RECUPERACION DE CONTRASEÑA
             return true;
         }
-        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION
+        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
             reconexionMain(request, response, chain, header);
             return true;
         }
@@ -204,11 +222,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      *  temporal después de validar varios datos.
      */
     private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
-        if (request == null) { // Si la cabecera recibida no es valida.
+        if (request == null) {
             mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
             return;
         }
-        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
+        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // TRAE EL TOKEN BEARER
 
         if(token.isEmpty()){ //SI NO HAY BEARER
             mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
@@ -223,21 +241,23 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
             return;
         }
+
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
         String tokenMainCookie = SessionService.getCookieValue(request, TOKEN_MAIN); //DEVUELVE EL TOKEN MAIN
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID); //DEVUELVE EL UUID DE LA SESSION
 
+        // VALIDA SI HAY TOKEN MAIN CON TIEMPO              Y   SI TIENE UN TOKEN TEMPORAL SIN TIEMPO
         if (esValidoTokenMainV2(usuario + sessionId) && !esValidoTokenTemporalV2(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
-            sessionServ.deleteKey(usuario, false);
-            String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId);
-            if (tokenTemporalRedis != null) {
-                SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+            sessionServ.deleteKey(usuario, false); // BORRA EL TOKEN TEMPORAL
+            String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId); // GENERA UN NUEVO TOKEN TEMPORAL
+            if (tokenTemporalRedis != null) { // SI SE GENERA ESE TOKEN TEMPORAL
+                SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION); // SETEA EL NUEVO TOKEN COMO COOKIE
             }
             mensajeDeError(response, 3, tokenTemporalRedis != null ? tokenTemporalRedis : tokenMainCookie, 200, true);
             return;
         }
 
-        String fusionTokenStored = sessionServ.getFusionToken(usuario+sessionId); // Obtención del Token Fusion proveniente de Redis.
+        String fusionTokenStored = sessionServ.getFusionToken(usuario+sessionId); // OBTIENE EL TOKEN FUSION
         if (fusionTokenStored != null && tokenMainCookie != null && tokenMainCookie.equals(fusionTokenStored.substring(0, fusionTokenStored.indexOf("|")))) { // Si existe el Token Fusion en Redis y la parte del mismo que tiene el ultimo Token Main registrado coincide con el recibido por medio de la solicitud.
 
             UsernamePasswordAuthenticationToken authToken =
@@ -301,17 +321,17 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      */
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
         String endP = request.getRequestURI();
-        if((endP.contains("/forgot-password") || endP.contains("/validation-code"))
-                || endP.contains("/inactividad") || endP.contains("/sesion-activa")){ // Son los unicos endPoints que no necesitan TokenBearer.
+        if((endP.contains("/forgot-password") || endP.contains("/validation-code")) // CONTINUA SI ESTÁ RECUPERANDO CONTRASEÑA, ENVIANDO EL CODIGO DE RECUPERACION,
+                || endP.contains("/inactividad") || endP.contains("/sesion-activa")){ // HAY INACTIVIDAD O SE LLAMA A SESION ACTIVA
             chain.doFilter(request, response);
             return;
-        } else if(endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
+        } else if(endP.contains("/reset-password")){ // PARA RESETAR LA CONTRASEÑA
             try {
-                String token = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
-                Claims claims = TokenJwtConfig.parseToken(token);
-                String correo = claims.getSubject();
+                String token = SessionService.getCookieValue(request, TOKEN_RECUPERACION); // TRAE EL TOKEN DE RECUPERACION
+                Claims claims = TokenJwtConfig.parseToken(token); // OBTIENE CLAIMS CON LAS CREDENCIALES
+                String correo = claims.getSubject(); // OBTIENE EL CORREO QUE SE ESTÁ RECUPERANDO
 
-                if(sessionServ.isRecuperacionLoggedIn(correo) && sessionServ.getRecuperacionToken(correo).equals(token)){ // Verificar que el tokenRecuperacion este habilitado.
+                if(sessionServ.isRecuperacionLoggedIn(correo) && sessionServ.getRecuperacionToken(correo).equals(token)){ // SI TIENE CORREO DE RECUPERACION EL REDIS Y VERIFICA SI ES EL MISMO TOKEN DE REDIS QUE EL DEL NAVEGADOR
                     chain.doFilter(request, response);
                     return;
                 }
