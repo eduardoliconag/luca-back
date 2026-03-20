@@ -21,7 +21,7 @@ public interface PersonasRepository extends JpaRepository<Personas, Long> {
 
     @Transactional(readOnly = true)
     @Query(value = """
-             SELECT * FROM personas WHERE nombre LIKE CONCAT('%', :nombre, '%') OR rfc = CONCAT('%', :rfc, '%')
+             SELECT * FROM personas WHERE IF(tipo = 'Fisica', nombre, razon_social) LIKE CONCAT('%', :filtro, '%') OR rfc = CONCAT('%', :filtro, '%')
             """, nativeQuery = true)
-    Page<Personas> obtenerPersonasPorNombre(@Param("nombre") String nombre, @Param("rfc") String rfc, Pageable pageable);
+    Page<Personas> obtenerPersonasPorNombre(@Param("filtro") String filtro, Pageable pageable);
 }

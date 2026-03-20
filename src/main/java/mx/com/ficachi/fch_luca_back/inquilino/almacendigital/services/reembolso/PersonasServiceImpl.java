@@ -25,9 +25,9 @@ public class PersonasServiceImpl implements PersonasService {
         this.personasRepository = personasRepository;
     }
 
-    public Paginacion<PersonaDTO.PersonaReturn> obtenerEmisores(String nombre, String rfc, int page) {
+    public Paginacion<PersonaDTO.PersonaReturn> obtenerEmisores(String filtro, int page) {
         PageRequest pageable = PageRequest.of(page, 30);
-        Page<Personas> personas = personasRepository.obtenerPersonasPorNombre(nombre, rfc, pageable);
+        Page<Personas> personas = personasRepository.obtenerPersonasPorNombre(filtro, pageable);
 
         Page<PersonaDTO.PersonaReturn> personaReturns = personas.map(p -> {
             PersonaDTO.PersonaReturn personaReturn = new PersonaDTO.PersonaReturn();
