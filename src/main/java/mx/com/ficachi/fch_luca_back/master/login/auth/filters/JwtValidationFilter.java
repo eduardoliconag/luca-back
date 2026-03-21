@@ -14,6 +14,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -55,9 +56,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
         String tempToken = null;
 
-        // TRATA DE BUSCAR EL TOKEN TEMPORAL EN REDIS, SI NO LO ENCUENTRA LO CREA
+        // TRATA DE BUSCAR EL TOKEN TEMPORAL EN REDIS, SI NO LO ENCUENTRA LO TRAE DE LA COOKIE
         if (header != null && !header.isBlank() && header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) {
             tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim();
+
         } else {
             tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
         }
@@ -70,49 +72,25 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
         String reqUri = request.getRequestURI(); //OBTIENE LA RUTA DE LA PETICION
 
-        // ESTE METODO SE ENCARGA DE HACER LA RECONEXION EN CASO DE NO TENER SU TOKEN BEARER
+        // ESTE METODO SE ENCARGA DE HACER LA RECONEXION EN CASO DE NO TENER SU TOKEN BEARER, QUITÉ LA RECONEXION TEMPORALMENTE
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
 
-//        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
-        String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
 
         try {
-            if (fusionToken == null || fusionToken.isEmpty()) {
-                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS_FUSION);
-            }
-
-            String[] partes = fusionToken.split("\\|");
-            if (partes.length != 4) {
-                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
-            }
-
-            String ip = partes[3];
-            String ipActual = obtenerIpActual(request);
-            if(!ip.equals(ipActual)) {
-                throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
-            }
             boolean sesionActiva;
             boolean tempIgualRedis;
-            if (!tempToken.isEmpty()) {
-                Claims claims = TokenJwtConfig.parseToken(tempToken);
-                String correo = obtenerCorreoSinUUID(claims);
+            if (!StringUtils.isBlank(tempToken)) { // SI HAY TOKEN TEMPORAL
+                Claims claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
+                String correo = obtenerCorreoSinUUID(claims); // OBTIENE EL CORREO DE LAS CREDENCIALES ANTERIORES
 
-                sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
+                sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false); // DEVUELVE SI HAY UNA LLAVE DE LA SESION (UUID) EN REDIS
                 String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
                 tempIgualRedis =  tempToken.equals(tempTokenRedis);
                 if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo)) return;
-            }else {
-                regenerarTokenMainYFusion(request, response, chain, partes, sessionId, ip, ipActual);
-                return;
             }
-            if(!sesionActiva){
-                mensajeDeError(response, 1, "Sesión inactiva, el token ya expiró en redis.", 401, false);
-            }
-            if(!tempIgualRedis){
-                mensajeDeError(response, 1, "El token enviado no coincide con el de Redis", 401, false);
-            }
-            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+
+             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
         } catch (JwtException e) {
             loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
             int rndm = new Random().nextInt(1000);
@@ -138,10 +116,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             sinBearer(request, response, chain); // CONTROLA LA RECUPERACION DE CONTRASEÑA
             return true;
         }
-        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
-            reconexionMain(request, response, chain, header);
-            return true;
-        }
+//        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
+//            reconexionMain(request, response, chain, header);
+//            return true;
+//        }
         return false;
     }
 
@@ -181,6 +159,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
     }
 
+    // DEVUELVE EL CORREO DE CREDENCIALES EN CLAIMS
     public static String obtenerCorreoSinUUID(Claims claims) {
         String correo = TenantContext.getCurrentUser();
         if(correo == null) {

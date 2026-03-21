@@ -30,11 +30,11 @@ public class TokenJwtConfig {
     /**
      * Tiempo de vida que tendrán los tokens temporal en segundos.
      */
-    public static final long TEMPORAL_TOKEN_EXPIRATION = 1800;
+    public static final long TEMPORAL_TOKEN_EXPIRATION = 120;
     /**
      * Tiempo de vida que tendrán los tokens main en segundos.
      */
-    public static final long MAIN_TOKEN_EXPIRATION = 3600;
+    public static final long MAIN_TOKEN_EXPIRATION = 120;
     /**
      * Tiempo de vida que tendrán los tokens recuperacion en segundos.
      */

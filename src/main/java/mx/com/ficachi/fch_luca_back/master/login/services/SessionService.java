@@ -148,11 +148,9 @@ public class SessionService {
      * @param tempToken Token temporal que se va a guardar en redis.
      * @param mnToken Token main que se va a guardar en redis.
      */
-    public void registerSession(String email, String uuid, String tempToken, String mnToken) {
+    public void registerSession(String email, String uuid, String tempToken) {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + uuid + TEMPORAL, tempToken,
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + uuid + MAIN, mnToken,
-                TokenJwtConfig.MAIN_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
     /**
@@ -731,17 +729,16 @@ public class SessionService {
     }
 
     public Map<String, Object> sesionActiva(HttpServletRequest request) {
-        String mn = trimOrNull(getCookieValue(request, TOKEN_MAIN));
-        String fusion = trimOrNull(getCookieValue(request, TOKEN_FUSION));
+        String temporal = trimOrNull(getCookieValue(request, TOKEN_TEMPORAL));
         String sessionId = trimOrNull(getCookieValue(request, CADENA_UUID));
 
-        if (mn == null || fusion == null || sessionId == null) {
+        if (temporal == null || sessionId == null) {
             return Map.of(CADENA_SESION_ACTIVA, false);
         }
 
         Claims claims;
         try {
-            claims = TokenJwtConfig.parseToken(mn);
+            claims = TokenJwtConfig.parseToken(temporal);
             if (claims == null) {
                 return Map.of(CADENA_SESION_ACTIVA, false);
             }
@@ -760,14 +757,13 @@ public class SessionService {
         }
 
         String key = correo + sessionId;
-        String mnRedis = trimOrNull(getMainToken(key));
-        String fusionRedis = trimOrNull(getFusionToken(key));
+        String temporalRedis = trimOrNull(getTempToken(key));
 
-        if (mnRedis == null || fusionRedis == null) {
+        if (temporalRedis == null) {
             return Map.of(CADENA_SESION_ACTIVA, false);
         }
 
-        boolean sesionActiva = mn.equals(mnRedis) && fusion.equals(fusionRedis);
+        boolean sesionActiva = temporal.equals(temporalRedis);
         return Map.of(CADENA_SESION_ACTIVA, sesionActiva);
     }
 

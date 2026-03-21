@@ -81,11 +81,11 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         String ua = request.getHeader(CADENA_USERAGENT); //SE TRAE EL NAVEGADOR QUE ESTÁ APLICANDO
         String ip = request.getHeader("X-Forwarded-For");
 
-        if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
-        List<Object> sesiones = sessionServ.getSessions(correo);
+        if (ip == null || ip.isBlank()) ip = request.getRemoteAddr(); // FORZA EL SETEO DE LA IP
+        List<Object> sesiones = sessionServ.getSessions(correo); // TRAE LA LISTA DE SESSIONES DE REDIS
         int current = (sesiones != null) ? sesiones.size() : 0;
 
-        if (current >= 2) {
+        if (current >= 1) { // SI YA TIENE UNA SESION ACTIVA, CANCELA LA SESSIÓN
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(TIPODECONTENIDO_JSON);
             response.getWriter().write(new ObjectMapper()
@@ -95,17 +95,15 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
         String uuid;
         String tokenTemp;
-        uuid = SessionService.getCookieValue(request, CADENA_UUID);
-        if (uuid != null && current == 1) {
+        uuid = SessionService.getCookieValue(request, CADENA_UUID); // TRAE EL UUID
+        if (uuid != null && current == 0) { // AQUÍ INTENTA RECUPERAR EL TOKEN TEMPORAL, EXISTE PORQUE YA HAY UUID
             tokenTemp = sessionServ.getTempToken(correo + uuid);
-        } else {
+        } else { // SI NO HAY LO CREA PARA EL PRIMER INICIO DE SESION
             uuid = ":" + UUID.randomUUID();
-            tokenTemp = TokenJwtConfig.generateTemporalToken(correo);
+            tokenTemp = TokenJwtConfig.generateTemporalToken(correo + uuid);
         }
 
-        String tokenMn = TokenJwtConfig.generateMainToken(correo);
-
-        sessionServ.registerSession(correo, uuid, tokenTemp, tokenMn);
+        sessionServ.registerSession(correo, uuid, tokenTemp);
         Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
         sessionServ.registerPermisos(correo, permisos);
         sessionServ.addSession(correo, uuid);
@@ -119,18 +117,17 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             }
         }
 
-        String fusion = sessionServ.registerSessionFusion(tokenMn, tokenTemp, ua, correo + uuid, ip, null);
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);
         sessionServ.actualizarUltimaConexion(correo);
-        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+//        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+//        SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
         SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-        if (sessionServ.getFusionToken(correo + uuid)
-                .equals(SessionService.getCookieValue(request, TOKEN_FUSION))) {
-            log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesión iniciada.");
-        }
+//        if (sessionServ.getFusionToken(correo + uuid)
+//                .equals(SessionService.getCookieValue(request, TOKEN_FUSION))) {
+//            log.log(Level.INFO, "Fusion Token: Coincide con Redis, sesión iniciada.");
+//        }
 
         Map<String, Object> body = new HashMap<>();
         body.put(KEY_TOKENTEMPORAL, tokenTemp);
