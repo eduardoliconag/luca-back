@@ -47,7 +47,7 @@ public class TenantFilter extends OncePerRequestFilter {
                 return;
             }
 
-            Cookie cookie = getCookie(request, TOKEN_MAIN);
+            Cookie cookie = getCookie(request, TOKEN_TEMPORAL);
             if (cookie == null) {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 return;

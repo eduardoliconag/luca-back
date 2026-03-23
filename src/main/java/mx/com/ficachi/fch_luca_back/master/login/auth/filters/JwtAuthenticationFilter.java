@@ -126,7 +126,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         sessionServ.actualizarUltimaConexion(correo);
 //        SessionService.setCookie(response, TOKEN_MAIN, tokenMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
 //        SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
+        SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
         SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
 //        if (sessionServ.getFusionToken(correo + uuid)
 //                .equals(SessionService.getCookieValue(request, TOKEN_FUSION))) {
@@ -151,10 +151,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
      * @param response la respuesta que se le va a enviar al usuario
      */
     private void tiempoDeGraciaSesionA(String correo, String sessionA, HttpServletResponse response) {
-        String fusionA = sessionServ.getFusionToken(correo + sessionA);
         String tempA = sessionServ.getTempToken(correo + sessionA);
-        String mainA = sessionServ.getMainToken(correo + sessionA);
-        if (fusionA == null) return;
 
         if (tempA != null) {
             sessionServ.registerSessionTemp(correo + sessionA, tempA);
@@ -162,13 +159,6 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             tempA = TokenJwtConfig.generateTemporalToken(correo);
             sessionServ.registerSessionTemp(correo + sessionA, tempA);
         }
-        if (mainA != null) {
-            sessionServ.registerSessionMain(correo + sessionA, mainA, false);
-        } else {
-            mainA = TokenJwtConfig.generateMainToken(correo);
-            sessionServ.registerSessionMain(correo + sessionA, mainA, false);
-        }
-        sessionServ.registerSessionFusionActivo(correo + sessionA, fusionA, response, false);
         sessionNotifier.notificarTiempoDeGracia(correo, sessionA);
     }
 

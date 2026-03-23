@@ -65,28 +65,27 @@ public class WsAuthChannelInterceptor implements ChannelInterceptor {
                 throw new IllegalArgumentException("WS CONNECT sin atributos de sesión");
             }
 
-            String tokenMain   = (String) attrs.get("TOKEN_MAIN");
-            String tokenFusion = (String) attrs.get("TOKEN_FUSION");
+            String tokenTemp = (String) attrs.get("TOKEN_TEMP");
             String uuid        = (String) attrs.get("UUID");
             String correo      = (String) attrs.get("CORREO");
 
             // Validaciones mínimas
-            if (tokenMain == null || tokenFusion == null || uuid == null) {
+            if (tokenTemp == null || uuid == null) {
                 throw new IllegalArgumentException("WS CONNECT: cookies faltantes");
             }
             if (correo == null) {
                 // Deriva por si no lo guardaste en el handshake
-                correo = TokenJwtConfig.getUsernameFromToken(tokenMain);
+                correo = TokenJwtConfig.getUsernameFromToken(tokenTemp);
             }
             if (correo == null) {
                 throw new IllegalArgumentException("WS CONNECT: no se pudo derivar el correo");
             }
 
             // Validación contra Redis (tu patrón es correo + uuid)
-            boolean existe = sessionServ.isFusionLoggedIn(correo + uuid);
-            String fusionRedis = sessionServ.getFusionToken(correo + uuid);
+            boolean existe = sessionServ.isSessionLoggedIn(correo + uuid);
+            String tempToken = sessionServ.getTempToken(correo + uuid);
 
-            boolean ok = existe && tokenFusion.equals(fusionRedis);
+            boolean ok = existe && tokenTemp.equals(tempToken);
             if (!ok) {
                 throw new IllegalArgumentException("WS CONNECT no autorizado");
             }

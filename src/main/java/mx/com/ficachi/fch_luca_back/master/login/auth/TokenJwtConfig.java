@@ -34,7 +34,7 @@ public class TokenJwtConfig {
     /**
      * Tiempo de vida que tendrán los tokens main en segundos.
      */
-    public static final long MAIN_TOKEN_EXPIRATION = 120;
+    public static final long MAIN_TOKEN_EXPIRATION = 300;
     /**
      * Tiempo de vida que tendrán los tokens recuperacion en segundos.
      */
@@ -68,7 +68,7 @@ public class TokenJwtConfig {
         return Jwts.builder()
                 .setSubject(email)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + ((MAIN_TOKEN_EXPIRATION + 60) * 1000)))
+                .setExpiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 60) * 1000)))
                 .signWith(getSigningKey())
                 .compact();
     }

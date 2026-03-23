@@ -46,18 +46,13 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         if (req instanceof ServletServerHttpRequest httpReq) {
             HttpServletRequest servletReq = httpReq.getServletRequest();
 
-            String tokenMain   = SessionService.getCookieValue(servletReq, TOKEN_MAIN);
-            String tokenFusion = SessionService.getCookieValue(servletReq, TOKEN_FUSION);
+            String tokenTemp   = SessionService.getCookieValue(servletReq, TOKEN_TEMPORAL);
             String uuid        = SessionService.getCookieValue(servletReq, CADENA_UUID); // tu nombre real de cookie UUID
 
             String correo = null;
-            if (tokenMain != null) {
-                correo = TokenJwtConfig.getUsernameFromToken(tokenMain);
-
-
+            if (tokenTemp != null) {
+                correo = TokenJwtConfig.getUsernameFromToken(tokenTemp);
             }
-            attributes.put("TOKEN_MAIN",   tokenMain);
-            attributes.put("TOKEN_FUSION", tokenFusion);
             attributes.put("UUID",         uuid);
             attributes.put("CORREO",       correo);
         }

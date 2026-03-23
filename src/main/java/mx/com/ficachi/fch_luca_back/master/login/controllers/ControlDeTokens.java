@@ -14,6 +14,7 @@ import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -60,18 +61,9 @@ public class ControlDeTokens {
             }
 
             String correo = TenantContext.getCurrentUser();
+            Map<String, Object> body = new HashMap<>();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo + uuid, tmp, ip, userAgent,true, response);
-
-            if (body.containsKey(KEY_TOKENTEMPORAL)) {
-                body.remove(KEY_TOKENPRINCIPAL);
-                String tokenTemp = body.get(KEY_TOKENTEMPORAL).toString();
-                if(tmp.equals(tokenTemp)) {
-                    body.put(KEY_TOKENPRINCIPAL, sessionServ.getTempToken(correo));
-                }
-                return ResponseEntity.ok(body);
-            }
-            return ResponseEntity.status(401).body(body);
+            return ResponseEntity.ok(body);
 
         } catch (JSONException e) {
             logger.log(Level.SEVERE, LOGGER_ERROR_SNFORMATOJSON, e.getMessage());
@@ -112,7 +104,7 @@ public class ControlDeTokens {
     @GetMapping("/inactividad")
     public ResponseEntity<?> send(HttpServletRequest request, HttpServletResponse response) {
         try {
-            Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
+            Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_TEMPORAL));
             String correo = JwtValidationFilter.obtenerCorreoSinUUID(claims);
             String session = getCookieValue(request, CADENA_UUID);
 
@@ -121,11 +113,12 @@ public class ControlDeTokens {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO));
             }
-            sessionServ.registerSessionMain(correo + session, mainTnk, true);
-            sessionServ.registerSessionFusionActivo(correo + session, fusionTnk, response, true);
+
+            tempToken = sessionServ.getTempToken(correo);
             sessionServ.registerSessionTemp(correo + session, tempToken);
-            long ttlMain = sessionServ.getSessionTTL(correo + session, true);
-            return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlMain));
+            long ttlTemp = sessionServ.getSessionTTL(correo + session, false);
+            return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlTemp));
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
