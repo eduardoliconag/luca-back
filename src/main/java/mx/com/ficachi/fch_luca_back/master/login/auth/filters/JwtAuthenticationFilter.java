@@ -103,6 +103,10 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             tokenTemp = TokenJwtConfig.generateTemporalToken(correo + uuid);
         }
 
+        if(uuid != null && tokenTemp == null && current == 0) {
+            tokenTemp = TokenJwtConfig.generateTemporalToken(correo + uuid);
+        }
+
         sessionServ.registerSession(correo, uuid, tokenTemp);
         Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
         sessionServ.registerPermisos(correo, permisos);

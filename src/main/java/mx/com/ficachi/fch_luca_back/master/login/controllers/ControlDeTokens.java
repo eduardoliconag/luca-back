@@ -53,7 +53,6 @@ public class ControlDeTokens {
             int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
             String uuid = getCookieValue(request, CADENA_UUID);
             String tmp = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
-            String mn = getCookieValue(request, TOKEN_MAIN);
             String userAgent = request.getHeader("User-Agent");
             String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
             if (ip == null || ip.isBlank()) {
@@ -62,12 +61,12 @@ public class ControlDeTokens {
 
             String correo = TenantContext.getCurrentUser();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo + uuid, mn, tmp, ip, userAgent,true, response);
+            Map<String, Object> body = sessionServ.comprobarFusion(correo + uuid, tmp, ip, userAgent,true, response);
 
-            if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
+            if (body.containsKey(KEY_TOKENTEMPORAL)) {
                 body.remove(KEY_TOKENPRINCIPAL);
                 String tokenTemp = body.get(KEY_TOKENTEMPORAL).toString();
-                if(mn != null && mn.equals(tokenTemp)) {
+                if(tmp.equals(tokenTemp)) {
                     body.put(KEY_TOKENPRINCIPAL, sessionServ.getTempToken(correo));
                 }
                 return ResponseEntity.ok(body);
@@ -117,14 +116,14 @@ public class ControlDeTokens {
             String correo = JwtValidationFilter.obtenerCorreoSinUUID(claims);
             String session = getCookieValue(request, CADENA_UUID);
 
-            String mainTnk = sessionServ.getMainToken(correo + session);
-            String fusionTnk = sessionServ.getFusionToken(correo + session);
-            if (mainTnk == null || fusionTnk == null) {
+            String tempToken = getCookieValue(request, TOKEN_TEMPORAL);
+            if (tempToken != null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO));
             }
             sessionServ.registerSessionMain(correo + session, mainTnk, true);
             sessionServ.registerSessionFusionActivo(correo + session, fusionTnk, response, true);
+            sessionServ.registerSessionTemp(correo + session, tempToken);
             long ttlMain = sessionServ.getSessionTTL(correo + session, true);
             return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlMain));
         } catch (Exception e) {

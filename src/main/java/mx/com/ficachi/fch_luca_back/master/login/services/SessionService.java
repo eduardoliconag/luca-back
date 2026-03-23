@@ -655,7 +655,7 @@ public class SessionService {
          * Combinamos ambos tokens y lo comparamos con el token fusion de redis para en caso de ser
          *  válido retornar los nuevos tokens.
          */
-        public Map<String, Object> comprobarFusion(String correo, String mn, String tmp, String dispositivo,
+        public Map<String, Object> comprobarFusion(String correo, String tmp, String dispositivo,
                                                    String ip, boolean reconexion, HttpServletResponse response) {
             Map<String, Object> body = new HashMap<>();
             String fusionActual = String.format(CONCATENACIONCONARROBA_4_VALORES, mn, tmp, dispositivo, ip);
@@ -663,9 +663,6 @@ public class SessionService {
 
             if (Objects.equals(fusionRedis, fusionActual)) {
                 crearTokens(correo, body, tmp, reconexion);
-                if (body.containsKey(KEY_TOKENPRINCIPAL_TIME)) { // Validamos si el token Main actual sigue siendo el mismo.
-                    body.put(KEY_TOKENPRINCIPAL, mn);
-                }
                 registerSessionFusion(body.get(KEY_TOKENPRINCIPAL).toString(), body.get(KEY_TOKENTEMPORAL).toString(), dispositivo, correo, ip, response);
                 if (response != null && body.containsKey(KEY_TOKENTEMPORAL)) {
                     SessionService.setCookie(response, TOKEN_TEMPORAL, body.get(KEY_TOKENTEMPORAL).toString(), TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
