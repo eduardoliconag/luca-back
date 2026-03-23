@@ -106,9 +106,10 @@ public class AbonosServiceImpl implements AbonosService {
     }
 
     @Override
-    public RespuestaAPI<Void> eliminarAbonos(List<Long> idAbonos, Long idCheque) {
-        detallesChequesRepository.desvincularAbonos(idAbonos);
-        abonosRepository.eliminarAbonos(idAbonos);
+    public RespuestaAPI<Void> eliminarAbonos(Long idCheque) {
+        List<Long> idAbonos = detallesChequesRepository.getAbonosVinculados(idCheque);
+        detallesChequesRepository.desvincularAbonos(idCheque);
+        abonosRepository.deleteAllById(idAbonos);
 
         BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
         chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(BigDecimal.ZERO) == 0 ? 3 : 2);

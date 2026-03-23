@@ -173,12 +173,10 @@ public class ReembolsoController {
 
     @PostMapping("/eliminar-abonos")
     @Transactional
-    public ResponseEntity<?> eliminarAbonos(@RequestBody Map<String, Object> params){
+    public ResponseEntity<?> eliminarAbonos(@RequestParam Long idCheque){
         RespuestaAPI<Void> estatus;
         try{
-            List<Long> idAbonos = ((List<Integer>) params.get("idAbonos")).stream().map(Integer::longValue).collect(Collectors.toList());
-            Long idCheque = ((Integer) params.get("idCheque")).longValue();
-            estatus = abonosService.eliminarAbonos(idAbonos, idCheque);
+            estatus = abonosService.eliminarAbonos(idCheque);
             return ResponseEntity.ok().body(estatus);
         }catch (Exception e){
             estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
@@ -235,9 +233,8 @@ public class ReembolsoController {
     public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, Object> params){
         try{
             Integer page = (Integer) params.get("page");
-            String nombre = (String) params.get("nombre");
-            String rfc = (String) params.get("rfc");
-            return ResponseEntity.ok(personasService.obtenerEmisores(nombre, rfc, page));
+            String filtro = (String) params.get("filtro");
+            return ResponseEntity.ok(personasService.obtenerEmisores(filtro, page));
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }

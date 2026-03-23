@@ -6,7 +6,7 @@ import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaA
 
 public interface PersonasService {
 
-    Paginacion<PersonaDTO.PersonaReturn> obtenerEmisores(String nombre, String rfc, int page);
+    Paginacion<PersonaDTO.PersonaReturn> obtenerEmisores(String filtro, int page);
 
     RespuestaAPI<PersonaDTO.PersonaReturn> altaPersona(PersonaDTO nuevaPersona);
 }
