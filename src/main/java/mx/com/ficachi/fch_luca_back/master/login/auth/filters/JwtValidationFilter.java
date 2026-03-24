@@ -134,6 +134,19 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     private boolean sesionActivaEnRedis(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
                                         boolean sesionActiva, boolean tempIgualRedis, String correo) throws IOException, ServletException {
         if (sesionActiva && tempIgualRedis) {
+
+            String uuid = SessionService.getCookieValue(request, CADENA_UUID);
+
+            if (uuid != null && !uuid.isBlank()) {
+                if (sessionServ.debeRenovarTemporal(correo, uuid)) {
+                    String nuevoToken = sessionServ.renovarTokenTemporal(correo, uuid);
+                    SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoToken, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                }
+
+                SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+
+            }
+
            renovarCookiesSiPresentes(request, response);
             autenticarUsuario(correo);
             TenantContext.setCurrentUserByCorreo(correo);

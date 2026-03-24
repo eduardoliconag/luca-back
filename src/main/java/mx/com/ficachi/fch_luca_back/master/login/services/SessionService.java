@@ -184,6 +184,25 @@ public class SessionService {
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
+    public String renovarTokenTemporal(String correo, String uuid) {
+        String subject = correo + uuid;
+        String nuevoToken = TokenJwtConfig.generateTemporalToken(subject);
+
+        redisTemplate.opsForValue().set(
+                USER_SESSION_PREFIX + subject + TEMPORAL,
+                nuevoToken,
+                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION,
+                TimeUnit.SECONDS
+        );
+
+        return nuevoToken;
+    }
+
+    public boolean debeRenovarTemporal(String correo, String uuid) {
+        Long ttl = getSessionTTL(correo + uuid, false);
+        return ttl != null && ttl > 0 && ttl <= 60;
+    }
+
     /**
      * Actualizar en redis el token recuperacion.
      * @param email Correo del usuario.
