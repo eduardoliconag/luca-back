@@ -51,6 +51,7 @@ public class PersonasServiceImpl implements PersonasService {
         PersonaDTO.PersonaReturn datosPersona = new PersonaDTO.PersonaReturn();
         datosPersona.setIdPersona(persona.getIdPersona());
         datosPersona.setEmisor(emisor);
+        datosPersona.setRfc(persona.getRfc());
         return new RespuestaAPI<>(0, MENSAJE_EXITO, datosPersona);
     }
 
