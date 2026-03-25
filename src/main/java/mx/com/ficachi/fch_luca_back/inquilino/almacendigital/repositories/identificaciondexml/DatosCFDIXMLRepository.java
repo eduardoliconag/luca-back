@@ -351,6 +351,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
                 (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
                 OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
             )
+            AND dcx.estatus != 3
             ORDER BY dcx.fecha_emision ASC , dcx.id_dato_cfdi_xml ASC
         """,
             nativeQuery = true
