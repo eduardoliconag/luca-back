@@ -14,6 +14,7 @@ public interface AbonosProjection {
     BigDecimal getImporte();
     Long getIdAnexoGeneral();
     LocalDateTime getFechaReembolso();
+    String getNombreAnexo();
 
     default AbonosManualesDTO toDto() {
         return new AbonosManualesDTO(
