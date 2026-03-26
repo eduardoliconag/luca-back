@@ -61,10 +61,12 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
                     a.concepto as concepto,
                     a.importe as importe,
                     a.id_anexo_general as idAnexoGeneral,
-                    a.fecha_abono as fechaReembolso
+                    a.fecha_abono as fechaReembolso,
+                    ag.nombre as nombreAnexo
                 FROM abonos a
                     JOIN personas p ON p.id_persona = a.id_persona
                     JOIN detalles_cheques dc ON dc.id_abono = a.id_abono
+                    LEFT JOIN anexos_generales ag ON ag.id_anexo_general = a.id_anexo_general
                 WHERE dc.id_cheque = :idCheque
             )
             SELECT
@@ -74,7 +76,8 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
                 av.concepto,
                 av.importe,
                 av.idAnexoGeneral,
-                av.fechaReembolso
+                av.fechaReembolso,
+                av.nombreAnexo
             FROM abonos_vinculados av
             WHERE (:emisor IS NULL OR av.emisor LIKE CONCAT('%', :emisor, '%'))
         """, nativeQuery = true)
