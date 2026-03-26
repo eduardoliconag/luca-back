@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -141,6 +142,9 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 if (sessionServ.debeRenovarTemporal(correo, uuid)) {
                     String nuevoToken = sessionServ.renovarTokenTemporal(correo, uuid);
                     SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoToken, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                    sessionServ.renovarPermisos(correo);
+                    sessionServ.renovarZonaHoraria(correo);
+
                 }
 
                 SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);

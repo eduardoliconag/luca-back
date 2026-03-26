@@ -80,7 +80,7 @@ public class SessionService {
 
     public static final long TIME_FOR_NEW_ZH = 600;
 
-    public static final long TIME_FOR_NEW_PERMISOS = 600;
+    public static final long TIME_FOR_NEW_PERMISOS = 300;
 
     /** 10 minutos en segundos: solo renovar la lista :sessions si su TTL restante es menor a esto. */
     private static final long SESSIONS_LIST_RENEW_THRESHOLD_SEC = 600;
@@ -198,9 +198,19 @@ public class SessionService {
         return nuevoToken;
     }
 
+    public void renovarZonaHoraria(String correo){
+        String permisosKey = "user_session:" + correo + ":zona_horaria";
+        redisTemplate.expire(permisosKey, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
+    public void renovarPermisos(String correo){
+        String permisosKey = "user_session:" + correo + ":permisos";
+        redisTemplate.expire(permisosKey, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+    }
+
     public boolean debeRenovarTemporal(String correo, String uuid) {
         Long ttl = getSessionTTL(correo + uuid, false);
-        return ttl != null && ttl > 0 && ttl <= 60;
+        return ttl != null && ttl > 0 && ttl <= 150;
     }
 
     /**
