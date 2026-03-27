@@ -46,13 +46,16 @@ public class TokenJwtConfig {
     public static final String PREFIX_TOKEN = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
 
+    public static final long PERMISOS_EXPIRATION = 360;
+    public static final long ZONA_HORARIA_EXPIRATION = 360;
     /**
      * Generar un token denominado temporal el cual caduca cada 75 segundos.
      * @param email Correo de usuario.
      */
-    public static String generateTemporalToken(String email) {
+    public static String generateTemporalToken(String email, String ip) {
         return Jwts.builder()
                 .setSubject(email)
+                .claim("ip", ip)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 15) * 1000)))
                 .signWith(getSigningKey())
@@ -95,6 +98,11 @@ public class TokenJwtConfig {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    public static String getPrivateIpClaim(Claims claims) {
+        if (claims == null) return null;
+        return claims.get("ip", String.class);
     }
 
     public static boolean isTokenValid(String token) {

@@ -77,26 +77,46 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
 
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
-
+        Claims claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
+        String correo = obtenerCorreoSinUUID(claims);
         try {
             boolean sesionActiva;
             boolean tempIgualRedis;
             if (!StringUtils.isBlank(tempToken)) { // SI HAY TOKEN TEMPORAL
-
                 try{
-                    Claims claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
-                    String correo = obtenerCorreoSinUUID(claims); // OBTIENE EL CORREO DE LAS CREDENCIALES ANTERIORES
+                    String ipToken = TokenJwtConfig.getPrivateIpClaim(claims);
+                    String ipActual = obtenerIpActual(request);
+
+                    if (ipToken == null || !ipToken.equals(ipActual)) {
+                        mensajeDeError(response, 6, MENSAJE_ERROR_IPDISTINTA, 401, false);
+                        return;
+                    }
 
                     sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false); // DEVUELVE SI HAY UNA LLAVE DE LA SESION (UUID) EN REDIS
                     String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
                     tempIgualRedis =  tempToken.equals(tempTokenRedis);
-                    if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo)) return;
+                    if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo, claims)) return;
                 } catch (JwtException e){
                     mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+
+                    if (correo != null && sessionId != null) {
+                        sessionServ.logoutPorSesion(correo, sessionId, true);
+                    } else if (correo != null) {
+                        sessionServ.logoutUser(correo);
+                    }
+                    SessionService.eliminarCookies(response);
+
                 }
 
             } else {
                 mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+
+                if (correo != null && sessionId != null) {
+                    sessionServ.logoutPorSesion(correo, sessionId, true);
+                } else if (correo != null) {
+                    sessionServ.logoutUser(correo);
+                }
+                SessionService.eliminarCookies(response);
             }
 
 
@@ -133,14 +153,22 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     }
 
     private boolean sesionActivaEnRedis(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
-                                        boolean sesionActiva, boolean tempIgualRedis, String correo) throws IOException, ServletException {
+                                        boolean sesionActiva, boolean tempIgualRedis, String correo, Claims claims) throws IOException, ServletException {
         if (sesionActiva && tempIgualRedis) {
 
             String uuid = SessionService.getCookieValue(request, CADENA_UUID);
 
             if (uuid != null && !uuid.isBlank()) {
+                String ip = TokenJwtConfig.getPrivateIpClaim(claims);
+                String ipActual = obtenerIpActual(request);
+
+                if (ip == null || !ip.equals(ipActual)) {
+                    mensajeDeError(response, 6, MENSAJE_ERROR_IPDISTINTA, 401, false);
+                    return true;
+                }
+
                 if (sessionServ.debeRenovarTemporal(correo, uuid)) {
-                    String nuevoToken = sessionServ.renovarTokenTemporal(correo, uuid);
+                    String nuevoToken = sessionServ.renovarTokenTemporal(correo, uuid, ipActual);
                     SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoToken, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
                     sessionServ.renovarPermisos(correo);
                     sessionServ.renovarZonaHoraria(correo);
@@ -305,6 +333,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(correo, null, Collections.emptyList());
         SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
+    private static String obtenerIpPrivada(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
 

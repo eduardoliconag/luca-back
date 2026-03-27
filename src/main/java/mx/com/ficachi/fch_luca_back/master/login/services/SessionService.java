@@ -184,9 +184,9 @@ public class SessionService {
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
-    public String renovarTokenTemporal(String correo, String uuid) {
+    public String renovarTokenTemporal(String correo, String uuid, String ip) {
         String subject = correo + uuid;
-        String nuevoToken = TokenJwtConfig.generateTemporalToken(subject);
+        String nuevoToken = TokenJwtConfig.generateTemporalToken(subject, ip);
 
         redisTemplate.opsForValue().set(
                 USER_SESSION_PREFIX + subject + TEMPORAL,
@@ -200,12 +200,12 @@ public class SessionService {
 
     public void renovarZonaHoraria(String correo){
         String permisosKey = "user_session:" + correo + ":zona_horaria";
-        redisTemplate.expire(permisosKey, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+        redisTemplate.expire(permisosKey, TokenJwtConfig.ZONA_HORARIA_EXPIRATION, TimeUnit.SECONDS);
     }
 
     public void renovarPermisos(String correo){
         String permisosKey = "user_session:" + correo + ":permisos";
-        redisTemplate.expire(permisosKey, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
+        redisTemplate.expire(permisosKey, TokenJwtConfig.PERMISOS_EXPIRATION, TimeUnit.SECONDS);
     }
 
     public boolean debeRenovarTemporal(String correo, String uuid) {
