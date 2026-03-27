@@ -725,7 +725,7 @@ public class SessionService {
         return Map.of(CADENA_SESION_ACTIVA, sesionActiva);
     }
 
-    private static String trimOrNull(String s) {
+    public static String trimOrNull(String s) {
         if (s == null) return null;
         String t = s.trim();
         return t.isEmpty() ? null : t;
@@ -773,4 +773,14 @@ public class SessionService {
         cookie.setAttribute("SameSite", "Lax"); // <-- luego lo cambiamos a "Strict"
         response.addCookie(cookie);
     }
+
+//    public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
+//        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8);
+//        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
+//        cookie.setHttpOnly(true);
+//        cookie.setSecure(false);
+//        cookie.setPath("/");
+//        cookie.setAttribute("SameSite", "Lax");
+//        response.addCookie(cookie);
+//    }
 }

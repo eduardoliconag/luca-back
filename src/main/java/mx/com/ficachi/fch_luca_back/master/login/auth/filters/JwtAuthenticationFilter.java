@@ -91,6 +91,8 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         List<Object> sesiones = sessionServ.getSessions(correo); // TRAE LA LISTA DE SESSIONES DE REDIS
         int current = (sesiones != null) ? sesiones.size() : 0;
 
+        String temporal = SessionService.trimOrNull(sessionServ.getCookieValue(request, TOKEN_TEMPORAL)); //
+
         if (current >= 1) { // SI YA TIENE UNA SESION ACTIVA, CANCELA LA SESSIÓN
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(TIPODECONTENIDO_JSON);

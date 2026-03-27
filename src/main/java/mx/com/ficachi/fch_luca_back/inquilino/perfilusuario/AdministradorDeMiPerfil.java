@@ -72,7 +72,7 @@ public class AdministradorDeMiPerfil {
         try {
             String correo = TenantContext.getCurrentUser();
             String session = SessionService.getCookieValue(request, CADENA_UUID);
-            if(!sessionServ.isFusionLoggedIn(correo + session)){
+            if(!sessionServ.isSessionLoggedIn(correo + session)){
                 body.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
                 body.put(KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO);
                 return ResponseEntity.badRequest().body(body);
