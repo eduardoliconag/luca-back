@@ -55,6 +55,9 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                 return new RespuestaAPI<>(1, "El monto del cheque ya ha sido liquidado", null);
             }
 
+            RespuestaAPI<Void> response = chequesValidator.validarChequesVinculacion(idCheque);
+            if(response.getEstatus() != 0) return response;
+
             for (Long idDatoXML : idXMLs) {
                 int datosCFDIXML = datosCFDIXMLRepository.existPorId(idDatoXML);
                 if (datosCFDIXML < 1) {
@@ -73,9 +76,6 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
             Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
             BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
             chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
-
-            RespuestaAPI<Void> response = chequesValidator.validarChequesVinculacion(idCheque);
-            if(response.getEstatus() != 0) return response;
             return new RespuestaAPI<>(null, null);
 
         } catch (Exception e) {
