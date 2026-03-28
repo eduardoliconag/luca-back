@@ -19,7 +19,7 @@ public interface AbonosService {
 
     RespuestaAPI<Void> eliminarAbono(Long idAbono, Long idCheque);
 
-    RespuestaAPI<Void> eliminarAbonos(List<Long> idAbonos, Long idCheque);
+    RespuestaAPI<Void> eliminarAbonos(Long idCheque);
 
     Paginacion<AbonosProjection> getAbonosVinculados(String emisor, Long idCheque, int page);
 
