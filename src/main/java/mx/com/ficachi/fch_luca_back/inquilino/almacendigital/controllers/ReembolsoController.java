@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers;
 
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroChequesDTO;
@@ -13,13 +14,22 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso.ReembolsoService;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.RespuestaAPI;
 
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("fch-luca/almacen-digital/reembolso")
@@ -161,6 +171,19 @@ public class ReembolsoController {
         }
     }
 
+    @PostMapping("/eliminar-abonos")
+    @Transactional
+    public ResponseEntity<?> eliminarAbonos(@RequestParam Long idCheque){
+        RespuestaAPI<Void> estatus;
+        try{
+            estatus = abonosService.eliminarAbonos(idCheque);
+            return ResponseEntity.ok().body(estatus);
+        }catch (Exception e){
+            estatus = new RespuestaAPI<>(5, String.format(MENSAJE_CONEXCEPCION, e.getMessage()), null);
+            return ResponseEntity.badRequest().body(estatus);
+        }
+    }
+
     @PostMapping("/alta-personas")
     @Transactional
     public ResponseEntity<?> altaPersonas(@RequestBody PersonaDTO nuevaPersona){
@@ -210,9 +233,8 @@ public class ReembolsoController {
     public ResponseEntity<?> obtenerEmisores(@RequestBody Map<String, Object> params){
         try{
             Integer page = (Integer) params.get("page");
-            String nombre = (String) params.get("nombre");
-            String rfc = (String) params.get("rfc");
-            return ResponseEntity.ok(personasService.obtenerEmisores(nombre, rfc, page));
+            String filtro = (String) params.get("filtro");
+            return ResponseEntity.ok(personasService.obtenerEmisores(filtro, page));
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -243,6 +265,33 @@ public class ReembolsoController {
             Long idCheque = (Long) ((Integer) filtro.get("idCheque")).longValue();
             Integer page = (Integer) filtro.get("page");
             return ResponseEntity.ok(abonosService.getAbonosVinculados(emisor, idCheque, page));
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/obtener-anexo-abono")
+    public ResponseEntity<?> obtenerNombreEmisor(@RequestParam Long idAnexoGeneral){
+        RespuestaAPI<AnexosGenerales> estatus;
+        try{
+            estatus = abonosService.obtenerAnexoAbono(idAnexoGeneral);
+            if(estatus.getEstatus() == 0){
+                AnexosGenerales anexo = estatus.getData();
+                Path ruta = Paths.get(anexo.getRuta() + anexo.getNombre());
+                Resource recurso = new UrlResource(ruta.toUri());
+
+                String tipoMime = Files.probeContentType(ruta);
+                if (tipoMime == null) {
+                    tipoMime = MediaType.APPLICATION_OCTET_STREAM_VALUE; 
+                }
+
+                return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + recurso.getFilename() + "\"")
+                    .contentType(MediaType.parseMediaType(tipoMime))
+                    .body(recurso);
+            }else{
+                return ResponseEntity.badRequest().body(estatus);
+            }
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }

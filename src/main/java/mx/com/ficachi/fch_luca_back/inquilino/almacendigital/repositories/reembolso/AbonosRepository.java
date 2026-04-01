@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Repository
 public interface AbonosRepository extends JpaRepository<Abonos, Long> {
@@ -42,6 +44,7 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
             WITH abonos_vinculados AS (
                 SELECT
                     a.id_abono AS idAbono,
+                    a.id_persona AS idPersona,
                     IF(p.tipo = 'Física',
                         CONCAT(
                             p.nombre, ' ',
@@ -58,19 +61,23 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
                     a.concepto as concepto,
                     a.importe as importe,
                     a.id_anexo_general as idAnexoGeneral,
-                    a.fecha_abono as fechaReembolso
+                    a.fecha_abono as fechaReembolso,
+                    ag.nombre as nombreAnexo
                 FROM abonos a
                     JOIN personas p ON p.id_persona = a.id_persona
                     JOIN detalles_cheques dc ON dc.id_abono = a.id_abono
+                    LEFT JOIN anexos_generales ag ON ag.id_anexo_general = a.id_anexo_general
                 WHERE dc.id_cheque = :idCheque
             )
             SELECT
                 av.idAbono,
+                av.idPersona,
                 av.emisor,
                 av.concepto,
                 av.importe,
                 av.idAnexoGeneral,
-                av.fechaReembolso
+                av.fechaReembolso,
+                av.nombreAnexo
             FROM abonos_vinculados av
             WHERE (:emisor IS NULL OR av.emisor LIKE CONCAT('%', :emisor, '%'))
         """, nativeQuery = true)
@@ -82,4 +89,11 @@ public interface AbonosRepository extends JpaRepository<Abonos, Long> {
         DELETE FROM abonos a WHERE a.id_abono = :idAbono
     """, nativeQuery = true)
     void eliminarAbono(@Param("idAbono") Long idAbono);
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+        DELETE FROM abonos a WHERE a.id_abono IN (:idAbonos)
+    """, nativeQuery = true)
+    void eliminarAbonos(@Param("idAbonos") List<Long> idAbonos);
 }
