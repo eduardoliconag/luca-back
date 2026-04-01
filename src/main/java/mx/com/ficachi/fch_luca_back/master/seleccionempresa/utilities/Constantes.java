@@ -58,7 +58,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR = "ERROR";
 
     //Etiquetas para los Tokens.
-    public static final String TOKEN_TEMPORAL = "TEMP_TOKEN";
+    public static final String TOKEN_TEMPORAL = "LUCA_SESSION_TOKEN";
     public static final String TOKEN_MAIN = "MAIN_TOKEN";
     public static final String TOKEN_FUSION = "FUSION_TOKEN";
     public static final String TOKEN_RECUPERACION = "RECUPERACION_TOKEN";
