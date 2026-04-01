@@ -17,10 +17,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -46,28 +43,38 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
-//        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
+        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
 //
 //        if (header == null || header.isBlank()) { //SI EL HEADER NO ES DE AUTORIZACION CONTINUA CON SU EJECUCION
 //            chain.doFilter(request, response);
 //            return;
 //        }
 
+        String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        String uuid = SessionService.getCookieValue(request, CADENA_UUID);
 
-        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
-        String tempToken = null;
+        String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
+        Claims claims = null;
+        String correo = null;
 
-        // TRATA DE BUSCAR EL TOKEN TEMPORAL EN REDIS, SI NO LO ENCUENTRA LO TRAE DE LA COOKIE
-        if (header != null && !header.isBlank() && header.startsWith(TokenJwtConfig.PREFIX_TOKEN)) {
-            tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim();
-
-        } else {
-            tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        try {
+            claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
+            correo = obtenerCorreoSinUUID(claims);
+        } catch (Exception e) {
+            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
         }
+
 
         // SI NO HAY TOKEN TEMPORAL SIGUE EL RECORRIDO
         if (tempToken == null || tempToken.isBlank()) {
             chain.doFilter(request, response);
+            return;
+        }
+
+        if(!sessionServ.existsTemporal(correo + uuid)){
+            sessionServ.logoutPorSesion(correo, sessionId, true);
+            SessionService.eliminarCookies(response);
+            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
             return;
         }
 
@@ -76,9 +83,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         // ESTE METODO SE ENCARGA DE HACER LA RECONEXION EN CASO DE NO TENER SU TOKEN BEARER, QUITÉ LA RECONEXION TEMPORALMENTE
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
 
-        String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
-        Claims claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
-        String correo = obtenerCorreoSinUUID(claims);
         try {
             boolean sesionActiva;
             boolean tempIgualRedis;

@@ -125,6 +125,10 @@ public class SessionService {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + SESIONES);
     }
 
+    public boolean existsTemporal(String key) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + TEMPORAL);
+    }
+
 
     /**
      * Revisa en redis si el token Recuperacion existe.
@@ -429,6 +433,28 @@ public class SessionService {
         } else {
             // Logout de una sola sesión => quitar solo ese uuid de la lista
             removeSession(email, uuid);
+        }
+    }
+
+    public void eliminarSesionesYTemporalesDelUsuario(String email) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+
+        Set<String> keys = new HashSet<>();
+
+        Set<String> temporales = redisTemplate.keys(USER_SESSION_PREFIX + email + ":*:temporal");
+        Set<String> sesiones = redisTemplate.keys(USER_SESSION_PREFIX + email + ":sessions");
+
+        if (temporales != null) {
+            keys.addAll(temporales);
+        }
+        if (sesiones != null) {
+            keys.addAll(sesiones);
+        }
+
+        if (!keys.isEmpty()) {
+            redisTemplate.delete(keys);
         }
     }
 
@@ -762,25 +788,25 @@ public class SessionService {
         return null;
     }
 
-    public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
-        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
-        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
-        int intMaxAge = maxAge.intValue();
-        cookie.setHttpOnly(true);
-        cookie.setSecure(false); // true solo si estás en HTTPS
-        cookie.setPath("/");
-        cookie.setMaxAge(intMaxAge);
-        cookie.setAttribute("SameSite", "Lax"); // <-- luego lo cambiamos a "Strict"
-        response.addCookie(cookie);
-    }
-
 //    public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
-//        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8);
+//        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
 //        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
+//        int intMaxAge = maxAge.intValue();
 //        cookie.setHttpOnly(true);
-//        cookie.setSecure(false);
+//        cookie.setSecure(false); // true solo si estás en HTTPS
 //        cookie.setPath("/");
-//        cookie.setAttribute("SameSite", "Lax");
+//        cookie.setMaxAge(intMaxAge);
+//        cookie.setAttribute("SameSite", "Lax"); // <-- luego lo cambiamos a "Strict"
 //        response.addCookie(cookie);
 //    }
+
+    public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
+        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8);
+        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false);
+        cookie.setPath("/");
+        cookie.setAttribute("SameSite", "Lax");
+        response.addCookie(cookie);
+    }
 }

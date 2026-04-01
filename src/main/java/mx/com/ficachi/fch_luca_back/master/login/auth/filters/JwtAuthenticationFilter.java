@@ -91,12 +91,11 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         List<Object> sesiones = sessionServ.getSessions(correo); // TRAE LA LISTA DE SESSIONES DE REDIS
         int current = (sesiones != null) ? sesiones.size() : 0;
 
+
+
         if (current >= 1) { // SI YA TIENE UNA SESION ACTIVA, CANCELA LA SESSIÓN
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType(TIPODECONTENIDO_JSON);
-            response.getWriter().write(new ObjectMapper()
-                    .writeValueAsString(Map.of(KEY_ERROR, CODIGO_EXISTENTE, KEY_MENSAJE, MENSAJE_ERROR_LIMITE_SESIONES)));
-            return;
+            sessionServ.eliminarSesionesYTemporalesDelUsuario(correo);
+            current = 0;
         }
 
         String uuid;
@@ -117,15 +116,6 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         Map<String, Object> permisos = userService.obtenerPermisosByCorreo(correo);
         sessionServ.registerPermisos(correo, permisos);
         sessionServ.addSession(correo, uuid);
-
-        if (current == 1) {
-            String sessionA = sessionServ.getPrimarySessionFromList(correo); // LINDEX 0
-            if (sessionA != null && !sessionA.isEmpty()) {
-                Map<String, Object> infoB = Map.of("ip", ip, "ua", ua);
-                sessionNotifier.notificarOtraSesion(correo, sessionA, uuid, infoB);
-//                tiempoDeGraciaSesionA(correo, sessionA, response);
-            }
-        }
 
         sessionServ.eliminarTknRecp(correo);
         SessionService.eliminarCookiesRecuperacion(response);

@@ -128,7 +128,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 String permisosKey = "user_session:" + email + uuid + ":permisos";
                 redisTemplate.expire(permisosKey, 300, TimeUnit.SECONDS);
             }
-            redisTemplate.opsForValue().set(cacheKey, json, ttlTknTemp, TimeUnit.SECONDS);
+            redisTemplate.opsForValue().set(cacheKey, json, 300, TimeUnit.SECONDS);
             logger.log(Level.INFO, "Caché guardado. {0} IDs en total.", listaCompletaRedis.size());
         } else {
 
