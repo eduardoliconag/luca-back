@@ -93,7 +93,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
 
 
-        if (current >= 1) { // SI YA TIENE UNA SESION ACTIVA, CANCELA LA SESSIÓN
+        if (current >= 1 || sessionServ.isUserLoggedIn(correo, false)) { // SI YA TIENE UNA SESION ACTIVA, CANCELA LA SESSIÓN
             sessionServ.eliminarSesionesYTemporalesDelUsuario(correo);
             current = 0;
         }

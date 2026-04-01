@@ -62,6 +62,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             correo = obtenerCorreoSinUUID(claims);
         } catch (Exception e) {
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+            return;
         }
 
 
@@ -72,7 +73,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
 
         if(!sessionServ.existsTemporal(correo + uuid)){
-            sessionServ.logoutPorSesion(correo, sessionId, true);
+            sessionServ.logoutPorSesion(correo, sessionId, false);
+            sessionServ.eliminarCacheRedis(correo);
             SessionService.eliminarCookies(response);
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
             return;

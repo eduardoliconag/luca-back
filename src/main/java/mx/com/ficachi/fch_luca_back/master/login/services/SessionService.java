@@ -445,6 +445,8 @@ public class SessionService {
 
         Set<String> temporales = redisTemplate.keys(USER_SESSION_PREFIX + email + ":*:temporal");
         Set<String> sesiones = redisTemplate.keys(USER_SESSION_PREFIX + email + ":sessions");
+        Set<String> permisos = redisTemplate.keys(USER_SESSION_PREFIX + email + ":permisos");
+        Set<String> zonaHoraria = redisTemplate.keys(USER_SESSION_PREFIX + email + ":zona_horaria");
 
         if (temporales != null) {
             keys.addAll(temporales);
@@ -452,13 +454,19 @@ public class SessionService {
         if (sesiones != null) {
             keys.addAll(sesiones);
         }
+        if(permisos != null) {
+            keys.addAll(permisos);
+        }
+        if (zonaHoraria != null) {
+            keys.addAll(zonaHoraria);
+        }
 
         if (!keys.isEmpty()) {
             redisTemplate.delete(keys);
         }
     }
 
-    private void eliminarCacheRedis(String email) {
+    public void eliminarCacheRedis(String email) {
         redisTemplate.delete("test");
         redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant());
         redisTemplate.delete("user_cache:" + email + ":listaCentroCostos:" + TenantContext.getCurrentTenant());
