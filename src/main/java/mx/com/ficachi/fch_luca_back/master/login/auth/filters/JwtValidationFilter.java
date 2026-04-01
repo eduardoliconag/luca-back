@@ -149,10 +149,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             sinBearer(request, response, chain); // CONTROLA LA RECUPERACION DE CONTRASEÑA
             return true;
         }
-        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
-            reconexionMain(request, response, chain, header);
-            return true;
-        }
+//        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
+//            reconexionMain(request, response, chain, header);
+//            return true;
+//        }
         return false;
     }
 
