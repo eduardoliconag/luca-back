@@ -50,6 +50,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 //            return;
 //        }
 
+        String reqUri = request.getRequestURI();
+
+        if (endpointsSinToken(reqUri)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
         String uuid = SessionService.getCookieValue(request, CADENA_UUID);
 
@@ -61,6 +68,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
             correo = obtenerCorreoSinUUID(claims);
         } catch (Exception e) {
+            SessionService.eliminarCookies(response);
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
             return;
         }
@@ -79,8 +87,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
             return;
         }
-
-        String reqUri = request.getRequestURI(); //OBTIENE LA RUTA DE LA PETICION
 
         // ESTE METODO SE ENCARGA DE HACER LA RECONEXION EN CASO DE NO TENER SU TOKEN BEARER, QUITÉ LA RECONEXION TEMPORALMENTE
         if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
@@ -101,6 +107,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false); // DEVUELVE SI HAY UNA LLAVE DE LA SESION (UUID) EN REDIS
                     String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
                     tempIgualRedis =  tempToken.equals(tempTokenRedis);
+                    loggerJWT.severe(tempIgualRedis + ", temp: " + tempToken + " , redis: " + tempTokenRedis);
                     if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo, claims)) return;
                 } catch (JwtException e){
                     mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
@@ -134,6 +141,21 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             }
             mensajeDeError(response, 5, "Token inválido o expirado." + e.getMessage(), 401, false);
         }
+    }
+
+    private static boolean isUriPublica(String reqUri) {
+        return reqUri.contains("/fch-luca/s-validation/forgot-password")
+                || reqUri.contains("/fch-luca/s-validation/validation-code");
+    }
+
+    private static boolean endpointsSinToken(String uri) {
+        return uri.contains("/fch-luca/s-validation/forgot-password")
+                || uri.contains("/fch-luca/s-validation/validation-code")
+                || uri.contains("/ws")
+                || uri.contains("/forgot-password")
+                || uri.contains("/validation-code")
+                || uri.contains("/inactividad")
+                || uri.contains("/sesion-activa");
     }
 
     /*
@@ -178,7 +200,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoToken, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
                     sessionServ.renovarPermisos(correo);
                     sessionServ.renovarZonaHoraria(correo);
-
+                    sessionServ.renovarCacheRedisUsuario(correo, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
                 }
 
                 SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
@@ -291,7 +313,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * @param response Respues a regresar.
      * @param error Cadena de texto que contiene un error específico.
      */
-    private static void mensajeDeError(HttpServletResponse response, int error, String mensaje, int clvError, boolean tokenVivo) throws IOException {
+    public static void mensajeDeError(HttpServletResponse response, int error, String mensaje, int clvError, boolean tokenVivo) throws IOException {
         Map<String, Object> body = new HashMap<>();
         body.put(KEY_ERROR_JWT, error);
         if(tokenVivo){

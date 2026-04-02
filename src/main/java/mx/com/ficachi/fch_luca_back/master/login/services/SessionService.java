@@ -13,6 +13,8 @@ import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantCon
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -212,9 +214,27 @@ public class SessionService {
         redisTemplate.expire(permisosKey, TokenJwtConfig.PERMISOS_EXPIRATION, TimeUnit.SECONDS);
     }
 
+    public void renovarCacheRedisUsuario(String correo, long ttlSeconds) {
+        String pattern = USER_CACHE_PREFIX + correo + ":*";
+
+        ScanOptions options = ScanOptions.scanOptions()
+                .match(pattern)
+                .count(200)
+                .build();
+
+        try (Cursor<String> cursor = redisTemplate.scan(options)) {
+            while (cursor.hasNext()) {
+                String key = cursor.next();
+                redisTemplate.expire(key, ttlSeconds, TimeUnit.SECONDS);
+            }
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "No se pudo renovar cache Redis para " + correo, e);
+        }
+    }
+
     public boolean debeRenovarTemporal(String correo, String uuid) {
         Long ttl = getSessionTTL(correo + uuid, false);
-        return ttl != null && ttl > 0 && ttl <= 150;
+        return ttl != null && ttl > 0 && ttl <= 60;
     }
 
     /**

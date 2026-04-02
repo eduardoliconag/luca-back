@@ -89,19 +89,16 @@ public class SpringSecurityConfig {
                     "/fch-luca/login", 
                     "/login", 
                     "/fch-luca/login", 
-                    "/fch-luca/s-validation/forgot-password"
+                    "/fch-luca/s-validation/forgot-password",
+                    "/fch-luca/token/sesion-activa",
+                    "/fch-luca/token/inactividad",
+                    "/fch-luca/token/reconexion",
+                    "/fch-luca/s-validation/validation-code",
+                    "/fch-luca/s-validation/reset-password",
+                    "/fch-luca/s-validation/obtenerNombre",
+                    "/fch-luca/cfdi/seguimiento-subida"
                 ).permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                .requestMatchers(
-                        "/fch-luca/token/sesion-activa",
-                        "/fch-luca/token/inactividad",
-                        "/fch-luca/token/reconexion",
-                        "/fch-luca/s-validation/forgot-password",
-                        "/fch-luca/s-validation/validation-code",
-                        "/fch-luca/s-validation/reset-password",
-                        "/fch-luca/s-validation/obtenerNombre",
-                        "/fch-luca/cfdi/seguimiento-subida"
-                ).permitAll()
 //                .requestMatchers("/ws/**", "/ws-sockjs/**", "/app/**", "/topic/**").permitAll()
                 .anyRequest().authenticated()
                 .and()

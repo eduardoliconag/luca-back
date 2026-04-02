@@ -78,7 +78,6 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response,
                                             FilterChain chain, Authentication authResult) throws IOException {
         String correo = ((User) authResult.getPrincipal()).getUsername(); //DEVUELVE EL CORREO DEL USUARIO QUE SE ESTÁ LOGUEANDO
-        String ua = request.getHeader(CADENA_USERAGENT); //SE TRAE EL NAVEGADOR QUE ESTÁ APLICANDO
         String ip = request.getHeader("X-Forwarded-For");
 
         if (ip == null || ip.isBlank()) {
