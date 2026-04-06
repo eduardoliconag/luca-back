@@ -234,7 +234,7 @@ public class SessionService {
 
     public boolean debeRenovarTemporal(String correo, String uuid) {
         Long ttl = getSessionTTL(correo + uuid, false);
-        return ttl != null && ttl > 0 && ttl <= 1200;
+        return ttl != null && ttl > 0 && ttl <= 120;
     }
 
     /**
