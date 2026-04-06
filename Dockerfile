@@ -10,6 +10,7 @@ RUN mvn package -DskipTests -B -q && cp target/*.jar /build/app.jar
 FROM eclipse-temurin:17-jre
 
 ENV APP_HOME=/app
+ENV APP_NODE_MODULES=/app/node_modules
 WORKDIR $APP_HOME
 
 # JAR de la aplicación compilada
