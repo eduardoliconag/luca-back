@@ -76,7 +76,7 @@ public class SessionService {
      * Tiempo limite en minutos de vida de un bot desde su ultima interacción registrada, se usa para que en caso de
      * que falle la comunicación con el bot este tenga un limite de tiempo antes de destruirse en automatico.
      */
-    public static final long BOT_TIMEOUT = 2;
+    public static final long BOT_TIMEOUT = 10;
 
     public static final long TIME_FOR_NEW_ZH = 600;
 

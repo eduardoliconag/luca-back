@@ -388,8 +388,9 @@ public class ConexionSATImpl implements ConexionSAT{
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, correoActual);
 
         // Verificar si el rango de fechas es válido
-        String isMesCompleto = String.valueOf(verificarRango(solicitud.getYear(), solicitud.getMonth(),
-                solicitud.getDiaInicio(), solicitud.getDiaFin()));
+        String isMesCompleto = "false";
+                // String.valueOf(verificarRango(solicitud.getYear(), solicitud.getMonth(),
+                // solicitud.getDiaInicio(), solicitud.getDiaFin()));
 
         body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
 
@@ -538,7 +539,7 @@ public class ConexionSATImpl implements ConexionSAT{
              BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
 
             // Registro inicial de la descarga en el bot
-            sessionServ.registerDescargaBot(3, Integer.parseInt(solicitud.getDiaInicio()), 0, botId);
+            sessionServ.registerDescargaBot(0, Integer.parseInt(solicitud.getDiaInicio()), 0, botId);
 
             // Lectura de salida y errores del proceso
             leerSalidaProceso(reader, solicitud, botId);

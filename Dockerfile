@@ -1,6 +1,32 @@
 # ========== Stage 1: Build JAR ==========
-FROM maven:3.9-eclipse-temurin-17 AS builder
+FROM node:20-slim AS builder
 WORKDIR /build
+
+# Java, Maven y Chromium para compilar el backend y ejecutar el bot localmente en desarrollo.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-17-jdk \
+    maven \
+    chromium \
+    fonts-liberation \
+    libasound2 \
+    libatk-bridge2.0-0 \
+    libatk1.0-0 \
+    libcups2 \
+    libdbus-1-3 \
+    libdrm2 \
+    libgbm1 \
+    libgtk-3-0 \
+    libnspr4 \
+    libnss3 \
+    libx11-xcb1 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxrandr2 \
+    xdg-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
 COPY pom.xml .
 RUN mvn dependency:go-offline -B -q || true
 COPY src ./src
