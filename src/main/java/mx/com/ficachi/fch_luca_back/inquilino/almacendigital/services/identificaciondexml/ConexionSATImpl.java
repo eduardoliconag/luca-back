@@ -539,11 +539,12 @@ public class ConexionSATImpl implements ConexionSAT{
              BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
 
             // Registro inicial de la descarga en el bot
-            sessionServ.registerDescargaBot(0, Integer.parseInt(solicitud.getDiaInicio()), 0, botId);
+            sessionServ.registerDescargaBot(0, Integer.parseInt(solicitud.getDiaInicio()), 0,
+                    Integer.parseInt(solicitud.getDiaFin()), botId);
 
             // Lectura de salida y errores del proceso
             leerSalidaProceso(reader, solicitud, botId);
-            leerErroresProceso(errorReader, botId, key, keyProceso);
+            leerErroresProceso(errorReader, botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
 
             // Esperar a que el proceso termine y obtener el código de salida
             int exitCode = process.waitFor();
@@ -612,7 +613,8 @@ public class ConexionSATImpl implements ConexionSAT{
                 }
 
                 // Registrar el progreso del bot en términos de porcentaje y ubicación
-                sessionServ.registerDescargaBot(porcentaje, ubicacion, jsnObj.getInt(CADENA_DESCARGADOS), botId);
+                sessionServ.registerDescargaBot(porcentaje, ubicacion, jsnObj.getInt(CADENA_DESCARGADOS),
+                        Integer.parseInt(solicitud.getDiaFin()), botId);
 
                 // Incrementar el número de línea procesada
                 nLinea++;
@@ -626,7 +628,8 @@ public class ConexionSATImpl implements ConexionSAT{
      * En caso de que exista una respuesta de un warning o error, lo manejamos aqui.
      * Solo nos interesa la primera línea del error, que es donde devuelve la causa del error específico.
      */
-    private void leerErroresProceso(BufferedReader errorReader, String botId, String key, String keyProceso) throws IOException, InterruptedException {
+    private void leerErroresProceso(BufferedReader errorReader, String botId, String key, String keyProceso,
+                                    int diaFin) throws IOException, InterruptedException {
         //cambio para poder leer los errores del archivo js para leerlos con el reader
         StringBuilder errorBuilder = new StringBuilder();
         String line;
@@ -652,7 +655,7 @@ public class ConexionSATImpl implements ConexionSAT{
         if (!errorBuilder.isEmpty()) {
 
             procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder));
-            sessionServ.registerDescargaBot(-1, 0, 0, botId);
+            sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId);
             procesosActivos.remove(keyProceso);
             throw new InterruptedException(errorBuilder.toString());
         }

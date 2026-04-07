@@ -145,8 +145,8 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
 			}, selectorError);
 
 			if (visible) {
-				err = await page.$eval(selectorError, el => el.innerText.trim());
-				if(err = "Certificado, clave privada o contraseña de clave privada inválidos, inténtelo nuevamente."){
+				const err = await page.$eval(selectorError, el => el.innerText.trim());
+				if(err === "Certificado, clave privada o contraseña de clave privada inválidos, inténtelo nuevamente."){
 					verificarCredenciales(page)
 				} else {
 				resultados.error = err;
@@ -160,7 +160,7 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
 			try {
 				await page.waitForSelector(selectorAux, { timeout }); // Espera a que aparezca el elemento auxiliar
 			} catch {
-				
+
 			}
 		} else {
 			// Si no hay selector auxiliar, espera un tiempo predeterminado (2s)
@@ -255,9 +255,9 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 		}, selector, valor);
 
 		if (!existeOpcion) {
-			//			resultados.error = `El valor ${valor} no está disponible al seleccionar ${tipoSeleccion}.`;
-			//			console.log(`${JSON.stringify(resultados)}`);
-			//            throw new Error(`El valor ${valor} no está disponible al seleccionar ${tipoSeleccion}.`);
+						resultados.error = `El valor ${valor} no está disponible al seleccionar.`;
+						console.log(`${JSON.stringify(resultados)}`);
+			            throw new Error(`El valor ${valor} no está disponible al seleccionar.`);
 		}
 
 		// Seleccionar la opción dentro del `<select>`
@@ -274,9 +274,9 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 
 		return true; // Indicar éxito
 	} catch (error) {
-		//		resultados.error = `Error al seleccionar fechas.`; 
-		//		console.log(`${JSON.stringify(resultados)}`);
-		//        throw new Error(error.message);
+				resultados.error = `Error al seleccionar fechas.`;
+				console.log(`${JSON.stringify(resultados)}`);
+		        throw new Error(error.message);
 	}
 }
 
@@ -306,7 +306,9 @@ async function seleccionarDia(page, selector, inicio, fin) {
 			await seleccionarDiasConPaginacion(page, selector, inicio, fin);
 		}
 	} catch (error) {
-
+				resultados.error = `Error al seleccionar día.`;
+				console.log(`${JSON.stringify(resultados)}`);
+		        throw new Error(error.message);
 	}
 }
 
@@ -316,7 +318,6 @@ async function seleccionarDia(page, selector, inicio, fin) {
 async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
 	for (let actual = inicio; actual <= fin; actual++) {
 		let valor = String(actual).padStart(2, '0');
-		await new Promise(r => setTimeout(r, 3000));
 		await seleccionarOpcion(page, selector, valor);
 		await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', 1000, 1000);
 		resultados.diaOrPag = actual;
@@ -463,7 +464,7 @@ async function comprobarRFC(page, selector, timeout = 5000) {
 
 	} catch (error) {
 		resultados.error = error.message;
-		console.log(`${JSON.stringify(resultados)}`);
+		console.error(`${JSON.stringify(resultados)}`);
 //		throw new Error(`${error.message}`);
 	}
 }
@@ -484,7 +485,7 @@ await new Promise(resolve => setTimeout(resolve, 1000));
 
     if (mensajeBloqueo && mensajeBloqueo != null) {
 		resultados.error = `E-Portal`;
-		console.log(`${JSON.stringify(resultados)}`);
+		console.error(`${JSON.stringify(resultados)}`);
     }
 }
 
@@ -505,7 +506,7 @@ async function verificarBloqueoSesionAntesDeClick(page) {
 
     if (mensajeBloqueo) {
 		resultados.error = `E-Sesion`;
-		console.log(`${JSON.stringify(resultados)}`);
+		console.error(`${JSON.stringify(resultados)}`);
     }
 }
 
@@ -516,7 +517,7 @@ async function verificarBloqueoSesionAntesDeClick(page) {
  * @throws {Error} Si el mensaje de límite de descarga es visible.
  */
 async function verificarLimiteDescargasSAT(page) {
-	
+
     //await new Promise(resolve => setTimeout(resolve, 1000));
     const mensajeLimite = await page.evaluate(() => {
         const elementos = Array.from(document.querySelectorAll('div, span, p'));
@@ -529,7 +530,7 @@ async function verificarLimiteDescargasSAT(page) {
 
     if (mensajeLimite) {
 		resultados.error = `E-Desc`;
-		console.log(`${JSON.stringify(resultados)}`);
+		console.error(`${JSON.stringify(resultados)}`);
     }
 }
 
@@ -545,7 +546,7 @@ async function verificarCredenciales(page) {
 
     if (mensajeLimite) {
     		resultados.error = `E-credenciales`;
-    		console.log(`${JSON.stringify(resultados)}`);
+    		console.error(`${JSON.stringify(resultados)}`);
         process.exit();
     }
 }
