@@ -139,6 +139,11 @@ public class SessionService {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + TEMPORAL);
     }
 
+    public boolean existsAnotherTemporal(String correo) {
+        Set<String> keys = redisTemplate.keys(USER_SESSION_PREFIX + correo + ":*" + TEMPORAL);
+        return keys != null && !keys.isEmpty();
+    }
+
 
     /**
      * Revisa en redis si el token Recuperacion existe.
@@ -787,7 +792,14 @@ public class SessionService {
         String temporalRedis = trimOrNull(getTempToken(key));
 
         if (temporalRedis == null) {
-            return Map.of(CADENA_SESION_ACTIVA, false);
+            HashMap<String, Object> body = new HashMap<>();
+            body.put(CADENA_SESION_ACTIVA, false);
+
+            if(existsAnotherTemporal(correo)) {
+                body.put("mensaje", "Detectamos un inicio de sesión en otro dispositivo, por lo que tu sesión actual se cerró automáticamente.");
+            }
+
+            return body;
         }
 
         boolean sesionActiva = temporal.equals(temporalRedis);
