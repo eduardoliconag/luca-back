@@ -107,7 +107,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false); // DEVUELVE SI HAY UNA LLAVE DE LA SESION (UUID) EN REDIS
                     String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
                     tempIgualRedis =  tempToken.equals(tempTokenRedis);
-                    loggerJWT.severe(tempIgualRedis + ", temp: " + tempToken + " , redis: " + tempTokenRedis);
                     if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo, claims)) return;
                 } catch (JwtException e){
                     mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
@@ -155,7 +154,13 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 || uri.contains("/forgot-password")
                 || uri.contains("/validation-code")
                 || uri.contains("/inactividad")
-                || uri.contains("/sesion-activa");
+                || uri.contains("/sesion-activa")
+                || uri.contains("/cerrarSesion")
+                || uri.contains("/reconexion")
+                || uri.contains("/obtenerNombre")
+                || uri.startsWith("/v3/api-docs")
+                || uri.startsWith("/swagger-ui")
+                || uri.contains("/swagger");
     }
 
     /*

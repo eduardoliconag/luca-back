@@ -55,6 +55,9 @@ public class SessionService {
     private String sessionsKey(String email) {
         return USER_SESSION_PREFIX + email + SESIONES;
     }
+    private String sessionsAlive(String email) {
+        return USER_SESSION_PREFIX + email + ":*" + TEMPORAL;
+    }
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -111,6 +114,11 @@ public class SessionService {
         return isLogged;
     }
 
+    public boolean isUserLoggedInV2(String email) {
+        boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + ":*" + TEMPORAL);
+        return isLogged;
+    }
+
     public Boolean isUserLoggedInBySessions(String email) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + email + SESIONES);
     }
@@ -129,6 +137,11 @@ public class SessionService {
 
     public boolean existsTemporal(String key) {
         return redisTemplate.hasKey(USER_SESSION_PREFIX + key + TEMPORAL);
+    }
+
+    public boolean existsAnotherTemporal(String correo) {
+        Set<String> keys = redisTemplate.keys(USER_SESSION_PREFIX + correo + ":*" + TEMPORAL);
+        return keys != null && !keys.isEmpty();
     }
 
 
@@ -356,6 +369,13 @@ public class SessionService {
     public List<Object> getSessions(String email) {
         cleanupStaleSessions(email);
         String key = sessionsKey(email);
+        List<Object> list = redisTemplate.opsForList().range(key, 0, -1);
+        return (list != null) ? list : List.of();
+    }
+
+    public List<Object> getSessionsV2(String email) {
+        cleanupStaleSessions(email);
+        String key = sessionsAlive(email);
         List<Object> list = redisTemplate.opsForList().range(key, 0, -1);
         return (list != null) ? list : List.of();
     }
@@ -772,10 +792,17 @@ public class SessionService {
         String temporalRedis = trimOrNull(getTempToken(key));
 
         if (temporalRedis == null) {
-            return Map.of(CADENA_SESION_ACTIVA, false);
+            HashMap<String, Object> body = new HashMap<>();
+            body.put(CADENA_SESION_ACTIVA, false);
+
+            if(existsAnotherTemporal(correo)) {
+                body.put("mensaje", "Detectamos un inicio de sesión en otro dispositivo, por lo que tu sesión actual se cerró automáticamente.");
+            }
+
+            return body;
         }
 
-        boolean sesionActiva = temporal.equals(temporalRedis);
+        boolean sesionActiva = getSessionTTL(key, false) > 0;
         return Map.of(CADENA_SESION_ACTIVA, sesionActiva);
     }
 
