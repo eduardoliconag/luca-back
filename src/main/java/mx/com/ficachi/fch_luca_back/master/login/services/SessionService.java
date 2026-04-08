@@ -802,7 +802,7 @@ public class SessionService {
             return body;
         }
 
-        boolean sesionActiva = temporal.equals(temporalRedis);
+        boolean sesionActiva = getSessionTTL(key, false) > 0;
         return Map.of(CADENA_SESION_ACTIVA, sesionActiva);
     }
 
