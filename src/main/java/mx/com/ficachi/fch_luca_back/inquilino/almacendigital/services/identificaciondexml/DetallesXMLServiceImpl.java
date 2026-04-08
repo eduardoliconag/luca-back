@@ -120,12 +120,15 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             String json = objectMapper.writeValueAsString(listaCompletaRedis);
             String email = TenantContext.getCurrentUser();
             String uuid = SessionService.getCookieValue(request, CADENA_UUID);
-            String tknFusion = "user_session:" + email + uuid + ":fusion";
-            Long ttlTknFusion = Objects.requireNonNull(redisTemplate.getExpire(tknFusion, TimeUnit.SECONDS));
-            if (ttlTknFusion < 1199) {
-                redisTemplate.expire(tknFusion, 1500, TimeUnit.SECONDS);
+            String tknTemporal = "user_session:" + email + uuid + ":temporal";
+            Long ttlTknTemp = Objects.requireNonNull(redisTemplate.getExpire(tknTemporal, TimeUnit.SECONDS));
+            if (ttlTknTemp > 0) {
+                redisTemplate.expire(tknTemporal, ttlTknTemp, TimeUnit.SECONDS);
+
+                String permisosKey = "user_session:" + email + uuid + ":permisos";
+                redisTemplate.expire(permisosKey, ttlTknTemp, TimeUnit.SECONDS);
+                redisTemplate.opsForValue().set(cacheKey, json, ttlTknTemp, TimeUnit.SECONDS);
             }
-            redisTemplate.opsForValue().set(cacheKey, json, ttlTknFusion, TimeUnit.SECONDS);
             logger.log(Level.INFO, "Caché guardado. {0} IDs en total.", listaCompletaRedis.size());
         } else {
 

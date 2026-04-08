@@ -14,6 +14,7 @@ import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -53,26 +54,25 @@ public class ControlDeTokens {
             int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
             String uuid = getCookieValue(request, CADENA_UUID);
             String tmp = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
-            String mn = getCookieValue(request, TOKEN_MAIN);
-            String userAgent = request.getHeader("User-Agent");
+            String mn = getCookieValue(request, TOKEN_TEMPORAL);
             String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
             if (ip == null || ip.isBlank()) {
                 ip = request.getRemoteAddr(); // IP directa si no hay proxy
             }
 
             String correo = TenantContext.getCurrentUser();
+            Map<String, Object> body = new HashMap<>();
 
-            Map<String, Object> body = sessionServ.comprobarFusion(correo + uuid, mn, tmp, userAgent, ip, true, response);
-
-            if (body.containsKey(KEY_TOKENTEMPORAL) || body.containsKey(KEY_TOKENPRINCIPAL)) {
-                body.remove(KEY_TOKENPRINCIPAL);
-                String tokenTemp = body.get(KEY_TOKENTEMPORAL).toString();
-                if(mn != null && mn.equals(tokenTemp)) {
-                    body.put(KEY_TOKENPRINCIPAL, sessionServ.getTempToken(correo));
-                }
+            if(sessionServ.getSessionTTL(correo + uuid, false) > 0){
+                body.put(KEY_TOKENTEMPORAL, sessionServ.getTempToken(correo + uuid));
                 return ResponseEntity.ok(body);
             }
+
             return ResponseEntity.status(401).body(body);
+
+
+
+//            return ResponseEntity.ok(body);
 
         } catch (JSONException e) {
             logger.log(Level.SEVERE, LOGGER_ERROR_SNFORMATOJSON, e.getMessage());
@@ -113,20 +113,21 @@ public class ControlDeTokens {
     @GetMapping("/inactividad")
     public ResponseEntity<?> send(HttpServletRequest request, HttpServletResponse response) {
         try {
-            Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_MAIN));
+            Claims claims = TokenJwtConfig.parseToken(getCookieValue(request, TOKEN_TEMPORAL));
             String correo = JwtValidationFilter.obtenerCorreoSinUUID(claims);
             String session = getCookieValue(request, CADENA_UUID);
 
-            String mainTnk = sessionServ.getMainToken(correo + session);
-            String fusionTnk = sessionServ.getFusionToken(correo + session);
-            if (mainTnk == null || fusionTnk == null) {
+            String tempToken = getCookieValue(request, TOKEN_TEMPORAL);
+            if (tempToken != null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, MENSAJE_ERROR_USUARIO_NO_ACTIVO));
             }
-            sessionServ.registerSessionMain(correo + session, mainTnk, true);
-            sessionServ.registerSessionFusionActivo(correo + session, fusionTnk, response, true);
-            long ttlMain = sessionServ.getSessionTTL(correo + session, true);
-            return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlMain));
+
+            tempToken = sessionServ.getTempToken(correo);
+            sessionServ.registerSessionTemp(correo + session, tempToken);
+            long ttlTemp = sessionServ.getSessionTTL(correo + session, false);
+            return ResponseEntity.status(HttpStatus.OK).body(Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_TTLMAIN, ttlTemp));
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

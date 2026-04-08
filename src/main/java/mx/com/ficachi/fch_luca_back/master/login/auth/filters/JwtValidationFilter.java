@@ -14,12 +14,11 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -35,62 +34,104 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         super(authenticationManager);
         this.sessionServ = sessionServ;
     }
-    
+
+    /**
+    * ESTE METODO FILTRA TODAS LAS PETICIONES DEL PROYECTO
+     * CUALQUIER INTERACCION DEL USUARIO PASA POR AQUÍ
+    * */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
-        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION);
+        String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
+//
+//        if (header == null || header.isBlank()) { //SI EL HEADER NO ES DE AUTORIZACION CONTINUA CON SU EJECUCION
+//            chain.doFilter(request, response);
+//            return;
+//        }
 
-        if (header == null || header.isBlank()) {
+        String reqUri = request.getRequestURI();
+
+        if (endpointsSinToken(reqUri)) {
             chain.doFilter(request, response);
             return;
         }
 
-        String reqUri = request.getRequestURI();
+        String tempToken = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+        String uuid = SessionService.getCookieValue(request, CADENA_UUID);
 
-        if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
-
-        String tempToken = header.replace(TokenJwtConfig.PREFIX_TOKEN, "");
         String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
-        String fusionToken = SessionService.getCookieValue(request, TOKEN_FUSION);
+        Claims claims = null;
+        String correo = null;
 
         try {
-            if (fusionToken == null || fusionToken.isEmpty()) {
-                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS_FUSION);
-            }
+            claims = TokenJwtConfig.parseToken(tempToken); // PARSEA EL TEMP TOKEN PARA TRAER CREDENCIALES
+            correo = obtenerCorreoSinUUID(claims);
+        } catch (Exception e) {
+            SessionService.eliminarCookies(response);
+            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+            return;
+        }
 
-            String[] partes = fusionToken.split("\\|");
-            if (partes.length != 4) {
-                throw new JwtException(MENSAJE_ERROR_VALIDARTOKENS);
-            }
 
-            String ip = partes[3];
-            String ipActual = obtenerIpActual(request);
-            if(!ip.equals(ipActual)) {
-                throw new JwtException(MENSAJE_ERROR_IPDISTINTA);
-            }
+        // SI NO HAY TOKEN TEMPORAL SIGUE EL RECORRIDO
+        if (tempToken == null || tempToken.isBlank()) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        if(!sessionServ.existsTemporal(correo + uuid)){
+            sessionServ.logoutPorSesion(correo, sessionId, false);
+            sessionServ.eliminarCacheRedis(correo);
+            SessionService.eliminarCookies(response);
+            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+            return;
+        }
+
+        // ESTE METODO SE ENCARGA DE HACER LA RECONEXION EN CASO DE NO TENER SU TOKEN BEARER, QUITÉ LA RECONEXION TEMPORALMENTE
+        if (endpointsSinBearerYReconexion(request, response, chain, reqUri, header)) return;
+
+        try {
             boolean sesionActiva;
             boolean tempIgualRedis;
-            if (!tempToken.isEmpty()) {
-                Claims claims = TokenJwtConfig.parseToken(tempToken);
-                String correo = obtenerCorreoSinUUID(claims);
+            if (!StringUtils.isBlank(tempToken)) { // SI HAY TOKEN TEMPORAL
+                try{
+                    String ipToken = TokenJwtConfig.getPrivateIpClaim(claims);
+                    String ipActual = obtenerIpActual(request);
 
-                sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false);
-                String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
-                tempIgualRedis =  tempToken.equals(tempTokenRedis);
-                if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo)) return;
-            }else {
-                regenerarTokenMainYFusion(request, response, chain, partes, sessionId, ip, ipActual);
-                return;
+                    if (ipToken == null || !ipToken.equals(ipActual)) {
+                        mensajeDeError(response, 6, MENSAJE_ERROR_IPDISTINTA, 401, false);
+                        return;
+                    }
+
+                    sesionActiva = sessionServ.isUserLoggedIn(correo + sessionId, false); // DEVUELVE SI HAY UNA LLAVE DE LA SESION (UUID) EN REDIS
+                    String tempTokenRedis = sessionServ.getTempToken(correo + sessionId);
+                    tempIgualRedis =  tempToken.equals(tempTokenRedis);
+                    if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo, claims)) return;
+                } catch (JwtException e){
+                    mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+
+                    if (correo != null && sessionId != null) {
+                        sessionServ.logoutPorSesion(correo, sessionId, true);
+                    } else if (correo != null) {
+                        sessionServ.logoutUser(correo);
+                    }
+                    SessionService.eliminarCookies(response);
+
+                }
+
+            } else {
+                mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+
+                if (correo != null && sessionId != null) {
+                    sessionServ.logoutPorSesion(correo, sessionId, true);
+                } else if (correo != null) {
+                    sessionServ.logoutUser(correo);
+                }
+                SessionService.eliminarCookies(response);
             }
-            if(!sesionActiva){
-                mensajeDeError(response, 1, "Sesión inactiva, el token ya expiró en redis.", 401, false);
-            }
-            if(!tempIgualRedis){
-                mensajeDeError(response, 1, "El token enviado no coincide con el de Redis", 401, false);
-            }
-            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+
+
         } catch (JwtException e) {
             loggerJWT.severe(KEY_ERROR_JWT + ": " + e.getMessage());
             int rndm = new Random().nextInt(1000);
@@ -101,28 +142,77 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
     }
 
+    private static boolean isUriPublica(String reqUri) {
+        return reqUri.contains("/fch-luca/s-validation/forgot-password")
+                || reqUri.contains("/fch-luca/s-validation/validation-code");
+    }
+
+    private static boolean endpointsSinToken(String uri) {
+        return uri.contains("/fch-luca/s-validation/forgot-password")
+                || uri.contains("/fch-luca/s-validation/validation-code")
+                || uri.contains("/ws")
+                || uri.contains("/forgot-password")
+                || uri.contains("/validation-code")
+                || uri.contains("/inactividad")
+                || uri.contains("/sesion-activa")
+                || uri.contains("/cerrarSesion")
+                || uri.contains("/reconexion")
+                || uri.contains("/obtenerNombre")
+                || uri.startsWith("/v3/api-docs")
+                || uri.startsWith("/swagger-ui")
+                || uri.contains("/swagger");
+    }
+
+    /*
+    * ESTE METODO FILTRA DE NUEVO LA RUTA OMITIENDO ALGUNAS
+    *
+    * */
     private boolean endpointsSinBearerYReconexion(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String reqUri, String header) throws IOException, ServletException {
         if ( reqUri.startsWith("/v3/api-docs") || reqUri.startsWith("/swagger-ui") || reqUri.contains("/ws") || reqUri.contains("/swagger")) {
             chain.doFilter(request, response);
             return true;
         }
 
-        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre")
+        if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") // HASTA ESTE PUNTO NO HAY UN TOKEN BEARER
                 || reqUri.contains("/inactividad")|| reqUri.contains("/sesion-activa")) { // Si la solicitud es de recuperación y paso los filtros.
-            sinBearer(request, response, chain);
+            sinBearer(request, response, chain); // CONTROLA LA RECUPERACION DE CONTRASEÑA
             return true;
         }
-        if (reqUri.contains("reconexion")) { // Si la solicitud es una reconexión y paso los filtros.
-            reconexionMain(request, response, chain, header);
-            return true;
-        }
+//        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
+//            reconexionMain(request, response, chain, header);
+//            return true;
+//        }
         return false;
     }
 
     private boolean sesionActivaEnRedis(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
-                                        boolean sesionActiva, boolean tempIgualRedis, String correo) throws IOException, ServletException {
+                                        boolean sesionActiva, boolean tempIgualRedis, String correo, Claims claims) throws IOException, ServletException {
         if (sesionActiva && tempIgualRedis) {
-            renovarCookiesSiPresentes(request, response);
+
+            String uuid = SessionService.getCookieValue(request, CADENA_UUID);
+
+            if (uuid != null && !uuid.isBlank()) {
+                String ip = TokenJwtConfig.getPrivateIpClaim(claims);
+                String ipActual = obtenerIpActual(request);
+
+                if (ip == null || !ip.equals(ipActual)) {
+                    mensajeDeError(response, 6, MENSAJE_ERROR_IPDISTINTA, 401, false);
+                    return true;
+                }
+
+                if (sessionServ.debeRenovarTemporal(correo, uuid)) {
+                    String nuevoToken = sessionServ.renovarTokenTemporal(correo, uuid, ipActual);
+                    SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoToken, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                    sessionServ.renovarPermisos(correo);
+                    sessionServ.renovarZonaHoraria(correo);
+                    sessionServ.renovarCacheRedisUsuario(correo, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+                }
+
+                SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+
+            }
+
+           renovarCookiesSiPresentes(request, response);
             autenticarUsuario(correo);
             TenantContext.setCurrentUserByCorreo(correo);
             chain.doFilter(request, response);
@@ -137,24 +227,17 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * y no se depende de un contador en el front para llamar reconexión.
      */
     private void renovarCookiesSiPresentes(HttpServletRequest request, HttpServletResponse response) {
-        String main = SessionService.getCookieValue(request, TOKEN_MAIN);
-        String fusion = SessionService.getCookieValue(request, TOKEN_FUSION);
-        String uuid = SessionService.getCookieValue(request, CADENA_UUID);
-        String temp = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
-        if (main != null && !main.isBlank()) {
-            SessionService.setCookie(response, TOKEN_MAIN, main, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        }
-        if (fusion != null && !fusion.isBlank()) {
-            SessionService.setCookie(response, TOKEN_FUSION, fusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        }
-        if (uuid != null && !uuid.isBlank()) {
-            SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        }
-        if (temp != null && !temp.isBlank()) {
-            SessionService.setCookie(response, TOKEN_TEMPORAL, temp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-        }
+//        String uuid = SessionService.getCookieValue(request, CADENA_UUID);
+//        String temp = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
+//        if (uuid != null && !uuid.isBlank()) {
+//            SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+//        }
+//        if (temp != null && !temp.isBlank()) {
+//            SessionService.setCookie(response, TOKEN_TEMPORAL, temp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+//        }
     }
 
+    // DEVUELVE EL CORREO DE CREDENCIALES EN CLAIMS
     public static String obtenerCorreoSinUUID(Claims claims) {
         String correo = TenantContext.getCurrentUser();
         if(correo == null) {
@@ -166,42 +249,18 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         return correo;
     }
 
-    private void regenerarTokenMainYFusion(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String[] partes, String sessionId, String ip, String ipActual) throws IOException, ServletException {
-        String tokenMain = partes[0];
-        String userAgent = partes[1];
-        String tokenTemp = partes[2];
-        Claims claims = TokenJwtConfig.parseToken(tokenMain);
-        String correo = claims.getSubject();
-
-        Map<String, Object> respuesta = sessionServ.comprobarFusion(correo + sessionId, tokenMain, tokenTemp, userAgent, ip, false, response);
-        if (!respuesta.containsKey(KEY_TOKENPRINCIPAL) && !respuesta.containsKey(KEY_TOKENTEMPORAL)) {
-            throw new JwtException(MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
-        }
-
-        String nuevoMn = respuesta.get(KEY_TOKENPRINCIPAL).toString();
-        String nuevoTmp = respuesta.get(KEY_TOKENTEMPORAL).toString();
-        String nuevoFusion = nuevoMn + "|" + userAgent + "|" + nuevoTmp + "|" + ipActual;
-
-        SessionService.setCookie(response, TOKEN_MAIN, nuevoMn, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, TOKEN_FUSION, nuevoFusion, TokenJwtConfig.MAIN_TOKEN_EXPIRATION);
-        SessionService.setCookie(response, TOKEN_TEMPORAL, nuevoTmp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-        autenticarUsuario(correo);
-        TenantContext.setCurrentUserByCorreo(correo);
-        chain.doFilter(request, response);
-    }
-
     /**
      * Funcionará solo si el token de autenticacion es main y no un temporal, nos permite recuperar nuevos token main y
      *  temporal después de validar varios datos.
      */
     private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
-        if (request == null) { // Si la cabecera recibida no es valida.
+        if (request == null) {
             mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
             return;
         }
-        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // Token recortado proveniente del Token Bearer recibido.
+        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // TRAE EL TOKEN BEARER
 
-        if(token.isEmpty()){
+        if(token.isEmpty()){ //SI NO HAY BEARER
             mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
             return;
         }
@@ -214,31 +273,22 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
             return;
         }
+
         String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
-        String tokenMainCookie = SessionService.getCookieValue(request, TOKEN_MAIN);
-        String sessionId = SessionService.getCookieValue(request, CADENA_UUID);
+        String sessionId = SessionService.getCookieValue(request, CADENA_UUID); //DEVUELVE EL UUID DE LA SESSION
+        String cookieTemp = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
 
-        if (esValidoTokenTemporal(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
-            String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId);
-            if (tokenTemporalRedis != null) {
-                SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
+        // VALIDA SI HAY TOKEN MAIN CON TIEMPO              Y   SI TIENE UN TOKEN TEMPORAL SIN TIEMPO
+//        if (!esValidoTokenTemporalV2(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
+            sessionServ.deleteKey(usuario, false); // BORRA EL TOKEN TEMPORAL
+            String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId); // GENERA UN NUEVO TOKEN TEMPORAL
+            if (tokenTemporalRedis != null) { // SI SE GENERA ESE TOKEN TEMPORAL
+                SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION); // SETEA EL NUEVO TOKEN COMO COOKIE
             }
-            mensajeDeError(response, 3, tokenTemporalRedis != null ? tokenTemporalRedis : tokenMainCookie, 200, true);
+            mensajeDeError(response, 3, tokenTemporalRedis, 200, true);
             return;
-        }
-
-        String fusionTokenStored = sessionServ.getFusionToken(usuario+sessionId); // Obtención del Token Fusion proveniente de Redis.
-        if (fusionTokenStored != null && tokenMainCookie != null && tokenMainCookie.equals(fusionTokenStored.substring(0, fusionTokenStored.indexOf("|")))) { // Si existe el Token Fusion en Redis y la parte del mismo que tiene el ultimo Token Main registrado coincide con el recibido por medio de la solicitud.
-
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(tokenMainCookie, null, Collections.emptyList()); // Indicamos que las solicitudes de este usuario son validas.
-
-            SecurityContextHolder.getContext().setAuthentication(authToken);
-            chain.doFilter(request, response);
-            return;
-        }
-
-        mensajeDeError(response, 4, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
+//        }
+//        mensajeDeError(response, 4, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
     }
 
     /**
@@ -248,6 +298,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     private boolean esValidoTokenTemporal(String correo){
         return sessionServ.isUserLoggedIn(correo, false);
     }
+    private boolean esValidoTokenTemporalV2(String correo){
+        return sessionServ.getSessionTTL(correo, false) != 2;
+    }
+
 
     private static String obtenerIpActual(HttpServletRequest request) {
         String ipActual = request.getHeader("X-Forwarded-For");
@@ -264,7 +318,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      * @param response Respues a regresar.
      * @param error Cadena de texto que contiene un error específico.
      */
-    private static void mensajeDeError(HttpServletResponse response, int error, String mensaje, int clvError, boolean tokenVivo) throws IOException {
+    public static void mensajeDeError(HttpServletResponse response, int error, String mensaje, int clvError, boolean tokenVivo) throws IOException {
         Map<String, Object> body = new HashMap<>();
         body.put(KEY_ERROR_JWT, error);
         if(tokenVivo){
@@ -284,17 +338,17 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
      */
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
         String endP = request.getRequestURI();
-        if((endP.contains("/forgot-password") || endP.contains("/validation-code"))
-                || endP.contains("/inactividad") || endP.contains("/sesion-activa")){ // Son los unicos endPoints que no necesitan TokenBearer.
+        if((endP.contains("/forgot-password") || endP.contains("/validation-code")) // CONTINUA SI ESTÁ RECUPERANDO CONTRASEÑA, ENVIANDO EL CODIGO DE RECUPERACION,
+                || endP.contains("/inactividad") || endP.contains("/sesion-activa")){ // HAY INACTIVIDAD O SE LLAMA A SESION ACTIVA
             chain.doFilter(request, response);
             return;
-        } else if(endP.contains("/reset-password")){ // Es el unico endPoint que necesita tokenBearer.
+        } else if(endP.contains("/reset-password")){ // PARA RESETAR LA CONTRASEÑA
             try {
-                String token = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
-                Claims claims = TokenJwtConfig.parseToken(token);
-                String correo = claims.getSubject();
+                String token = SessionService.getCookieValue(request, TOKEN_RECUPERACION); // TRAE EL TOKEN DE RECUPERACION
+                Claims claims = TokenJwtConfig.parseToken(token); // OBTIENE CLAIMS CON LAS CREDENCIALES
+                String correo = claims.getSubject(); // OBTIENE EL CORREO QUE SE ESTÁ RECUPERANDO
 
-                if(sessionServ.isRecuperacionLoggedIn(correo) && sessionServ.getRecuperacionToken(correo).equals(token)){ // Verificar que el tokenRecuperacion este habilitado.
+                if(sessionServ.isRecuperacionLoggedIn(correo) && sessionServ.getRecuperacionToken(correo).equals(token)){ // SI TIENE CORREO DE RECUPERACION EL REDIS Y VERIFICA SI ES EL MISMO TOKEN DE REDIS QUE EL DEL NAVEGADOR
                     chain.doFilter(request, response);
                     return;
                 }
@@ -312,6 +366,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(correo, null, Collections.emptyList());
         SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
+    private static String obtenerIpPrivada(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
 

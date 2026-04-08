@@ -6,6 +6,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
+import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.stereotype.Component;
@@ -47,18 +48,13 @@ public class TenantFilter extends OncePerRequestFilter {
                 return;
             }
 
-            Cookie cookie = getCookie(request, TOKEN_MAIN);
+            Cookie cookie = getCookie(request, TOKEN_TEMPORAL);
             if (cookie == null) {
                 sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, MENSAJE_ERROR_VALIDARROKENS_RECONEXION);
                 return;
             }
 
-            // Si no hay cabecera Authorization, no intentar extraer token (evita NPE y sesión con token equivocado)
-            if (header == null || header.isBlank()) {
-                sendErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Falta el token de autorización (Bearer). Inicie sesión de nuevo.");
-                return;
-            }
-            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Recortamos la cabecera para extraer el token.
+            String token = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
             asignarCorreoDelUsuarioActual(request.getRequestURI(), token);
 
             asignarTenantDelUsuarioActual(uri);
@@ -115,14 +111,6 @@ public class TenantFilter extends OncePerRequestFilter {
      * @param token Cadena que contiene un token especial para cuando la solicitud es de reconexión.
      */
     private static void asignarCorreoDelUsuarioActual(String url, String token) {
-        if(url.contains("reconexion")){
-            log.log(Level.INFO, TENANTCONTEXT_RECONEXION);
-            int firstAt = token.indexOf(CARACTER_ARROBA);
-            int secondAt = token.indexOf(CARACTER_ARROBA, firstAt + 1);
-            TenantContext.setCurrentUserByCorreo(token.substring(0, secondAt));
-            return;
-        }
-
         log.log(Level.INFO, TENANTCONTEXT_USUARIO);
         TenantContext.setCurrentUser(token);
     }
