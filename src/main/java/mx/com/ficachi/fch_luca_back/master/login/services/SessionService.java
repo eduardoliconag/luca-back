@@ -55,6 +55,9 @@ public class SessionService {
     private String sessionsKey(String email) {
         return USER_SESSION_PREFIX + email + SESIONES;
     }
+    private String sessionsAlive(String email) {
+        return USER_SESSION_PREFIX + email + ":*" + TEMPORAL;
+    }
 
     /**
      * Tiempo de vida que tendrán los tokens fusion en minutos.
@@ -108,6 +111,11 @@ public class SessionService {
     public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
         boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
+        return isLogged;
+    }
+
+    public boolean isUserLoggedInV2(String email) {
+        boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + ":*" + TEMPORAL);
         return isLogged;
     }
 
@@ -356,6 +364,13 @@ public class SessionService {
     public List<Object> getSessions(String email) {
         cleanupStaleSessions(email);
         String key = sessionsKey(email);
+        List<Object> list = redisTemplate.opsForList().range(key, 0, -1);
+        return (list != null) ? list : List.of();
+    }
+
+    public List<Object> getSessionsV2(String email) {
+        cleanupStaleSessions(email);
+        String key = sessionsAlive(email);
         List<Object> list = redisTemplate.opsForList().range(key, 0, -1);
         return (list != null) ? list : List.of();
     }
