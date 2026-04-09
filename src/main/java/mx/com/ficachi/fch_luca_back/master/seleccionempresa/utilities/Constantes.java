@@ -58,7 +58,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR = "ERROR";
 
     //Etiquetas para los Tokens.
-    public static final String TOKEN_TEMPORAL = "TEMP_TOKEN";
+    public static final String TOKEN_TEMPORAL = "LUCA_SESSION_TOKEN";
     public static final String TOKEN_MAIN = "MAIN_TOKEN";
     public static final String TOKEN_FUSION = "FUSION_TOKEN";
     public static final String TOKEN_RECUPERACION = "RECUPERACION_TOKEN";
@@ -683,6 +683,7 @@ public final class Constantes {
     // Formatos para concatenacion de cadenas.
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
     public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
+    public static final String CONCATENACIONCONSEPARADOR_3_VALORES = "%s|%s|%s";
     public static final String CONCATENACIONCONARROBA_4_VALORES_V2 = "%s@%s@%s@%s";
     public static final String CONCATENACIONCONARROBA_4_VALORES = "%s|%s|%s|%s";
     public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong>%s</strong>";

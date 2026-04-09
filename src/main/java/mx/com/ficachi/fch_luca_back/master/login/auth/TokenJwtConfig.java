@@ -3,7 +3,10 @@ package mx.com.ficachi.fch_luca_back.master.login.auth;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
+import io.jsonwebtoken.io.Decoders;
+import javax.crypto.SecretKey;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
@@ -16,16 +19,22 @@ public class TokenJwtConfig {
     /**
      * Encriptación que se usara para los tokens.
      */
-    private static final Key SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+    //private static final Key SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+
+    private static SecretKey getSigningKey() {
+        String secret = "JWTSECRETFCHLUCA19032026SEGURAKEY32";
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
 
     /**
      * Tiempo de vida que tendrán los tokens temporal en segundos.
      */
-    public static final long TEMPORAL_TOKEN_EXPIRATION = 28800;
+    public static final long TEMPORAL_TOKEN_EXPIRATION = 1800;
     /**
      * Tiempo de vida que tendrán los tokens main en segundos.
      */
-    public static final long MAIN_TOKEN_EXPIRATION = 3600;
+    public static final long MAIN_TOKEN_EXPIRATION = 300;
     /**
      * Tiempo de vida que tendrán los tokens recuperacion en segundos.
      */
@@ -37,16 +46,19 @@ public class TokenJwtConfig {
     public static final String PREFIX_TOKEN = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
 
+    public static final long PERMISOS_EXPIRATION = 360;
+    public static final long ZONA_HORARIA_EXPIRATION = 360;
     /**
      * Generar un token denominado temporal el cual caduca cada 75 segundos.
      * @param email Correo de usuario.
      */
-    public static String generateTemporalToken(String email) {
+    public static String generateTemporalToken(String email, String ip) {
         return Jwts.builder()
                 .setSubject(email)
+                .claim("ip", ip)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 15) * 1000)))
-                .signWith(SECRET_KEY)
+                .signWith(getSigningKey())
                 .compact();
     }
 
@@ -59,8 +71,8 @@ public class TokenJwtConfig {
         return Jwts.builder()
                 .setSubject(email)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + ((MAIN_TOKEN_EXPIRATION + 60) * 1000)))
-                .signWith(SECRET_KEY)
+                .setExpiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 60) * 1000)))
+                .signWith(getSigningKey())
                 .compact();
     }
 
@@ -73,7 +85,7 @@ public class TokenJwtConfig {
                 .setSubject(email)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + (RECUPERACION_TOKEN_EXPIRATION * 1000)))
-                .signWith(SECRET_KEY)
+                .signWith(getSigningKey())
                 .compact();
     }
 
@@ -82,10 +94,15 @@ public class TokenJwtConfig {
      */
     public static Claims parseToken(String token) {
         return Jwts.parser()
-                .setSigningKey(SECRET_KEY)
+                .verifyWith(getSigningKey())
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public static String getPrivateIpClaim(Claims claims) {
+        if (claims == null) return null;
+        return claims.get("ip", String.class);
     }
 
     public static boolean isTokenValid(String token) {
