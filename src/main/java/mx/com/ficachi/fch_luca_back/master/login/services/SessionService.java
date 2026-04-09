@@ -279,8 +279,8 @@ public class SessionService {
      * @param ubicacion En que día se encuentra el bot.
      * @param descargados Número de CFDIs descargados hasta el momento.
      */
-    public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, int diaLimite, String id) {
-        String armado = String.format(CONCATENACIONCONARROBA_4_VALORES_V2, porcentaje, ubicacion, descargados, diaLimite);
+    public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, int diaLimite, String id, String error) {
+        String armado = String.format(CONCATENACIONCONARROBA_5_VALORES, porcentaje, ubicacion, descargados, diaLimite, error);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
@@ -634,7 +634,7 @@ public class SessionService {
         if (value != null) {
             String[] partes = value.toString().split(CARACTER_ARROBA);
 
-            if (partes.length == 3 || partes.length == 4) {
+            if (partes.length == 3 || partes.length == 4 || partes.length == 5) {
                 try {
                     int ubicacion = Integer.parseInt(partes[1]);
                     int ubicacionMostrada = ubicacion + 1;
@@ -645,6 +645,7 @@ public class SessionService {
                     resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
                     resultado.put(CADENA_UBICACION, ubicacionMostrada);
                     resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
+                    if(partes.length == 5) resultado.put(CADENA_ERROR, String.valueOf(partes[4]));
                     return resultado;
                 } catch (NumberFormatException e) {
                     logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);

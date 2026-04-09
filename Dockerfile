@@ -1,8 +1,9 @@
-# ========== Stage 1: Build JAR ==========
+# ========== Stage 1: Build (Java + Maven + Node + Puppeteer) ==========
 FROM node:20-slim AS builder
+
 WORKDIR /build
 
-# Java, Maven y Chromium para compilar el backend y ejecutar el bot localmente en desarrollo.
+# Instalar Java, Maven y Chromium
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openjdk-17-jdk \
     maven \
@@ -27,24 +28,38 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
+# ---------- Build backend ----------
 COPY pom.xml .
 RUN mvn dependency:go-offline -B -q || true
+
 COPY src ./src
 RUN mvn package -DskipTests -B -q && cp target/*.jar /build/app.jar
 
-# ========== Stage 2: Runtime (Solo Java) ==========
+# ---------- Instalar Puppeteer ----------
+WORKDIR /puppeteer-env
+RUN npm init -y && npm install puppeteer
+
+# ========== Stage 2: Runtime (Solo Java, sin npm) ==========
 FROM eclipse-temurin:17-jre
 
 ENV APP_HOME=/app
-ENV APP_NODE_MODULES=/app/node_modules
+ENV APP_NODE_MODULES=/puppeteer-env/node_modules
+
 WORKDIR $APP_HOME
 
-# JAR de la aplicación compilada
+# Copiar JAR
 COPY --from=builder /build/app.jar ./app.jar
 
-# Carpeta de descargas compartida con el bot
+# Copiar puppeteer (YA INSTALADO)
+COPY --from=builder /puppeteer-env /puppeteer-env
+
+# Carpeta de descargas
 RUN mkdir -p /srv/luca_files/cfdi && chmod 1777 /srv/luca_files/cfdi
 
+# Variables Puppeteer
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
 EXPOSE 8081
-# ENTRYPOINT estático (en desarrollo lo sobrescribiremos)
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -42,6 +42,26 @@ public class ConexionSATImpl implements ConexionSAT{
     private String lastIdBot = "";
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
+    private static final Map<String, String> ERRORES;
+
+    static {
+        Map<String, String> temp = new HashMap<>();
+        temp.put("E-NoAcceso", "No se pudo acceder a la página.");
+        temp.put("E-In", "Error Inesperado. Inténtelo nuevamente.");
+        temp.put("E-Cert",
+                "Error al cargar el archivo. Verifique que el archivo <strong>.cer</strong> o <strong>.key</strong> "
+                        + "sea válido e inténtelo nuevamente.");
+        temp.put("E-Rfc",
+                "Las credenciales no corresponden al <strong>RFC</strong> registrado. Verifique e intentelo nuevamente.");
+        temp.put("E-Portal", "Error en el portal. Inténtelo nuevamente.");
+        temp.put("E-Sesion", "Se ha excedido el número de sesiones permitidas. Cierre otra sesion para continuar.");
+        temp.put("E_Desc", "Se ha alcancado el límite de <strong>2,000</strong> descargas por día");
+        temp.put("Certificado, clave privada o contraseña de clave privada inválidos, inténtelo nuevamente.",
+                "Certificado, clave privada o contraseña de clave privada inválidos. Inténtelo nuevamente.");
+        temp.put("E-credenciales",
+                "Certificado, clave privada o contraseña de clave privada inválidos. Inténtelo nuevamente.");
+        ERRORES = Collections.unmodifiableMap(temp);
+    }
 
     public Map<String, Object> obtenerResultadosHilos() {
         String rfc = TenantContext.getCurrentRfc();
@@ -185,7 +205,8 @@ public class ConexionSATImpl implements ConexionSAT{
         if (mensajeCifrado != null) { // Existe un mensaje
             int firstAt = mensajeCifrado.indexOf(CARACTER_ARROBA);
             idBotMensaje = mensajeCifrado.substring(0, firstAt);
-            mensaje = mensajeCifrado.substring(firstAt + 1);
+            JSONObject json =  new JSONObject(mensajeCifrado.substring(firstAt + 1));
+            mensaje = getMessageError(json.optString("error", ""));
         }
 
         if (sessionServ.isBotLoggedIn(rfc)) { // Hay un bot activo
@@ -325,13 +346,15 @@ public class ConexionSATImpl implements ConexionSAT{
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(DATOSCFDIXML_TOTAL);
         Integer dia = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_UBICACION) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_UBICACION);
+        String error = isDescarga ? (String) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_ERROR) :
+                (String) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_ERROR);
 
         if(avance == null){
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
                     (isDescarga ? "descargando" : "subiendo") + " nada.");
         }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
-                DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia);
+                DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia, CADENA_ERROR, error == null ? "" : error);
     }
 
     /**
@@ -487,6 +510,14 @@ public class ConexionSATImpl implements ConexionSAT{
         });
     }
 
+    /* Obtiene el mensaje de error del MAP */
+    private String getMessageError(String error) {
+        if (ERRORES.containsKey(error))
+            return ERRORES.get(error);
+        else
+            return ERRORES.get("E-In");
+    }
+
     /**
      * Se encarga de terminar la segunda fase de usar el bot del PortalSAT, siendo que sube los archivos a la BD y a su
      *  carpeta respectiva.
@@ -539,8 +570,8 @@ public class ConexionSATImpl implements ConexionSAT{
              BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
 
             // Registro inicial de la descarga en el bot
-            sessionServ.registerDescargaBot(0, Integer.parseInt(solicitud.getDiaInicio()), 0,
-                    Integer.parseInt(solicitud.getDiaFin()), botId);
+            sessionServ.registerDescargaBot(0, Integer.parseInt(solicitud.getDiaInicio()) - 1, 0,
+                    Integer.parseInt(solicitud.getDiaFin()), botId, "");
 
             // Lectura de salida y errores del proceso
             leerSalidaProceso(reader, solicitud, botId);
@@ -598,9 +629,6 @@ public class ConexionSATImpl implements ConexionSAT{
                     totalElementos = calcularTotalElementos(jsnObj, solicitud.getDiaInicio(), solicitud.getDiaFin());
                 }
 
-                // Calcular porcentaje de avance basado en las líneas procesadas
-                porcentaje = (int) Math.round((nLinea * 100.0) / totalElementos);
-
                 // Determinar la ubicación del día o el porcentaje de descarga
                 if (jsnObj.getInt(CADENA_ISFORDAY) == 1) {
                     ubicacion = jsnObj.getInt(CADENA_DIAORPAG);
@@ -612,9 +640,21 @@ public class ConexionSATImpl implements ConexionSAT{
                     ubicacion = Math.max(1, ubicacion); // Evitar valores negativos o cero
                 }
 
+                // Calcular porcentaje de avance basado en las líneas procesadas
+                porcentaje = (int) Math.round((ubicacion * 100.0) / totalElementos);
+
+                String error = "";
+                if(jsnObj.has("error") && !jsnObj.getString("error").isEmpty()) {
+                    error = jsnObj.getString("error");
+                }
+
                 // Registrar el progreso del bot en términos de porcentaje y ubicación
                 sessionServ.registerDescargaBot(porcentaje, ubicacion, jsnObj.getInt(CADENA_DESCARGADOS),
-                        Integer.parseInt(solicitud.getDiaFin()), botId);
+                        Integer.parseInt(solicitud.getDiaFin()), botId, error);
+
+                if(!error.isEmpty()) {
+                    return;
+                }
 
                 // Incrementar el número de línea procesada
                 nLinea++;
@@ -653,9 +693,13 @@ public class ConexionSATImpl implements ConexionSAT{
             }
         }
         if (!errorBuilder.isEmpty()) {
-
-            procesosErrores.put(key, String.format("%s @ %s", botId, errorBuilder));
-            sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId);
+            JSONObject jsnObj = new JSONObject(errorBuilder);
+            String error = "";
+            if(jsnObj.has("error") && !jsnObj.getString("error").isEmpty())
+                error = getMessageError(jsnObj.getString("error"));
+                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                        botId, error));
+            sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);
             procesosActivos.remove(keyProceso);
             throw new InterruptedException(errorBuilder.toString());
         }
