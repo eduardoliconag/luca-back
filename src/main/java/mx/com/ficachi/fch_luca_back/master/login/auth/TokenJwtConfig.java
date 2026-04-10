@@ -46,8 +46,8 @@ public class TokenJwtConfig {
     public static final String PREFIX_TOKEN = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
 
-    public static final long PERMISOS_EXPIRATION = 360;
-    public static final long ZONA_HORARIA_EXPIRATION = 360;
+    public static final long PERMISOS_EXPIRATION = 1815;
+    public static final long ZONA_HORARIA_EXPIRATION = 1815;
     /**
      * Generar un token denominado temporal el cual caduca cada 75 segundos.
      * @param email Correo de usuario.

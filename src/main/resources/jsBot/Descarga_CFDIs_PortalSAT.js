@@ -133,7 +133,9 @@ async function elementoClick(page, selector, timeout = 5000, espera = 1000, sele
 		try {
 			elemento = await page.waitForSelector(selector, { timeout });
 		} catch (error) {
-			throw new Error('Error inesperado. Intente de nuevo.')
+		    resultados.error = 'Error inesperado. Intente de nuevo.';
+        				console.log(`${JSON.stringify(resultados)}`);
+			// throw new Error('Error inesperado. Intente de nuevo.')
 		}
 
 		await elemento.click(); // Realiza la acción de clic
@@ -257,7 +259,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 		if (!existeOpcion) {
 						resultados.error = `El valor ${valor} no está disponible al seleccionar.`;
 						console.log(`${JSON.stringify(resultados)}`);
-			            throw new Error(`El valor ${valor} no está disponible al seleccionar.`);
+			            // throw new Error(`El valor ${valor} no está disponible al seleccionar.`);
 		}
 
 		// Seleccionar la opción dentro del `<select>`
@@ -276,7 +278,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
 	} catch (error) {
 				resultados.error = `Error al seleccionar fechas.`;
 				console.log(`${JSON.stringify(resultados)}`);
-		        throw new Error(error.message);
+		       // throw new Error(error.message);
 	}
 }
 
@@ -308,7 +310,7 @@ async function seleccionarDia(page, selector, inicio, fin) {
 	} catch (error) {
 				resultados.error = `Error al seleccionar día.`;
 				console.log(`${JSON.stringify(resultados)}`);
-		        throw new Error(error.message);
+		       // throw new Error(error.message);
 	}
 }
 
@@ -459,13 +461,13 @@ async function comprobarRFC(page, selector, timeout = 5000) {
 		if (rfc !== rfcOnPage) {
 			resultados.error = `E-Rfc`;
 			console.log(`${JSON.stringify(resultados)}`);
-			throw new Error(`${resultados.error}`);
+			// throw new Error(`${resultados.error}`);
 		}
 
 	} catch (error) {
 		resultados.error = error.message;
 		console.error(`${JSON.stringify(resultados)}`);
-//		throw new Error(`${error.message}`);
+        //		throw new Error(`${error.message}`);
 	}
 }
 

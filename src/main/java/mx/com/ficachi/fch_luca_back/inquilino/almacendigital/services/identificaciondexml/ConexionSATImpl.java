@@ -205,7 +205,7 @@ public class ConexionSATImpl implements ConexionSAT{
         if (mensajeCifrado != null) { // Existe un mensaje
             int firstAt = mensajeCifrado.indexOf(CARACTER_ARROBA);
             idBotMensaje = mensajeCifrado.substring(0, firstAt);
-            mensaje = resolverMensajeError(mensajeCifrado.substring(firstAt + 1));
+            mensaje = getMessageError(mensajeCifrado.substring(firstAt + 1));
         }
 
         if (sessionServ.isBotLoggedIn(rfc)) { // Hay un bot activo
@@ -511,10 +511,10 @@ public class ConexionSATImpl implements ConexionSAT{
 
     /* Obtiene el mensaje de error del MAP */
     private String getMessageError(String error) {
-        if (ERRORES.containsKey(error))
-            return ERRORES.get(error);
-        else
+        if (error == null || error.isBlank() || !ERRORES.containsKey(error)) {
             return ERRORES.get("E-In");
+        }
+        return ERRORES.get(error);
     }
 
     private String resolverMensajeError(String error) {
@@ -599,7 +599,7 @@ public class ConexionSATImpl implements ConexionSAT{
                     Integer.parseInt(solicitud.getDiaFin()), botId, "");
 
             // Lectura de salida y errores del proceso
-            leerSalidaProceso(reader, solicitud, botId);
+            leerSalidaProceso(reader, solicitud, botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
             leerErroresProceso(errorReader, botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
 
             // Esperar a que el proceso termine y obtener el código de salida
@@ -625,7 +625,8 @@ public class ConexionSATImpl implements ConexionSAT{
     /**
      * Se encarga de revisar las respuestas que recibimos del bot para poder llevar un control del avance del proceso.
      */
-    private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String botId)
+    private void leerSalidaProceso(BufferedReader reader, SolicitudCrearBotDTO solicitud, String botId ,String key, String keyProceso,
+                                   int diaFin)
             throws IOException {
         String line;
         int totalElementos = 1;
@@ -678,6 +679,11 @@ public class ConexionSATImpl implements ConexionSAT{
                         Integer.parseInt(solicitud.getDiaFin()), botId, error);
 
                 if(!error.isEmpty()) {
+                    error = getMessageError(error);
+                    procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                            botId, error));
+                    sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);
+                    procesosActivos.remove(keyProceso);
                     return;
                 }
 
@@ -696,34 +702,34 @@ public class ConexionSATImpl implements ConexionSAT{
     private void leerErroresProceso(BufferedReader errorReader, String botId, String key, String keyProceso,
                                     int diaFin) throws IOException, InterruptedException {
         //cambio para poder leer los errores del archivo js para leerlos con el reader
-        StringBuilder errorBuilder = new StringBuilder();
-        String line;
-        while ((line = errorReader.readLine()) != null) {
-            logger.severe(line);
-
-            if (line.startsWith("$")
-                    || line.contains("$$$")
-                    || line.toLowerCase().contains("execution context was destroyed")
-                    || line.toLowerCase().contains("protocol error")
-                    || line.toLowerCase().contains("protocoltimeout")
-                        ) {
-
-                errorBuilder = new StringBuilder(line);
-                break;
-            }else if(line.startsWith("Debugger listening")){
-                break;
-            }
-            else {
-                errorBuilder = new StringBuilder(line);
-            }
-        }
-        if (!errorBuilder.isEmpty()) {
-            String error = resolverMensajeError(errorBuilder.toString());
-            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                    botId, error));
-            sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);
-            procesosActivos.remove(keyProceso);
-        }
+//        StringBuilder errorBuilder = new StringBuilder();
+//        String line;
+//        while ((line = errorReader.readLine()) != null) {
+//            logger.severe(line);
+//
+//            if (line.startsWith("$")
+//                    || line.contains("$$$")
+//                    || line.toLowerCase().contains("execution context was destroyed")
+//                    || line.toLowerCase().contains("protocol error")
+//                    || line.toLowerCase().contains("protocoltimeout")
+//                        ) {
+//
+//                errorBuilder = new StringBuilder(line);
+//                break;
+//            }else if(line.startsWith("Debugger listening")){
+//                break;
+//            }
+//            else {
+//                errorBuilder = new StringBuilder(line);
+//            }
+//        }
+//        if (!errorBuilder.isEmpty()) {
+//            String error = resolverMensajeError(errorBuilder.toString());
+//            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                    botId, error));
+//            sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);
+//            procesosActivos.remove(keyProceso);
+//        }
     }
 
     /**
