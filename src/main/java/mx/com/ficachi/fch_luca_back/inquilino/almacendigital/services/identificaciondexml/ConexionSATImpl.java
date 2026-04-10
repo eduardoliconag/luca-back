@@ -205,8 +205,7 @@ public class ConexionSATImpl implements ConexionSAT{
         if (mensajeCifrado != null) { // Existe un mensaje
             int firstAt = mensajeCifrado.indexOf(CARACTER_ARROBA);
             idBotMensaje = mensajeCifrado.substring(0, firstAt);
-            JSONObject json =  new JSONObject(mensajeCifrado.substring(firstAt + 1));
-            mensaje = getMessageError(json.optString("error", ""));
+            mensaje = resolverMensajeError(mensajeCifrado.substring(firstAt + 1));
         }
 
         if (sessionServ.isBotLoggedIn(rfc)) { // Hay un bot activo
@@ -518,6 +517,32 @@ public class ConexionSATImpl implements ConexionSAT{
             return ERRORES.get("E-In");
     }
 
+    private String resolverMensajeError(String error) {
+        if (error == null || error.isBlank()) {
+            return ERRORES.get("E-In");
+        }
+
+        String errorNormalizado = error.trim();
+
+        if (errorNormalizado.startsWith("{")) {
+            try {
+                JSONObject json = new JSONObject(errorNormalizado);
+                String codigoError = json.optString("error", "").trim();
+                if (!codigoError.isEmpty()) {
+                    return getMessageError(codigoError);
+                }
+            } catch (Exception e) {
+                logger.log(Level.WARNING, "No se pudo interpretar el error del bot como JSON: {0}", errorNormalizado);
+            }
+        }
+
+        if (ERRORES.containsKey(errorNormalizado)) {
+            return ERRORES.get(errorNormalizado);
+        }
+
+        return errorNormalizado;
+    }
+
     /**
      * Se encarga de terminar la segunda fase de usar el bot del PortalSAT, siendo que sube los archivos a la BD y a su
      *  carpeta respectiva.
@@ -683,25 +708,21 @@ public class ConexionSATImpl implements ConexionSAT{
                     || line.toLowerCase().contains("protocoltimeout")
                         ) {
 
-                errorBuilder = new StringBuilder(MENSAJE_ERROR_ERRORGENERAL);
+                errorBuilder = new StringBuilder(line);
                 break;
             }else if(line.startsWith("Debugger listening")){
                 break;
             }
             else {
-                errorBuilder.append(line);
+                errorBuilder = new StringBuilder(line);
             }
         }
         if (!errorBuilder.isEmpty()) {
-            JSONObject jsnObj = new JSONObject(errorBuilder);
-            String error = "";
-            if(jsnObj.has("error") && !jsnObj.getString("error").isEmpty())
-                error = getMessageError(jsnObj.getString("error"));
-                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, error));
+            String error = resolverMensajeError(errorBuilder.toString());
+            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+                    botId, error));
             sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);
             procesosActivos.remove(keyProceso);
-            throw new InterruptedException(errorBuilder.toString());
         }
     }
 
