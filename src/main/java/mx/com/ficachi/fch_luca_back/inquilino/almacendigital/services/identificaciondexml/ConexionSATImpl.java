@@ -348,10 +348,10 @@ public class ConexionSATImpl implements ConexionSAT{
         String error = isDescarga ? (String) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_ERROR) :
                 (String) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_ERROR);
 
-        if(avance == null){
-            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
-                    (isDescarga ? "descargando" : "subiendo") + " nada.");
-        }
+//        if(avance == null){
+//            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
+//                    (isDescarga ? "descargando" : "subiendo") + " nada.");
+//        }
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
                 DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia, CADENA_ERROR, error == null ? "" : error);
     }
@@ -485,8 +485,8 @@ public class ConexionSATImpl implements ConexionSAT{
             } catch (IOException e) {
                 // Manejo de error en el proceso de entrada/salida
                 procesosActivos.remove(keyProceso);
-                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, MENSAJE_ERROR_BOT));
+//                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                        botId, MENSAJE_ERROR_BOT));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_IOBOT, botId, e.getMessage()), e);
 
             } catch (InterruptedException e) {
@@ -500,8 +500,8 @@ public class ConexionSATImpl implements ConexionSAT{
             } catch (Exception e) {
                 // Manejo de excepciones
                 procesosActivos.remove(keyProceso);
-                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                        botId, MENSAJE_ERROR_BOT));
+//                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                        botId, MENSAJE_ERROR_BOT));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
             } finally {
                 TenantContext.clear();

@@ -292,7 +292,7 @@ async function seleccionarOpcion(page, selector, valor, timeout = 5000, espera =
  */
 async function seleccionarDia(page, selector, inicio, fin) {
 	try {
-		await new Promise(r => setTimeout(r, 1000));
+		await new Promise(r => setTimeout(r, 1500));
 		let paginas = await page.$$('li.pg-normal a');
 		let numPaginas = paginas.length;
 		if (todoElMes) {
@@ -308,7 +308,7 @@ async function seleccionarDia(page, selector, inicio, fin) {
 			await seleccionarDiasConPaginacion(page, selector, inicio, fin);
 		}
 	} catch (error) {
-				resultados.error = `Error al seleccionar día.`;
+				resultados.error = `Error al seleccionar día: ${error.message}`;
 				console.log(`${JSON.stringify(resultados)}`);
 		       // throw new Error(error.message);
 	}

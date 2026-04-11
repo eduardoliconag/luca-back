@@ -106,9 +106,11 @@ public class CFDIServiceImpl implements CFDIService{
             try {
                 sessionServ.registerBot(rfc, botId, month, year);
                 procesarArchivos(archivosTemporales, solicitud, archivosProcesados,
-                                    archivosValidos, archivosInvalidos, key, botId);
-                cfdiGuardadoServ.guardarCFDIsProcesados(archivosProcesados, archivosValidos,
-                                            botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
+                                    archivosValidos, archivosInvalidos, key, botId, idUsuario);
+
+//                cfdiGuardadoServ.guardarCFDIsProcesados(archivosProcesados, archivosValidos,
+//                                            botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
+
                 cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
                 ConexionSATImpl.setResultado(key, body);
 
@@ -130,8 +132,8 @@ public class CFDIServiceImpl implements CFDIService{
 
 
                 if (Thread.currentThread().isInterrupted()) {
-                    ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                            botId, MENSAJE_ERROR_BOT));
+//                    ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                            botId, MENSAJE_ERROR_BOT));
                 }
                 TenantContext.clear();
             }
@@ -153,7 +155,7 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private void procesarArchivos(List<File> archivosTemporales, SolicitudCrearBotDTO solicitud,
                                   List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
-                                  List<String> archivosInvalidos, String key, String botId) throws IOException {
+                                  List<String> archivosInvalidos, String key, String botId, Long idUsuario) throws IOException {
         int total = archivosTemporales.size();
         Set<String> uuidsProcesados = new HashSet<>();
 
@@ -170,8 +172,11 @@ public class CFDIServiceImpl implements CFDIService{
 
             if (deteccionDeInterrupcionDeHilo(key, botId)) return;
 
+            cfdiGuardadoServ.guardarCFDIsProcesados(procesado, archivosValidos,
+                    botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
             sessionServ.registerBot(solicitud.getRfc(), botId, solicitud.getMonth(), solicitud.getYear());
-            int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 90);
+
+            int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 100);
             logger.log(Level.INFO, "Ubicacion: {0}", i + 1);
             logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
@@ -292,8 +297,8 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private boolean deteccionDeInterrupcionDeHilo(String key, String botId) {
         if (Thread.currentThread().isInterrupted()) {
-            ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                    botId, MENSAJE_ERROR_BOT));
+//            ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                    botId, MENSAJE_ERROR_BOT));
             return true;
         }
         return false;

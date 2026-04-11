@@ -75,17 +75,17 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
      * @param totalAux Cantidad total de archivos recibidos usado en caso de que ningún archivo sea valido.
      */
   //  @Transactional(rollbackFor = Exception.class)   -> SE LE QUITO EL ROLLBACK
-    public void guardarCFDIsProcesados(List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
+    public void guardarCFDIsProcesados(CFDIProcesado procesado, List<String> archivosValidos,
                                                   String botId, Long idUsuario, int totalAux, List<String> archivosInvalidos, boolean esSubida) {
 
         if (Thread.currentThread().isInterrupted()) {
             return;
         }
 
-        if(archivosProcesados.isEmpty()) sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
-        int total = archivosProcesados.size();
+//        if(archivosProcesados.isEmpty()) sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
+//        int total = archivosProcesados.size();
 
-        for (CFDIProcesado procesado : archivosProcesados) {
+//        for (CFDIProcesado procesado : archivosProcesados) {
 
             if (Thread.currentThread().isInterrupted()) {
                 return;
@@ -116,11 +116,11 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                                           procesado.getNombreOriginal(), e.getMessage()));
                 }
             finally {
-                if (!Thread.currentThread().isInterrupted()) {
-                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
-                }
+//                if (!Thread.currentThread().isInterrupted()) {
+//                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
+//                }
             }
-        }
+//        }
     }
 
     /**
