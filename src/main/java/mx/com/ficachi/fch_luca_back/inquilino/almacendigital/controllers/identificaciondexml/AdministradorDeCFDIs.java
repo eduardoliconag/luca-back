@@ -359,7 +359,7 @@ public class AdministradorDeCFDIs {
         solicitud.setRfc(TenantContext.getCurrentRfc());
 
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(); // Valida que no haya un bot activo en la empresa actual
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);

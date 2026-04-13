@@ -370,13 +370,13 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
 
-        if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
-            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar.\n Por favor recarga la pagina");
-        }
-
-        if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
-           return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Existen resultados sin consultar. \n Por favor recarga la pagina");
-        }
+//        if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
+//            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar.\n Por favor recarga la pagina");
+//        }
+//
+//        if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
+//           return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Existen resultados sin consultar. \n Por favor recarga la pagina");
+//        }
 
         if(sessionServ.isBotLoggedIn(rfc)){ // La empresa actual ya esta ejecutando un bot.
             Map<String, Object> info = sessionServ.getInfoBot(rfc);
@@ -409,10 +409,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, botId, correoActual);
         String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, correoActual);
 
-        // Verificar si el rango de fechas es válido
-        String isMesCompleto = "false";
-                // String.valueOf(verificarRango(solicitud.getYear(), solicitud.getMonth(),
-                // solicitud.getDiaInicio(), solicitud.getDiaFin()));
+        String isMesCompleto = "false"; // El mes completo presenta fallas en busqueda por pagina, así que será por día
 
         body.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
 
@@ -637,7 +634,7 @@ public class ConexionSATImpl implements ConexionSAT{
         String rfc = solicitud.getRfc();
 
         // Leer cada línea de la salida del bot
-        while ((line = reader.readLine()) != null) {
+        while (reader != null && (line = reader.readLine()) != null) {
             logger.info(line);
             try {
                 JSONObject jsnObj = new JSONObject(line);
@@ -782,51 +779,71 @@ public class ConexionSATImpl implements ConexionSAT{
 
         String rfc = TenantContext.getCurrentRfc();
         Map<String, Object> botInfo = sessionServ.getInfoBot(rfc);
-        if(botInfo.isEmpty()){
-            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
-                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
-        }
-
+//        if(botInfo.isEmpty()){
+//            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
+//                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
+//        }
+//
         String id = botInfo.get(CADENA_IDBOT).toString();
         String correoActual = TenantContext.getCurrentUser();
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, id, correoActual);
-        if(!procesosActivos.containsKey(keyProceso)){
-            logger.log(Level.INFO, LOGGER_ERROR_DETENERBOTNOPROPIO,
-                    new Object[]{correoActual, id});
-            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
-                    KEY_ESTATUS, CODIGO_VACIO);
-        }
+//        if(!procesosActivos.containsKey(keyProceso)){
+//            logger.log(Level.INFO, LOGGER_ERROR_DETENERBOTNOPROPIO,
+//                    new Object[]{correoActual, id});
+//            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
+//                    KEY_ESTATUS, CODIGO_VACIO);
+//        }
 
         Process proceso = procesosActivos.remove(keyProceso);
 
-        if (proceso != null) {
-            try {
-                Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
-                sessionServ.eliminarBotDescarga(rfc, null);
-                procesosErrores.remove(keyProceso);
-                proceso.destroy();
-                if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
-                    proceso.destroyForcibly(); // Forzar si no se detuvo
-                    proceso.waitFor(3, TimeUnit.SECONDS);
-                }
+        String botId = String.valueOf(botInfo.get("idBot"));
+        sessionServ.eliminarRegistrosBot(rfc, botId);
 
-                String botId = String.valueOf(botInfo.get("idBot"));
-                sessionServ.registerSubidaBot(1, 0, descargados, botId);
-                iniciarSubidaBot(rfc, String.valueOf(botInfo.get("month")),
-                        String.valueOf(botInfo.get("year")), botId);
+//        Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
 
-                return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
-                        KEY_ESTATUS, CODIGO_EXITO);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt(); // Restablecer la interrupción
-                logger.log(Level.SEVERE, String.format("No se pudo detener el bot %s: %s", id, e.getMessage()));
-                return Map.of(KEY_MENSAJE, "Error al detener el bot: " + e.getMessage(),
-                        KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-            }
-        } else {
-            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
-                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+        procesosErrores.remove(keyProceso);
+        if(proceso != null) {
+           proceso.destroy();
+          try {
+              if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
+                  proceso.destroyForcibly(); // Forzar si no se detuvo
+                  proceso.waitFor(3, TimeUnit.SECONDS);
+              }
+          } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+          }
         }
+
+        return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
+                        KEY_ESTATUS, CODIGO_EXITO);
+
+//        if (proceso != null) {
+//            try {
+//                Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
+//                sessionServ.eliminarBotDescarga(rfc, null);
+//                procesosErrores.remove(keyProceso);
+//                proceso.destroy();
+//                if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
+//                    proceso.destroyForcibly(); // Forzar si no se detuvo
+//                    proceso.waitFor(3, TimeUnit.SECONDS);
+//                }
+//
+//                sessionServ.registerSubidaBot(1, 0, descargados, botId);
+//                iniciarSubidaBot(rfc, String.valueOf(botInfo.get("month")),
+//                        String.valueOf(botInfo.get("year")), botId);
+//
+//                return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
+//                        KEY_ESTATUS, CODIGO_EXITO);
+//            } catch (InterruptedException e) {
+//                Thread.currentThread().interrupt(); // Restablecer la interrupción
+//                logger.log(Level.SEVERE, String.format("No se pudo detener el bot %s: %s", id, e.getMessage()));
+//                return Map.of(KEY_MENSAJE, "Error al detener el bot: " + e.getMessage(),
+//                        KEY_ESTATUS, CODIGO_ERRORINESPERADO);
+//            }
+//        } else {
+//            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
+//                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+//        }
     }
 
     /**
