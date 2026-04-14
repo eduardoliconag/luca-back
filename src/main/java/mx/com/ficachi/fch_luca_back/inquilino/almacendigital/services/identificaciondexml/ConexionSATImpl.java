@@ -514,6 +514,18 @@ public class ConexionSATImpl implements ConexionSAT{
         return ERRORES.get(error);
     }
 
+    /* Obtiene el mensaje de error del MAP */
+    private String getErrorSeguimiento(String error) {
+        if (error == null || error.isBlank()) {
+            return ERRORES.get("E-In");
+        }
+
+        if(!ERRORES.containsKey(error))
+            return error;
+
+        return ERRORES.get(error);
+    }
+
     private String resolverMensajeError(String error) {
         if (error == null || error.isBlank()) {
             return ERRORES.get("E-In");
@@ -676,7 +688,7 @@ public class ConexionSATImpl implements ConexionSAT{
                         Integer.parseInt(solicitud.getDiaFin()), botId, error);
 
                 if(!error.isEmpty()) {
-                    error = getMessageError(error);
+                    error = getErrorSeguimiento(error);
                     procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
                             botId, error));
                     sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);

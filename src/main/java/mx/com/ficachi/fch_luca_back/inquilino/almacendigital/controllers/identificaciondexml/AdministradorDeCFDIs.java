@@ -469,8 +469,10 @@ public class AdministradorDeCFDIs {
      * Obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
      */
     @GetMapping("/obtener-resultado")
-    public ResponseEntity<?> revisarResultado() {
+    public ResponseEntity<?> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
         try{
+            String result = resultsByEndProcess ? "1" : "2";
+
             return ResponseEntity.ok(conexionSATServ.existeResultado());
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
