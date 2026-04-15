@@ -87,19 +87,21 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
 //        for (CFDIProcesado procesado : archivosProcesados) {
 
-            if (Thread.currentThread().isInterrupted()) {
-                return;
-            }
 
             String uuidOriginal = procesado.getUuid();
+
             try {
                 CFDI cfdi = procesado.getCfdi();
-                guardarCatalogodeCFDI(uuidOriginal, false);
-                cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
-                cfdi.setIdUsuarioGeneral(idUsuario);
-                guardarRelaciones(cfdi, uuidOriginal);
 
-                guardarDatosCFDI(cfdi, procesado.getAdvertencias());
+                if(cfdi != null){
+                    guardarCatalogodeCFDI(uuidOriginal, false);
+                    cfdi.setIdArchivo(guardarArchivoCFDIEnBD(procesado.getRutaArchivo(), uuidOriginal + EXTENSION_XML));
+                    cfdi.setIdUsuarioGeneral(idUsuario);
+                    guardarRelaciones(cfdi, uuidOriginal);
+
+                    guardarDatosCFDI(cfdi, procesado.getAdvertencias());
+                }
+
                 if (procesado.getMensajeError() != null && !procesado.getMensajeError().isEmpty()) {
 
                     if (esSubida){

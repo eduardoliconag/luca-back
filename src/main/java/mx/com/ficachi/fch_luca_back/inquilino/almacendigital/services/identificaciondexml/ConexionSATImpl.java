@@ -473,7 +473,7 @@ public class ConexionSATImpl implements ConexionSAT{
                 manejarProceso(solicitud, process, botId, key, keyProceso);
 
                 // Revisamos si el avance es del 100% y registramos la subida del bot
-                if ((Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_PORCENTAJE) == 100) {
+                if ((Integer) sessionServ.getAvanceDescargaBot(botId).getOrDefault(CADENA_PORCENTAJE, 0) == 100) {
                     sessionServ.registerSubidaBot(1, 0,
                             (Integer) sessionServ.getAvanceDescargaBot(botId).get(CADENA_DESCARGADOS), botId);
                     iniciarSubidaBot(rfc, solicitud.getMonth(), solicitud.getYear(), botId);
