@@ -49,35 +49,39 @@ function isDetachedLikeError(error) {
 }
 
 function isProtocolTimeoutError(error) {
-	const msg = String(error?.message || '').toLowerCase();
-	return (
-	  msg.includes('runtime.callfunctionon timed out') ||
-	  msg.includes('protocolltimeout') ||
-	  msg.includes('protocol timeout')
-	);
-  }
+  const msg = String(error?.message || '').toLowerCase();
+  return (
+    msg.includes('runtime.callfunctionon timed out') ||
+    msg.includes('protocol timeout') ||
+    msg.includes('protocoltimeout')
+  );
+}
+
+function isRetriableError(error) {
+  return isDetachedLikeError(error) || isProtocolTimeoutError(error);
+}
 
 function setResultadoError(error) {
-	const rawMessage = String(error?.message || '').trim();
-	const rawDetail = String(error?.detail || '').trim();
-  
-	if (isDetachedLikeError(error) || isProtocolTimeoutError(error)) {
-	  resultados.error = 'E-In';
-	  resultados.detail =
-		rawDetail ||
-		rawMessage ||
-		'La página tardó demasiado en responder durante una operación del navegador.';
-	  return;
-	}
-  
-	resultados.error = error?.code || rawMessage || 'E-In';
-  
-	if (rawDetail) {
-	  resultados.detail = rawDetail;
-	} else if (!error?.code && rawMessage) {
-	  resultados.detail = rawMessage;
-	}
+  const rawMessage = String(error?.message || '').trim();
+  const rawDetail = String(error?.detail || '').trim();
+
+  if (isRetriableError(error)) {
+    resultados.error = 'E-In';
+    resultados.detail =
+      rawDetail ||
+      rawMessage ||
+      'La página tardó demasiado en responder durante una operación del navegador.';
+    return;
   }
+
+  resultados.error = error?.code || rawMessage || 'E-In';
+
+  if (rawDetail) {
+    resultados.detail = rawDetail;
+  } else if (!error?.code && rawMessage) {
+    resultados.detail = rawMessage;
+  }
+}
 
 function logResultado() {
   console.log(JSON.stringify(resultados));
@@ -97,7 +101,7 @@ async function retry(action, retries = 2, waitMs = 400) {
       return await action();
     } catch (error) {
       lastError = error;
-      if (i === retries) break;
+      if (!isRetriableError(error) || i === retries) break;
       await sleep(waitMs);
     }
   }
@@ -112,16 +116,20 @@ async function retry(action, retries = 2, waitMs = 400) {
     ({ browser, page } = await iniciarNavegador());
 
     await abrirPagina(page);
-
-    await elementoClick(page, '#buttonFiel', {
-      timeout: 10000,
-      waitForSelector: '#privateKeyPassword'
-    });
+    await abrirAccesoFiel(page);
 
     await subirArchivo(page, '#fileCertificate', path.resolve(rutaCert));
+    await validarArchivoCargado(page, '#fileCertificate', path.basename(rutaCert));
+    await sleep(600);
+
     await subirArchivo(page, '#filePrivateKey', path.resolve(rutaKey));
-    await comprobarRFC(page, '#rfc', rfc);
+    await validarArchivoCargado(page, '#filePrivateKey', path.basename(rutaKey));
+    await sleep(600);
+
     await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
+    await sleep(400);
+
+    await validarFormularioFielListo(page, rutaCert, rutaKey, rfc);
     await enviarLoginSAT(page);
 
     await elementoClick(page, 'a[title="Facturas Recibidas"]', {
@@ -180,7 +188,7 @@ async function iniciarNavegador() {
 
   const browser = await puppeteer.launch({
     headless: true,
-	protocolTimeout: 120000,
+    protocolTimeout: 120000,
     args: [
       '--disable-extensions',
       '--no-sandbox',
@@ -243,9 +251,7 @@ async function scrollIntoView(page, selector) {
       }
     }, selector);
   } catch (error) {
-    if (isDetachedLikeError(error)) {
-      return;
-    }
+    if (isRetriableError(error)) return;
     throw error;
   }
 }
@@ -293,7 +299,7 @@ async function elementoClick(page, selector, options = {}) {
     if (failSilently) return false;
     if (error.code) throw error;
 
-    if (isDetachedLikeError(error)) {
+    if (isRetriableError(error)) {
       fail('E-In', `La página cambió durante la interacción con ${selector}.`);
     }
 
@@ -320,6 +326,14 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 10000) {
   }
 }
 
+async function validarArchivoCargado(page, selector, nombreEsperado) {
+  const valor = await page.$eval(selector, el => el.value || '').catch(() => '');
+  if (!valor) {
+    fail('E-Cert', `El archivo ${nombreEsperado} no quedó cargado en ${selector}.`);
+  }
+  return true;
+}
+
 async function escribirEnElemento(page, selector, texto, timeout = 10000, tiempoTotal = 1500) {
   try {
     await page.waitForSelector(selector, { timeout });
@@ -342,20 +356,17 @@ async function escribirEnElemento(page, selector, texto, timeout = 10000, tiempo
 }
 
 async function obtenerTextoBody(page) {
-	try {
-	  return await retry(async () => {
-		return await page.evaluate(() => document.body?.innerText || '');
-	  }, 1, 300);
-	} catch (error) {
-	  if (
-		isDetachedLikeError(error) ||
-		String(error?.message || '').includes('Runtime.callFunctionOn timed out')
-	  ) {
-		return '';
-	  }
-	  return '';
-	}
+  try {
+    return await retry(async () => {
+      return await page.evaluate(() => document.body?.innerText || '');
+    }, 1, 300);
+  } catch (error) {
+    if (isRetriableError(error)) {
+      return '';
+    }
+    return '';
   }
+}
 
 async function validarPasswordCapturado(page, selector = '#privateKeyPassword') {
   const valor = await page.$eval(selector, el => (el.value || '').trim()).catch(() => '');
@@ -364,35 +375,126 @@ async function validarPasswordCapturado(page, selector = '#privateKeyPassword') 
   }
 }
 
-async function esperarResultadoLogin(page, timeout = 30000, interval = 1200) {
-	const inicio = Date.now();
-  
-	while (Date.now() - inicio < timeout) {
-	  try {
-		const entro = await existeSelector(page, '#ctl00_MainContent_UpnlBusqueda', 1000);
-		if (entro) return true;
-  
-		const bodyText = await obtenerTextoBody(page);
-  
-		if (
-		  bodyText.includes('Certificado, clave privada o contraseña de clave privada inválidos') ||
-		  bodyText.includes('Se ha alcanzado la cantidad máxima de sesiones permitidas') ||
-		  bodyText.includes('Error: HTTP 500 Internal Server Error')
-		) {
-		  return true;
-		}
-	  } catch (error) {
-		if (!isDetachedLikeError(error) &&
-			!String(error?.message || '').includes('Runtime.callFunctionOn timed out')) {
-		  throw error;
-		}
-	  }
-  
-	  await sleep(interval);
-	}
-  
-	return false;
+async function esperarFormularioFiel(page, timeout = 20000, interval = 1000) {
+  const inicio = Date.now();
+
+  while (Date.now() - inicio < timeout) {
+    try {
+      const tienePassword = await existeSelector(page, '#privateKeyPassword', 800);
+      if (tienePassword) return true;
+
+      const tieneCert = await existeSelector(page, '#fileCertificate', 500);
+      const tieneKey = await existeSelector(page, '#filePrivateKey', 500);
+
+      if (tieneCert || tieneKey) {
+        return true;
+      }
+
+      const bodyText = await obtenerTextoBody(page);
+      if (
+        bodyText.includes('e.firma') ||
+        bodyText.includes('Certificado') ||
+        bodyText.includes('Clave privada')
+      ) {
+        const tienePassword2 = await existeSelector(page, '#privateKeyPassword', 1200);
+        if (tienePassword2) return true;
+      }
+    } catch (error) {
+      if (!isRetriableError(error)) {
+        throw error;
+      }
+    }
+
+    await sleep(interval);
   }
+
+  return false;
+}
+
+async function abrirAccesoFiel(page) {
+  try {
+    await elementoClick(page, '#buttonFiel', {
+      timeout: 10000,
+      waitAfter: 1500
+    });
+  } catch (error) {
+    if (!isRetriableError(error)) {
+      throw error;
+    }
+    await sleep(1200);
+  }
+
+  const abrioFormulario = await esperarFormularioFiel(page, 20000);
+
+  const tienePassword = await existeSelector(page, '#privateKeyPassword', 1500);
+  if (tienePassword) {
+    return true;
+  }
+
+  if (!abrioFormulario) {
+    const bodyText = await obtenerTextoBody(page);
+    fail(
+      'E-In',
+      `Después de seleccionar acceso con e.firma no apareció el formulario esperado. ${bodyText ? `Respuesta visible: ${bodyText.slice(0, 250)}` : ''}`.trim()
+    );
+  }
+
+  fail('E-In', 'No se mostró el formulario de acceso con e.firma.');
+}
+
+async function validarFormularioFielListo(page, rutaCertLocal, rutaKeyLocal, expectedRfc) {
+  const [tieneCer, tieneKey, tienePassword, tieneSubmit] = await Promise.all([
+    existeSelector(page, '#fileCertificate', 1500),
+    existeSelector(page, '#filePrivateKey', 1500),
+    existeSelector(page, '#privateKeyPassword', 1500),
+    existeSelector(page, '#submit', 1500)
+  ]);
+
+  if (!tieneCer || !tieneKey || !tienePassword || !tieneSubmit) {
+    fail('E-In', 'El formulario de e.firma no está completo antes del envío.');
+  }
+
+  await validarArchivoCargado(page, '#fileCertificate', path.basename(rutaCertLocal));
+  await validarArchivoCargado(page, '#filePrivateKey', path.basename(rutaKeyLocal));
+  await comprobarRFC(page, '#rfc', expectedRfc);
+  await validarPasswordCapturado(page);
+
+  const bodyText = await obtenerTextoBody(page);
+  if (bodyText.includes('Certificado, clave privada o contraseña de clave privada inválidos')) {
+    fail('E-credenciales', bodyText.slice(0, 300));
+  }
+
+  return true;
+}
+
+async function esperarResultadoLogin(page, timeout = 30000, interval = 1200) {
+  const inicio = Date.now();
+
+  while (Date.now() - inicio < timeout) {
+    try {
+      const entro = await existeSelector(page, '#ctl00_MainContent_UpnlBusqueda', 1000);
+      if (entro) return true;
+
+      const bodyText = await obtenerTextoBody(page);
+
+      if (
+        bodyText.includes('Certificado, clave privada o contraseña de clave privada inválidos') ||
+        bodyText.includes('Se ha alcanzado la cantidad máxima de sesiones permitidas') ||
+        bodyText.includes('Error: HTTP 500 Internal Server Error')
+      ) {
+        return true;
+      }
+    } catch (error) {
+      if (!isRetriableError(error)) {
+        throw error;
+      }
+    }
+
+    await sleep(interval);
+  }
+
+  return false;
+}
 
 async function enviarLoginSAT(page) {
   await validarPasswordCapturado(page);
@@ -403,7 +505,7 @@ async function enviarLoginSAT(page) {
       waitAfter: 1200
     });
   } catch (error) {
-    if (!isDetachedLikeError(error)) {
+    if (!isRetriableError(error)) {
       throw error;
     }
     await sleep(1200);
@@ -467,7 +569,7 @@ async function seleccionarOpcion(page, selector, valor, options = {}) {
     return true;
   } catch (error) {
     if (error.code) throw error;
-    if (isDetachedLikeError(error)) {
+    if (isRetriableError(error)) {
       fail('E-In', `La página cambió mientras se seleccionaba ${label}.`);
     }
     fail('E-In', `Error al seleccionar ${label}: ${error.message}`);
@@ -527,7 +629,7 @@ async function clickPaginacionPorIndice(page, index, timeout = 8000) {
     await sleep(1500);
   } catch (error) {
     if (error.code) throw error;
-    if (isDetachedLikeError(error)) {
+    if (isRetriableError(error)) {
       fail('E-In', `La paginación cambió durante la navegación en el índice ${index}.`);
     }
     fail('E-In', `Error en paginación ${index}: ${error.message}`);
@@ -643,10 +745,10 @@ async function clickBotonDescargaPorFila(page, filaIndex, timeout = 8000) {
       }
     }, 2, 400);
 
-    await sleep(500);
+    await sleep(800);
   } catch (error) {
     if (error.code) throw error;
-    if (isDetachedLikeError(error)) {
+    if (isRetriableError(error)) {
       fail('E-In', `La tabla cambió mientras se intentaba descargar la fila ${filaIndex}.`);
     }
     fail('E-In', `Error al descargar la fila ${filaIndex}: ${error.message}`);
@@ -662,7 +764,7 @@ async function buscarBotonesDeDescarga(page, contexto = '') {
     try {
       await clickBotonDescargaPorFila(page, filaIndex);
     } catch (error) {
-      if (isDetachedLikeError(error)) {
+      if (isRetriableError(error)) {
         await sleep(500);
         await clickBotonDescargaPorFila(page, filaIndex);
       } else {
@@ -670,15 +772,15 @@ async function buscarBotonesDeDescarga(page, contexto = '') {
       }
     }
 
-    await verificarLimiteDescargasSAT(page);
+    await sleep(1200);
 
-    const descargado = await esperarDescarga(downloadPath, snapshotAntes, 30000);
+    const descargado = await esperarDescarga(downloadPath, snapshotAntes, 90000, 700);
     if (!descargado) {
       fail('E-In', `No se detectó descarga completada en ${contexto}`);
     }
 
     resultados.descargados++;
-    await sleep(250);
+    await sleep(350);
   }
 }
 
@@ -687,32 +789,54 @@ function obtenerSnapshotArchivos(dir) {
   return new Set(fs.readdirSync(dir));
 }
 
-async function esperarDescarga(downloadDir, snapshotAntes = new Set(), timeout = 30000, interval = 500) {
+function obtenerEstadoArchivos(dir) {
+  if (!fs.existsSync(dir)) return [];
+
+  return fs.readdirSync(dir).map(name => {
+    const fullPath = path.join(dir, name);
+    let size = 0;
+
+    try {
+      size = fs.statSync(fullPath).size;
+    } catch (_) {}
+
+    return { name, size };
+  });
+}
+
+async function esperarDescarga(downloadDir, snapshotAntes = new Set(), timeout = 90000, interval = 700) {
   const inicio = Date.now();
+  let ultimoArchivoDetectado = null;
+  let ultimoTamanoDetectado = -1;
+  let estabilidad = 0;
 
   while (Date.now() - inicio < timeout) {
-    const archivos = fs.existsSync(downloadDir) ? fs.readdirSync(downloadDir) : [];
-    const nuevos = archivos.filter(name => !snapshotAntes.has(name));
+    const archivos = obtenerEstadoArchivos(downloadDir);
+    const nombres = archivos.map(a => a.name);
 
-    const archivoCompleto = nuevos.find(name => !name.endsWith('.crdownload'));
-    const sigueDescargando = archivos.some(name => name.endsWith('.crdownload'));
+    const nuevos = archivos.filter(a => !snapshotAntes.has(a.name));
+    const crdownloads = nombres.filter(name => name.endsWith('.crdownload'));
 
-    if (archivoCompleto) {
-      const rutaArchivo = path.join(downloadDir, archivoCompleto);
+    const candidatos = nuevos.filter(a => !a.name.endsWith('.crdownload'));
 
-      try {
-        const stat = fs.statSync(rutaArchivo);
-        if (stat.size > 0) {
-          return archivoCompleto;
-        }
-      } catch (_) {}
+    if (candidatos.length > 0) {
+      const candidato = candidatos.sort((a, b) => b.size - a.size)[0];
+
+      if (ultimoArchivoDetectado === candidato.name && ultimoTamanoDetectado === candidato.size && candidato.size > 0) {
+        estabilidad++;
+      } else {
+        ultimoArchivoDetectado = candidato.name;
+        ultimoTamanoDetectado = candidato.size;
+        estabilidad = 1;
+      }
+
+      if (estabilidad >= 2) {
+        return candidato.name;
+      }
     }
 
-    if (!sigueDescargando && nuevos.length > 0) {
-      const candidatos = nuevos.filter(name => !name.endsWith('.crdownload'));
-      if (candidatos.length > 0) {
-        return candidatos[0];
-      }
+    if (crdownloads.length > 0) {
+      estabilidad = 0;
     }
 
     await sleep(interval);
@@ -766,22 +890,6 @@ async function verificarBloqueoSesion(page) {
 
   if (mensajeBloqueo) {
     fail('E-Sesion', mensajeBloqueo);
-  }
-}
-
-async function verificarLimiteDescargasSAT(page) {
-  const mensajeLimite = await page.evaluate(() => {
-    const elementos = Array.from(document.querySelectorAll('div, span, p'));
-    return elementos
-      .map(el => (el.innerText || '').trim())
-      .find(texto =>
-        texto.includes('Ya no puedes descargar más documentos') ||
-        texto.includes('únicamente se permite descargar un máximo de 2,000')
-      );
-  });
-
-  if (mensajeLimite) {
-    fail('E_Desc', mensajeLimite);
   }
 }
 
