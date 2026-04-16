@@ -20,7 +20,7 @@ public interface ConexionSAT {
 //
 //    Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception;
 
-    Map<String, Object> validacionesBot();
+    Map<String, Object> validacionesBot(boolean isZIP);
 
     Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud);
 
@@ -32,7 +32,7 @@ public interface ConexionSAT {
 
     Map<String, Object> existeMensajeErrorBot(String month,  String year);
 
-    Map<String, Object> existeResultado();
+    Map<String, Object> existeResultado(boolean resultsByEndProcess);
 
     Map<String, Object> eliminarResultados();
 

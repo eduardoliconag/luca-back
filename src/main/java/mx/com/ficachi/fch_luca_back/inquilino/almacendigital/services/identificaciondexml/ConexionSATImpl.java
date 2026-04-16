@@ -49,8 +49,8 @@ public class ConexionSATImpl implements ConexionSAT{
 
     static {
         Map<String, String> temp = new HashMap<>();
-        temp.put("E-NoAcceso", "No se pudo acceder a la página.");
-        temp.put("E-In", "Error Inesperado. Inténtelo nuevamente.");
+        temp.put("E-NoAcceso", "Error en el portal. Inténtelo nuevamente más tarde.");
+        temp.put("E-In", "Error en el portal. Inténtelo nuevamente más tarde.");
         temp.put("E-Cert",
                 "Error al cargar el archivo. Verifique que el archivo <strong>.cer</strong> o <strong>.key</strong> "
                         + "sea válido e inténtelo nuevamente.");
@@ -277,7 +277,7 @@ public class ConexionSATImpl implements ConexionSAT{
      * @return Mapa con estatus y, en su caso, los resultados disponibles.
      */
     @Override
-    public Map<String, Object> existeResultado() {
+    public Map<String, Object> existeResultado(boolean resultsByEndProcess) {
         // Datos del usuario actual
         String rfc = TenantContext.getCurrentRfc();
         String usuario = TenantContext.getCurrentUser();
@@ -307,7 +307,10 @@ public class ConexionSATImpl implements ConexionSAT{
         if (!hayResultados) {
             return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS, KEY_MENSAJE, "No hay resultados ni bot activo");
         }
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado);
+
+        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado,
+                KEY_MENSAJE, resultsByEndProcess ? "<strong>El proceso ha finalizado con el siguiente resultado:</strong>" : "La descarga y procesamiento de los archivos se completaron en <strong>segundo " +
+                        "plano</strong>, aun cuando la sesión fue interrumpida.");
     }
 
     public Map<String, Object> eliminarResultados() {
@@ -363,27 +366,41 @@ public class ConexionSATImpl implements ConexionSAT{
      * Se encarga de revisar que se pueda crear un bot.
      */
     @Override
-    public Map<String, Object> validacionesBot() {
+    public Map<String, Object> validacionesBot(boolean isZIP) {
         String rfc = TenantContext.getCurrentRfc();
-        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, TenantContext.getCurrentUser());
+        String user = TenantContext.getCurrentUser();
+        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, user);
         logger.log(Level.INFO, String.format("Errores de proceso: %s", procesosErrores));
 
         if(rfc.equals(CADENA_GENERAL)){ // Cuando la BD en uso es 'BD_GENERAL'
             return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_ERROR, "Debes seleccionar una empresa valida.");
         }
 
-
-//        if(procesosErrores.get(key) != null){ // Por algún motivo no ha revisado el error que genero el ultimo bot que creó.
-//            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Hay un mensaje de error sin consultar.\n Por favor recarga la pagina");
-//        }
-//
-//        if(resultadosHilos.get(key) != null){ // Por algún motivo no ha revisado los resultados que genero el ultimo bot que creó.
-//           return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, "Existen resultados sin consultar. \n Por favor recarga la pagina");
-//        }
-
         if(sessionServ.isBotLoggedIn(rfc)){ // La empresa actual ya esta ejecutando un bot.
+            String error = "";
+            if(sessionServ.isBotLoggedInCurrentUser(rfc)){
+                if(isZIP){
+                    error = "Ya existe una carga de archivos <strong>XML</strong> en proceso.<br>" +
+                            "Espere a que finalice antes de intentar cargar otra carpeta <strong>ZIP</strong>.";
+                } else {
+                    error = "Ya existe una descarga de archivos <strong>XML</strong> en proceso, desde el <strong>portal del " +
+                            "SAT</strong>. Espere a que finalice antes de iniciar una nueva descarga.";
+                }
+            } else {
+                if(isZIP){
+                    error = "Ya existe una carga de archivos <strong>XML</strong> en proceso para la empresa " +
+                            "seleccionada, iniciada por otro usuario. " +
+                            "Espere a que finalice antes de iniciar una nueva carga o descarga de " +
+                            "archivos.";
+                } else {
+                    error = "Ya existe una descarga de archivos <strong>XML</strong> desde el <strong>portal del SAT</strong> en " +
+                            "proceso para la empresa seleccionada, iniciada por otro usuario. <br><br>" +
+                            "Espere a que finalice antes de iniciar una nueva descarga o carga de " +
+                            "archivo.s";
+                }
+            }
+
             Map<String, Object> info = sessionServ.getInfoBot(rfc);
-            String error = "Su empresa ya se encuentra usando un bot en el periodo <strong>%s</strong> y ejercicio <strong>%s</strong>.";
             String mes = obtenerNombreMes((Integer) info.get(CADENA_MONTH));
             String year = info.get(CADENA_YEAR).toString();
             return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, String.format(error, mes, year));
