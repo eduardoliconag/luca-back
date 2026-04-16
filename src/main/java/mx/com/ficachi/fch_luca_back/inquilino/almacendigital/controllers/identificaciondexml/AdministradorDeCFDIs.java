@@ -746,7 +746,7 @@ public class AdministradorDeCFDIs {
 
     @PostMapping("/obtener-xml-descargados")
     public ResponseEntity<byte[]> descargarXML(@RequestBody SolicitudCrearBotDTO solicitud) {
-        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc(), true);
+        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc().toUpperCase(), true);
         File carpeta = new File(rutaCFDIsSAT);
         List<File> cfdisDescargados = conexionSATServ.obtenerArchivosDesdeCarpeta(carpeta);
 
