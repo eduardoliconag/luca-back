@@ -396,14 +396,12 @@ public class ConexionSATImpl implements ConexionSAT{
                     error = "Ya existe una descarga de archivos <strong>XML</strong> desde el <strong>portal del SAT</strong> en " +
                             "proceso para la empresa seleccionada, iniciada por otro usuario. <br><br>" +
                             "Espere a que finalice antes de iniciar una nueva descarga o carga de " +
-                            "archivo.s";
+                            "archivos.";
                 }
             }
 
             Map<String, Object> info = sessionServ.getInfoBot(rfc);
-            String mes = obtenerNombreMes((Integer) info.get(CADENA_MONTH));
-            String year = info.get(CADENA_YEAR).toString();
-            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, String.format(error, mes, year));
+            return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, String.format(error));
         }
 
         if((procesosActivos.size() + hilosActivos.size()) >= LIMITE_BOTS){ // El limite de bots que soporta el sistema ya se alcanzo.
