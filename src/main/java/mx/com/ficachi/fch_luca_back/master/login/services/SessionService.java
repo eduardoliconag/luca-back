@@ -158,7 +158,8 @@ public class SessionService {
      * @param rfc RFC del propietario del bot a validar.
      */
     public boolean isBotLoggedIn(String rfc) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+        Set<String> keys = redisTemplate.keys(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+        return keys != null && !keys.isEmpty();
     }
 
     public boolean isBotLoggedInCurrentUser(String rfc) {
@@ -538,7 +539,11 @@ public class SessionService {
     public void eliminarRegistrosBot(String rfc, String idBot) {
         String id = idBot != null ? idBot : getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
-        redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+        Set<String> keys = redisTemplate.keys(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+
+        if(keys != null && !keys.isEmpty())
+            redisTemplate.delete(keys);
+
         redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
     }
