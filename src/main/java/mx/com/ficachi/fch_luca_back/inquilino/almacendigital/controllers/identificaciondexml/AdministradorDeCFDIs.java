@@ -10,6 +10,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identifica
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -742,6 +745,22 @@ public class AdministradorDeCFDIs {
         }
     }
 
+    @GetMapping("/obtener-xml-descargados")
+    public ResponseEntity<byte[]> descargarXML(@RequestBody SolicitudCrearBotDTO solicitud) {
+        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc(), true);
+        File carpeta = new File(rutaCFDIsSAT);
+        List<File> cfdisDescargados = conexionSATServ.obtenerArchivosDesdeCarpeta(carpeta);
+
+        byte[] zip = conexionSATServ.downloadCFDIS(cfdisDescargados);
+
+        String nombreZip = getNombreZip(solicitud);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombreZip + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(zip);
+    }
+
 
 
     /**
@@ -897,4 +916,24 @@ public class AdministradorDeCFDIs {
 //        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
 //
 //    }
+
+    /* Obtiene el nombre para el ZIP de los XML */
+    private String getNombreZip(SolicitudCrearBotDTO solicitud) {
+        int year = Integer.parseInt(solicitud.getYear());
+        int month = Integer.parseInt(solicitud.getMonth());
+        int diaInicio = Integer.parseInt(solicitud.getDiaInicio());
+        int diaFin = Integer.parseInt(solicitud.getDiaFin());
+
+        LocalDate fechaInicio = LocalDate.of(year, month, diaInicio);
+        LocalDate fechaFin = LocalDate.of(year, month, diaFin);
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("es", "MX"));
+
+        return solicitud.getRfc() + "_"
+                + fechaInicio.format(formatter).toUpperCase()
+                + "_"
+                + fechaFin.format(formatter).toUpperCase()
+                + ".zip";
+    }
+
 }
