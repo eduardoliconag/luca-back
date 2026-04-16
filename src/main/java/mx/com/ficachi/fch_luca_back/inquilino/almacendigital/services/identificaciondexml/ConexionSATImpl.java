@@ -93,6 +93,9 @@ public class ConexionSATImpl implements ConexionSAT{
         if(idEmpresa != null){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
+        if (rfc != null) {
+            rfc = rfc.toUpperCase();
+        }
 
         try {
             // Obtiene las rutas de la llave y el certificado desde la base de datos
@@ -149,7 +152,10 @@ public class ConexionSATImpl implements ConexionSAT{
         if(idEmpresa != null && idEmpresa != 0){
             rfc = empresaRepo.obtenerRfcPorId(idEmpresa);
         }
-        String tenantActual = "fch_luca_" + rfc.toUpperCase();
+        if (rfc != null) {
+            rfc = rfc.toUpperCase();
+        }
+        String tenantActual = "fch_luca_" + rfc;
 
         if (CADENA_GENERAL.equals(rfc)) {
             return Map.of(
@@ -694,7 +700,8 @@ public class ConexionSATImpl implements ConexionSAT{
                 }
 
                 // Calcular porcentaje de avance basado en las líneas procesadas
-                porcentaje = (int) Math.round((ubicacion * 100.0) / totalElementos);
+                int nDia = ((ubicacion + 1) - Integer.parseInt(solicitud.getDiaInicio()));
+                porcentaje = (int) Math.round((nDia * 100.0) / totalElementos);
 
                 String error = "";
                 if(jsnObj.has("error") && !jsnObj.getString("error").isEmpty()) {
