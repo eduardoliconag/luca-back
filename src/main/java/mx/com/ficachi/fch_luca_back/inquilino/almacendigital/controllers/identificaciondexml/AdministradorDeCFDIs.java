@@ -370,8 +370,8 @@ public class AdministradorDeCFDIs {
 
         try {
             // Obtener rutas de certificados y llaves
-            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc().toLowerCase());
-            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc().toLowerCase());
+            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc().toUpperCase());
+            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc().toUpperCase());
 
             // Crear el bot y obtener la respuesta
             respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud);
@@ -746,7 +746,7 @@ public class AdministradorDeCFDIs {
 
     @PostMapping("/obtener-xml-descargados")
     public ResponseEntity<byte[]> descargarXML(@RequestBody SolicitudCrearBotDTO solicitud) {
-        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc(), true);
+        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc().toUpperCase(), true);
         File carpeta = new File(rutaCFDIsSAT);
         List<File> cfdisDescargados = conexionSATServ.obtenerArchivosDesdeCarpeta(carpeta);
 
@@ -928,7 +928,7 @@ public class AdministradorDeCFDIs {
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("es", "MX"));
 
-        return solicitud.getRfc() + "_"
+        return solicitud.getRfc().toUpperCase() + "_"
                 + fechaInicio.format(formatter).toUpperCase()
                 + "_"
                 + fechaFin.format(formatter).toUpperCase()
