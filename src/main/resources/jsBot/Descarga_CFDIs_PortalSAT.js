@@ -375,29 +375,131 @@ async function validarPasswordCapturado(page, selector = '#privateKeyPassword') 
   }
 }
 
+async function obtenerEstadoAccesoFiel(page) {
+  return await page.evaluate(() => {
+    const bodyText = document.body?.innerText || '';
+
+    const hasButtonFiel = !!document.querySelector('#buttonFiel');
+    const hasLoginForm = !!document.querySelector('#IDPLogin');
+    const hasCaptcha = !!document.querySelector('#userCaptcha');
+    const hasPasswordLogin = !!document.querySelector('#password');
+
+    const hasPrivateKeyPassword = !!document.querySelector('#privateKeyPassword');
+    const hasCertificate = !!document.querySelector('#fileCertificate');
+    const hasPrivateKey = !!document.querySelector('#filePrivateKey');
+    const hasFielSubmit = !!document.querySelector('#submit');
+
+    return {
+      hasButtonFiel,
+      hasLoginForm,
+      hasCaptcha,
+      hasPasswordLogin,
+      hasPrivateKeyPassword,
+      hasCertificate,
+      hasPrivateKey,
+      hasFielSubmit,
+      bodyText
+    };
+  });
+}
+
+function estaPantallaInicialFiel(estado) {
+  return Boolean(
+    estado?.hasButtonFiel &&
+    estado?.hasLoginForm &&
+    estado?.hasCaptcha &&
+    estado?.hasPasswordLogin &&
+    !estado?.hasPrivateKeyPassword &&
+    !estado?.hasCertificate &&
+    !estado?.hasPrivateKey
+  );
+}
+
+function estaFormularioFielListo(estado) {
+  return Boolean(
+    estado?.hasPrivateKeyPassword ||
+    estado?.hasCertificate ||
+    estado?.hasPrivateKey
+  );
+}
+
+async function clickAccesoFielRobusto(page, timeout = 10000) {
+  await page.waitForSelector('#buttonFiel', { timeout });
+  await scrollIntoView(page, '#buttonFiel');
+
+  const estrategias = [
+    async () => {
+      await page.click('#buttonFiel', { delay: 80 });
+    },
+    async () => {
+      await page.$eval('#buttonFiel', el => el.click());
+    },
+    async () => {
+      await page.evaluate(() => {
+        const boton = document.querySelector('#buttonFiel');
+        if (!boton) {
+          throw new Error('No se encontró #buttonFiel');
+        }
+
+        boton.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        boton.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        boton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    }
+  ];
+
+  let ultimoError = null;
+
+  for (let i = 0; i < estrategias.length; i++) {
+    try {
+      await estrategias[i]();
+      await sleep(1800 + (i * 400));
+
+      const estado = await obtenerEstadoAccesoFiel(page);
+      if (estaFormularioFielListo(estado)) {
+        return true;
+      }
+
+      if (!estaPantallaInicialFiel(estado)) {
+        return true;
+      }
+    } catch (error) {
+      ultimoError = error;
+      if (!isRetriableError(error) && i === estrategias.length - 1) {
+        throw error;
+      }
+    }
+  }
+
+  if (ultimoError && !isRetriableError(ultimoError)) {
+    throw ultimoError;
+  }
+
+  return false;
+}
+
 async function esperarFormularioFiel(page, timeout = 20000, interval = 1000) {
   const inicio = Date.now();
 
   while (Date.now() - inicio < timeout) {
     try {
-      const tienePassword = await existeSelector(page, '#privateKeyPassword', 800);
-      if (tienePassword) return true;
+      const estado = await obtenerEstadoAccesoFiel(page);
 
-      const tieneCert = await existeSelector(page, '#fileCertificate', 500);
-      const tieneKey = await existeSelector(page, '#filePrivateKey', 500);
-
-      if (tieneCert || tieneKey) {
-        return true;
+      if (estaFormularioFielListo(estado)) {
+        return { listo: true, estado };
       }
 
-      const bodyText = await obtenerTextoBody(page);
+      const bodyText = estado.bodyText || '';
       if (
-        bodyText.includes('e.firma') ||
         bodyText.includes('Certificado') ||
-        bodyText.includes('Clave privada')
+        bodyText.includes('Clave privada') ||
+        bodyText.includes('private key')
       ) {
-        const tienePassword2 = await existeSelector(page, '#privateKeyPassword', 1200);
-        if (tienePassword2) return true;
+        const tienePassword = await existeSelector(page, '#privateKeyPassword', 1200);
+        if (tienePassword) {
+          const estadoFinal = await obtenerEstadoAccesoFiel(page);
+          return { listo: true, estado: estadoFinal };
+        }
       }
     } catch (error) {
       if (!isRetriableError(error)) {
@@ -408,38 +510,48 @@ async function esperarFormularioFiel(page, timeout = 20000, interval = 1000) {
     await sleep(interval);
   }
 
-  return false;
+  const estadoFinal = await obtenerEstadoAccesoFiel(page).catch(() => ({ bodyText: '' }));
+  return { listo: false, estado: estadoFinal };
 }
 
 async function abrirAccesoFiel(page) {
-  try {
-    await elementoClick(page, '#buttonFiel', {
-      timeout: 10000,
-      waitAfter: 1500
-    });
-  } catch (error) {
-    if (!isRetriableError(error)) {
-      throw error;
-    }
-    await sleep(1200);
-  }
+  const estadoAntes = await obtenerEstadoAccesoFiel(page).catch(() => ({ bodyText: '' }));
 
-  const abrioFormulario = await esperarFormularioFiel(page, 20000);
-
-  const tienePassword = await existeSelector(page, '#privateKeyPassword', 1500);
-  if (tienePassword) {
+  if (estaFormularioFielListo(estadoAntes)) {
     return true;
   }
 
-  if (!abrioFormulario) {
-    const bodyText = await obtenerTextoBody(page);
+  await clickAccesoFielRobusto(page, 10000);
+
+  let resultado = await esperarFormularioFiel(page, 12000, 900);
+  if (resultado.listo) {
+    return true;
+  }
+
+  if (estaPantallaInicialFiel(resultado.estado)) {
+    await sleep(1200);
+    await clickAccesoFielRobusto(page, 10000);
+    resultado = await esperarFormularioFiel(page, 12000, 900);
+
+    if (resultado.listo) {
+      return true;
+    }
+  }
+
+  const estadoFinal = resultado.estado || await obtenerEstadoAccesoFiel(page).catch(() => ({ bodyText: '' }));
+  const bodyText = (estadoFinal.bodyText || '').replace(/\s+/g, ' ').trim();
+
+  if (estaPantallaInicialFiel(estadoFinal)) {
     fail(
       'E-In',
-      `Después de seleccionar acceso con e.firma no apareció el formulario esperado. ${bodyText ? `Respuesta visible: ${bodyText.slice(0, 250)}` : ''}`.trim()
+      `Se intentó seleccionar acceso con e.firma, pero el SAT siguió mostrando la pantalla inicial de acceso. ${bodyText ? `Respuesta visible: ${bodyText.slice(0, 300)}` : ''}`.trim()
     );
   }
 
-  fail('E-In', 'No se mostró el formulario de acceso con e.firma.');
+  fail(
+    'E-In',
+    `Después de seleccionar acceso con e.firma no apareció el formulario esperado. ${bodyText ? `Respuesta visible: ${bodyText.slice(0, 300)}` : ''}`.trim()
+  );
 }
 
 async function validarFormularioFielListo(page, rutaCertLocal, rutaKeyLocal, expectedRfc) {
