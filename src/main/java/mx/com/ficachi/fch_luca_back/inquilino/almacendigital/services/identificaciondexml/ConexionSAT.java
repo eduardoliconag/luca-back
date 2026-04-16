@@ -3,8 +3,10 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -39,4 +41,8 @@ public interface ConexionSAT {
     Map<String, Object> detenerHiloPorId();
 
     Map<String, Object> obtenerResultadosHilos();
+
+    byte[] downloadCFDIS(List<File> cfdis);
+
+    List<File> obtenerArchivosDesdeCarpeta(File carpeta);
 }

@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -20,6 +21,8 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas.obtenerNombreMes;
@@ -574,7 +577,7 @@ public class ConexionSATImpl implements ConexionSAT{
      * Extrae los archivos descargados por medio del bot del PortalDelSat.
      * @param carpeta Ubicación de la carpeta.
      */
-    private List<File> obtenerArchivosDesdeCarpeta(File carpeta) {
+    public List<File> obtenerArchivosDesdeCarpeta(File carpeta) {
         List<File> archivos = new ArrayList<>();
 
         if (carpeta.exists() && carpeta.isDirectory()) {
@@ -1054,4 +1057,22 @@ public class ConexionSATImpl implements ConexionSAT{
 //        return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
 //    }
 
+    public byte[] downloadCFDIS(List<File> cfdis) {
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
+             ZipOutputStream zos = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
+
+            for (File file : cfdis) {
+                zos.putNextEntry(new ZipEntry(file.getName()));
+                Files.copy(file.toPath(), zos);
+                zos.closeEntry();
+            }
+
+            zos.finish();
+            return baos.toByteArray();
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "No fue posible generar el ZIP de CFDIS", e);
+            throw new RuntimeException("No fue posible generar el ZIP", e);
+        }
+    }
 }
