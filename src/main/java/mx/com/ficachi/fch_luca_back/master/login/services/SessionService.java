@@ -158,7 +158,11 @@ public class SessionService {
      * @param rfc RFC del propietario del bot a validar.
      */
     public boolean isBotLoggedIn(String rfc) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+    }
+
+    public boolean isBotLoggedInCurrentUser(String rfc) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser());
     }
 
     /**
@@ -268,7 +272,7 @@ public class SessionService {
     public void registerBot(String rfc, String id, String month, String year) {
         String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, id, month, year);
 
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, armado,
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser(), armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
 
@@ -534,7 +538,7 @@ public class SessionService {
     public void eliminarRegistrosBot(String rfc, String idBot) {
         String id = idBot != null ? idBot : getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
-        redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+        redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
         redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
     }
@@ -580,7 +584,7 @@ public class SessionService {
     }
 
     public Map<String, Object> getInfoBot(String rfc) {
-        String key = USER_SESSION_PREFIX + rfc.toUpperCase() + BOT;
+        String key = USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser();
         Object value = redisTemplate.opsForValue().get(key);
 
         Map<String, Object> resultado = new HashMap<>();

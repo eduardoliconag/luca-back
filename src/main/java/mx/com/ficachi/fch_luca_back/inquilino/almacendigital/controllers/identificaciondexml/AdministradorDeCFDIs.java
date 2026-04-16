@@ -210,7 +210,7 @@ public class AdministradorDeCFDIs {
                                        @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> respuesta = new HashMap<>();
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(true);
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
@@ -253,7 +253,7 @@ public class AdministradorDeCFDIs {
         Map<String, Object> body = new HashMap<>();
 
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(true);
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
@@ -343,8 +343,8 @@ public class AdministradorDeCFDIs {
      * Se encarga de verificar que se pueda ejecutar el bot correctamente.
      */
     @GetMapping("/validar-bot")
-    public ResponseEntity<?> validarBot(){
-        Map<String, Object> respuesta = conexionSATServ.validacionesBot();
+    public ResponseEntity<?> validarBot(@RequestParam boolean isZIP){
+        Map<String, Object> respuesta = conexionSATServ.validacionesBot(isZIP);
         if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.ok(respuesta);
         }
@@ -362,7 +362,7 @@ public class AdministradorDeCFDIs {
         solicitud.setRfc(TenantContext.getCurrentRfc());
 
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot(); // Valida que no haya un bot activo en la empresa actual
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(false); // Valida que no haya un bot activo en la empresa actual
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
@@ -474,9 +474,8 @@ public class AdministradorDeCFDIs {
     @GetMapping("/obtener-resultado")
     public ResponseEntity<?> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
         try{
-            String result = resultsByEndProcess ? "1" : "2";
 
-            return ResponseEntity.ok(conexionSATServ.existeResultado());
+            return ResponseEntity.ok(conexionSATServ.existeResultado(resultsByEndProcess));
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
@@ -745,7 +744,7 @@ public class AdministradorDeCFDIs {
         }
     }
 
-    @GetMapping("/obtener-xml-descargados")
+    @PostMapping("/obtener-xml-descargados")
     public ResponseEntity<byte[]> descargarXML(@RequestBody SolicitudCrearBotDTO solicitud) {
         String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc(), true);
         File carpeta = new File(rutaCFDIsSAT);
