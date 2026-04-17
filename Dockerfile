@@ -5,7 +5,6 @@ WORKDIR /build
 
 # Instalar Java, Maven y Chromium
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-17-jdk \
     maven \
     chromium \
     fonts-liberation \
@@ -26,7 +25,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xdg-utils \
     && rm -rf /var/lib/apt/lists/*
 
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
 # ---------- Build backend ----------
 COPY pom.xml .
@@ -47,13 +45,13 @@ ENV APP_NODE_MODULES=/puppeteer-env/node_modules
 
 WORKDIR $APP_HOME
 
-# Copiar JAR
+# JAR de la aplicación compilada
 COPY --from=builder /build/app.jar ./app.jar
 
 # Copiar puppeteer (YA INSTALADO)
 COPY --from=builder /puppeteer-env /puppeteer-env
 
-# Carpeta de descargas
+# Carpeta de descargas compartida con el bot
 RUN mkdir -p /srv/luca_files/cfdi && chmod 1777 /srv/luca_files/cfdi
 
 # Variables Puppeteer
@@ -61,5 +59,5 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 EXPOSE 8081
-
+# ENTRYPOINT estático (en desarrollo lo sobrescribiremos)
 ENTRYPOINT ["java", "-jar", "app.jar"]

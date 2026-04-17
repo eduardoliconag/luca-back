@@ -315,7 +315,7 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, resultado,
-                KEY_MENSAJE, resultsByEndProcess ? "<strong>El proceso ha finalizado con el siguiente resultado:</strong>" : "La descarga y procesamiento de los archivos se completaron en <strong>segundo " +
+                KEY_MENSAJE, resultsByEndProcess ? "" : "La descarga y procesamiento de los archivos se completaron en <strong>segundo " +
                         "plano</strong>, aun cuando la sesión fue interrumpida.");
     }
 
@@ -360,10 +360,8 @@ public class ConexionSATImpl implements ConexionSAT{
         String error = isDescarga ? (String) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_ERROR) :
                 (String) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_ERROR);
 
-//        if(avance == null){
-//            return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "El bot no se encuentra " +
-//                    (isDescarga ? "descargando" : "subiendo") + " nada.");
-//        }
+        if(avance == null) avance = 0;
+
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
                 DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia, CADENA_ERROR, error == null ? "" : error);
     }
