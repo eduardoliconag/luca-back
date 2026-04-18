@@ -22,7 +22,8 @@ const resultados = {
   isForDay: 1,
   diaOrPag: 0,
   totalPag: 0,
-  error: ''
+  error: '',
+  detail: ''
 };
 
 const limiteDePaginas = 20;
@@ -884,7 +885,9 @@ async function buscarBotonesDeDescarga(page, contexto = '') {
       }
     }
 
-    await sleep(1200);
+    //await sleep(1200);
+
+    await verificarLimiteDescargasSAT(page);
 
     const descargado = await esperarDescarga(downloadPath, snapshotAntes, 90000, 700);
     if (!descargado) {
@@ -892,7 +895,7 @@ async function buscarBotonesDeDescarga(page, contexto = '') {
     }
 
     resultados.descargados++;
-    await sleep(350);
+    await sleep(400);
   }
 }
 
@@ -1002,6 +1005,33 @@ async function verificarBloqueoSesion(page) {
 
   if (mensajeBloqueo) {
     fail('E-Sesion', mensajeBloqueo);
+  }
+}
+
+async function verificarLimiteDescargasSAT(page, timeout = 4000, interval = 500) {
+  const inicio = Date.now();
+
+  while (Date.now() - inicio < timeout) {
+    const mensajeLimite = await page.evaluate(() => {
+      const elementos = Array.from(document.querySelectorAll('div, span, p'));
+      return elementos
+        .map(el => (el.innerText || '').trim())
+        .find(texto =>
+          texto.includes('Ya no puedes descargar más documentos') ||
+          texto.includes('únicamente se permite descargar un máximo de 2,000') ||
+          texto.includes('Ya no puedes descargar más documentos') ||
+          texto.includes('máximo de 2,000') ||
+          texto.includes('maximo de 2,000') ||
+          texto.includes('máximo de 2000') ||
+          texto.includes('maximo de 2000')
+        );
+    });
+
+    if (mensajeLimite) {
+      fail('E-Desc', mensajeLimite);
+    }
+
+    await new Promise(resolve => setTimeout(resolve, interval));
   }
 }
 
