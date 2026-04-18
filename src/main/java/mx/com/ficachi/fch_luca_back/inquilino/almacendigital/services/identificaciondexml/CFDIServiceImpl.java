@@ -176,7 +176,7 @@ public class CFDIServiceImpl implements CFDIService{
             logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
 
-            cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
+//            cargarResultadoFinal(body, procesado, archivosValidos, archivosInvalidos, botId, year, month);
             ConexionSATImpl.setResultado(key, body);
             try {
                 Thread.sleep(100);
@@ -197,14 +197,14 @@ public class CFDIServiceImpl implements CFDIService{
      * @param year Año seleccionado por el solicitante.
      * @param month Mes seleccionado por el solicitante.
      */
-    private void cargarResultadoFinal(Map<String, Object> body, List<String> archivosValidos,
+    private void cargarResultadoFinal(Map<String, Object> body, CFDIProcesado procesado, List<String> archivosValidos,
                                       List<String> archivosInvalidos, String botId,
                                       String year, String month) {
 
 
 
 
-        comprobarArchivosInvalidos(archivosInvalidos, archivosValidos);
+        comprobarArchivosInvalidos(procesado, archivosInvalidos, archivosValidos);
 
 
 
@@ -220,40 +220,40 @@ public class CFDIServiceImpl implements CFDIService{
     }
 
 
-    private void comprobarArchivosInvalidos(List<String> archivosInvalidos, List<String> archivosValidos) {
-        List<String> archivosConErrores = new ArrayList<>();
-        for (String archivoInvalido : archivosInvalidos) {
-            //Si el archivo ya se encuentra cargado en el almacen Digital
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE)){
-                archivosConErrores.add(archivoInvalido);
-
-                continue;
-            }
-            // El RFC Receptor del XML no correspondiente con el de la Empresa.
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR)){
-                archivosConErrores.add(archivoInvalido);
-                continue;
-            }
-            // La versión del XML es diferente a la actual.
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION)){
-                archivosConErrores.add(archivoInvalido);
-                continue;
-            }
-            //No coincide con el periodo solicitado
-            if (archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO)){
-                archivosConErrores.add(archivoInvalido);
-                continue;
-            }
-            //No coincide con el periodo solicitado
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO)){
-                archivosConErrores.add(archivoInvalido);
-                continue;
-            }
-            archivosValidos.add(archivoInvalido);
-        }
-
-        archivosInvalidos.clear();
-        archivosInvalidos.addAll(archivosConErrores);
+    private void comprobarArchivosInvalidos(CFDIProcesado procesado, List<String> archivosInvalidos, List<String> archivosValidos) {
+//        List<String> archivosConErrores = new ArrayList<>();
+//        for (String archivoInvalido : archivosInvalidos) {
+//            //Si el archivo ya se encuentra cargado en el almacen Digital
+//            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE) && !archivosConErrores.contains(archivoInvalido)) {
+//                archivosConErrores.add(archivoInvalido);
+//
+//                continue;
+//            }
+//            // El RFC Receptor del XML no correspondiente con el de la Empresa.
+//            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR) && !archivosConErrores.contains(archivoInvalido)){
+//                archivosConErrores.add(archivoInvalido);
+//                continue;
+//            }
+//            // La versión del XML es diferente a la actual.
+//            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION) && !archivosConErrores.contains(archivoInvalido)){
+//                archivosConErrores.add(archivoInvalido);
+//                continue;
+//            }
+//            //No coincide con el periodo solicitado
+//            if (archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO) && !archivosConErrores.contains(archivoInvalido)){
+//                archivosConErrores.add(archivoInvalido);
+//                continue;
+//            }
+//            //No coincide con el periodo solicitado
+//            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO) && !archivosConErrores.contains(archivoInvalido)){
+//                archivosConErrores.add(archivoInvalido);
+//                continue;
+//            }
+//            archivosValidos.add(archivoInvalido);
+//        }
+//
+//        archivosInvalidos.clear();
+//        archivosInvalidos.addAll(archivosConErrores);
 
     }
 

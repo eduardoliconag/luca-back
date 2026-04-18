@@ -1,14 +1,13 @@
 # ========== Stage 1: Build (Java + Maven + Node + Puppeteer) ==========
-FROM node:20-slim AS builder
+FROM maven:3.9-eclipse-temurin-17 AS builder
 
 WORKDIR /build
 
 # Instalar Java, Maven y Chromium
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    maven \
     chromium \
     fonts-liberation \
-    libasound2 \
+    libasound2t64 \
     libatk-bridge2.0-0 \
     libatk1.0-0 \
     libcups2 \

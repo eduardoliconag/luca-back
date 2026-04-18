@@ -361,6 +361,8 @@ public class ConexionSATImpl implements ConexionSAT{
                 (String) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_ERROR);
 
         if(avance == null) avance = 0;
+        if(descarga == null) descarga = true;
+        if(dia == null) dia = 1;
 
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
                 DATOSCFDIXML_TOTAL, descarga, CADENA_UBICACION, dia, CADENA_ERROR, error == null ? "" : error);
