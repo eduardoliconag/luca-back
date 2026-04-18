@@ -106,13 +106,7 @@ public class CFDIServiceImpl implements CFDIService{
             try {
                 sessionServ.registerBot(rfc, botId, month, year);
                 procesarArchivos(archivosTemporales, solicitud, archivosProcesados,
-                                    archivosValidos, archivosInvalidos, key, botId, idUsuario);
-
-//                cfdiGuardadoServ.guardarCFDIsProcesados(archivosProcesados, archivosValidos,
-//                                            botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
-
-                cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
-                ConexionSATImpl.setResultado(key, body);
+                                    archivosValidos, archivosInvalidos, key, botId, idUsuario, year, month, body);
 
             } catch (Exception e) {
                 String mensajeDeError = e.getMessage();
@@ -155,7 +149,8 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private void procesarArchivos(List<File> archivosTemporales, SolicitudCrearBotDTO solicitud,
                                   List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
-                                  List<String> archivosInvalidos, String key, String botId, Long idUsuario) throws IOException {
+                                  List<String> archivosInvalidos, String key, String botId, Long idUsuario,
+                                  String year, String month, Map<String, Object> body) throws IOException {
         int total = archivosTemporales.size();
         Set<String> uuidsProcesados = new HashSet<>();
 
@@ -180,6 +175,9 @@ public class CFDIServiceImpl implements CFDIService{
             logger.log(Level.INFO, "Ubicacion: {0}", i + 1);
             logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
+
+            cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
+            ConexionSATImpl.setResultado(key, body);
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {
