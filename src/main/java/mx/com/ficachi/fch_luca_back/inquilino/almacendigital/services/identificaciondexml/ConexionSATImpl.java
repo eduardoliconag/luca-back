@@ -214,7 +214,8 @@ public class ConexionSATImpl implements ConexionSAT{
         if (mensajeCifrado != null) { // Existe un mensaje
             int firstAt = mensajeCifrado.indexOf(CARACTER_ARROBA);
             idBotMensaje = mensajeCifrado.substring(0, firstAt);
-            mensaje = getMessageError(mensajeCifrado.substring(firstAt + 1));
+            mensaje = mensajeCifrado.substring(firstAt + 1);
+            getMessageError(mensaje);
         }
 
         if (sessionServ.isBotLoggedIn(rfc)) { // Hay un bot activo
@@ -531,9 +532,14 @@ public class ConexionSATImpl implements ConexionSAT{
 
     /* Obtiene el mensaje de error del MAP */
     private String getMessageError(String error) {
+        if(ERRORES.containsValue(error)){
+            return error;
+        }
+
         if (error == null || error.isBlank() || !ERRORES.containsKey(error)) {
             return ERRORES.get("E-In");
         }
+
         return ERRORES.get(error);
     }
 
