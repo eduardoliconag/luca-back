@@ -8,8 +8,8 @@ const args = process.argv.slice(2);
 const rutaCert = args[0];
 const rutaKey = args[1];
 const passwordFiel = args[2];
-const selectedYear = args[3];
-const selectedMonth = args[4];
+const selectedYear = String(args[3] || '');
+const selectedMonth = String(args[4] || '').padStart(2, '0');
 const diaInicio = parseInt(args[5], 10);
 const diaFin = parseInt(args[6], 10);
 const downloadPath = path.resolve(args[7]);
@@ -26,7 +26,15 @@ const resultados = {
   detail: ''
 };
 
-const limiteDePaginas = 20;
+const CONFIG = {
+  DEFAULT_TIMEOUT: 30000,
+  NAV_TIMEOUT: 45000,
+  DOWNLOAD_TIMEOUT: 120000,
+  RETRIES: 3,
+  RETRY_WAIT_MS: 700,
+  MAX_PAGINAS_SEGURAS: 20,
+  TABLE_SIGNATURE_MAX: 2500
+};
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -39,13 +47,18 @@ function fail(code, detail = '') {
   throw err;
 }
 
+function nowTs() {
+  return new Date().toISOString().replace(/[:.]/g, '-');
+}
+
 function isDetachedLikeError(error) {
   const msg = String(error?.message || '').toLowerCase();
   return (
     msg.includes('detached') ||
     msg.includes('node is detached') ||
     msg.includes('execution context was destroyed') ||
-    msg.includes('cannot find context with specified id')
+    msg.includes('cannot find context with specified id') ||
+    msg.includes('context destroyed')
   );
 }
 
@@ -54,7 +67,8 @@ function isProtocolTimeoutError(error) {
   return (
     msg.includes('runtime.callfunctionon timed out') ||
     msg.includes('protocol timeout') ||
-    msg.includes('protocoltimeout')
+    msg.includes('protocoltimeout') ||
+    msg.includes('timed out')
   );
 }
 
@@ -71,7 +85,7 @@ function setResultadoError(error) {
     resultados.detail =
       rawDetail ||
       rawMessage ||
-      'La página tardó demasiado en responder durante una operación del navegador.';
+      'La página cambió o tardó demasiado durante una operación del navegador.';
     return;
   }
 
@@ -95,18 +109,36 @@ async function safeCloseBrowser(browser) {
   } catch (_) {}
 }
 
-async function retry(action, retries = 2, waitMs = 400) {
+async function retry(action, retries = CONFIG.RETRIES, waitMs = CONFIG.RETRY_WAIT_MS) {
   let lastError;
   for (let i = 0; i <= retries; i++) {
     try {
-      return await action();
+      return await action(i);
     } catch (error) {
       lastError = error;
       if (!isRetriableError(error) || i === retries) break;
-      await sleep(waitMs);
+      await sleep(waitMs * (i + 1));
     }
   }
   throw lastError;
+}
+
+async function dumpDebug(page, prefix = 'fallo') {
+  if (!page) return;
+  try {
+    const ts = nowTs();
+    const html = await page.content().catch(() => '');
+    const bodyText = await obtenerTextoBody(page).catch(() => '');
+    const url = page.url?.() || '';
+
+    fs.writeFileSync(path.join(downloadPath, `${prefix}-${ts}.html`), html, 'utf8');
+    fs.writeFileSync(path.join(downloadPath, `${prefix}-${ts}.txt`), `${url}\n\n${bodyText}`, 'utf8');
+
+    await page.screenshot({
+      path: path.join(downloadPath, `${prefix}-${ts}.png`),
+      fullPage: true
+    }).catch(() => {});
+  } catch (_) {}
 }
 
 (async () => {
@@ -121,57 +153,53 @@ async function retry(action, retries = 2, waitMs = 400) {
 
     await subirArchivo(page, '#fileCertificate', path.resolve(rutaCert));
     await validarArchivoCargado(page, '#fileCertificate', path.basename(rutaCert));
-    await sleep(600);
 
     await subirArchivo(page, '#filePrivateKey', path.resolve(rutaKey));
     await validarArchivoCargado(page, '#filePrivateKey', path.basename(rutaKey));
-    await sleep(600);
 
     await escribirEnElemento(page, '#privateKeyPassword', passwordFiel);
-    await sleep(400);
-
     await validarFormularioFielListo(page, rutaCert, rutaKey, rfc);
+
     await enviarLoginSAT(page);
 
-    await elementoClick(page, 'a[title="Facturas Recibidas"]', {
-      timeout: 10000
+    await clickSeguro(page, 'a[title="Facturas Recibidas"]', {
+      timeout: 15000,
+      waitForStable: true
     });
 
-    await elementoClick(page, '#ctl00_MainContent_RdoFechas', {
-      timeout: 10000
+    await clickSeguro(page, '#ctl00_MainContent_RdoFechas', {
+      timeout: 15000,
+      waitForStable: true
     });
 
     await seleccionarOpcion(page, '#DdlAnio', selectedYear, {
-      timeout: 10000,
-      label: 'Año',
-      waitAfter: 1200
+      timeout: 15000,
+      label: 'Año'
     });
 
     await seleccionarOpcion(page, '#ctl00_MainContent_CldFecha_DdlMes', selectedMonth, {
-      timeout: 10000,
-      label: 'Mes',
-      waitAfter: 1200
+      timeout: 15000,
+      label: 'Mes'
     });
 
-    await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', {
-      timeout: 10000,
-      waitAfter: 1800
-    });
-
+    await ejecutarBusqueda(page);
     await seleccionarDia(page, '#ctl00_MainContent_CldFecha_DdlDia', diaInicio, diaFin);
   } catch (error) {
+    if (page) {
+      await dumpDebug(page, 'fallo');
+    }
     setResultadoError(error);
     logResultado();
   } finally {
     if (page) {
       try {
-        if (page.url().includes('ConsultaReceptor.aspx')) {
+        if (String(page.url()).includes('ConsultaReceptor.aspx')) {
           const closeExists = await existeSelector(page, '#anchorClose', 1500);
           if (closeExists) {
-            await elementoClick(page, '#anchorClose', {
+            await clickSeguro(page, '#anchorClose', {
               timeout: 5000,
-              waitAfter: 500,
-              failSilently: true
+              failSilently: true,
+              waitForStable: false
             });
           }
         }
@@ -189,17 +217,24 @@ async function iniciarNavegador() {
 
   const browser = await puppeteer.launch({
     headless: true,
-    protocolTimeout: 120000,
+    protocolTimeout: 180000,
     args: [
       '--disable-extensions',
+      '--disable-dev-shm-usage',
       '--no-sandbox',
       '--disable-setuid-sandbox'
     ]
   });
 
   const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 1024 });
-  await page.setDefaultTimeout(15000);
+
+  await page.setViewport({ width: 1366, height: 900 });
+  await page.setDefaultTimeout(CONFIG.DEFAULT_TIMEOUT);
+  await page.setDefaultNavigationTimeout(CONFIG.NAV_TIMEOUT);
+
+  await page.setUserAgent(
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+  );
 
   const client = await page.target().createCDPSession();
   await client.send('Page.setDownloadBehavior', {
@@ -219,24 +254,26 @@ async function existeSelector(page, selector, timeout = 2000) {
   }
 }
 
-async function abrirPagina(page, url = paginaPrincipal, waitUntil = 'networkidle2', timeout = 20000) {
-  const intentosMax = 3;
+async function abrirPagina(page, url = paginaPrincipal) {
   let ultimoError = null;
 
-  for (let intento = 1; intento <= intentosMax; intento++) {
+  for (let intento = 1; intento <= 3; intento++) {
     try {
-      await page.goto(url, { waitUntil, timeout });
+      await page.goto(url, {
+        waitUntil: 'domcontentloaded',
+        timeout: CONFIG.NAV_TIMEOUT
+      });
 
-      const urlActual = page.url();
-      if (urlActual && (urlActual === url || url === paginaPrincipal)) {
-        return true;
-      }
+      await page.waitForSelector('#buttonFiel', {
+        timeout: 30000,
+        visible: true
+      });
+
+      await esperarPortalEstable(page, 15000).catch(() => {});
+      return true;
     } catch (error) {
       ultimoError = error;
-    }
-
-    if (intento < intentosMax) {
-      await sleep(1500);
+      if (intento < 3) await sleep(1500 * intento);
     }
   }
 
@@ -248,31 +285,117 @@ async function scrollIntoView(page, selector) {
     await page.evaluate(sel => {
       const el = document.querySelector(sel);
       if (el) {
-        el.scrollIntoView({ behavior: 'auto', block: 'center' });
+        el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'center' });
       }
     }, selector);
   } catch (error) {
-    if (isRetriableError(error)) return;
-    throw error;
+    if (!isRetriableError(error)) throw error;
   }
 }
 
-async function elementoClick(page, selector, options = {}) {
+async function esperarPortalEstable(page, timeout = 30000) {
+  await page.waitForFunction(() => {
+    const ready = ['interactive', 'complete'].includes(document.readyState);
+
+    let aspNetIdle = true;
+    try {
+      if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+        aspNetIdle = !Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack();
+      }
+    } catch (_) {}
+
+    const overlays = Array.from(document.querySelectorAll('div, span, section'))
+      .some(el => {
+        const style = window.getComputedStyle(el);
+        const visible = style.display !== 'none' && style.visibility !== 'hidden';
+        const text = (el.innerText || '').trim().toLowerCase();
+        if (!visible) return false;
+        return (
+          text.includes('cargando') ||
+          text.includes('procesando') ||
+          text.includes('espere') ||
+          text.includes('por favor espere')
+        );
+      });
+
+    return ready && aspNetIdle && !overlays;
+  }, {
+    timeout,
+    polling: 300
+  });
+}
+
+async function obtenerFirmaTabla(page) {
+  try {
+    return await page.evaluate(maxLen => {
+      const tabla =
+        document.querySelector('#ctl00_MainContent_PnlResultados') ||
+        document.querySelector('#ctl00_MainContent_UpnlBusqueda') ||
+        document.querySelector('table');
+
+      return tabla ? (tabla.innerText || '').replace(/\s+/g, ' ').trim().slice(0, maxLen) : '';
+    }, CONFIG.TABLE_SIGNATURE_MAX);
+  } catch (_) {
+    return '';
+  }
+}
+
+async function esperarCambioTabla(page, firmaAnterior, timeout = 25000) {
+  try {
+    await page.waitForFunction(prev => {
+      const tabla =
+        document.querySelector('#ctl00_MainContent_PnlResultados') ||
+        document.querySelector('#ctl00_MainContent_UpnlBusqueda') ||
+        document.querySelector('table');
+
+      const actual = tabla ? (tabla.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 2500) : '';
+      return actual !== prev;
+    }, { timeout, polling: 400 }, firmaAnterior);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function clickSeguro(page, selector, options = {}) {
   const {
-    timeout = 5000,
-    waitAfter = 1000,
-    waitForSelector = null,
-    errorSelector = null,
+    timeout = 10000,
     failSilently = false,
-    retries = 2
+    waitForStable = true,
+    waitForSelector = null,
+    errorSelector = null
   } = options;
 
   try {
+    const firmaAntes = await obtenerFirmaTabla(page);
+
     await retry(async () => {
-      await page.waitForSelector(selector, { timeout });
+      await page.waitForSelector(selector, {
+        timeout,
+        visible: true
+      });
+
       await scrollIntoView(page, selector);
-      await page.click(selector);
-    }, retries, 350);
+
+      await page.evaluate(sel => {
+        const el = document.querySelector(sel);
+        if (!el) throw new Error(`No se encontró ${sel}`);
+      }, selector);
+
+      try {
+        await page.click(selector, { delay: 60 });
+      } catch (_) {
+        await page.$eval(selector, el => el.click());
+      }
+    }, 2, 500);
+
+    if (waitForStable) {
+      await Promise.race([
+        esperarPortalEstable(page, Math.max(timeout, 12000)).catch(() => null),
+        esperarCambioTabla(page, firmaAntes, Math.max(timeout, 12000)).catch(() => null),
+        sleep(1200)
+      ]);
+    }
 
     if (errorSelector) {
       const visible = await page.evaluate(sel => {
@@ -291,19 +414,12 @@ async function elementoClick(page, selector, options = {}) {
 
     if (waitForSelector) {
       await page.waitForSelector(waitForSelector, { timeout });
-    } else if (waitAfter > 0) {
-      await sleep(waitAfter);
     }
 
     return true;
   } catch (error) {
     if (failSilently) return false;
     if (error.code) throw error;
-
-    if (isRetriableError(error)) {
-      fail('E-In', `La página cambió durante la interacción con ${selector}.`);
-    }
-
     fail('E-In', `Error al hacer clic en ${selector}: ${error.message}`);
   }
 }
@@ -320,6 +436,7 @@ async function subirArchivo(page, selector, rutaArchivo, timeout = 10000) {
     }
 
     await inputFile.uploadFile(rutaArchivo);
+    await sleep(400);
     return true;
   } catch (error) {
     if (error.code) throw error;
@@ -335,12 +452,14 @@ async function validarArchivoCargado(page, selector, nombreEsperado) {
   return true;
 }
 
-async function escribirEnElemento(page, selector, texto, timeout = 10000, tiempoTotal = 1500) {
+async function escribirEnElemento(page, selector, texto, timeout = 10000, tiempoTotal = 1400) {
   try {
-    await page.waitForSelector(selector, { timeout });
+    await page.waitForSelector(selector, { timeout, visible: true });
 
     const longitudTexto = texto?.length || 0;
-    const delayEscritura = longitudTexto > 0 ? Math.max(20, Math.floor(tiempoTotal / longitudTexto)) : 0;
+    const delayEscritura = longitudTexto > 0
+      ? Math.max(15, Math.floor(tiempoTotal / longitudTexto))
+      : 0;
 
     await page.focus(selector);
     await page.evaluate(sel => {
@@ -349,6 +468,12 @@ async function escribirEnElemento(page, selector, texto, timeout = 10000, tiempo
     }, selector);
 
     await page.type(selector, texto, { delay: delayEscritura });
+
+    await page.waitForFunction(sel => {
+      const el = document.querySelector(sel);
+      return !!el && String(el.value || '').length > 0;
+    }, { timeout: 5000 }, selector);
+
     return true;
   } catch (error) {
     if (error.code) throw error;
@@ -361,10 +486,7 @@ async function obtenerTextoBody(page) {
     return await retry(async () => {
       return await page.evaluate(() => document.body?.innerText || '');
     }, 1, 300);
-  } catch (error) {
-    if (isRetriableError(error)) {
-      return '';
-    }
+  } catch (_) {
     return '';
   }
 }
@@ -424,8 +546,8 @@ function estaFormularioFielListo(estado) {
   );
 }
 
-async function clickAccesoFielRobusto(page, timeout = 10000) {
-  await page.waitForSelector('#buttonFiel', { timeout });
+async function clickAccesoFielRobusto(page, timeout = 12000) {
+  await page.waitForSelector('#buttonFiel', { timeout, visible: true });
   await scrollIntoView(page, '#buttonFiel');
 
   const estrategias = [
@@ -438,10 +560,7 @@ async function clickAccesoFielRobusto(page, timeout = 10000) {
     async () => {
       await page.evaluate(() => {
         const boton = document.querySelector('#buttonFiel');
-        if (!boton) {
-          throw new Error('No se encontró #buttonFiel');
-        }
-
+        if (!boton) throw new Error('No se encontró #buttonFiel');
         boton.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         boton.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
         boton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -454,16 +573,14 @@ async function clickAccesoFielRobusto(page, timeout = 10000) {
   for (let i = 0; i < estrategias.length; i++) {
     try {
       await estrategias[i]();
-      await sleep(1800 + (i * 400));
+      await Promise.race([
+        esperarPortalEstable(page, 8000).catch(() => null),
+        sleep(1800 + (i * 400))
+      ]);
 
       const estado = await obtenerEstadoAccesoFiel(page);
-      if (estaFormularioFielListo(estado)) {
-        return true;
-      }
-
-      if (!estaPantallaInicialFiel(estado)) {
-        return true;
-      }
+      if (estaFormularioFielListo(estado)) return true;
+      if (!estaPantallaInicialFiel(estado)) return true;
     } catch (error) {
       ultimoError = error;
       if (!isRetriableError(error) && i === estrategias.length - 1) {
@@ -479,7 +596,7 @@ async function clickAccesoFielRobusto(page, timeout = 10000) {
   return false;
 }
 
-async function esperarFormularioFiel(page, timeout = 20000, interval = 1000) {
+async function esperarFormularioFiel(page, timeout = 22000, interval = 900) {
   const inicio = Date.now();
 
   while (Date.now() - inicio < timeout) {
@@ -503,9 +620,7 @@ async function esperarFormularioFiel(page, timeout = 20000, interval = 1000) {
         }
       }
     } catch (error) {
-      if (!isRetriableError(error)) {
-        throw error;
-      }
+      if (!isRetriableError(error)) throw error;
     }
 
     await sleep(interval);
@@ -522,17 +637,17 @@ async function abrirAccesoFiel(page) {
     return true;
   }
 
-  await clickAccesoFielRobusto(page, 10000);
+  await clickAccesoFielRobusto(page);
 
-  let resultado = await esperarFormularioFiel(page, 12000, 900);
+  let resultado = await esperarFormularioFiel(page);
   if (resultado.listo) {
     return true;
   }
 
   if (estaPantallaInicialFiel(resultado.estado)) {
     await sleep(1200);
-    await clickAccesoFielRobusto(page, 10000);
-    resultado = await esperarFormularioFiel(page, 12000, 900);
+    await clickAccesoFielRobusto(page);
+    resultado = await esperarFormularioFiel(page);
 
     if (resultado.listo) {
       return true;
@@ -545,7 +660,7 @@ async function abrirAccesoFiel(page) {
   if (estaPantallaInicialFiel(estadoFinal)) {
     fail(
       'E-In',
-      `Se intentó seleccionar acceso con e.firma, pero el SAT siguió mostrando la pantalla inicial de acceso. ${bodyText ? `Respuesta visible: ${bodyText.slice(0, 300)}` : ''}`.trim()
+      `Se intentó seleccionar acceso con e.firma, pero el SAT siguió mostrando la pantalla inicial. ${bodyText ? `Respuesta visible: ${bodyText.slice(0, 300)}` : ''}`.trim()
     );
   }
 
@@ -557,10 +672,10 @@ async function abrirAccesoFiel(page) {
 
 async function validarFormularioFielListo(page, rutaCertLocal, rutaKeyLocal, expectedRfc) {
   const [tieneCer, tieneKey, tienePassword, tieneSubmit] = await Promise.all([
-    existeSelector(page, '#fileCertificate', 1500),
-    existeSelector(page, '#filePrivateKey', 1500),
-    existeSelector(page, '#privateKeyPassword', 1500),
-    existeSelector(page, '#submit', 1500)
+    existeSelector(page, '#fileCertificate', 2000),
+    existeSelector(page, '#filePrivateKey', 2000),
+    existeSelector(page, '#privateKeyPassword', 2000),
+    existeSelector(page, '#submit', 2000)
   ]);
 
   if (!tieneCer || !tieneKey || !tienePassword || !tieneSubmit) {
@@ -580,12 +695,12 @@ async function validarFormularioFielListo(page, rutaCertLocal, rutaKeyLocal, exp
   return true;
 }
 
-async function esperarResultadoLogin(page, timeout = 30000, interval = 1200) {
+async function esperarResultadoLogin(page, timeout = 35000, interval = 1000) {
   const inicio = Date.now();
 
   while (Date.now() - inicio < timeout) {
     try {
-      const entro = await existeSelector(page, '#ctl00_MainContent_UpnlBusqueda', 1000);
+      const entro = await existeSelector(page, '#ctl00_MainContent_UpnlBusqueda', 1200);
       if (entro) return true;
 
       const bodyText = await obtenerTextoBody(page);
@@ -598,9 +713,7 @@ async function esperarResultadoLogin(page, timeout = 30000, interval = 1200) {
         return true;
       }
     } catch (error) {
-      if (!isRetriableError(error)) {
-        throw error;
-      }
+      if (!isRetriableError(error)) throw error;
     }
 
     await sleep(interval);
@@ -612,19 +725,25 @@ async function esperarResultadoLogin(page, timeout = 30000, interval = 1200) {
 async function enviarLoginSAT(page) {
   await validarPasswordCapturado(page);
 
+  const firmaAntes = await obtenerFirmaTabla(page).catch(() => '');
+
   try {
-    await elementoClick(page, '#submit', {
-      timeout: 10000,
-      waitAfter: 1200
+    await clickSeguro(page, '#submit', {
+      timeout: 15000,
+      waitForStable: false
     });
   } catch (error) {
-    if (!isRetriableError(error)) {
-      throw error;
-    }
-    await sleep(1200);
+    if (!isRetriableError(error)) throw error;
+    await sleep(1500);
   }
 
-  const huboResultado = await esperarResultadoLogin(page, 30000);
+  await Promise.race([
+    esperarPortalEstable(page, 25000).catch(() => null),
+    esperarCambioTabla(page, firmaAntes, 25000).catch(() => null),
+    sleep(2000)
+  ]);
+
+  const huboResultado = await esperarResultadoLogin(page, 35000);
 
   await verificarErroresInternos(page);
   await verificarCredenciales(page);
@@ -649,14 +768,12 @@ async function enviarLoginSAT(page) {
 async function seleccionarOpcion(page, selector, valor, options = {}) {
   const {
     timeout = 10000,
-    waitAfter = 1200,
-    label = selector,
-    retries = 2
+    label = selector
   } = options;
 
   try {
     await retry(async () => {
-      await page.waitForSelector(selector, { timeout });
+      await page.waitForSelector(selector, { timeout, visible: true });
       await scrollIntoView(page, selector);
 
       const existeOpcion = await page.evaluate((sel, val) => {
@@ -672,13 +789,14 @@ async function seleccionarOpcion(page, selector, valor, options = {}) {
       await page.select(selector, valor);
 
       await page.evaluate(sel => {
-        const event = new Event('change', { bubbles: true });
         const el = document.querySelector(sel);
-        if (el) el.dispatchEvent(event);
+        if (!el) return;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
       }, selector);
-    }, retries, 350);
+    }, 2, 500);
 
-    await sleep(waitAfter);
+    await esperarPortalEstable(page, 15000).catch(() => {});
     return true;
   } catch (error) {
     if (error.code) throw error;
@@ -689,16 +807,34 @@ async function seleccionarOpcion(page, selector, valor, options = {}) {
   }
 }
 
+async function ejecutarBusqueda(page) {
+  const firmaAntes = await obtenerFirmaTabla(page);
+
+  await clickSeguro(page, '#ctl00_MainContent_BtnBusqueda', {
+    timeout: 15000,
+    waitForStable: false
+  });
+
+  await Promise.race([
+    esperarCambioTabla(page, firmaAntes, 25000),
+    esperarPortalEstable(page, 25000),
+    sleep(2500)
+  ]);
+
+  await verificarErroresInternos(page);
+  await verificarCredenciales(page);
+}
+
 async function seleccionarDia(page, selector, inicio, fin) {
   if (Number.isNaN(inicio) || Number.isNaN(fin) || inicio <= 0 || fin <= 0 || inicio > fin) {
     fail('E-In', `Rango de días inválido: ${inicio} - ${fin}`);
   }
 
-  await sleep(1500);
+  await esperarPortalEstable(page, 12000).catch(() => {});
 
   if (todoElMes) {
     const paginas = await obtenerNumeroPaginas(page);
-    if (paginas > limiteDePaginas) {
+    if (paginas > CONFIG.MAX_PAGINAS_SEGURAS) {
       resultados.isForDay = 1;
       await seleccionarDiasConPaginacion(page, selector, inicio, fin);
     } else {
@@ -712,40 +848,71 @@ async function seleccionarDia(page, selector, inicio, fin) {
 }
 
 async function obtenerNumeroPaginas(page) {
-  const paginas = await page.$$('li.pg-normal a');
-  return paginas.length;
+  try {
+    const visibles = await page.$$eval('li.pg-normal a', els =>
+      els
+        .map(el => {
+          const text = (el.textContent || '').trim();
+          const visible = !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+          return { text, visible };
+        })
+        .filter(x => x.visible && /^\d+$/.test(x.text))
+    );
+
+    const nums = visibles.map(v => parseInt(v.text, 10)).filter(n => !Number.isNaN(n));
+    return nums.length ? Math.max(...nums) - 1 : 0;
+  } catch (_) {
+    return 0;
+  }
 }
 
-async function clickPaginacionPorIndice(page, index, timeout = 8000) {
+async function obtenerPaginasVisibles(page) {
+  return await page.$$eval('li.pg-normal a', els =>
+    els
+      .map(el => {
+        const text = (el.textContent || '').trim();
+        const visible = !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+        return { text, visible };
+      })
+      .filter(x => x.visible)
+  ).catch(() => []);
+}
+
+async function clickPaginacionPorNumero(page, numeroPagina, timeout = 12000) {
+  const objetivo = String(numeroPagina);
+
   try {
+    const firmaAntes = await obtenerFirmaTabla(page);
+
     await retry(async () => {
       await page.waitForSelector('li.pg-normal a', { timeout });
 
-      const total = await page.$$eval('li.pg-normal a', els => els.length);
-      if (index >= total) {
-        fail('E-In', `Índice de paginación inválido: ${index}`);
-      }
-
-      const clicked = await page.evaluate(i => {
-        const paginas = Array.from(document.querySelectorAll('li.pg-normal a'));
-        const el = paginas[i];
-        if (!el) return false;
-        el.click();
+      const clicked = await page.evaluate(target => {
+        const links = Array.from(document.querySelectorAll('li.pg-normal a'));
+        const link = links.find(a => (a.textContent || '').trim() === target);
+        if (!link) return false;
+        link.click();
         return true;
-      }, index);
+      }, objetivo);
 
       if (!clicked) {
-        throw new Error(`No fue posible clicar paginación ${index}`);
+        throw new Error(`No fue posible clicar la página ${objetivo}`);
       }
-    }, 2, 400);
+    }, 2, 600);
 
-    await sleep(1500);
+    await Promise.race([
+      esperarCambioTabla(page, firmaAntes, 25000),
+      esperarPortalEstable(page, 25000),
+      sleep(2000)
+    ]);
+
+    return true;
   } catch (error) {
     if (error.code) throw error;
     if (isRetriableError(error)) {
-      fail('E-In', `La paginación cambió durante la navegación en el índice ${index}.`);
+      fail('E-In', `La paginación cambió durante la navegación a la página ${objetivo}.`);
     }
-    fail('E-In', `Error en paginación ${index}: ${error.message}`);
+    fail('E-In', `Error en paginación ${objetivo}: ${error.message}`);
   }
 }
 
@@ -754,35 +921,33 @@ async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
     const valor = String(actual).padStart(2, '0');
 
     await seleccionarOpcion(page, selector, valor, {
-      timeout: 10000,
-      label: 'Día',
-      waitAfter: 1000
+      timeout: 15000,
+      label: 'Día'
     });
 
-    await elementoClick(page, '#ctl00_MainContent_BtnBusqueda', {
-      timeout: 10000,
-      waitAfter: 1800
-    });
+    await ejecutarBusqueda(page);
 
     resultados.diaOrPag = actual;
 
     await buscarBotonesDeDescarga(
       page,
-      `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}`
+      `fecha: ${actual}/${selectedMonth}/${selectedYear}, página 1`
     );
     logResultado();
 
-    let paginaActual = 0;
+    let paginaActual = 2;
 
     while (true) {
-      const totalPaginas = await page.$$eval('li.pg-normal a', els => els.length).catch(() => 0);
-      if (paginaActual >= totalPaginas) break;
+      const paginas = await obtenerPaginasVisibles(page);
+      const existePagina = paginas.some(p => p.text === String(paginaActual));
 
-      await clickPaginacionPorIndice(page, paginaActual);
+      if (!existePagina) break;
+
+      await clickPaginacionPorNumero(page, paginaActual);
 
       await buscarBotonesDeDescarga(
         page,
-        `fecha: ${actual}/${selectedMonth.padStart(2, '0')}/${selectedYear}, página ${paginaActual + 2}`
+        `fecha: ${actual}/${selectedMonth}/${selectedYear}, página ${paginaActual}`
       );
       logResultado();
 
@@ -792,116 +957,143 @@ async function seleccionarDiasConPaginacion(page, selector, inicio, fin) {
 }
 
 async function seleccionarDiasSinPaginacion(page) {
-  const numPaginas = await page.$$eval('li.pg-normal a', els => els.length).catch(() => 0);
+  const numPaginas = await obtenerNumeroPaginas(page);
   resultados.totalPag = numPaginas;
 
+  resultados.diaOrPag = 1;
   await buscarBotonesDeDescarga(page, `Página 1 de ${numPaginas + 1}`);
   logResultado();
 
-  for (let actual = 0; actual < numPaginas; actual++) {
-    resultados.diaOrPag = actual + 1;
+  for (let actual = 2; actual <= numPaginas + 1; actual++) {
+    resultados.diaOrPag = actual;
 
-    await clickPaginacionPorIndice(page, actual);
-
-    await buscarBotonesDeDescarga(page, `Página ${actual + 2} de ${numPaginas + 1}`);
+    await clickPaginacionPorNumero(page, actual);
+    await buscarBotonesDeDescarga(page, `Página ${actual} de ${numPaginas + 1}`);
     logResultado();
   }
 }
 
 async function obtenerFilasDescargables(page) {
-  return await page.$$eval('tr:not(tr tr)', filas => {
+  return await page.$$eval('tr', filas => {
     const resultado = [];
 
-    filas.forEach((fila, index) => {
+    filas.forEach(fila => {
       const style = fila.getAttribute('style') || '';
       if (style.includes('display: none')) return;
 
-      const textos = Array.from(fila.querySelectorAll('td')).map(td => (td.innerText || '').trim());
+      const celdas = Array.from(fila.querySelectorAll(':scope > td'));
+      if (!celdas.length) return;
+
+      const textos = celdas.map(td => (td.innerText || '').trim());
       const contienePalabraProhibida = textos.some(texto =>
         texto.includes('Nómina') || texto.includes('Traslado')
       );
-
       if (contienePalabraProhibida) return;
 
       const boton = fila.querySelector('span#BtnDescarga');
-      if (boton) {
-        resultado.push(index);
-      }
+      if (!boton) return;
+
+      const key = textos.join(' | ').replace(/\s+/g, ' ').trim();
+      if (!key) return;
+
+      resultado.push({
+        key,
+        preview: key.slice(0, 220)
+      });
     });
 
     return resultado;
   });
 }
 
-async function clickBotonDescargaPorFila(page, filaIndex, timeout = 8000) {
+async function clickBotonDescargaPorClave(page, filaKey, timeout = 10000) {
   try {
     await retry(async () => {
-      await page.waitForSelector('tr:not(tr tr)', { timeout });
+      await page.waitForSelector('tr', { timeout });
 
-      const clicked = await page.evaluate(index => {
-        const filas = Array.from(document.querySelectorAll('tr:not(tr tr)'));
-        const fila = filas[index];
-        if (!fila) return false;
+      const clicked = await page.evaluate(key => {
+        const filas = Array.from(document.querySelectorAll('tr'));
 
-        const style = fila.getAttribute('style') || '';
-        if (style.includes('display: none')) return false;
+        for (const fila of filas) {
+          const style = fila.getAttribute('style') || '';
+          if (style.includes('display: none')) continue;
 
-        const boton = fila.querySelector('span#BtnDescarga');
-        if (!boton) return false;
+          const celdas = Array.from(fila.querySelectorAll(':scope > td'));
+          if (!celdas.length) continue;
 
-        boton.click();
-        return true;
-      }, filaIndex);
+          const textos = celdas.map(td => (td.innerText || '').trim());
+          const actualKey = textos.join(' | ').replace(/\s+/g, ' ').trim();
+
+          if (actualKey !== key) continue;
+
+          const boton = fila.querySelector('span#BtnDescarga');
+          if (!boton) return false;
+
+          boton.click();
+          return true;
+        }
+
+        return false;
+      }, filaKey);
 
       if (!clicked) {
-        throw new Error(`No se pudo clicar botón de descarga en fila ${filaIndex}`);
+        throw new Error(`No se pudo localizar nuevamente la fila para descargar.`);
       }
-    }, 2, 400);
+    }, 2, 500);
 
-    await sleep(800);
+    await sleep(700);
   } catch (error) {
     if (error.code) throw error;
     if (isRetriableError(error)) {
-      fail('E-In', `La tabla cambió mientras se intentaba descargar la fila ${filaIndex}.`);
+      fail('E-In', 'La tabla cambió mientras se intentaba descargar un XML.');
     }
-    fail('E-In', `Error al descargar la fila ${filaIndex}: ${error.message}`);
+    fail('E-In', `Error al descargar una fila: ${error.message}`);
   }
 }
 
 async function buscarBotonesDeDescarga(page, contexto = '') {
   const filasDescargables = await obtenerFilasDescargables(page);
 
-  for (const filaIndex of filasDescargables) {
+  for (const fila of filasDescargables) {
     const snapshotAntes = obtenerSnapshotArchivos(downloadPath);
 
     try {
-      await clickBotonDescargaPorFila(page, filaIndex);
+      await clickBotonDescargaPorClave(page, fila.key);
     } catch (error) {
       if (isRetriableError(error)) {
-        await sleep(500);
-        await clickBotonDescargaPorFila(page, filaIndex);
+        await sleep(600);
+        await clickBotonDescargaPorClave(page, fila.key);
       } else {
         throw error;
       }
     }
 
-    //await sleep(1200);
-
     await verificarLimiteDescargasSAT(page);
 
-    const descargado = await esperarDescarga(downloadPath, snapshotAntes, 90000, 700);
+    const descargado = await esperarDescarga(downloadPath, snapshotAntes, CONFIG.DOWNLOAD_TIMEOUT, 700);
     if (!descargado) {
-      fail('E-In', `No se detectó descarga completada en ${contexto}`);
+      fail('E-In', `No se detectó descarga completada en ${contexto}. Fila: ${fila.preview}`);
     }
 
     resultados.descargados++;
-    await sleep(400);
+    await sleep(300);
   }
 }
 
 function obtenerSnapshotArchivos(dir) {
   if (!fs.existsSync(dir)) return new Set();
-  return new Set(fs.readdirSync(dir));
+
+  const listado = fs.readdirSync(dir).map(name => {
+    const fullPath = path.join(dir, name);
+    try {
+      const stat = fs.statSync(fullPath);
+      return `${name}|${stat.size}|${stat.mtimeMs}`;
+    } catch (_) {
+      return `${name}|0|0`;
+    }
+  });
+
+  return new Set(listado);
 }
 
 function obtenerEstadoArchivos(dir) {
@@ -910,16 +1102,19 @@ function obtenerEstadoArchivos(dir) {
   return fs.readdirSync(dir).map(name => {
     const fullPath = path.join(dir, name);
     let size = 0;
+    let mtimeMs = 0;
 
     try {
-      size = fs.statSync(fullPath).size;
+      const stat = fs.statSync(fullPath);
+      size = stat.size;
+      mtimeMs = stat.mtimeMs;
     } catch (_) {}
 
-    return { name, size };
+    return { name, size, mtimeMs };
   });
 }
 
-async function esperarDescarga(downloadDir, snapshotAntes = new Set(), timeout = 90000, interval = 700) {
+async function esperarDescarga(downloadDir, snapshotAntes = new Set(), timeout = CONFIG.DOWNLOAD_TIMEOUT, interval = 700) {
   const inicio = Date.now();
   let ultimoArchivoDetectado = null;
   let ultimoTamanoDetectado = -1;
@@ -927,17 +1122,26 @@ async function esperarDescarga(downloadDir, snapshotAntes = new Set(), timeout =
 
   while (Date.now() - inicio < timeout) {
     const archivos = obtenerEstadoArchivos(downloadDir);
-    const nombres = archivos.map(a => a.name);
 
-    const nuevos = archivos.filter(a => !snapshotAntes.has(a.name));
-    const crdownloads = nombres.filter(name => name.endsWith('.crdownload'));
+    const nuevos = archivos.filter(a => {
+      const key = `${a.name}|${a.size}|${a.mtimeMs}`;
+      return !snapshotAntes.has(key);
+    });
 
+    const crdownloads = nuevos.filter(a => a.name.endsWith('.crdownload'));
     const candidatos = nuevos.filter(a => !a.name.endsWith('.crdownload'));
 
     if (candidatos.length > 0) {
-      const candidato = candidatos.sort((a, b) => b.size - a.size)[0];
+      const candidato = candidatos.sort((a, b) => {
+        if (b.mtimeMs !== a.mtimeMs) return b.mtimeMs - a.mtimeMs;
+        return b.size - a.size;
+      })[0];
 
-      if (ultimoArchivoDetectado === candidato.name && ultimoTamanoDetectado === candidato.size && candidato.size > 0) {
+      if (
+        ultimoArchivoDetectado === candidato.name &&
+        ultimoTamanoDetectado === candidato.size &&
+        candidato.size > 0
+      ) {
         estabilidad++;
       } else {
         ultimoArchivoDetectado = candidato.name;
@@ -945,7 +1149,7 @@ async function esperarDescarga(downloadDir, snapshotAntes = new Set(), timeout =
         estabilidad = 1;
       }
 
-      if (estabilidad >= 2) {
+      if (estabilidad >= 4) {
         return candidato.name;
       }
     }
@@ -978,7 +1182,7 @@ async function comprobarRFC(page, selector, expectedRfc, timeout = 10000) {
 }
 
 async function verificarErroresInternos(page) {
-  await sleep(1000);
+  await sleep(500);
 
   const mensaje = await page.evaluate(() => {
     const bodyText = document.body?.innerText || '';
@@ -1008,7 +1212,7 @@ async function verificarBloqueoSesion(page) {
   }
 }
 
-async function verificarLimiteDescargasSAT(page, timeout = 4000, interval = 500) {
+async function verificarLimiteDescargasSAT(page, timeout = 5000, interval = 500) {
   const inicio = Date.now();
 
   while (Date.now() - inicio < timeout) {
@@ -1019,7 +1223,6 @@ async function verificarLimiteDescargasSAT(page, timeout = 4000, interval = 500)
         .find(texto =>
           texto.includes('Ya no puedes descargar más documentos') ||
           texto.includes('únicamente se permite descargar un máximo de 2,000') ||
-          texto.includes('Ya no puedes descargar más documentos') ||
           texto.includes('máximo de 2,000') ||
           texto.includes('maximo de 2,000') ||
           texto.includes('máximo de 2000') ||
@@ -1031,7 +1234,7 @@ async function verificarLimiteDescargasSAT(page, timeout = 4000, interval = 500)
       fail('E-Desc', mensajeLimite);
     }
 
-    await new Promise(resolve => setTimeout(resolve, interval));
+    await sleep(interval);
   }
 }
 
