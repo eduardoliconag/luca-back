@@ -353,7 +353,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
         Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_PORCENTAJE);
-        Integer descarga = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_DESCARGADOS) :
+        boolean descarga = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_DESCARGADOS) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(DATOSCFDIXML_TOTAL);
         Integer dia = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_UBICACION) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_UBICACION);
@@ -361,7 +361,6 @@ public class ConexionSATImpl implements ConexionSAT{
                 (String) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_ERROR);
 
         if(avance == null) avance = 0;
-        if(descarga == null) descarga = true;
         if(dia == null) dia = 1;
 
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, CADENA_PORCENTAJE, avance, isDescarga ? CADENA_DESCARGADOS :
