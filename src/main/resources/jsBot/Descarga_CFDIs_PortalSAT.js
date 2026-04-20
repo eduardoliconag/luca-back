@@ -265,15 +265,15 @@ async function abrirPagina(page, url = paginaPrincipal) {
       });
 
       await page.waitForSelector('#buttonFiel', {
-        timeout: 30000,
+        timeout: 15000,
         visible: true
       });
 
-      await esperarPortalEstable(page, 15000).catch(() => {});
+      await esperarPortalEstableLigero(page, 5000).catch(() => {});
       return true;
     } catch (error) {
       ultimoError = error;
-      if (intento < 3) await sleep(1500 * intento);
+      if (intento < 3) await sleep(1000 * intento);
     }
   }
 
@@ -293,7 +293,7 @@ async function scrollIntoView(page, selector) {
   }
 }
 
-async function esperarPortalEstable(page, timeout = 30000) {
+async function esperarPortalEstableLigero(page, timeout = 8000) {
   await page.waitForFunction(() => {
     const ready = ['interactive', 'complete'].includes(document.readyState);
 
@@ -304,21 +304,34 @@ async function esperarPortalEstable(page, timeout = 30000) {
       }
     } catch (_) {}
 
-    const overlays = Array.from(document.querySelectorAll('div, span, section'))
-      .some(el => {
-        const style = window.getComputedStyle(el);
-        const visible = style.display !== 'none' && style.visibility !== 'hidden';
-        const text = (el.innerText || '').trim().toLowerCase();
-        if (!visible) return false;
-        return (
-          text.includes('cargando') ||
-          text.includes('procesando') ||
-          text.includes('espere') ||
-          text.includes('por favor espere')
-        );
-      });
+    return ready && aspNetIdle;
+  }, {
+    timeout,
+    polling: 250
+  });
+}
 
-    return ready && aspNetIdle && !overlays;
+async function esperarPortalEstablePesado(page, timeout = 30000) {
+  await page.waitForFunction(() => {
+    const ready = ['interactive', 'complete'].includes(document.readyState);
+
+    let aspNetIdle = true;
+    try {
+      if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+        aspNetIdle = !Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack();
+      }
+    } catch (_) {}
+
+    const overlaySelectors = ['#updateProgress', '.blockUI', '.loading', '.spinner'];
+
+    const hayOverlay = overlaySelectors.some(sel => {
+      const el = document.querySelector(sel);
+      if (!el) return false;
+      const style = window.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden';
+    });
+
+    return ready && aspNetIdle && !hayOverlay;
   }, {
     timeout,
     polling: 300
@@ -391,7 +404,7 @@ async function clickSeguro(page, selector, options = {}) {
 
     if (waitForStable) {
       await Promise.race([
-        esperarPortalEstable(page, Math.max(timeout, 12000)).catch(() => null),
+        esperarPortalEstablePesado(page, Math.max(timeout, 12000)).catch(() => null),
         esperarCambioTabla(page, firmaAntes, Math.max(timeout, 12000)).catch(() => null),
         sleep(1200)
       ]);
@@ -498,9 +511,9 @@ async function validarPasswordCapturado(page, selector = '#privateKeyPassword') 
   }
 }
 
-async function obtenerEstadoAccesoFiel(page) {
-  return await page.evaluate(() => {
-    const bodyText = document.body?.innerText || '';
+async function obtenerEstadoAccesoFiel(page, includeBodyText = false) {
+  return await page.evaluate((includeBodyText) => {
+    const bodyText = includeBodyText ? (document.body?.innerText || '') : '';
 
     const hasButtonFiel = !!document.querySelector('#buttonFiel');
     const hasLoginForm = !!document.querySelector('#IDPLogin');
@@ -523,7 +536,7 @@ async function obtenerEstadoAccesoFiel(page) {
       hasFielSubmit,
       bodyText
     };
-  });
+  }, includeBodyText);
 }
 
 function estaPantallaInicialFiel(estado) {
@@ -546,13 +559,13 @@ function estaFormularioFielListo(estado) {
   );
 }
 
-async function clickAccesoFielRobusto(page, timeout = 12000) {
+async function clickAccesoFielRobusto(page, timeout = 10000) {
   await page.waitForSelector('#buttonFiel', { timeout, visible: true });
   await scrollIntoView(page, '#buttonFiel');
 
   const estrategias = [
     async () => {
-      await page.click('#buttonFiel', { delay: 80 });
+      await page.click('#buttonFiel', { delay: 30 });
     },
     async () => {
       await page.$eval('#buttonFiel', el => el.click());
@@ -573,12 +586,14 @@ async function clickAccesoFielRobusto(page, timeout = 12000) {
   for (let i = 0; i < estrategias.length; i++) {
     try {
       await estrategias[i]();
+
       await Promise.race([
-        esperarPortalEstable(page, 8000).catch(() => null),
-        sleep(1800 + (i * 400))
+        esperarPortalEstableLigero(page, 3500).catch(() => null),
+        sleep(900 + (i * 250))
       ]);
 
-      const estado = await obtenerEstadoAccesoFiel(page);
+      const estado = await obtenerEstadoAccesoFiel(page, false);
+
       if (estaFormularioFielListo(estado)) return true;
       if (!estaPantallaInicialFiel(estado)) return true;
     } catch (error) {
@@ -596,28 +611,23 @@ async function clickAccesoFielRobusto(page, timeout = 12000) {
   return false;
 }
 
-async function esperarFormularioFiel(page, timeout = 22000, interval = 900) {
+async function esperarFormularioFiel(page, timeout = 12000, interval = 400) {
   const inicio = Date.now();
 
   while (Date.now() - inicio < timeout) {
     try {
-      const estado = await obtenerEstadoAccesoFiel(page);
+      const listo = await page.evaluate(() => {
+        return !!(
+          document.querySelector('#privateKeyPassword') &&
+          document.querySelector('#fileCertificate') &&
+          document.querySelector('#filePrivateKey') &&
+          document.querySelector('#submit')
+        );
+      });
 
-      if (estaFormularioFielListo(estado)) {
+      if (listo) {
+        const estado = await obtenerEstadoAccesoFiel(page, false).catch(() => ({}));
         return { listo: true, estado };
-      }
-
-      const bodyText = estado.bodyText || '';
-      if (
-        bodyText.includes('Certificado') ||
-        bodyText.includes('Clave privada') ||
-        bodyText.includes('private key')
-      ) {
-        const tienePassword = await existeSelector(page, '#privateKeyPassword', 1200);
-        if (tienePassword) {
-          const estadoFinal = await obtenerEstadoAccesoFiel(page);
-          return { listo: true, estado: estadoFinal };
-        }
       }
     } catch (error) {
       if (!isRetriableError(error)) throw error;
@@ -626,12 +636,12 @@ async function esperarFormularioFiel(page, timeout = 22000, interval = 900) {
     await sleep(interval);
   }
 
-  const estadoFinal = await obtenerEstadoAccesoFiel(page).catch(() => ({ bodyText: '' }));
+  const estadoFinal = await obtenerEstadoAccesoFiel(page, true).catch(() => ({ bodyText: '' }));
   return { listo: false, estado: estadoFinal };
 }
 
 async function abrirAccesoFiel(page) {
-  const estadoAntes = await obtenerEstadoAccesoFiel(page).catch(() => ({ bodyText: '' }));
+  const estadoAntes = await obtenerEstadoAccesoFiel(page, false).catch(() => ({ bodyText: '' }));
 
   if (estaFormularioFielListo(estadoAntes)) {
     return true;
@@ -645,7 +655,7 @@ async function abrirAccesoFiel(page) {
   }
 
   if (estaPantallaInicialFiel(resultado.estado)) {
-    await sleep(1200);
+    await sleep(700);
     await clickAccesoFielRobusto(page);
     resultado = await esperarFormularioFiel(page);
 
@@ -654,7 +664,7 @@ async function abrirAccesoFiel(page) {
     }
   }
 
-  const estadoFinal = resultado.estado || await obtenerEstadoAccesoFiel(page).catch(() => ({ bodyText: '' }));
+  const estadoFinal = resultado.estado || await obtenerEstadoAccesoFiel(page, true).catch(() => ({ bodyText: '' }));
   const bodyText = (estadoFinal.bodyText || '').replace(/\s+/g, ' ').trim();
 
   if (estaPantallaInicialFiel(estadoFinal)) {
@@ -695,12 +705,12 @@ async function validarFormularioFielListo(page, rutaCertLocal, rutaKeyLocal, exp
   return true;
 }
 
-async function esperarResultadoLogin(page, timeout = 35000, interval = 1000) {
+async function esperarResultadoLogin(page, timeout = 25000, interval = 800) {
   const inicio = Date.now();
 
   while (Date.now() - inicio < timeout) {
     try {
-      const entro = await existeSelector(page, '#ctl00_MainContent_UpnlBusqueda', 1200);
+      const entro = await existeSelector(page, '#ctl00_MainContent_UpnlBusqueda', 1000);
       if (entro) return true;
 
       const bodyText = await obtenerTextoBody(page);
@@ -729,21 +739,21 @@ async function enviarLoginSAT(page) {
 
   try {
     await clickSeguro(page, '#submit', {
-      timeout: 15000,
+      timeout: 12000,
       waitForStable: false
     });
   } catch (error) {
     if (!isRetriableError(error)) throw error;
-    await sleep(1500);
+    await sleep(1000);
   }
 
   await Promise.race([
-    esperarPortalEstable(page, 25000).catch(() => null),
-    esperarCambioTabla(page, firmaAntes, 25000).catch(() => null),
-    sleep(2000)
+    esperarPortalEstableLigero(page, 7000).catch(() => null),
+    esperarCambioTabla(page, firmaAntes, 12000).catch(() => null),
+    sleep(1200)
   ]);
 
-  const huboResultado = await esperarResultadoLogin(page, 35000);
+  const huboResultado = await esperarResultadoLogin(page, 25000);
 
   await verificarErroresInternos(page);
   await verificarCredenciales(page);
@@ -796,7 +806,7 @@ async function seleccionarOpcion(page, selector, valor, options = {}) {
       }, selector);
     }, 2, 500);
 
-    await esperarPortalEstable(page, 15000).catch(() => {});
+    await esperarPortalEstablePesado(page, 15000).catch(() => {});
     return true;
   } catch (error) {
     if (error.code) throw error;
@@ -817,7 +827,7 @@ async function ejecutarBusqueda(page) {
 
   await Promise.race([
     esperarCambioTabla(page, firmaAntes, 25000),
-    esperarPortalEstable(page, 25000),
+    esperarPortalEstablePesado(page, 25000),
     sleep(2500)
   ]);
 
@@ -830,7 +840,7 @@ async function seleccionarDia(page, selector, inicio, fin) {
     fail('E-In', `Rango de días inválido: ${inicio} - ${fin}`);
   }
 
-  await esperarPortalEstable(page, 12000).catch(() => {});
+  await esperarPortalEstablePesado(page, 12000).catch(() => {});
 
   if (todoElMes) {
     const paginas = await obtenerNumeroPaginas(page);
@@ -902,7 +912,7 @@ async function clickPaginacionPorNumero(page, numeroPagina, timeout = 12000) {
 
     await Promise.race([
       esperarCambioTabla(page, firmaAntes, 25000),
-      esperarPortalEstable(page, 25000),
+      esperarPortalEstablePesado(page, 25000),
       sleep(2000)
     ]);
 
@@ -1037,7 +1047,7 @@ async function clickBotonDescargaPorClave(page, filaKey, timeout = 10000) {
       }, filaKey);
 
       if (!clicked) {
-        throw new Error(`No se pudo localizar nuevamente la fila para descargar.`);
+        throw new Error('No se pudo localizar nuevamente la fila para descargar.');
       }
     }, 2, 500);
 
