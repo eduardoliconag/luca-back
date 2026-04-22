@@ -47,6 +47,7 @@ WORKDIR $APP_HOME
 
 # Instalar Java y Chromium en runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    maven \
     openjdk-17-jre-headless \
     chromium \
     fonts-liberation \
