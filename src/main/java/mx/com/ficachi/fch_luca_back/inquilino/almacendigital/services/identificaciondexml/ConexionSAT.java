@@ -3,8 +3,10 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.SolicitudCrearBotDTO;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -18,7 +20,7 @@ public interface ConexionSAT {
 //
 //    Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception;
 
-    Map<String, Object> validacionesBot();
+    Map<String, Object> validacionesBot(boolean isZIP);
 
     Map<String, Object> botPortalSAT(String rutaCert, String rutaKey, SolicitudCrearBotDTO solicitud);
 
@@ -30,7 +32,7 @@ public interface ConexionSAT {
 
     Map<String, Object> existeMensajeErrorBot(String month,  String year);
 
-    Map<String, Object> existeResultado();
+    Map<String, Object> existeResultado(boolean resultsByEndProcess);
 
     Map<String, Object> eliminarResultados();
 
@@ -39,4 +41,8 @@ public interface ConexionSAT {
     Map<String, Object> detenerHiloPorId();
 
     Map<String, Object> obtenerResultadosHilos();
+
+    byte[] downloadCFDIS(List<File> cfdis);
+
+    List<File> obtenerArchivosDesdeCarpeta(File carpeta);
 }

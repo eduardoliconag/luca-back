@@ -106,11 +106,7 @@ public class CFDIServiceImpl implements CFDIService{
             try {
                 sessionServ.registerBot(rfc, botId, month, year);
                 procesarArchivos(archivosTemporales, solicitud, archivosProcesados,
-                                    archivosValidos, archivosInvalidos, key, botId);
-                cfdiGuardadoServ.guardarCFDIsProcesados(archivosProcesados, archivosValidos,
-                                            botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
-                cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
-                ConexionSATImpl.setResultado(key, body);
+                                    archivosValidos, archivosInvalidos, key, botId, idUsuario, year, month, body);
 
             } catch (Exception e) {
                 String mensajeDeError = e.getMessage();
@@ -130,8 +126,8 @@ public class CFDIServiceImpl implements CFDIService{
 
 
                 if (Thread.currentThread().isInterrupted()) {
-                    ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                            botId, MENSAJE_ERROR_BOT));
+//                    ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                            botId, MENSAJE_ERROR_BOT));
                 }
                 TenantContext.clear();
             }
@@ -153,7 +149,8 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private void procesarArchivos(List<File> archivosTemporales, SolicitudCrearBotDTO solicitud,
                                   List<CFDIProcesado> archivosProcesados, List<String> archivosValidos,
-                                  List<String> archivosInvalidos, String key, String botId) throws IOException {
+                                  List<String> archivosInvalidos, String key, String botId, Long idUsuario,
+                                  String year, String month, Map<String, Object> body) throws IOException {
         int total = archivosTemporales.size();
         Set<String> uuidsProcesados = new HashSet<>();
 
@@ -170,11 +167,17 @@ public class CFDIServiceImpl implements CFDIService{
 
             if (deteccionDeInterrupcionDeHilo(key, botId)) return;
 
+            cfdiGuardadoServ.guardarCFDIsProcesados(procesado, archivosValidos,
+                    botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
             sessionServ.registerBot(solicitud.getRfc(), botId, solicitud.getMonth(), solicitud.getYear());
-            int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 90);
+
+            int porcentaje = Generar.calcularPorcentajeRango(i + 1, total, 1, 100);
             logger.log(Level.INFO, "Ubicacion: {0}", i + 1);
             logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
+
+            cargarResultadoFinal(body, procesado, archivosValidos, archivosInvalidos, botId, year, month);
+            ConexionSATImpl.setResultado(key, body);
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {
@@ -194,14 +197,14 @@ public class CFDIServiceImpl implements CFDIService{
      * @param year Año seleccionado por el solicitante.
      * @param month Mes seleccionado por el solicitante.
      */
-    private void cargarResultadoFinal(Map<String, Object> body, List<String> archivosValidos,
+    private void cargarResultadoFinal(Map<String, Object> body, CFDIProcesado procesado, List<String> archivosValidos,
                                       List<String> archivosInvalidos, String botId,
                                       String year, String month) {
 
 
 
 
-        comprobarArchivosInvalidos(archivosInvalidos, archivosValidos);
+        comprobarArchivosInvalidos(procesado, archivosInvalidos, archivosValidos);
 
 
 
@@ -217,32 +220,32 @@ public class CFDIServiceImpl implements CFDIService{
     }
 
 
-    private void comprobarArchivosInvalidos(List<String> archivosInvalidos, List<String> archivosValidos) {
+    private void comprobarArchivosInvalidos(CFDIProcesado procesado, List<String> archivosInvalidos, List<String> archivosValidos) {
         List<String> archivosConErrores = new ArrayList<>();
         for (String archivoInvalido : archivosInvalidos) {
             //Si el archivo ya se encuentra cargado en el almacen Digital
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE)){
+            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EXISTENTE) && !archivosConErrores.contains(archivoInvalido)) {
                 archivosConErrores.add(archivoInvalido);
 
                 continue;
             }
             // El RFC Receptor del XML no correspondiente con el de la Empresa.
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR)){
+            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_RECEPTOR) && !archivosConErrores.contains(archivoInvalido)){
                 archivosConErrores.add(archivoInvalido);
                 continue;
             }
             // La versión del XML es diferente a la actual.
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION)){
+            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_VERSION) && !archivosConErrores.contains(archivoInvalido)){
                 archivosConErrores.add(archivoInvalido);
                 continue;
             }
             //No coincide con el periodo solicitado
-            if (archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO)){
+            if (archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO) && !archivosConErrores.contains(archivoInvalido)){
                 archivosConErrores.add(archivoInvalido);
                 continue;
             }
             //No coincide con el periodo solicitado
-            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO)){
+            if(archivoInvalido.contains(MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO) && !archivosConErrores.contains(archivoInvalido)){
                 archivosConErrores.add(archivoInvalido);
                 continue;
             }
@@ -292,8 +295,8 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private boolean deteccionDeInterrupcionDeHilo(String key, String botId) {
         if (Thread.currentThread().isInterrupted()) {
-            ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-                    botId, MENSAJE_ERROR_BOT));
+//            ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
+//                    botId, MENSAJE_ERROR_BOT));
             return true;
         }
         return false;

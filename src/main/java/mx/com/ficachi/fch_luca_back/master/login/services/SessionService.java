@@ -81,7 +81,7 @@ public class SessionService {
      * Tiempo limite en minutos de vida de un bot desde su ultima interacción registrada, se usa para que en caso de
      * que falle la comunicación con el bot este tenga un limite de tiempo antes de destruirse en automatico.
      */
-    public static final long BOT_TIMEOUT = 2;
+    public static final long BOT_TIMEOUT = 10;
 
     public static final long TIME_FOR_NEW_ZH = 600;
 
@@ -158,7 +158,12 @@ public class SessionService {
      * @param rfc RFC del propietario del bot a validar.
      */
     public boolean isBotLoggedIn(String rfc) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+        Set<String> keys = redisTemplate.keys(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+        return keys != null && !keys.isEmpty();
+    }
+
+    public boolean isBotLoggedInCurrentUser(String rfc) {
+        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser());
     }
 
     /**
@@ -268,7 +273,7 @@ public class SessionService {
     public void registerBot(String rfc, String id, String month, String year) {
         String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, id, month, year);
 
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT, armado,
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser(), armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
     }
 
@@ -279,8 +284,8 @@ public class SessionService {
      * @param ubicacion En que día se encuentra el bot.
      * @param descargados Número de CFDIs descargados hasta el momento.
      */
-    public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, String id) {
-        String armado = String.format(CONCATENACIONCONARROBA_3_VALORES, porcentaje, ubicacion, descargados);
+    public void registerDescargaBot(int porcentaje, int ubicacion, int descargados, int diaLimite, String id, String error) {
+        String armado = String.format(CONCATENACIONCONARROBA_5_VALORES, porcentaje, ubicacion, descargados, diaLimite, error);
 
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + id + DESCARGA, armado,
                 BOT_TIMEOUT, TimeUnit.MINUTES);
@@ -534,7 +539,11 @@ public class SessionService {
     public void eliminarRegistrosBot(String rfc, String idBot) {
         String id = idBot != null ? idBot : getInfoBot(rfc).get(CADENA_IDBOT).toString();
 
-        redisTemplate.delete(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT);
+        Set<String> keys = redisTemplate.keys(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":*");
+
+        if(keys != null && !keys.isEmpty())
+            redisTemplate.delete(keys);
+
         redisTemplate.delete(USER_SESSION_PREFIX + id + SUBIDA);
         redisTemplate.delete(USER_SESSION_PREFIX + id + DESCARGA);
     }
@@ -580,7 +589,7 @@ public class SessionService {
     }
 
     public Map<String, Object> getInfoBot(String rfc) {
-        String key = USER_SESSION_PREFIX + rfc.toUpperCase() + BOT;
+        String key = USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser();
         Object value = redisTemplate.opsForValue().get(key);
 
         Map<String, Object> resultado = new HashMap<>();
@@ -634,11 +643,18 @@ public class SessionService {
         if (value != null) {
             String[] partes = value.toString().split(CARACTER_ARROBA);
 
-            if (partes.length == 3) {
+            if (partes.length == 3 || partes.length == 4 || partes.length == 5) {
                 try {
+                    int ubicacion = Integer.parseInt(partes[1]);
+                    int ubicacionMostrada = ubicacion + 1;
+                    if (partes.length == 4) {
+                        int diaLimite = Integer.parseInt(partes[3]);
+                        ubicacionMostrada = Math.min(ubicacionMostrada, diaLimite);
+                    }
                     resultado.put(CADENA_PORCENTAJE, Integer.parseInt(partes[0]));
-                    resultado.put(CADENA_UBICACION, Integer.parseInt(partes[1]) + 1);
+                    resultado.put(CADENA_UBICACION, ubicacionMostrada);
                     resultado.put(CADENA_DESCARGADOS, Integer.parseInt(partes[2]));
+                    if(partes.length == 5) resultado.put(CADENA_ERROR, String.valueOf(partes[4]));
                     return resultado;
                 } catch (NumberFormatException e) {
                     logger.log(Level.SEVERE, LOGGER_ERROR_PARSEARVALORESREDIS);

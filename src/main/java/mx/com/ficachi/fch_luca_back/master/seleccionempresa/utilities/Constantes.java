@@ -642,6 +642,7 @@ public final class Constantes {
     public static final String CADENA_TIPOEMPRESA = "TipoEmpresa";
     public static final String CADENA_TOTALPAG = "totalPag";
     public static final String CADENA_UBICACION = "ubicacion";
+    public static final String CADENA_ERROR = "error";
     public static final String CADENA_URL = "url";
     public static final String CADENA_USERAGENT = "User-Agent";
     public static final String CADENA_USUARIO = "usuario";
@@ -684,6 +685,8 @@ public final class Constantes {
     public static final String CONCATENACIONCONARROBA_2_VALORES = "%s@%s";
     public static final String CONCATENACIONCONARROBA_3_VALORES = "%s@%s@%s";
     public static final String CONCATENACIONCONSEPARADOR_3_VALORES = "%s|%s|%s";
+    public static final String CONCATENACIONCONARROBA_4_VALORES_V2 = "%s@%s@%s@%s";
+    public static final String CONCATENACIONCONARROBA_5_VALORES = "%s@%s@%s@%s@%s";
     public static final String CONCATENACIONCONARROBA_4_VALORES = "%s|%s|%s|%s";
     public static final String CONCATENAMIENTO_NEGRITAHTML = "<strong>%s</strong>";
 

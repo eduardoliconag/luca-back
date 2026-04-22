@@ -10,6 +10,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identifica
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
+import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.FilesPath;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -207,7 +210,7 @@ public class AdministradorDeCFDIs {
                                        @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> respuesta = new HashMap<>();
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(true);
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
@@ -250,7 +253,7 @@ public class AdministradorDeCFDIs {
         Map<String, Object> body = new HashMap<>();
 
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(true);
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
@@ -340,8 +343,8 @@ public class AdministradorDeCFDIs {
      * Se encarga de verificar que se pueda ejecutar el bot correctamente.
      */
     @GetMapping("/validar-bot")
-    public ResponseEntity<?> validarBot(){
-        Map<String, Object> respuesta = conexionSATServ.validacionesBot();
+    public ResponseEntity<?> validarBot(@RequestParam boolean isZIP){
+        Map<String, Object> respuesta = conexionSATServ.validacionesBot(isZIP);
         if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.ok(respuesta);
         }
@@ -359,7 +362,7 @@ public class AdministradorDeCFDIs {
         solicitud.setRfc(TenantContext.getCurrentRfc());
 
         // Realizar validación del bot antes de continuar
-        Map<String, Object> validacion = conexionSATServ.validacionesBot();
+        Map<String, Object> validacion = conexionSATServ.validacionesBot(false); // Valida que no haya un bot activo en la empresa actual
 
         if (!validacion.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(validacion);
@@ -367,8 +370,8 @@ public class AdministradorDeCFDIs {
 
         try {
             // Obtener rutas de certificados y llaves
-            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc().toLowerCase());
-            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc().toLowerCase());
+            String rutaKey = empresaRepo.obtenerRutaLlave(solicitud.getRfc().toUpperCase());
+            String rutaCert = empresaRepo.obtenerRutaCertificado(solicitud.getRfc().toUpperCase());
 
             // Crear el bot y obtener la respuesta
             respuesta = conexionSATServ.botPortalSAT(rutaCert, rutaKey, solicitud);
@@ -469,9 +472,10 @@ public class AdministradorDeCFDIs {
      * Obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
      */
     @GetMapping("/obtener-resultado")
-    public ResponseEntity<?> revisarResultado() {
+    public ResponseEntity<?> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
         try{
-            return ResponseEntity.ok(conexionSATServ.existeResultado());
+
+            return ResponseEntity.ok(conexionSATServ.existeResultado(resultsByEndProcess));
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
@@ -740,6 +744,22 @@ public class AdministradorDeCFDIs {
         }
     }
 
+    @PostMapping("/obtener-xml-descargados")
+    public ResponseEntity<byte[]> descargarXML(@RequestBody SolicitudCrearBotDTO solicitud) {
+        String rutaCFDIsSAT = FilesPath.controlDeCarpetaDescargaMasiva(solicitud.getRfc().toUpperCase(), true);
+        File carpeta = new File(rutaCFDIsSAT);
+        List<File> cfdisDescargados = conexionSATServ.obtenerArchivosDesdeCarpeta(carpeta);
+
+        byte[] zip = conexionSATServ.downloadCFDIS(cfdisDescargados);
+
+        String nombreZip = getNombreZip(solicitud);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombreZip + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(zip);
+    }
+
 
 
     /**
@@ -895,4 +915,24 @@ public class AdministradorDeCFDIs {
 //        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
 //
 //    }
+
+    /* Obtiene el nombre para el ZIP de los XML */
+    private String getNombreZip(SolicitudCrearBotDTO solicitud) {
+        int year = Integer.parseInt(solicitud.getYear());
+        int month = Integer.parseInt(solicitud.getMonth());
+        int diaInicio = Integer.parseInt(solicitud.getDiaInicio());
+        int diaFin = Integer.parseInt(solicitud.getDiaFin());
+
+        LocalDate fechaInicio = LocalDate.of(year, month, diaInicio);
+        LocalDate fechaFin = LocalDate.of(year, month, diaFin);
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("es", "MX"));
+
+        return solicitud.getRfc().toUpperCase() + "_"
+                + fechaInicio.format(formatter).toUpperCase()
+                + "_"
+                + fechaFin.format(formatter).toUpperCase()
+                + ".zip";
+    }
+
 }
