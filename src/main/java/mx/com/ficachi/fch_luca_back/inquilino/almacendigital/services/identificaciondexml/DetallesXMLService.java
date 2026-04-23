@@ -2,6 +2,7 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,8 @@ import java.util.Map;
 @Service
 public interface DetallesXMLService {
     Page<IdentificacionXMLConsulta> obtenerDetallesXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+
+    Paginacion<IdentificacionXMLConsulta>  obtenerDetallesXMLPaginado(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
     List<Map<String, Object>> preprocesamientoCFDI(String filtro);
 

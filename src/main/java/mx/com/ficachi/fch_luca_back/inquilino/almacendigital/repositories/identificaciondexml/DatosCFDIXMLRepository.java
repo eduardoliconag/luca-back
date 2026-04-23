@@ -356,7 +356,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
         """,
             nativeQuery = true
     )
-    List<Map<String, Object>> obtenerFacturasSinPaginacion(
+    Page<Map<String, Object>> obtenerFacturasSinPaginacion(
             @Param("emisionInicio") LocalDateTime emisionInicio,
             @Param("emisionFin") LocalDateTime emisionFin,
             @Param("timbradoInicio") LocalDateTime timbradoInicio,
@@ -369,7 +369,8 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             @Param("formaPago") Integer formaPago,
             @Param("producto") String producto,
             @Param("estatus") Integer estatus,
-            @Param("filtrarNulos") boolean filtrarNulos
+            @Param("filtrarNulos") boolean filtrarNulos,
+            Pageable pageable
     );
 
     @Transactional(readOnly = true)

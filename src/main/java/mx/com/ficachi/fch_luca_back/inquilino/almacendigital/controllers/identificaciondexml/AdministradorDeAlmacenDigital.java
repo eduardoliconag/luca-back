@@ -2,8 +2,10 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identi
 
 import com.itextpdf.text.DocumentException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.CentroCostoDTO;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.DetallesXMLService;
@@ -69,7 +71,9 @@ public class AdministradorDeAlmacenDigital {
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
 
         try {
-            return ResponseEntity.ok().body(detallesXMLService.obtenerDetallesXML(filtros, request).getContent());
+            Paginacion<IdentificacionXMLConsulta> consultaCheques = detallesXMLService.obtenerDetallesXMLPaginado(filtros, request);
+
+            return ResponseEntity.ok().body(consultaCheques);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage(), e);
             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR,

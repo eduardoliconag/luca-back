@@ -4,9 +4,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.DateFilterIdentificacionXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroIdentificacionXML;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ConsultaChequesProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.ProductosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.ClavesProductosServiciosRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
@@ -19,11 +21,9 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.CentroDeCostoRepository;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +36,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -146,6 +147,34 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             cambiarCentrosCostos(listaCompletaRedis);
         }
         return paginarListaEnMemoria(listaCompletaRedis, pageable);
+    }
+
+    @Override
+    public Paginacion<IdentificacionXMLConsulta> obtenerDetallesXMLPaginado(String filtros, HttpServletRequest request) throws JsonProcessingException {
+
+        FiltroIdentificacionXML filtrosDTO = objectMapper.readValue(filtros, FiltroIdentificacionXML.class);
+        int page = filtrosDTO.getPage() != null ? filtrosDTO.getPage() : 0;
+        Pageable pageable = PageRequest.of(page, 30);
+
+        /* Lista de estatus:
+        0 = cancelado
+        3 = verificados
+        5 = Todos los estatus */
+        Integer estatus = filtrosDTO.getEstatus();
+        estatus = estatus == 5 ? null : estatus;
+        DateFilterIdentificacionXML dateFilter = armarDateFilter(filtrosDTO);
+
+        String cacheKey = getCacheNavegacionKey();
+        List<IdentificacionXMLConsulta> listaCompletaRedis;
+
+//        boolean hayCambiosCC = cacheTemporalRedis.existenCambiosCentroCostos();
+//        if (hayCambiosCC) {
+//            cambiarCentrosCostos(listaCompletaRedis);
+//        }
+         // return paginarListaEnMemoria(listaCompletaRedis, pageable);
+
+
+        return Paginacion.paginacion(listaPaginadaXML(filtrosDTO, dateFilter,  estatus, page));
     }
 
     private DateFilterIdentificacionXML armarDateFilter(FiltroIdentificacionXML filtrosDTO) {
@@ -982,18 +1011,36 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                                                                        DateFilterIdentificacionXML dateFilter,
                                                                        Integer estatus) {
 
+//        Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
+//
+//        List<Map<String, Object>> listaCompleta =
+//                datosCFDIXMLRepository.obtenerFacturasSinPaginacion(dateFilter.getEmisionInicio(), dateFilter.getEmisionFin(),
+//                                      dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
+//                                      filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
+//                                      formaPago, filtrosDTO.getNombre(), estatus, false);
+//
+//        List<IdentificacionXMLConsulta> listaLimpia = convertirAListaModificable(listaCompleta);
+//
+//
+//        return fusionarConRedis(listaLimpia,  filtrosDTO, dateFilter, estatus);
+        return new ArrayList<>();
+    }
+
+    private Page<IdentificacionXMLConsulta> listaPaginadaXML(FiltroIdentificacionXML filtrosDTO,
+                                                             DateFilterIdentificacionXML dateFilter,
+                                                             Integer estatus, int pagina) {
+
         Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
 
-        List<Map<String, Object>> listaCompleta =
+        Page<IdentificacionXMLConsulta> consultaXML = convertirAListaModificable(
                 datosCFDIXMLRepository.obtenerFacturasSinPaginacion(dateFilter.getEmisionInicio(), dateFilter.getEmisionFin(),
-                                      dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
-                                      filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
-                                      formaPago, filtrosDTO.getNombre(), estatus, false);
+                        dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
+                        filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
+                        formaPago, filtrosDTO.getNombre(), estatus, false, PageRequest.of(pagina, 30)));
 
-        List<IdentificacionXMLConsulta> listaLimpia = convertirAListaModificable(listaCompleta);
+        // return fusionarConRedis(listaLimpia,  filtrosDTO, dateFilter, estatus);
 
-
-        return fusionarConRedis(listaLimpia,  filtrosDTO, dateFilter, estatus);
+        return consultaXML;
     }
 
 
@@ -1137,24 +1184,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @param listaDeSoloLectura La lista de la base de datos.
      * @return Una nueva lista (ArrayList) que SÍ se puede guardar en Redis.
      */
-    private List<IdentificacionXMLConsulta> convertirAListaModificable(List<Map<String, Object>> listaDeSoloLectura) {
+    private Page<IdentificacionXMLConsulta> convertirAListaModificable(Page<Map<String, Object>> listaDeSoloLectura) {
         if (listaDeSoloLectura == null) {
-            return new ArrayList<>();
+            return Page.empty();
         }
         List<IdentificacionXMLConsulta> resultado = new ArrayList<>();
-
-        for (Map<String, Object> map : listaDeSoloLectura) {
-            IdentificacionXMLConsulta consulta = objectMapper.convertValue(map, IdentificacionXMLConsulta.class);
+        listaDeSoloLectura.forEach(xml -> {
+            IdentificacionXMLConsulta consulta = objectMapper.convertValue(xml, IdentificacionXMLConsulta.class);
             Long idDato = consulta.getIdDatoCfdiXml();
             List<Long> cc = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idDato);
-            if(cc.size() > 1){
+            if (cc.size() > 1) {
                 consulta.setCentroDeCosto(CADENA_VARIOS);
                 consulta.setIdCentroCosto(0L);
             }
             resultado.add(consulta);
-        }
-
-        return resultado;
+        });
+        return new PageImpl<>(resultado, listaDeSoloLectura.getPageable(), listaDeSoloLectura.getTotalElements());
     }
 
     /**
