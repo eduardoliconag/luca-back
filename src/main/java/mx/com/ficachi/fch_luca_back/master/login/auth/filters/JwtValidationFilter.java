@@ -149,6 +149,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private static boolean endpointsSinToken(String uri) {
         return uri.contains("/fch-luca/s-validation/forgot-password")
+                || uri.contains("/fch-luca/s-validation/reset-password")
                 || uri.contains("/fch-luca/s-validation/validation-code")
                 || uri.contains("/ws")
                 || uri.contains("/forgot-password")
