@@ -1268,6 +1268,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     @Override
     public Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request) {
+        Map<String, Object> respuesta;
+
         if (idsFacturas == null || idsFacturas.isEmpty()) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se seleccionaron facturas para verificar.");
         }
@@ -1276,11 +1278,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             for (Long idFactura : idsFacturas) {
                 procesarCambioDeEstatusPorFactura(idFactura, ESTATUS_VERIFICADO, request);
             }
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Facturas verificadas correctamente.");
+//            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Facturas verificadas correctamente.");
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error en verificación masiva", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
+
+        try {
+            respuesta = new HashMap<>(guardarCentrosCostoDB());
+            guardarEstatusRedisADB();
+            if (!respuesta.containsKey(KEY_MENSAJE)) {
+                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+            }
+            respuesta.put(KEY_MENSAJE, "Datos guardados");
+            return respuesta;
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error al guardar", e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
+        }
+
     }
 
     /**

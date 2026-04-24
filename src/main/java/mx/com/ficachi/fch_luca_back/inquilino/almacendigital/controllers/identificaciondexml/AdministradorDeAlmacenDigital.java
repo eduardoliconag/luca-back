@@ -13,6 +13,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionH
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
+import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
