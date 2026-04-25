@@ -690,7 +690,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
 
     @Transactional(readOnly = true)
     @Query(value= """
-    SELECT concat_ws("-",dcx.serie, dcx.folio) FROM fch_luca_gca950503pt4.datos_cfdi_xml AS dcx where dcx.id_dato_cfdi_xml = :id
+    SELECT concat_ws("-",dcx.serie, dcx.folio) FROM datos_cfdi_xml AS dcx where dcx.id_dato_cfdi_xml = :id
     """,nativeQuery = true)
     String obtenerSerieFolio(@Param("id") Integer idDetalleXML);
 }
