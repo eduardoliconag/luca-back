@@ -1,7 +1,9 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.registrodepago;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
 
 import java.util.List;
@@ -9,7 +11,7 @@ import java.util.Map;
 
 public interface RegistroPagoService {
 
-    List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+    Paginacion<ObjectNode> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
     Map<String, Object> obtenerCuentasBancarias(int page);
 

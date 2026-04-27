@@ -4,17 +4,20 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.InfoPagoDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.RegistroPago;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DatosCFDIXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.identificaciondexml.DetallesXMLRepository;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.registrodepago.RegistroPagoRepository;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,7 +56,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * se obtiene la lista de los padres que coincidan parcialmente con los filtros
      * Se obtienen los hijos y los abonos que coincidan con los padres y ademas los filtros
      * Se unen todos los hijos con sus respectivos padres
-     * Se obtienen los huerfanos  que coincidan con los filtros y se añaden si es la ultima paginacion
+     * Se obtienen los huerfanos que coincidan con los filtros y se anaden si es la ultima paginacion
      *
      * @param filtros que se aplicaran a la consulta SQL
      * @param request para cuestion de servicio
@@ -61,7 +64,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * @throws JsonProcessingException s
      */
     @Override
-    public List<Map<String, Object>> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
+    public Paginacion<ObjectNode> obtenerListaXML(String filtros, HttpServletRequest request) throws JsonProcessingException {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> filtrosMap = mapper.readValue(filtros, new TypeReference<>() {
         });
@@ -74,29 +77,21 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         String metodo = (String) filtrosMap.get("metodo");
         String forma = (String) filtrosMap.get("forma");
 
-        // 1. CALCULAR PAGINACIÓN
-        long totalPadres = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor);
+        Pageable pageable = PageRequest.of(page, size);
 
-        int ultimaPaginaDePadres = (totalPadres == 0) ? 0 : (int) ((totalPadres - 1) / size);
-        if (page > ultimaPaginaDePadres) {
-            return new ArrayList<>();
-        }
+        long total = registroPagoRepository.contarTotalPadres(uso, metodo, forma, emisor)
+                + registroPagoRepository.contarHuerfanos(forma, emisor, uso, metodo);
 
-        // 2. OBTENER PADRES
-        List<Map<String, Object>> listaXml = new ArrayList<>();
 
-        if (totalPadres > 0) {
-            Pageable pageable = PageRequest.of(page, size);
-            List<Map<String, Object>> listaOriginal = registroPagoRepository.obtenerListaXML(
-                    uso, metodo, forma, emisor, pageable);
-            listaXml = hacerModificable(listaOriginal);
-        }
+        List<Map<String, Object>> listaCombinada = hacerModificable(
+                registroPagoRepository.obtenerListaXMLConHuerfanos(
+                        uso, metodo, forma, emisor, pageable.getPageSize(), (int) pageable.getOffset()
+                )
+        );
 
-        // 3. PROCESAR HIJOS
         List<Map<String, Object>> listaTodosLosHijos = new ArrayList<>();
-
-        if (!listaXml.isEmpty()) {
-            List<String> listaUuidsPadres = listaXml.stream()
+        if (!listaCombinada.isEmpty()) {
+            List<String> listaUuidsPadres = listaCombinada.stream()
                     .map(p -> (String) p.get("UUID"))
                     .filter(Objects::nonNull)
                     .toList();
@@ -109,20 +104,9 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 listaTodosLosHijos.addAll(abonos);
             }
         }
-
-        // 4. UNIR
-        List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaXml, listaTodosLosHijos));
-
-        // 5. HUERFANOS
-        if (page == ultimaPaginaDePadres) {
-            List<Map<String, Object>> listaHuerfanos = registroPagoRepository.obtenerHuerfanos(forma, emisor, uso, metodo);
-
-            if (!listaHuerfanos.isEmpty()) {
-                List<Map<String, Object>> huerfanosProcesados = prepararHuerfanos(listaHuerfanos);
-                listaFinal.addAll(huerfanosProcesados);
-            }
-        }
-        return listaFinal;
+        List<Map<String, Object>> listaFinal = new ArrayList<>(unirPadresEHijos(listaCombinada, listaTodosLosHijos));
+        Page<Map<String, Object>> pageResult = new PageImpl<>(listaFinal, pageable, total);
+        return Paginacion.paginacion(pageResult.map(mapper::valueToTree));
     }
 
     /**
@@ -225,11 +209,11 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     }
 
     /**
-     * Metodo que permite guardar los cambios registrados en el submódulo
-     * Ejecuta cada acción del json y la respuesta la añade a un mapa para poder realizar las acciones individualmente sin afectar a las demás
+     * Metodo que permite guardar los cambios registrados en el submodulo
+     * Ejecuta cada accion del json y la respuesta la anade a un mapa para poder realizar las acciones individualmente sin afectar a las demas
      *
      * @param guardadoRegistroPagoDTO Objeto especial para el guardado
-     * @return mapa de estados multiple por acción
+     * @return mapa de estados multiple por accion
      */
     @Transactional
     @Override
@@ -251,8 +235,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * Se realiza el cambio de cuentas, se mapea el json, se verifica que los datos a mover si existen
      * Actualiza o crea el Registro de pago para que tenga asignada la cuenta bancaria que el usuario le dio
      *
-     * @param cambioCuentas DTO especial que contiene la información necesaria para guardar la cuenta
-     * @param idUsuario     usuario que realizo la acción
+     * @param cambioCuentas DTO especial que contiene la informacion necesaria para guardar la cuenta
+     * @param idUsuario     usuario que realizo la accion
      * @return mapa de estado
      */
     private Map<String, Object> guardarCambiosCuentas(List<GuardadoRegistroPagoDTO.CambioCuentaDTO> cambioCuentas,
@@ -288,7 +272,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
 
             if (info == null) {
-                throw new IllegalArgumentException("No existe información en la BD para InfoPago. Padre: " + idDatoPadre);
+                throw new IllegalArgumentException("No existe informacion en la BD para InfoPago. Padre: " + idDatoPadre);
             }
 
             registroPago.setIdDatoCfdiXml(idDatoPadre);
@@ -306,7 +290,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         registroPago.setAdvertencia(cambio.getAdvertencia());
         registroPago.setTipoRegistroPago("XML");
         registroPagoRepository.save(registroPago);
-        if(!datosPadre.contains(idDatoPadre)){
+        if (!datosPadre.contains(idDatoPadre)) {
             datosPadre.add(idDatoPadre);
         }
     }
@@ -314,7 +298,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     /**
      * Metodo usado para dar de alta o editar un abono
      * Se mapean los datos del JSON
-     * Se decide si es actualización o crea el abono
+     * Se decide si es actualizacion o crea el abono
      *
      * @param altaAbonos objeto con los datos necesarios para los abonos
      * @param idUsuario  usuario que crea el registro
@@ -326,7 +310,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         for (GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbono : altaAbonos) {
             try {
 
-                // MAPEO
                 Long idDatoPadre = altaAbono.getId_dato_cfdi_xml_padre();
                 Long idCuentaBancaria = altaAbono.getId_cuenta_bancaria();
                 Timestamp fechaPago = Timestamp.valueOf(altaAbono.getFecha_pago());
@@ -334,9 +317,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 Integer advertencia = altaAbono.getAdvertencia();
                 Long idRegistroPago = altaAbono.getId_registro_pago();
 
-                // CREACION o CAPTURA
                 RegistroPago registroPago;
-                if (idRegistroPago == null) { // Es un nuevo abono
+                if (idRegistroPago == null) {
                     registroPago = new RegistroPago();
                     registroPago.setIdUsuarioGeneral(idUsuario);
                     registroPago.setIdDatoCfdiXml(idDatoPadre);
@@ -347,7 +329,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     registroPago.setTipoRegistroPago("Abono");
                     registroPago.setEstatus(1);
                     registroPago.setEstatusSat(1);
-                } else {  // Se editara el abono
+                } else {
                     registroPago = registroPagoRepository.findRegistroPagoByIdRegistroPago(idRegistroPago)
                             .orElseThrow(() -> new EntityNotFoundException("Abono " + idRegistroPago + "no encontrado en la DB"));
                     registroPago.setIdCuentaBancaria(idCuentaBancaria);
@@ -356,7 +338,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
 
                 registroPagoRepository.save(registroPago);
-                if(!datosPadre.contains(idDatoPadre)){
+                if (!datosPadre.contains(idDatoPadre)) {
                     datosPadre.add(idDatoPadre);
                 }
             } catch (Exception e) {
@@ -380,13 +362,11 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                                               Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
         for (GuardadoRegistroPagoDTO.CambioEstatusDTO cambio : cambiosEstatus) {
-            // MAPEO
             Long idDatoPadre = cambio.getId_dato_cfdi_xml_padre();
             Long idDetalle = cambio.getId_detalle();
             Integer nuevoEstatus = cambio.getEstatus();
 
             try {
-                // CREACION O ACTUALIZACION
                 RegistroPago registroPago = registroPagoRepository.findByIdDatoCfdiXmlAndIdDetalleXml(idDatoPadre, idDetalle)
                         .orElse(new RegistroPago());
 
@@ -394,7 +374,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     InfoPagoDTO infoPago = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
 
                     if (infoPago == null) {
-                        respuesta.put(KEY_RESULTADO + idDetalle, "Error: No se encontró información base (CFDI/Pago) para el padre " + idDatoPadre);
+                        respuesta.put(KEY_RESULTADO + idDetalle, "Error: No se encontro informacion base (CFDI/Pago) para el padre " + idDatoPadre);
                         continue;
                     }
 
@@ -413,14 +393,12 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
                 registroPago.setEstatus(nuevoEstatus);
 
-
                 registroPagoRepository.save(registroPago);
-                if(!datosPadre.contains(idDatoPadre)){
+                if (!datosPadre.contains(idDatoPadre)) {
                     datosPadre.add(idDatoPadre);
                 }
             } catch (Exception e) {
                 respuesta.put("Error_Detalle_" + idDetalle, "Fallo al procesar: " + e.getMessage());
-
             }
         }
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
@@ -471,7 +449,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 }
 
                 eliminarAbonoPrevioSiExiste(idAbonoOriginal);
-                if(!datosPadre.contains(idDatoPadre)){
+                if (!datosPadre.contains(idDatoPadre)) {
                     datosPadre.add(idDatoPadre);
                 }
 
@@ -484,11 +462,11 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
     }
 
-    public Map<String, Object> calcularSaldo(Map<String, Object> respuesta){
+    public Map<String, Object> calcularSaldo(Map<String, Object> respuesta) {
         Map<String, Object> response = new HashMap<>(respuesta);
         List<Long> datosPadre = (List<Long>) respuesta.get("Saldo Guardado: ");
         Map<Long, BigDecimal> saldos = new HashMap<>();
-        for(Long datoPadre : datosPadre){
+        for (Long datoPadre : datosPadre) {
             BigDecimal total = registroPagoRepository.getMontoPagoByIdRegistroPago(datoPadre);
             total = total != null ? total : BigDecimal.ZERO;
             BigDecimal montoPagado = datosCFDIXMLRepository.obtenerTotalDatos(datoPadre);
@@ -508,10 +486,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         if (totalFactura == null) totalFactura = BigDecimal.ZERO;
         if (totalPagado == null) totalPagado = BigDecimal.ZERO;
 
-        // pendiente = total - pagado
         BigDecimal pendiente = totalFactura.subtract(totalPagado).abs();
 
-        // si la diferencia absoluta <= 1.00, ya es pagado
         return pendiente.compareTo(TOLERANCIA) <= 0;
     }
 
@@ -545,8 +521,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     public Map<String, Object> eliminarAbono(Long idRegistroPago) {
         try {
             registroPagoRepository.deleteById(idRegistroPago);
-        } catch (Exception e){
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+        } catch (Exception e) {
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
         return MAP_EXITO;
     }

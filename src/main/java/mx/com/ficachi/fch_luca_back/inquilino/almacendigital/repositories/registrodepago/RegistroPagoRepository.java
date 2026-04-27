@@ -86,6 +86,188 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             @Param("emisor") String emisor,
             Pageable pageable);
 
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT combinado.*
+        FROM (
+            SELECT
+                0 AS origen_orden,
+                'LISTA' AS origen_consulta,
+                lista.idDatoCfdiXml,
+                lista.UUID,
+                NULL AS uuidPadre,
+                NULL AS fecha_pago,
+                NULL AS fecha_pago_full,
+                NULL AS fecha_emision_formateada,
+                lista.fecha_emision,
+                lista.emisor_nombre,
+                lista.emisor_rfc,
+                lista.uso,
+                lista.tipo_comprobante,
+                lista.metodo_pago,
+                lista.forma_pago,
+                lista.importe,
+                lista.moneda,
+                lista.estatus,
+                NULL AS estatus_sat,
+                NULL AS advertencia,
+                NULL AS estatus_vinculacion,
+                NULL AS cuenta_bancaria_id,
+                NULL AS cuenta_bancaria_alias,
+                lista.fecha_orden
+            FROM (
+                SELECT
+                    dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+                    dcx.id_catalogo_cfdi AS UUID,
+                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision,
+                    CASE
+                        WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
+                        ELSE dcx.razon_social
+                    END AS emisor_nombre,
+                    dcx.RFC_emisor AS emisor_rfc,
+                    cuc.id_catalogo_uso_cfdi AS uso,
+                    dcx.tipo_comprobante,
+                    dcx.metodo_pago,
+                    dcx.id_forma_pago AS forma_pago,
+                    dcx.total AS importe,
+                    dcx.id_moneda AS moneda,
+                    dcx.estatus AS estatus,
+                    dcx.fecha_emision AS fecha_orden
+                FROM datos_cfdi_xml dcx
+                JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
+                WHERE
+                    dcx.estatus = 3
+                    AND dcx.tipo_comprobante = 'I'
+                    AND (dcx.estatus_pago = 0 OR dcx.estatus_pago IS NULL)
+                    AND (:uso IS NULL OR cuc.id_catalogo_uso_cfdi = :uso)
+                    AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+                    AND (
+                        (
+                            (:forma IS NULL OR dcx.id_forma_pago = :forma)
+                            AND (:emisor IS NULL
+                                OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                                OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                            )
+                        )
+                        OR
+                        (
+                            EXISTS (
+                                SELECT 1
+                                FROM jerarquia_cfdi j_sub
+                                JOIN datos_cfdi_xml child_sub ON child_sub.id_catalogo_cfdi = j_sub.id_catalogo_cfdi
+                                LEFT JOIN datos_pago dp_sub ON dp_sub.id_dato_cfdi_xml = child_sub.id_dato_cfdi_xml
+                                WHERE j_sub.id_catalogo_cfdi_superior = dcx.id_catalogo_cfdi
+                                    AND child_sub.estatus = 3
+                                    AND (:forma IS NULL OR IF(child_sub.tipo_comprobante = 'P', dp_sub.id_forma_pago, child_sub.id_forma_pago) = :forma)
+                                    AND (:emisor IS NULL
+                                        OR CONCAT(child_sub.razon_social, ' - ', child_sub.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                                        OR CONCAT(child_sub.nombre_completo, ' - ', child_sub.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                                    )
+                            )
+                        )
+                    )
+                    AND NOT (
+                        dcx.tipo_comprobante = 'I'
+                        AND dcx.metodo_pago = 'PUE'
+                        AND dcx.id_forma_pago = '01'
+                    )
+                ORDER BY dcx.fecha_emision DESC
+                LIMIT :limit OFFSET :offset
+            ) lista
+
+            UNION ALL
+
+            SELECT
+                1 AS origen_orden,
+                'HUERFANO' AS origen_consulta,
+                dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
+                dcx.id_catalogo_cfdi AS UUID,
+                cat_padre.id_catalogo_cfdi AS uuidPadre,
+                DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, NULL), '%d-%m-%Y') AS fecha_pago,
+                IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
+                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_formateada,
+                dcx.fecha_emision AS fecha_emision,
+                CASE
+                    WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
+                    ELSE dcx.razon_social
+                END AS emisor_nombre,
+                dcx.RFC_emisor AS emisor_rfc,
+                dcx.id_catalogo_uso_cfdi AS uso,
+                dcx.tipo_comprobante,
+                IF(dcx.tipo_comprobante = 'P', dp.metodo_pago, dcx.metodo_pago) AS metodo_pago,
+                CASE
+                    WHEN dcx.tipo_comprobante = 'P' THEN dp.id_forma_pago
+                    ELSE dcx.id_forma_pago
+                END AS forma_pago,
+                IF(dcx.tipo_comprobante = 'P', dx.total, dcx.total) AS importe,
+                IF(dcx.tipo_comprobante = 'P', dp.id_moneda, dcx.id_moneda) AS moneda,
+                dcx.estatus,
+                dcx.estatus_sat,
+                dcx.advertencia,
+                'HUERFANO' AS estatus_vinculacion,
+                rp.id_cuenta_bancaria AS cuenta_bancaria_id,
+                CONCAT_WS(' *', cb.alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS cuenta_bancaria_alias,
+                dcx.fecha_emision AS fecha_orden
+            FROM detalles_xml dx
+            INNER JOIN jerarquia_cfdi j ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi
+            INNER JOIN catalogo_cfdi cat_padre ON j.id_catalogo_cfdi_superior = cat_padre.id_catalogo_cfdi
+            INNER JOIN datos_cfdi_xml dcx ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+            LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+            LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior
+            LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
+            LEFT JOIN datos_cfdi_xml padre_xml ON padre_xml.id_catalogo_cfdi = j.id_catalogo_cfdi_superior
+            WHERE
+                dcx.estatus = 1
+                AND dcx.tipo_comprobante IN ('P', 'E', 'I')
+                AND (cat_padre.estatus IS NULL OR cat_padre.estatus = 0)
+                AND (:forma IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.id_forma_pago, dcx.id_forma_pago) = :forma)
+                AND (:emisor IS NULL
+                    OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                    OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                )
+                AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+                AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+        ) combinado
+        ORDER BY combinado.origen_orden ASC, combinado.fecha_orden DESC
+        """, nativeQuery = true)
+    List<Map<String, Object>> obtenerListaXMLConHuerfanos(
+            @Param("uso") String uso,
+            @Param("metodo") String metodo,
+            @Param("forma") String forma,
+            @Param("emisor") String emisor,
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
+
+    @Query(value = """
+        SELECT COUNT(*)
+        FROM detalles_xml dx
+        INNER JOIN jerarquia_cfdi j ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi
+        INNER JOIN catalogo_cfdi cat_padre ON j.id_catalogo_cfdi_superior = cat_padre.id_catalogo_cfdi
+        INNER JOIN datos_cfdi_xml dcx ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
+        LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior
+        LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
+        LEFT JOIN datos_cfdi_xml padre_xml ON padre_xml.id_catalogo_cfdi = j.id_catalogo_cfdi_superior
+        WHERE
+            dcx.estatus = 1
+            AND dcx.tipo_comprobante IN ('P', 'E', 'I')
+            AND (cat_padre.estatus IS NULL OR cat_padre.estatus = 0)
+            AND (:forma IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.id_forma_pago, dcx.id_forma_pago) = :forma)
+            AND (:emisor IS NULL
+                OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+                OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
+            )
+            AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
+            AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+        """, nativeQuery = true)
+    long contarHuerfanos(
+            @Param("forma") String forma,
+            @Param("emisor") String emisor,
+            @Param("uso") String uso,
+            @Param("metodo") String metodo
+    );
+
 
     @Query(value = """
             SELECT COUNT(*)
@@ -231,79 +413,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             @Param("emisor") String emisor
     );
 
-
-    @Transactional(readOnly = true)
-    @Query(value = """
-
-    SELECT
-        dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
-        dcx.id_catalogo_cfdi AS UUID,
-        cat_padre.id_catalogo_cfdi AS uuidPadre,
-    
-        DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, null), '%d-%m-%Y') as fecha_pago,
-        IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
-        DATE_FORMAT((dcx.fecha_emision), '%d-%m-%Y') as fecha_emision_formateada,
-        dcx.fecha_emision as fecha_emision,
-    
-        -- EMISOR
-        CASE
-            WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
-            ELSE dcx.razon_social
-        END AS emisor_nombre,
-        dcx.RFC_emisor AS emisor_rfc,
-    
-        dcx.tipo_comprobante,
-        
-        IF (dcx.tipo_comprobante = "P", dp.metodo_pago, dcx.metodo_pago) AS metodo_pago,
-        dcx.id_catalogo_uso_cfdi AS uso,
-        
-        CASE
-            WHEN dcx.tipo_comprobante = 'P' THEN dp.id_forma_pago
-            ELSE dcx.id_forma_pago
-        END as forma_pago,
-    
-        IF (dcx.tipo_comprobante = "P", dx.total, dcx.total) AS importe,
-        IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
-    
-        dcx.estatus,
-        dcx.estatus_sat AS estatus_sat,
-        dcx.advertencia,
-        "HUERFANO" AS estatus_vinculacion,
-    
-        rp.id_cuenta_bancaria AS cuenta_bancaria_id,
-        CONCAT_WS(' *', cb.alias, SUBSTRING(cuenta_bancaria, 5, 4)) AS cuenta_bancaria_alias
-    
-    FROM detalles_xml dx
-    
-    INNER JOIN jerarquia_cfdi j ON dx.id_jerarquia_cfdi = j.id_jerarquia_cfdi
-    INNER JOIN catalogo_cfdi cat_padre ON j.id_catalogo_cfdi_superior = cat_padre.id_catalogo_cfdi
-    INNER JOIN datos_cfdi_xml dcx ON dcx.id_catalogo_cfdi = j.id_catalogo_cfdi
-    LEFT JOIN datos_pago dp ON dp.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-    LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior
-    LEFT JOIN cuentas_bancarias cb ON rp.id_cuenta_bancaria = cb.id_cuenta_bancaria
-    LEFT JOIN datos_cfdi_xml padre_xml ON padre_xml.id_catalogo_cfdi = j.id_catalogo_cfdi_superior
-    WHERE
-        -- Por defecto
-        dcx.estatus = 1
-        AND dcx.tipo_comprobante IN ('P', 'E', 'I')
-        AND (cat_padre.estatus IS NULL OR cat_padre.estatus = 0)
-      
-        -- filtros
-        AND (:forma IS NULL OR IF(dcx.tipo_comprobante = 'P', dp.id_forma_pago, dcx.id_forma_pago) = :forma)
-        AND (:emisor IS NULL 
-            OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-            OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
-        )
-        AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
-        AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-    ORDER BY dcx.fecha_emision DESC
-""", nativeQuery = true)
-    List<Map<String, Object>> obtenerHuerfanos(
-            @Param("forma") String forma,
-            @Param("emisor") String emisor,
-            @Param("uso") String uso,
-            @Param("metodo") String metodo
-    );
 
     @Query(value = """
 
