@@ -1267,8 +1267,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @return Mapa de estados
      */
     @Override
-    public Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request) {
+    public Map<String, Object> verificarFacturasMasivamente(VerificacionMasivaRequestDTO payload, HttpServletRequest request) {
         Map<String, Object> respuesta;
+        List<Long> idsFacturas = resolverIdsFacturas(payload);
 
         if (idsFacturas == null || idsFacturas.isEmpty()) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se seleccionaron facturas para verificar.");
@@ -1297,6 +1298,30 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
 
+    }
+
+    private List<Long> resolverIdsFacturas(VerificacionMasivaRequestDTO payload) {
+        if (payload == null || payload.getMode() == null) {
+            throw new IllegalArgumentException("Debe indicar el mode de la verificacion masiva.");
+        }
+
+        return switch (payload.getMode()) {
+            case ALL -> obtenerListaDesdeCache().stream()
+                    .map(IdentificacionXMLConsulta::getIdDatoCfdiXml)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            case SELECTED_IDS, INDETERMINATE -> {
+                List<Long> ids = payload.getIds();
+                if (ids == null || ids.isEmpty()) {
+                    throw new IllegalArgumentException("Debe enviar ids para el mode seleccionado.");
+                }
+                yield ids.stream()
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList();
+            }
+        };
     }
 
     /**

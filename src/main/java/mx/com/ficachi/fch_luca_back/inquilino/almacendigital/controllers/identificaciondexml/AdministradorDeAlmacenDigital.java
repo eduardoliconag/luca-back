@@ -6,6 +6,7 @@ import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.CentroCostoDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.VerificacionMasivaRequestDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.ArchivosDetallesXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.DetallesXMLService;
@@ -279,7 +280,7 @@ public class AdministradorDeAlmacenDigital {
      */
     @PostMapping("/verificar-masivo")
     public ResponseEntity<Map<String, Object>> verificarFacturasMasivamente(
-            @RequestBody Map<String, Object> payload,
+            @RequestBody VerificacionMasivaRequestDTO payload,
             HttpServletRequest request) {
 
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, CADENA_VERIFICAR);
@@ -289,13 +290,8 @@ public class AdministradorDeAlmacenDigital {
             body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
         }
-
-
-        List<Long> idsFacturas = ((List<Integer>) payload.get("ids")).stream()
-                .map(Integer::longValue)
-                .toList();
         return peticionHTTP.ejecutarPeticionHttp(() ->
-                detallesXMLService.verificarFacturasMasivamente(idsFacturas, request)
+                detallesXMLService.verificarFacturasMasivamente(payload, request)
         );
     }
 
