@@ -591,7 +591,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Query(value = """
             UPDATE datos_cfdi_xml
             SET estatus = :estatus
-            WHERE id_dato_cfdi_xml IN :listaIds;
+            WHERE id_dato_cfdi_xml IN :listaIds AND estatus = 1;
         """, nativeQuery = true)
     void modificarVariosEstatus(@Param("listaIds") List<Long> listaIds,
                                 @Param("estatus") Integer estatus);
