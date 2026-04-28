@@ -645,7 +645,7 @@ public class AdministradorDeCFDIs {
                     if (resultado == null) return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 
                     ByteArrayInputStream stream = (ByteArrayInputStream) resultado.get(STREAM);
-                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_XLSX;
                     MediaType contentType = (MediaType) resultado.get(CONTENT_TYPE);
 
                     // Convertir ByteArrayInputStream a byte[]
@@ -668,7 +668,7 @@ public class AdministradorDeCFDIs {
                     int bytesRead = txtBytes.read(txtByteArray);
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
                     HttpHeaders headers = new HttpHeaders();
-                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_PDF;
+                    String fileName = NOMBRE_ARCHIVO_REPORTE + serieFolio + EXTENSION_TXT;
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     return ResponseEntity.ok()
                             .header(HttpHeaders.CONTENT_DISPOSITION, HEADER_ATTACHMENT_FILENAME + fileName + "\"")

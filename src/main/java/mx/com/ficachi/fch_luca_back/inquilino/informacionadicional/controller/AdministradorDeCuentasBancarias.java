@@ -152,8 +152,13 @@ public class AdministradorDeCuentasBancarias {
         }
         JSONObject json = new JSONObject(datos);
         Long id = json.getLong("id");
-        Long idBanco = json.getLong("idBanco");
-        boolean isEmpresa = json.getInt("custom") == 1;
+        Long idBanco = json.optLong("idBanco", 0);
+
+        if(idBanco == 0){
+            idBanco = json.getJSONObject("banco").optLong("id");
+        }
+
+        boolean isEmpresa = json.optInt("custom", 0) == 1;
         String alias = json.getString("alias");
         String cuenta = json.getString("cuenta");
         Map<String, Object> body = cuentaBancariaServ.actualizarCuentaBancaria(id, alias.trim(),
