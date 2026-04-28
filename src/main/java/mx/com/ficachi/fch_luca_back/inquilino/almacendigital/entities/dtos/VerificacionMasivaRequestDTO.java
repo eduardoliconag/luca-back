@@ -1,5 +1,6 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
@@ -8,7 +9,8 @@ public class VerificacionMasivaRequestDTO {
 
     private ModoVerificacionMasiva mode;
 
-    @JsonProperty("Ids")
+    @JsonProperty("ids")
+    @JsonAlias("Ids")
     private List<Long> ids;
 
     public ModoVerificacionMasiva getMode() {

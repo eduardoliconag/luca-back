@@ -573,30 +573,26 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Override
     public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
 
-        try {
-            if (idXMLCambiarEstatus == null) {
-                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
-            }
-            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
-
-            logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
+//        try {
+//            if (idXMLCambiarEstatus == null) {
+//                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
+//            }
+//            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
+//
+//            logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
-
-        }
+//
+//        } catch (Exception e) {
+//            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+//            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+//
+//        }
     }
-    private void procesarCambioDeEstatusPorFactura(Long idFactura, Integer nuevoEstatus, HttpServletRequest request) {
+    private void procesarCambioDeEstatusPorFactura(List<Long> idsFacturas, Integer nuevoEstatus, HttpServletRequest request) {
 
-        Integer estatusAnterior = obtenerEstatusAnterior(idFactura); // 0, 1, 2, 3, 4 o null
+        idsFacturas; // 0, 1, 2, 3, 4 o null
 
-        if (estatusAnterior != null) {
-            cacheTemporalRedis.moverEstatus(idFactura, estatusAnterior, nuevoEstatus, request);
-        } else {
-            cacheTemporalRedis.moverEstatus(idFactura, null, nuevoEstatus, request);
-        }
+
     }
     private Integer obtenerEstatusAnterior(Long idFactura) {
         int[] estatusConocidos = {0, 1, 2, 3, 4};
@@ -1274,27 +1270,18 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         if (idsFacturas == null || idsFacturas.isEmpty()) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se seleccionaron facturas para verificar.");
         }
+
         final Integer ESTATUS_VERIFICADO = 3;
         try {
-            for (Long idFactura : idsFacturas) {
-                procesarCambioDeEstatusPorFactura(idFactura, ESTATUS_VERIFICADO, request);
-            }
-//            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Facturas verificadas correctamente.");
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en verificación masiva", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
+            procesarCambioDeEstatusPorFactura(idFacturas, ESTATUS_VERIFICADO, request);
 
-        try {
             respuesta = new HashMap<>(guardarCentrosCostoDB());
             guardarEstatusRedisADB();
-            if (!respuesta.containsKey(KEY_MENSAJE)) {
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-            }
             respuesta.put(KEY_MENSAJE, "Datos guardados");
             return respuesta;
+
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al guardar", e);
+            logger.log(Level.SEVERE, "Error en verificación masiva", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
 
@@ -1331,24 +1318,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Override
     public Map<String, Object> guardadoAutomatico() {
         Map<String, Object> respuesta = Map.of();
-        try {
-            respuesta = new HashMap<>(guardarCentrosCostoDB());
-            guardarEstatusRedisADB();
-            String email = TenantContext.getCurrentUser();
-            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-            }
-            if (!respuesta.containsKey(KEY_MENSAJE)) {
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-            }
-            respuesta.put(KEY_MENSAJE, "Datos guardados");
-            return respuesta;
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al guardar", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
+//        try {
+//            respuesta = new HashMap<>(guardarCentrosCostoDB());
+//            guardarEstatusRedisADB();
+//            String email = TenantContext.getCurrentUser();
+//            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
+//            if (keys != null && !keys.isEmpty()) {
+//                redisTemplate.delete(keys);
+//            }
+//            if (!respuesta.containsKey(KEY_MENSAJE)) {
+//                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+//            }
+//            respuesta.put(KEY_MENSAJE, "Datos guardados");
+//            return respuesta;
+//
+//        } catch (Exception e) {
+//            logger.log(Level.SEVERE, "Error al guardar", e);
+//            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
+//        }
+        respuesta.put(KEY_MENSAJE, "Datos guardados");
     }
 
     /**
@@ -1358,25 +1346,25 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Override
     public Map<String, Object> finalizar() {
         Map<String, Object> respuesta;
-        try {
-            respuesta = new HashMap<>(guardarCentrosCostoDB());
-            guardarEstatusRedisADB();
-            //borrar cache
-            String email = TenantContext.getCurrentUser();
-            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
-            redisTemplate.delete(USER_CACHE_PREFIX + email + KEY_LISTA_FACTURAS + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-            }
-            if (!respuesta.containsKey(KEY_MENSAJE)) {
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-            }
+//        try {
+//            respuesta = new HashMap<>(guardarCentrosCostoDB());
+//            guardarEstatusRedisADB();
+//            //borrar cache
+//            String email = TenantContext.getCurrentUser();
+//            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
+//            redisTemplate.delete(USER_CACHE_PREFIX + email + KEY_LISTA_FACTURAS + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
+//            if (keys != null && !keys.isEmpty()) {
+//                redisTemplate.delete(keys);
+//            }
+//            if (!respuesta.containsKey(KEY_MENSAJE)) {
+//                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
+//            }
             respuesta.put(KEY_MENSAJE, "Datos guardados");
-            return respuesta;
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al guardar", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
+//            return respuesta;
+//        } catch (Exception e) {
+//            logger.log(Level.SEVERE, "Error al guardar", e);
+//            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
+//        }
     }
 
     /**

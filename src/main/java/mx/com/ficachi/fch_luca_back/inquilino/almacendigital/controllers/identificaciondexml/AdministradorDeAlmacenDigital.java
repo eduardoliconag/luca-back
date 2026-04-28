@@ -239,38 +239,38 @@ public class AdministradorDeAlmacenDigital {
      public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json,
                                                 HttpServletRequest request) {
 
-         try {
-             Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
-             Integer estatus = Integer.parseInt(json.get("estatus").toString());
-             String periodo = json.get("periodo") != null ? json.get("periodo").toString() : null;
-             String ejercicio = json.get("ejercicio") != null ? json.get("ejercicio").toString() : null;
-             if (estatus >4 || estatus < 0) {
-                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-                         KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
-             }
-
-             String accion = "";
-             switch (estatus) {
-                 case 0 -> accion = CADENA_CANCELAR;
-                 case 1 -> accion = CADENA_VIGENTE;
-                 case 2 -> accion = CADENA_DESCARTAR;
-                 case 3 -> accion = CADENA_VERIFICAR;
-                 case 4 -> accion = CADENA_DESCARTARYCANCELAR;
-             }
-             boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, accion);
-             if(!permisoAcceso){
-                 Map<String, Object> body = new HashMap<>();
-                 body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
-                 body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
-                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
-             }
-             return peticionHTTP.ejecutarPeticionHttp(() ->
-                     detallesXMLService.cambiarStatusRedis(id, estatus, periodo, ejercicio, request)
-             );
-         } catch (Exception e) {
-             logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
-             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
-         }
+//         try {
+//             Long id = json.get("idXMLCambiarEstatus") == null ? null : Long.valueOf(json.get("idXMLCambiarEstatus").toString());
+//             Integer estatus = Integer.parseInt(json.get("estatus").toString());
+//             String periodo = json.get("periodo") != null ? json.get("periodo").toString() : null;
+//             String ejercicio = json.get("ejercicio") != null ? json.get("ejercicio").toString() : null;
+//             if (estatus >4 || estatus < 0) {
+//                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+//                         KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "El estatus debe de ser 0, 1, 2, 3 o 4"));
+//             }
+//
+//             String accion = "";
+//             switch (estatus) {
+//                 case 0 -> accion = CADENA_CANCELAR;
+//                 case 1 -> accion = CADENA_VIGENTE;
+//                 case 2 -> accion = CADENA_DESCARTAR;
+//                 case 3 -> accion = CADENA_VERIFICAR;
+//                 case 4 -> accion = CADENA_DESCARTARYCANCELAR;
+//             }
+//             boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, accion);
+//             if(!permisoAcceso){
+//                 Map<String, Object> body = new HashMap<>();
+//                 body.put(KEY_ESTATUS, CODIGO_SNPERMISOS);
+//                 body.put(KEY_MENSAJE, MENSAJE_ERROR_PERMISOS);
+//                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+//             }
+//             return peticionHTTP.ejecutarPeticionHttp(() ->
+//                     detallesXMLService.cambiarStatusRedis(id, estatus, periodo, ejercicio, request)
+//             );
+//         } catch (Exception e) {
+//             logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+//             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
+//         }
      }
 
     /**
