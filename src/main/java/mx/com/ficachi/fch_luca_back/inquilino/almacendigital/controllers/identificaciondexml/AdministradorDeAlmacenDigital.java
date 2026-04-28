@@ -269,7 +269,7 @@ public class AdministradorDeAlmacenDigital {
 //             );
 //         } catch (Exception e) {
 //             logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
-//             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, e.getMessage()));
+             return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  "Fallo al castear", KEY_ERROR, "No disponible"));
 //         }
      }
 

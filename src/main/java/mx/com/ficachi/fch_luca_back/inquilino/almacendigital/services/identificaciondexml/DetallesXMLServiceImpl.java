@@ -590,7 +590,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
     private void procesarCambioDeEstatusPorFactura(List<Long> idsFacturas, Integer nuevoEstatus, HttpServletRequest request) {
 
-        idsFacturas; // 0, 1, 2, 3, 4 o null
+//        idsFacturas; // 0, 1, 2, 3, 4 o null
 
 
     }
@@ -1273,7 +1273,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         final Integer ESTATUS_VERIFICADO = 3;
         try {
-            procesarCambioDeEstatusPorFactura(idFacturas, ESTATUS_VERIFICADO, request);
+            procesarCambioDeEstatusPorFactura(idsFacturas, ESTATUS_VERIFICADO, request);
 
             respuesta = new HashMap<>(guardarCentrosCostoDB());
             guardarEstatusRedisADB();
@@ -1337,6 +1337,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 //            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
 //        }
         respuesta.put(KEY_MENSAJE, "Datos guardados");
+        return respuesta;
     }
 
     /**
@@ -1345,7 +1346,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     @Override
     public Map<String, Object> finalizar() {
-        Map<String, Object> respuesta;
+        Map<String, Object> respuesta = new HashMap<>();
 //        try {
 //            respuesta = new HashMap<>(guardarCentrosCostoDB());
 //            guardarEstatusRedisADB();
@@ -1365,6 +1366,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 //            logger.log(Level.SEVERE, "Error al guardar", e);
 //            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
 //        }
+        return respuesta;
     }
 
     /**
