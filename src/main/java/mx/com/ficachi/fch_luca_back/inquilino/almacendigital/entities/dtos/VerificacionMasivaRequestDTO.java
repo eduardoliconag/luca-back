@@ -13,6 +13,12 @@ public class VerificacionMasivaRequestDTO {
     @JsonAlias("Ids")
     private List<Long> ids;
 
+    @JsonProperty("ejercicio")
+    private Long ejercicio;
+
+    @JsonProperty("periodo")
+    private Long periodo;
+
     public ModoVerificacionMasiva getMode() {
         return mode;
     }
@@ -33,5 +39,21 @@ public class VerificacionMasivaRequestDTO {
         ALL,
         SELECTED_IDS,
         INDETERMINATE
+    }
+
+    public Long getEjercicio() {
+        return ejercicio;
+    }
+
+    public void setEjercicio(Long ejercicio) {
+        this.ejercicio = ejercicio;
+    }
+
+    public Long getPeriodo() {
+        return periodo;
+    }
+
+    public void setPeriodo(Long periodo) {
+        this.periodo = periodo;
     }
 }

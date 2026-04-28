@@ -590,8 +590,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
     private void procesarCambioDeEstatusPorFactura(List<Long> idsFacturas, Integer nuevoEstatus, HttpServletRequest request) {
 
-//        idsFacturas; // 0, 1, 2, 3, 4 o null
-
+        idsFacturas.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(id -> {
+                    Integer estatusActual = obtenerEstatusAnterior(id);
+                    cacheTemporalRedis.moverEstatus(id, estatusActual, nuevoEstatus, request);
+                });
 
     }
     private Integer obtenerEstatusAnterior(Long idFactura) {
@@ -1273,10 +1278,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         final Integer ESTATUS_VERIFICADO = 3;
         try {
-            procesarCambioDeEstatusPorFactura(idsFacturas, ESTATUS_VERIFICADO, request);
-
             respuesta = new HashMap<>(guardarCentrosCostoDB());
-            guardarEstatusRedisADB();
+            guardarEstatusRedisADB(idsFacturas, ESTATUS_VERIFICADO);
             respuesta.put(KEY_MENSAJE, "Datos guardados");
             return respuesta;
 
@@ -1293,22 +1296,50 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
 
         return switch (payload.getMode()) {
-            case ALL -> obtenerListaDesdeCache().stream()
-                    .map(IdentificacionXMLConsulta::getIdDatoCfdiXml)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
-            case SELECTED_IDS, INDETERMINATE -> {
-                List<Long> ids = payload.getIds();
-                if (ids == null || ids.isEmpty()) {
+            case ALL -> obtenerIdsPorPeriodoEjercicioEmision(payload);
+            case SELECTED_IDS -> {
+                List<Long> ids = normalizarIds(payload.getIds());
+                if (ids.isEmpty()) {
                     throw new IllegalArgumentException("Debe enviar ids para el mode seleccionado.");
                 }
-                yield ids.stream()
-                        .filter(Objects::nonNull)
-                        .distinct()
+                yield ids;
+            }
+            case INDETERMINATE -> {
+                Set<Long> idsExcluidos = new HashSet<>(normalizarIds(payload.getIds()));
+                yield obtenerIdsPorPeriodoEjercicioEmision(payload).stream()
+                        .filter(id -> !idsExcluidos.contains(id))
                         .toList();
             }
         };
+    }
+
+    private List<Long> obtenerIdsPorPeriodoEjercicioEmision(VerificacionMasivaRequestDTO payload) {
+        if (payload.getPeriodo() == null || payload.getEjercicio() == null) {
+            throw new IllegalArgumentException("Debe enviar periodo y ejercicio para el mode seleccionado.");
+        }
+        if (payload.getPeriodo() < 1 || payload.getPeriodo() > 12) {
+            throw new IllegalArgumentException("El periodo debe estar entre 1 y 12.");
+        }
+
+        String periodoEjercicio = String.format("%02d-%04d", payload.getPeriodo(), payload.getEjercicio());
+        LocalDateTime emisionInicio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodoEjercicio);
+        LocalDateTime emisionFin = emisionInicio.plusMonths(1);
+
+        return datosCFDIXMLRepository.obtenerIdsXMLPorFechaEmision(emisionInicio, emisionFin).stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    private List<Long> normalizarIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return ids.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
     /**
@@ -1394,15 +1425,20 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     /**
      * metodo helper
      */
-    private void guardarEstatusRedisADB(){
-        Map<Integer, List<Long>> mapaEstatus = new HashMap<>();
-        List<Integer> estatusPosibles = List.of(0, 1, 2, 3, 4);
-        for (Integer estatus : estatusPosibles) {
-            List<Long> idsEnEstatus = cacheTemporalRedis.obtenerIdsPorEstatus(estatus);
-            mapaEstatus.put(estatus, idsEnEstatus);
-            datosCFDIXMLRepository.modificarVariosEstatus(mapaEstatus.get(estatus), estatus);
+    private void guardarEstatusRedisADB(List<Long> idsFacturas, Integer estatus){
+        if (estatus == null) {
+            throw new IllegalArgumentException("Debe indicar el estatus a guardar.");
         }
-        logger.log(Level.INFO, "Estatus guardados correctamente");
+
+        List<Long> idsNormalizados = normalizarIds(idsFacturas);
+        if (idsNormalizados.isEmpty()) {
+            logger.log(Level.INFO, "No hay estatus por guardar.");
+            return;
+        }
+
+        datosCFDIXMLRepository.modificarVariosEstatus(idsNormalizados, estatus);
+        logger.log(Level.INFO, "Estatus guardados correctamente. {0} XML actualizados a estatus {1}",
+                new Object[]{idsNormalizados.size(), estatus});
     }
 
     /**

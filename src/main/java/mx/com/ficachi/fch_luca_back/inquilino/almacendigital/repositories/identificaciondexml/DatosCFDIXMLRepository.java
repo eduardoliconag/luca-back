@@ -252,6 +252,17 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     List<Long> obtenerIdsXMLVigentes(@Param("fechaInicio") LocalDateTime fechaInicio,
                                      @Param("fechaFin") LocalDateTime fechaFin);
 
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT dcx.id_dato_cfdi_xml
+            FROM datos_cfdi_xml dcx
+            WHERE dcx.fecha_emision >= :emisionInicio
+              AND dcx.fecha_emision < :emisionFin
+            ORDER BY dcx.fecha_emision ASC, dcx.id_dato_cfdi_xml ASC
+            """, nativeQuery = true)
+    List<Long> obtenerIdsXMLPorFechaEmision(@Param("emisionInicio") LocalDateTime emisionInicio,
+                                            @Param("emisionFin") LocalDateTime emisionFin);
+
     @Query(value = """
             SELECT id_detalle_xml FROM detalles_xml where id_dato_cfdi_xml = :id
             """,nativeQuery = true)
