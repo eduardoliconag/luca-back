@@ -573,22 +573,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Override
     public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
 
-//        try {
-//            if (idXMLCambiarEstatus == null) {
-//                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
-//            }
-//            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
-//
-//            logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
+        try {
+            if (idXMLCambiarEstatus == null) {
+                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
+            }
+            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
+
+            logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-//
-//        } catch (Exception e) {
-//            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
-//            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
-//
-//        }
+
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+
+        }
     }
-    private void procesarCambioDeEstatusPorFactura(List<Long> idsFacturas, Integer nuevoEstatus, HttpServletRequest request) {
+    private void procesarCambioDeEstatusPorFactura(Long idsFacturas, Integer nuevoEstatus, HttpServletRequest request) {
 
         idsFacturas.stream()
                 .filter(Objects::nonNull)
