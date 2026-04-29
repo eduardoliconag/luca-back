@@ -557,11 +557,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     /**
-     * Metodo que añade los id de las facturas a redis, para que si el
-     * usuario cambia el estatus, muestre los xml de la DB y los que
-     * que estan en redis durante esa sesion.
+     * ESTE METODO SE ENCARGA DE CAMBIAR EL ESTATUS DEL XML
      * @param idXMLCambiarEstatus
-     *         * -1=Verificar t o d o s
      *         * 0=Cancelado
      *         * 1=Vigente
      *         * 2=Descartado
@@ -571,63 +568,54 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      *
      */
     @Override
-    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
+    public Map<String, Object> cambiarStatusXML(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
 
         try {
-            if (idXMLCambiarEstatus == null) {
-                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
-            }
-            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
+            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus);
 
-            logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
+            logger.log(Level.INFO, "Estatus guardado en DB. XML {0} actualizado a estatus {1}",
+                    new Object[]{idXMLCambiarEstatus, nuevoEstatus});
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+            logger.log(Level.SEVERE, "Error en cambio de estatus.", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
 
         }
     }
-    private void procesarCambioDeEstatusPorFactura(Long idsFacturas, Integer nuevoEstatus, HttpServletRequest request) {
 
-        idsFacturas.stream()
-                .filter(Objects::nonNull)
-                .distinct()
-                .forEach(id -> {
-                    Integer estatusActual = obtenerEstatusAnterior(id);
-                    cacheTemporalRedis.moverEstatus(id, estatusActual, nuevoEstatus, request);
-                });
-
-    }
-    private Integer obtenerEstatusAnterior(Long idFactura) {
-        int[] estatusConocidos = {0, 1, 2, 3, 4};
-
-        for (int estatus : estatusConocidos) {
-            if (cacheTemporalRedis.contieneIdEnEstatus(idFactura, estatus)) {
-                return estatus;
-            }
+    /**
+     * ESTE METODO REALIZA LA ACTUALIZACION DEL ESTATUS DEL XML
+     * EN LA BASE DE DATOS
+     *
+     * @param idFactura
+     * @param nuevoEstatus
+     */
+    private void procesarCambioDeEstatusPorFactura(Long idFactura, Integer nuevoEstatus) {
+        if (idFactura == null || nuevoEstatus == null) {
+            throw new IllegalArgumentException("Debe indicar la factura y el nuevo estatus.");
         }
-        return null;
+
+        int actualizados = datosCFDIXMLRepository.modificarEstatusPorIdDato(idFactura, nuevoEstatus);
+        if (actualizados == 0) {
+            throw new IllegalArgumentException("No se encontro la factura con id " + idFactura);
+        }
     }
     /**
-     * Metodo auxiliar que verifica todos los xml en la db y en redis con estatus 1
+     * Metodo auxiliar que cambia todos los xml vigentes en la DB.
      * @return estatus
      */
-    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo, HttpServletRequest request) {
+    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo) {
         try {
             LocalDateTime fechaIncio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo);
             LocalDateTime fechaFin = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo).plusMonths(1);
             List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(fechaIncio, fechaFin);
 
-            ids.forEach(id -> {
-                Integer estatusActual = obtenerEstatusAnterior(id);
-                cacheTemporalRedis.moverEstatus(id, estatusActual, nuevoEstatus, request);
-            });
+            guardarEstatusFacturasDB(ids, nuevoEstatus);
         } catch (Exception e) {
             logger.log(Level.SEVERE, e.getMessage());
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
         }
-        logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
         return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Todas las facturas han cambiado a estatus " +  nuevoEstatus);
     }
 
@@ -1279,7 +1267,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         final Integer ESTATUS_VERIFICADO = 3;
         try {
             respuesta = new HashMap<>(guardarCentrosCostoDB());
-            guardarEstatusRedisADB(idsFacturas, ESTATUS_VERIFICADO);
+            guardarEstatusFacturasDB(idsFacturas, ESTATUS_VERIFICADO);
             respuesta.put(KEY_MENSAJE, "Datos guardados");
             return respuesta;
 
@@ -1343,7 +1331,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     /**
-     * Guarda lo de redis en la base de datos y borra el cache, menos la lista de facturas
+     * Guarda los cambios en la base de datos.
      * @return mapa de estados
      */
     @Override
@@ -1372,7 +1360,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     /**
-     * Guarda lo de redis en la base de datos y borra el cache de redis
+     * Guarda los cambios en la base de datos y borra el cache.
      * @return mapa de estado
      */
     @Override
@@ -1423,9 +1411,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
 
     /**
-     * metodo helper
+     * Metodo helper
      */
-    private void guardarEstatusRedisADB(List<Long> idsFacturas, Integer estatus){
+    private void guardarEstatusFacturasDB(List<Long> idsFacturas, Integer estatus){
         if (estatus == null) {
             throw new IllegalArgumentException("Debe indicar el estatus a guardar.");
         }

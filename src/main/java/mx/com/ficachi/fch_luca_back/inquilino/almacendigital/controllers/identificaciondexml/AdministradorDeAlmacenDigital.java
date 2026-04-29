@@ -265,7 +265,7 @@ public class AdministradorDeAlmacenDigital {
                  return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
              }
              return peticionHTTP.ejecutarPeticionHttp(() ->
-                     detallesXMLService.cambiarStatusRedis(id, estatus, periodo, ejercicio, request)
+                     detallesXMLService.cambiarStatusXML(id, estatus, periodo, ejercicio, request)
              );
          } catch (Exception e) {
              logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
