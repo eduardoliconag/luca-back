@@ -125,15 +125,16 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                 .map(padre -> {
                     String uuidDelPadreActual = (String) padre.get("UUID");
 
-                    List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
+                    if(padre.getOrDefault("origen_consulta", "").equals("HUERFANO")){
+                       return prepararHuerfanos(padre);
+                    } else {
+                        List<Map<String, Object>> susHijos = mapaHijosPorPadre.getOrDefault(uuidDelPadreActual, new ArrayList<>());
+                        susHijos.forEach(hijo -> hijo.put("id_dato_cfdi_xml_padre", padre.get("idDatoCfdiXml")));
+                        padre.put("cfdis_relacionados", susHijos);
+                        padre.put("conteo_relacionados", susHijos.size());
 
-
-                    susHijos.forEach(hijo -> hijo.put("id_dato_cfdi_xml_padre", padre.get("idDatoCfdiXml")));
-
-                    padre.put("cfdis_relacionados", susHijos);
-                    padre.put("conteo_relacionados", susHijos.size());
-
-                    return padre;
+                        return padre;
+                    }
                 })
                 .toList();
     }
@@ -155,40 +156,34 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     /**
      * method auxiliar para que el huerfano tenga la estructura de un Padre (sin hijos).
      */
-    private List<Map<String, Object>> prepararHuerfanos(List<Map<String, Object>> lista) {
-        int contador = 1;
-        List<Map<String, Object>> listaResultado = new ArrayList<>();
+    private Map<String, Object> prepararHuerfanos(Map<String, Object> padreFicticio) {
 
-        for (Map<String, Object> huerfanoOriginal : lista) {
+        Map<String, Object> huerfanoOriginal = new HashMap<>(padreFicticio);
 
-            Map<String, Object> padreFicticio = new HashMap<>();
+        String uuidFicticio;
+        int num = java.util.concurrent.ThreadLocalRandom.current().nextInt(10000, 100000); // 5 dígitos
+        uuidFicticio = "empty" + num;
 
-            String uuidFicticio = "empty" + contador;
-            padreFicticio.put("idDatoCfdiXml", null);
-            padreFicticio.put("UUID", uuidFicticio);
-            padreFicticio.put("tipo_comprobante", null);
-            padreFicticio.put("emisor_nombre", null);
-            padreFicticio.put("emisor_rfc", null);
-            padreFicticio.put("uso", null);
-            padreFicticio.put("metodo_pago", null);
-            padreFicticio.put("forma_pago", null);
-            padreFicticio.put("importe", null);
-            padreFicticio.put("moneda", null);
-            padreFicticio.put("estatus", null);
-            padreFicticio.put("fecha_emision", "");
-            padreFicticio.put("conteo_relacionados", 1);
-            padreFicticio.put("cantidadAbonos", 0);
-            Map<String, Object> hijoProcesado = new HashMap<>(huerfanoOriginal);
-            hijoProcesado.put("uuidPadre", uuidFicticio);
-            hijoProcesado.put("cuenta_bancaria_id", null);
-            hijoProcesado.put("cuenta_bancaria_alias", null);
-            padreFicticio.put("cfdis_relacionados", List.of(hijoProcesado));
-            listaResultado.add(padreFicticio);
+        padreFicticio.put("idDatoCfdiXml", null);
+        padreFicticio.put("UUID", uuidFicticio);
+        padreFicticio.put("tipo_comprobante", null);
+        padreFicticio.put("emisor_nombre", null);
+        padreFicticio.put("emisor_rfc", null);
+        padreFicticio.put("uso", null);
+        padreFicticio.put("metodo_pago", null);
+        padreFicticio.put("forma_pago", null);
+        padreFicticio.put("importe", null);
+        padreFicticio.put("moneda", null);
+        padreFicticio.put("estatus", null);
+        padreFicticio.put("fecha_emision", "");
+        padreFicticio.put("conteo_relacionados", 1);
+        padreFicticio.put("cantidadAbonos", 0);
 
-            contador++;
-        }
-
-        return listaResultado;
+        huerfanoOriginal.put("uuidPadre", uuidFicticio);
+        huerfanoOriginal.put("cuenta_bancaria_id", null);
+        huerfanoOriginal.put("cuenta_bancaria_alias", null);
+        padreFicticio.put("cfdis_relacionados", List.of(huerfanoOriginal));
+        return padreFicticio;
     }
 
     /**
