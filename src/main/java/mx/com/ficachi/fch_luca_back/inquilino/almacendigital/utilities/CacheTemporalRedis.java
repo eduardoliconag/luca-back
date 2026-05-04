@@ -115,43 +115,6 @@ public class CacheTemporalRedis implements Serializable {
         return mapa;
     }
 
-
-    public void guardarCentrosCosto(List<CentroCostoDTO> cambios){
-        String keyRedis = getKeyForCentroCostos();
-
-        List<CentroCostoDTO> listaActual = new ArrayList<>();
-
-        Object jsonGuardado = redisTemplate.opsForValue().get(keyRedis);
-        if (jsonGuardado != null) {
-            try {
-                listaActual = objectMapper.readValue(
-                        jsonGuardado.toString(),
-                        new TypeReference<List<CentroCostoDTO>>(){}
-                );
-            } catch (Exception e) {
-                listaActual = new ArrayList<>();
-            }
-        }
-        Map<Long, Long> mapaFusion = new HashMap<>();
-        for (CentroCostoDTO centroCosto : listaActual) {
-            mapaFusion.put(centroCosto.getIdDetalle(), centroCosto.getIdCentroCosto());
-        }
-        for (CentroCostoDTO dto : cambios) {
-            mapaFusion.put(dto.getIdDetalle(), dto.getIdCentroCosto());
-        }
-        List<CentroCostoDTO> listaFinal = new ArrayList<>();
-        mapaFusion.forEach((k, v) -> listaFinal.add(new CentroCostoDTO(k, v)));
-
-        try {
-            String jsonParaGuardar = objectMapper.writeValueAsString(listaFinal);
-            redisTemplate.opsForValue().set(keyRedis, jsonParaGuardar, 1500, TimeUnit.SECONDS);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-
     public List<CentroCostoDTO> obtenerListaCentrosCostosRedis() throws JsonProcessingException {
         String keyRedis = getKeyForCentroCostos();
         Boolean existeEnRedis = redisTemplate.hasKey(keyRedis);

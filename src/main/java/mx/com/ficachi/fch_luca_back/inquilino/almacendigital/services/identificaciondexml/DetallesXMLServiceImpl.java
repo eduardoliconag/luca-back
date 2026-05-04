@@ -649,17 +649,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 idsAfectados.add(idDetalleXML);
             }
 
-            List<CentroCostoDTO> listaCambios = new ArrayList<>();
-
             Long valorCentroCosto = (idCentroCostos != null && idCentroCostos > 0) ? idCentroCostos : null;
 
             for (Long idDetalle : idsAfectados) {
-                listaCambios.add(new CentroCostoDTO(idDetalle, valorCentroCosto));
-            }
-
-            if (!listaCambios.isEmpty()) {
-                cacheTemporalRedis.guardarCentrosCosto(listaCambios);
-                logger.log(Level.INFO, "Se adhirieron {0} cambios de CC en Redis", listaCambios.size());
+                detallesXMLRepository.actualizarCentroDeCostoDeUnId(idDetalle, valorCentroCosto);
             }
 
         } catch (Exception e) {
@@ -675,7 +668,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         try {
             if (esFactura == null || id == null || id == 0) {return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Algún campo está vacío");}
 
-            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
+//            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
 
             if (esFactura) {
                 List<ProductoProyeccion> productos = detallesXMLRepository.findDatosCentroCostoParaDetalleFactura(id);
@@ -683,11 +676,11 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                     Long idDetalle = prod.getIdDetalle();
                     Long ccActualEnDB = prod.getIdCentroCosto();
                     Long ccEfectivo;
-                    if (cambiosRedis != null && cambiosRedis.containsKey(idDetalle)) {
-                        ccEfectivo = cambiosRedis.get(idDetalle);
-                    } else {
+//                    if (cambiosRedis != null && cambiosRedis.containsKey(idDetalle)) {
+//                        ccEfectivo = cambiosRedis.get(idDetalle);
+//                    } else {
                         ccEfectivo = ccActualEnDB;
-                    }
+//                    }
                     if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
                         return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
                                 "La factura tiene al menos un producto con un centro de costo distinto asignado (posiblemente en cambios pendientes).");
@@ -697,9 +690,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }
             else {
                 Long ccEfectivo = detallesXMLRepository.findCentrosCostobyDetalle(id);
-                if (cambiosRedis != null && cambiosRedis.containsKey(id)) {
-                    ccEfectivo = cambiosRedis.get(id);
-                }
+//                if (cambiosRedis != null && cambiosRedis.containsKey(id)) {
+//                    ccEfectivo = cambiosRedis.get(id);
+//                }
                 if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
                     return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
                             "El producto tiene un centro de costo distinto ya asignado.");
@@ -809,29 +802,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
 
         try{
-            List<Long> listaFacturasMaestra = obtenerListaDeFacturasDesdeCache();
-            logger.log(Level.INFO, "LISTA PROCESADA: {0}", listaFacturasMaestra);
-
-            int indexActual = listaFacturasMaestra.indexOf(idFacturaActual);
-            if (indexActual == -1 && !reembolso) {
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
-            }
-
             Long idFacturaAMostrar = idFacturaActual;
 
-            if (izquierda) {
-                if (indexActual > 0) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(indexActual - 1);
-                }else if (indexActual == 0) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(listaFacturasMaestra.size() - 1);
-                }
-            } else if (derecha){
-                if (indexActual < (listaFacturasMaestra.size() - 1)) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(indexActual + 1);
-                }else if (indexActual == (listaFacturasMaestra.size() - 1)) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(0);
-                }
-            }
             FacturasDTO facturaDto = datosCFDIXMLRepository.findFacturaProjectionbyId(idFacturaAMostrar).toDto();
             CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
             List<Long> ccDetalles = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idFacturaAMostrar);
@@ -841,11 +813,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }else{
                 cc.setId(ccDetalles.get(0));
                 cc.setNombre(centroDeCostoRepository.getNameByID(ccDetalles.get(0)));
-            }
-
-            if (!cacheTemporalRedis.existenCambiosCentroCostos()){
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
-
             }
 
             String nombreCentroCosto = "";
@@ -928,16 +895,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             for (ProductoProyeccion prod : productos) {
                 Long idDetalle = prod.getIdDetalle();
                 Long ccFinal;
-                if (cambiosRedis.containsKey(idDetalle)) {
-                    ccFinal = cambiosRedis.get(idDetalle);
-                } else {
-                    ccFinal = prod.getIdCentroCosto();
-                }
-                if (ccFinal != null) {
-                    ccsEncontrados.add(ccFinal);
-                } else {
-                    ccsEncontrados.add(0L);
-                }
+                ccFinal = prod.getIdCentroCosto();
+                ccsEncontrados.add(0L);
+
             }
             if (ccsEncontrados.size() > 1) {
                 return ID_VARIOS;
