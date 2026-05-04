@@ -43,7 +43,6 @@ public class SessionService {
     private static final String USER_CACHE_PREFIX = "user_cache:";
     private static final String MAIN = ":main";
     private static final String TEMPORAL = ":temporal";
-    private static final String ULTIMO_TEMPORAL = ":ultimo_temporal";
     private static final String FUSION = ":fusion";
     private static final String RECUPERACION = ":recuperacion";
     private static final String BOT = ":bot";
@@ -52,24 +51,13 @@ public class SessionService {
     private static final String ZONA_HORARIA = ":zona_horaria";
     private static final String PERMISOS = ":permisos";
     private static final String SESIONES = ":sessions";
+    private static final String ID_EMPRESA = ":idEmpresa";
     private String sessionsKey(String email) {
         return USER_SESSION_PREFIX + email + SESIONES;
     }
     private String sessionsAlive(String email) {
         return USER_SESSION_PREFIX + email + ":*" + TEMPORAL;
     }
-
-    /**
-     * Tiempo de vida que tendrán los tokens fusion en minutos.
-     */
-    private static final long FUSION_TOKEN_TIMEOUT = 61;
-
-    /**
-     * Limite de tiempo que debe cumplir un token Main para poder generar uno nuevo, y de esta manera no generar tokens
-     *  basura que se mantenga en el sistema sin que los esten usando.
-     */
-    public static final long TIME_FOR_NEW_MNTKN = 600;
-
 
     /**
      * Limite de tiempo que debe cumplir un token Temporal para poder generar uno nuevo, y de esta manera no generar
@@ -110,33 +98,23 @@ public class SessionService {
      */
     public boolean isUserLoggedIn(String email, boolean isMn) {
         String tipo = isMn ? MAIN : TEMPORAL;
-        boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo);
-        return isLogged;
+
+        if(Objects.isNull(email))
+            return false;
+
+        return Boolean.TRUE.equals(redisTemplate.hasKey(USER_SESSION_PREFIX + email + tipo));
     }
 
     public boolean isUserLoggedInV2(String email) {
-        boolean isLogged = redisTemplate.hasKey(USER_SESSION_PREFIX + email + ":*" + TEMPORAL);
-        return isLogged;
-    }
-
-    public Boolean isUserLoggedInBySessions(String email) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + email + SESIONES);
-    }
-
-    /**
-     * Revisa en redis si el token Fusion existe.
-     * @param key Fracción del token Fusion a validar.
-     */
-    public boolean isFusionLoggedIn(String key) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + FUSION);
+        return Boolean.TRUE.equals(redisTemplate.hasKey(USER_SESSION_PREFIX + email + ":*" + TEMPORAL));
     }
 
     public boolean isSessionLoggedIn(String key) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + SESIONES);
+        return Boolean.TRUE.equals(redisTemplate.hasKey(USER_SESSION_PREFIX + key + SESIONES));
     }
 
     public boolean existsTemporal(String key) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + key + TEMPORAL);
+        return Boolean.TRUE.equals(redisTemplate.hasKey(USER_SESSION_PREFIX + key + TEMPORAL));
     }
 
     public boolean existsAnotherTemporal(String correo) {
@@ -150,7 +128,7 @@ public class SessionService {
      * @param correo Correo a validar.
      */
     public boolean isRecuperacionLoggedIn(String correo) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION);
+        return Boolean.TRUE.equals(redisTemplate.hasKey(USER_SESSION_PREFIX + correo + RECUPERACION));
     }
 
     /**
@@ -163,7 +141,7 @@ public class SessionService {
     }
 
     public boolean isBotLoggedInCurrentUser(String rfc) {
-        return redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser());
+        return Boolean.TRUE.equals(redisTemplate.hasKey(USER_SESSION_PREFIX + rfc.toUpperCase() + BOT + ":" + TenantContext.getCurrentUser()));
     }
 
     /**
@@ -178,33 +156,12 @@ public class SessionService {
     }
 
     /**
-     * Actualizar en redis el token main.
-     * @param email Correo del usuario.
-     * @param mnToken Nuevo token a guardar.
-     */
-    public void registerSessionMain(String email, String mnToken, boolean fullTime) {
-        long time = TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION;
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
-                time, TimeUnit.SECONDS);
-    }
-
-    public void registerMainTiempoGracia(String email, String mnToken) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + MAIN, mnToken,
-                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
-    }
-
-    /**
      * Actualizar en redis el token temporal.
      * @param email Correo del usuario.
      * @param tempToken Nuevo token a guardar.
      */
     public void registerSessionTemp(String email, String tempToken) {
         redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + TEMPORAL, tempToken,
-                TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
-    }
-
-    public void registerLastTemp(String email, String lastTempToken) {
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + ULTIMO_TEMPORAL, lastTempToken,
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
@@ -223,12 +180,12 @@ public class SessionService {
     }
 
     public void renovarZonaHoraria(String correo){
-        String permisosKey = "user_session:" + correo + ":zona_horaria";
+        String permisosKey = USER_SESSION_PREFIX + correo + ZONA_HORARIA;
         redisTemplate.expire(permisosKey, TokenJwtConfig.ZONA_HORARIA_EXPIRATION, TimeUnit.SECONDS);
     }
 
     public void renovarPermisos(String correo){
-        String permisosKey = "user_session:" + correo + ":permisos";
+        String permisosKey = USER_SESSION_PREFIX + correo + PERMISOS;
         redisTemplate.expire(permisosKey, TokenJwtConfig.PERMISOS_EXPIRATION, TimeUnit.SECONDS);
     }
 
@@ -246,7 +203,7 @@ public class SessionService {
                 redisTemplate.expire(key, ttlSeconds, TimeUnit.SECONDS);
             }
         } catch (Exception e) {
-            logger.log(Level.WARNING, "No se pudo renovar cache Redis para " + correo, e);
+            logger.log(Level.WARNING, "No se pudo renovar cache Redis para ".concat(correo), e);
         }
     }
 
@@ -317,7 +274,7 @@ public class SessionService {
             if (ttlSec == null || ttlSec < 0 || ttlSec >= SESSIONS_LIST_RENEW_THRESHOLD_SEC) return;
             redisTemplate.expire(key, TokenJwtConfig.SESSION_LIST_EXPIRATION, TimeUnit.SECONDS);
         } catch (Exception e) {
-            logger.log(Level.FINE, "renewSessionsListTtl: skip renew for " + key, e);
+            logger.log(Level.FINE, "renewSessionsListTtl: skip renew for ".concat(key), e);
         }
     }
 
@@ -332,41 +289,69 @@ public class SessionService {
      */
     public void cleanupStaleSessions(String email) {
         String key = sessionsKey(email);
-        List<Object> uuids;
-        try {
-            uuids = redisTemplate.opsForList().range(key, 0, -1);
-        } catch (Exception e) {
-            logger.log(Level.WARNING, "cleanupStaleSessions: Redis range failed for " + key, e);
-            return;
-        }
+
+        List<Object> uuids = safeRangeSessions(key);
         if (uuids == null || uuids.isEmpty()) return;
 
         for (Object o : uuids) {
-            String uuid = String.valueOf(o);
-            if ("null".equals(uuid) || uuid.isBlank()) continue;
-            String tempKey = USER_SESSION_PREFIX + email + uuid + TEMPORAL;
-            Boolean exists;
-            try {
-                exists = redisTemplate.hasKey(tempKey);
-            } catch (Exception e) {
-                logger.log(Level.WARNING, "cleanupStaleSessions: Redis hasKey failed for " + tempKey, e);
-                continue; // No eliminar si no estamos seguros
-            }
-            if (!Boolean.TRUE.equals(exists)) {
-                try {
-                    redisTemplate.opsForList().remove(key, 0, uuid);
-                } catch (Exception e) {
-                    logger.log(Level.WARNING, "cleanupStaleSessions: Redis remove failed for " + key, e);
-                }
+            String uuid = normalizeUuid(o);
+            if (uuid == null) continue;
+
+            String tempKey = buildTempSessionKey(email, uuid);
+            if (shouldRemoveFromSessionsList(tempKey)) {
+                safeRemoveFromSessionsList(key, uuid);
             }
         }
+
+        deleteSessionsListIfEmpty(key);
+    }
+
+    private List<Object> safeRangeSessions(String key) {
+        try {
+            return redisTemplate.opsForList().range(key, 0, -1);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "cleanupStaleSessions: Redis range failed for ".concat(key), e);
+            return Collections.emptyList();
+        }
+    }
+
+    private String normalizeUuid(Object o) {
+        String uuid = String.valueOf(o);
+        if ("null".equals(uuid) || uuid.isBlank()) return null;
+        return uuid;
+    }
+
+    private String buildTempSessionKey(String email, String uuid) {
+        return USER_SESSION_PREFIX + email + uuid + TEMPORAL;
+    }
+
+    private boolean shouldRemoveFromSessionsList(String tempKey) {
+        Boolean exists;
+        try {
+            exists = redisTemplate.hasKey(tempKey);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "cleanupStaleSessions: Redis hasKey failed for ".concat(tempKey), e);
+            return false; // No eliminar si no estamos seguros
+        }
+        return !Boolean.TRUE.equals(exists);
+    }
+
+    private void safeRemoveFromSessionsList(String key, String uuid) {
+        try {
+            redisTemplate.opsForList().remove(key, 0, uuid);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "cleanupStaleSessions: Redis remove failed for ".concat(key), e);
+        }
+    }
+
+    private void deleteSessionsListIfEmpty(String key) {
         try {
             Long size = redisTemplate.opsForList().size(key);
             if (size != null && size == 0) {
                 redisTemplate.delete(key);
             }
         } catch (Exception e) {
-            logger.log(Level.WARNING, "cleanupStaleSessions: Redis size/delete failed for " + key, e);
+            logger.log(Level.WARNING, "cleanupStaleSessions: Redis size/delete failed for ".concat(key), e);
         }
     }
 
@@ -443,16 +428,16 @@ public class SessionService {
     //Esta madre es totalmente provisional, es un parche, hay que quitarla
     public void registerIdEmpresa(String email, Long idEmpresa) {
 
-        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + ":idEmpresa", idEmpresa,
+        redisTemplate.opsForValue().set(USER_SESSION_PREFIX + email + ID_EMPRESA, idEmpresa,
                 TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION, TimeUnit.SECONDS);
     }
 
     public Integer getIdEmpresa(String usuario) {
-        return (Integer) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + ":idEmpresa");
+        return (Integer) redisTemplate.opsForValue().get(USER_SESSION_PREFIX + usuario + ID_EMPRESA);
     }
 
     public void eliminarIdEmpresa(String email) {
-        redisTemplate.delete(USER_SESSION_PREFIX + email + ":idEmpresa");
+        redisTemplate.delete(USER_SESSION_PREFIX + email + ID_EMPRESA);
     }
 
     /**
@@ -489,9 +474,9 @@ public class SessionService {
         Set<String> keys = new HashSet<>();
 
         Set<String> temporales = redisTemplate.keys(USER_SESSION_PREFIX + email + ":*:temporal");
-        Set<String> sesiones = redisTemplate.keys(USER_SESSION_PREFIX + email + ":sessions");
-        Set<String> permisos = redisTemplate.keys(USER_SESSION_PREFIX + email + ":permisos");
-        Set<String> zonaHoraria = redisTemplate.keys(USER_SESSION_PREFIX + email + ":zona_horaria");
+        Set<String> sesiones = redisTemplate.keys(USER_SESSION_PREFIX + email + SESIONES);
+        Set<String> permisos = redisTemplate.keys(USER_SESSION_PREFIX + email + PERMISOS);
+        Set<String> zonaHoraria = redisTemplate.keys(USER_SESSION_PREFIX + email + ZONA_HORARIA);
 
         if (temporales != null) {
             keys.addAll(temporales);
@@ -514,7 +499,7 @@ public class SessionService {
     public void eliminarCacheRedis(String email) {
         redisTemplate.delete("test");
         redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaFacturas:" + TenantContext.getCurrentTenant());
-        redisTemplate.delete("user_cache:" + email + ":listaCentroCostos:" + TenantContext.getCurrentTenant());
+        redisTemplate.delete(USER_CACHE_PREFIX + email + ":listaCentroCostos:" + TenantContext.getCurrentTenant());
         redisTemplate.delete(redisTemplate.keys(USER_CACHE_PREFIX + email + ":estatusTemporal:*"));
 
     }

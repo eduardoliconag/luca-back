@@ -130,28 +130,6 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         response.getWriter().write(new ObjectMapper().writeValueAsString(body));
     }
 
-    /**
-     * Metodo que se encarga de iniciar el tiempo de gracia para la sesión A
-     * Esto regenera los 3 tokens de la sesión A, a un tiempo de 15 minutos
-     * para que cuando acabe este tiempo, si no hay una respuesta de parte de la sesión A
-     * se va a cerrar su sesión
-     * @param correo el correo del usuario
-     * @param sessionA el uiid de la sesión A para identificarlo
-     * @param response la respuesta que se le va a enviar al usuario
-     */
-    private void tiempoDeGraciaSesionA(String correo, String sessionA, HttpServletResponse response) {
-//        String tempA = sessionServ.getTempToken(correo + sessionA);
-//
-//        if (tempA != null) {
-//            sessionServ.registerSessionTemp(correo + sessionA, tempA);
-//        } else {
-//            tempA = TokenJwtConfig.generateTemporalToken(correo, );
-//            sessionServ.registerSessionTemp(correo + sessionA, tempA);
-//        }
-//        sessionNotifier.notificarTiempoDeGracia(correo, sessionA);
-    }
-
-
     @Override
     protected void unsuccessfulAuthentication(HttpServletRequest request, HttpServletResponse response, // Metodo de Autenticacion Fallida
                                               AuthenticationException failed) throws IOException {

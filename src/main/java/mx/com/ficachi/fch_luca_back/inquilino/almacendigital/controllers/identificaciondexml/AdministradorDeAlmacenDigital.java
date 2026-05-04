@@ -402,7 +402,7 @@ public class AdministradorDeAlmacenDigital {
     }
 
     @GetMapping("/detalle-facturaV2")
-    public ResponseEntity<?> obtenerDetalleFacturaV2(@RequestBody List<Long> idFacturas) {
+    public ResponseEntity<Object> obtenerDetalleFacturaV2(@RequestBody List<Long> idFacturas) {
         try{
             Map<String, Object> detalleFactura = detallesXMLService.getDetalleFacturaPaginadoV2(idFacturas);
             return ResponseEntity.ok(detalleFactura);

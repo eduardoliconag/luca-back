@@ -118,22 +118,11 @@ public class CFDIServiceImpl implements CFDIService{
                 esSubida = false;
                 ConexionSATImpl.eliminarHiloPorId(keyProceso);
                 sessionServ.registerSubidaBot(100, totalArchivos, totalArchivos, botId);
-
-
-//                // ABRIR EL WEB SOCKET
-//                String sesionActual = TenantContext.getCurrentSession();  TODO: web socket
-//                sessionNotifier.devolverSesion(sesionActual);
-
-
-                if (Thread.currentThread().isInterrupted()) {
-//                    ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-//                            botId, MENSAJE_ERROR_BOT));
-                }
                 TenantContext.clear();
             }
         });
 
-        logger.log(Level.INFO, "Key del proceso de subida: " + keyProceso);
+        logger.log(Level.INFO, "Key del proceso de subida: ".concat(keyProceso));
         ConexionSATImpl.setHilo(keyProceso, hilo);
     }
 
@@ -204,7 +193,7 @@ public class CFDIServiceImpl implements CFDIService{
 
 
 
-        comprobarArchivosInvalidos(procesado, archivosInvalidos, archivosValidos);
+        comprobarArchivosInvalidos(archivosInvalidos, archivosValidos);
 
 
 
@@ -220,7 +209,7 @@ public class CFDIServiceImpl implements CFDIService{
     }
 
 
-    private void comprobarArchivosInvalidos(CFDIProcesado procesado, List<String> archivosInvalidos, List<String> archivosValidos) {
+    private void comprobarArchivosInvalidos(List<String> archivosInvalidos, List<String> archivosValidos) {
         List<String> archivosConErrores = new ArrayList<>();
         for (String archivoInvalido : archivosInvalidos) {
             //Si el archivo ya se encuentra cargado en el almacen Digital
@@ -295,8 +284,6 @@ public class CFDIServiceImpl implements CFDIService{
      */
     private boolean deteccionDeInterrupcionDeHilo(String key, String botId) {
         if (Thread.currentThread().isInterrupted()) {
-//            ConexionSATImpl.setErrorDeProceso(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-//                    botId, MENSAJE_ERROR_BOT));
             return true;
         }
         return false;

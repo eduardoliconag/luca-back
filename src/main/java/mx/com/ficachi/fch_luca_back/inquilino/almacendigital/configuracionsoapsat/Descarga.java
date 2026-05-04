@@ -7,6 +7,7 @@ import org.xml.sax.InputSource;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -96,7 +97,7 @@ public class Descarga {
      * @param authorization Token de autenticación.
      * @param nombre Nombre del archivo zip que contiene los CFDIs.
      */
-    private Map<String, Object> usarCliente(String xml, String authorization, String nombre) throws IOException {
+    private Map<String, Object> usarCliente(String xml, String authorization, String nombre) throws IOException, ParserConfigurationException {
         URL url = new URL("https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc");
 
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -133,6 +134,16 @@ public class Descarga {
         inputStream.close();
 
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+
+        // 🔒 Seguridad contra XXE
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
+
         DocumentBuilder builder;
         Document doc = null;
 

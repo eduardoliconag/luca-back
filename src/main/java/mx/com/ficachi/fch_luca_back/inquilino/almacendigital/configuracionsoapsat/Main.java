@@ -10,22 +10,24 @@ import java.security.cert.X509Certificate;
 
 public class Main {
 
-    final static String urlAutentica = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
-    final static String urlAutenticaAction = "http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica";
+    private Main() {}
 
-    final static String urlSolicitud = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
-    final static String urlSolicitudAction = "http://DescargaMasivaTerceros.sat.gob.mx/ISolicitaDescargaService/SolicitaDescarga";
+    final static String URL_AUTENTICA = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
+    final static String URL_AUTENTICAACTION = "http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica";
 
-    final static String urlVerificarSolicitud = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
-    final static String urlVerificarSolicitudAction = "http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga";
+    final static String URL_SOLICITUD = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
+    final static String URL_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/ISolicitaDescargaService/SolicitaDescarga";
 
-    final static String urlDescargarSolicitud = "https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
-    final static String urlDescargarSolicitudAction = "http://DescargaMasivaTerceros.sat.gob.mx/IDescargaMasivaTercerosService/Descargar";
+    final static String URL_VERIFICAR_SOLICITUD = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
+    final static String URL_VERIFICAR_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga";
+
+    final static String URL_DESCARGAR_SOLICITUD = "https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
+    final static String URL_DESCARGAR_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/IDescargaMasivaTercerosService/Descargar";
 
     final static char[] pwdPFX = "12345678a".toCharArray(); // PFX's password
-    final static String rfc = "LOVJ000827HG3";
-    final static String dateStart = "2024-02-24"; // yyyy-MM-dd
-    final static String dateEnd = "2025-02-24"; // yyyy-MM-dd
+    final static String RFC = "LOVJ000827HG3";
+    final static String DATESTART = "2024-02-24"; // yyyy-MM-dd
+    final static String DATEEND = "2025-02-24"; // yyyy-MM-dd
 
     static X509Certificate certificate = null;
     static PrivateKey privateKey = null;
@@ -89,7 +91,7 @@ public class Main {
             SignatureException,
             InvalidKeyException,
             CertificateEncodingException {
-        Authentication authentication = new Authentication(urlAutentica, urlAutenticaAction);
+        Authentication authentication = new Authentication(URL_AUTENTICA, URL_AUTENTICAACTION);
         authentication.generate(certificate, privateKey);
 
         return authentication.send(null);
@@ -112,12 +114,12 @@ public class Main {
             InvalidKeyException,
             SignatureException,
             IOException {
-        Request request = new Request(urlSolicitud, urlSolicitudAction);
+        Request request = new Request(URL_SOLICITUD, URL_SOLICITUD_ACTION);
         request.setTypeRequest("CFDI");
 
         // Send empty in rfcEmisor if you want to get receiver packages
         // or send empty in rfcReceptor if you want to get sender packages
-        request.generate(certificate, privateKey, rfc, "", rfc, dateStart, dateEnd);
+        request.generate(certificate, privateKey, RFC, "", RFC, DATESTART, DATEEND);
 
         return request.send(token);
     }
@@ -140,8 +142,8 @@ public class Main {
             InvalidKeyException,
             SignatureException,
             IOException {
-        VerifyRequest verifyRequest = new VerifyRequest(urlVerificarSolicitud, urlVerificarSolicitudAction);
-        verifyRequest.generate(certificate, privateKey, idRequest, rfc);
+        VerifyRequest verifyRequest = new VerifyRequest(URL_VERIFICAR_SOLICITUD, URL_VERIFICAR_SOLICITUD_ACTION);
+        verifyRequest.generate(certificate, privateKey, idRequest, RFC);
 
         return verifyRequest.send(token);
     }
@@ -164,8 +166,8 @@ public class Main {
             NoSuchAlgorithmException,
             InvalidKeyException,
             SignatureException {
-        Download download = new Download(urlDescargarSolicitud, urlDescargarSolicitudAction);
-        download.generate(certificate, privateKey, rfc, idPackage);
+        Download download = new Download(URL_DESCARGAR_SOLICITUD, URL_DESCARGAR_SOLICITUD_ACTION);
+        download.generate(certificate, privateKey, RFC, idPackage);
 
         return download.send(token);
     }

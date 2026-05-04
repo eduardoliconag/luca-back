@@ -82,12 +82,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
             return;
         }
 
-//        if(archivosProcesados.isEmpty()) sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
-//        int total = archivosProcesados.size();
-
-//        for (CFDIProcesado procesado : archivosProcesados) {
-
-
             String uuidOriginal = procesado.getUuid();
 
             try {
@@ -116,13 +110,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                     logger.log(Level.SEVERE, "Error al guardar " + uuidOriginal + ": " + e.getMessage());
                     archivosInvalidos.add(String.format("Error al guardar %s: %s",
                                           procesado.getNombreOriginal(), e.getMessage()));
-                }
-            finally {
-//                if (!Thread.currentThread().isInterrupted()) {
-//                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
-//                }
             }
-//        }
     }
 
     /**

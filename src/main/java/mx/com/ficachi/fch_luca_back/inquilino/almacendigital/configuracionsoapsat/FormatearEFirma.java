@@ -9,6 +9,8 @@ import java.util.Base64;
 
 public class FormatearEFirma {
 
+    private FormatearEFirma() {}
+
     /**
      * Carga el certificado .cer y lo convierte a Base64.
      */
@@ -19,26 +21,10 @@ public class FormatearEFirma {
     }
 
     /**
-     * Carga la llave privada desde un archivo .pfx o .p12 (PKCS12).
-     */
-    public static PrivateKey loadPrivateKey(byte[] llave, String password) throws Exception {
-        String pem = new String(llave)
-                .replace("-----BEGIN PRIVATE KEY-----", "")
-                .replace("-----END PRIVATE KEY-----", "")
-                .replaceAll("\\s", ""); // Eliminar espacios y saltos de línea
-
-        byte[] keyBytes = Base64.getDecoder().decode(pem); // Decodificar Base64
-        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(keyBytes);
-        KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-
-        return keyFactory.generatePrivate(keySpec);
-    }
-
-    /**
      * Convertimos la cadena recibida a un cifrado SHA-1 (Debe convertirse a una cadena Base 64 para usarlo correctamente).
      * @param input - Cadena a modificar.
      */
-    public static byte[] sha1Digest(String input) throws Exception {
+    public static byte[] sha1Digest(String input) throws NoSuchAlgorithmException {
         MessageDigest digest = MessageDigest.getInstance("SHA-1");
         digest.reset();
         digest.update(input.getBytes());

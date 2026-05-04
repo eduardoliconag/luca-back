@@ -116,9 +116,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         if (page == 0) {
             logger.log(Level.INFO, "Página 0 detectada. Regenerando caché de navegación: {0}", cacheKey);
-            listaCompletaRedis = calcularListaCompletaRedis(filtrosDTO, dateFilter,  estatus);
 
-            String json = objectMapper.writeValueAsString(listaCompletaRedis);
+            String json = objectMapper.writeValueAsString(new ArrayList<IdentificacionXMLConsulta>());
             String email = TenantContext.getCurrentUser();
             String uuid = SessionService.getCookieValue(request, CADENA_UUID);
             String tknTemporal = "user_session:" + email + uuid + ":temporal";
@@ -130,7 +129,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 redisTemplate.expire(permisosKey, ttlTknTemp, TimeUnit.SECONDS);
                 redisTemplate.opsForValue().set(cacheKey, json, ttlTknTemp, TimeUnit.SECONDS);
             }
-            logger.log(Level.INFO, "Caché guardado. {0} IDs en total.", listaCompletaRedis.size());
         } else {
 
             String json = (String) redisTemplate.opsForValue().get(cacheKey);
@@ -144,9 +142,9 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         boolean hayCambiosCC = cacheTemporalRedis.existenCambiosCentroCostos();
         if (hayCambiosCC) {
-            cambiarCentrosCostos(listaCompletaRedis);
+            cambiarCentrosCostos(new ArrayList<>());
         }
-        return paginarListaEnMemoria(listaCompletaRedis, pageable);
+        return paginarListaEnMemoria(new ArrayList<>(), pageable);
     }
 
     @Override
@@ -154,7 +152,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         FiltroIdentificacionXML filtrosDTO = objectMapper.readValue(filtros, FiltroIdentificacionXML.class);
         int page = filtrosDTO.getPage() != null ? filtrosDTO.getPage() : 0;
-        Pageable pageable = PageRequest.of(page, 30);
 
         /* Lista de estatus:
         0 = cancelado
@@ -163,16 +160,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         Integer estatus = filtrosDTO.getEstatus();
         estatus = estatus == 5 ? null : estatus;
         DateFilterIdentificacionXML dateFilter = armarDateFilter(filtrosDTO);
-
-        String cacheKey = getCacheNavegacionKey();
-        List<IdentificacionXMLConsulta> listaCompletaRedis;
-
-//        boolean hayCambiosCC = cacheTemporalRedis.existenCambiosCentroCostos();
-//        if (hayCambiosCC) {
-//            cambiarCentrosCostos(listaCompletaRedis);
-//        }
-         // return paginarListaEnMemoria(listaCompletaRedis, pageable);
-
 
         return Paginacion.paginacion(listaPaginadaXML(filtrosDTO, dateFilter,  estatus, page));
     }
@@ -601,23 +588,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             throw new IllegalArgumentException("No se encontro la factura con id " + idFactura);
         }
     }
-    /**
-     * Metodo auxiliar que cambia todos los xml vigentes en la DB.
-     * @return estatus
-     */
-    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo) {
-        try {
-            LocalDateTime fechaIncio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo);
-            LocalDateTime fechaFin = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo).plusMonths(1);
-            List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(fechaIncio, fechaFin);
-
-            guardarEstatusFacturasDB(ids, nuevoEstatus);
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage());
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
-        }
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Todas las facturas han cambiado a estatus " +  nuevoEstatus);
-    }
 
     /**
      * Metodo que modifica el campo id_centro de costos de la DB
@@ -668,19 +638,13 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         try {
             if (esFactura == null || id == null || id == 0) {return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Algún campo está vacío");}
 
-//            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
-
             if (esFactura) {
                 List<ProductoProyeccion> productos = detallesXMLRepository.findDatosCentroCostoParaDetalleFactura(id);
                 for (ProductoProyeccion prod : productos) {
                     Long idDetalle = prod.getIdDetalle();
                     Long ccActualEnDB = prod.getIdCentroCosto();
                     Long ccEfectivo;
-//                    if (cambiosRedis != null && cambiosRedis.containsKey(idDetalle)) {
-//                        ccEfectivo = cambiosRedis.get(idDetalle);
-//                    } else {
-                        ccEfectivo = ccActualEnDB;
-//                    }
+                    ccEfectivo = ccActualEnDB;
                     if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
                         return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
                                 "La factura tiene al menos un producto con un centro de costo distinto asignado (posiblemente en cambios pendientes).");
@@ -690,9 +654,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }
             else {
                 Long ccEfectivo = detallesXMLRepository.findCentrosCostobyDetalle(id);
-//                if (cambiosRedis != null && cambiosRedis.containsKey(id)) {
-//                    ccEfectivo = cambiosRedis.get(id);
-//                }
                 if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
                     return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
                             "El producto tiene un centro de costo distinto ya asignado.");
@@ -956,42 +917,18 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return USER_CACHE_PREFIX + correo + KEY_LISTA_FACTURAS + rfcUsuario;
     }
 
-    private List<IdentificacionXMLConsulta> calcularListaCompletaRedis(FiltroIdentificacionXML filtrosDTO,
-                                                                       DateFilterIdentificacionXML dateFilter,
-                                                                       Integer estatus) {
-
-//        Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
-//
-//        List<Map<String, Object>> listaCompleta =
-//                datosCFDIXMLRepository.obtenerFacturasSinPaginacion(dateFilter.getEmisionInicio(), dateFilter.getEmisionFin(),
-//                                      dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
-//                                      filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
-//                                      formaPago, filtrosDTO.getNombre(), estatus, false);
-//
-//        List<IdentificacionXMLConsulta> listaLimpia = convertirAListaModificable(listaCompleta);
-//
-//
-//        return fusionarConRedis(listaLimpia,  filtrosDTO, dateFilter, estatus);
-        return new ArrayList<>();
-    }
-
     private Page<IdentificacionXMLConsulta> listaPaginadaXML(FiltroIdentificacionXML filtrosDTO,
                                                              DateFilterIdentificacionXML dateFilter,
                                                              Integer estatus, int pagina) {
 
         Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
 
-        Page<IdentificacionXMLConsulta> consultaXML = convertirAListaModificable(
+        return convertirAListaModificable(
                 datosCFDIXMLRepository.obtenerFacturasSinPaginacion(dateFilter.getEmisionInicio(), dateFilter.getEmisionFin(),
                         dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
                         filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
                         formaPago, filtrosDTO.getNombre(), estatus, false, PageRequest.of(pagina, 30)));
-
-        // return fusionarConRedis(listaLimpia,  filtrosDTO, dateFilter, estatus);
-
-        return consultaXML;
     }
-
 
     /**
      * Orquestador principal: Toma la lista de la BD, la fusiona con Redis
@@ -1296,26 +1233,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      */
     @Override
     public Map<String, Object> guardadoAutomatico() {
-        Map<String, Object> respuesta = Map.of();
-//        try {
-//            respuesta = new HashMap<>(guardarCentrosCostoDB());
-//            guardarEstatusRedisADB();
-//            String email = TenantContext.getCurrentUser();
-//            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
-//            if (keys != null && !keys.isEmpty()) {
-//                redisTemplate.delete(keys);
-//            }
-//            if (!respuesta.containsKey(KEY_MENSAJE)) {
-//                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-//            }
-//            respuesta.put(KEY_MENSAJE, "Datos guardados");
-//            return respuesta;
-//
-//        } catch (Exception e) {
-//            logger.log(Level.SEVERE, "Error al guardar", e);
-//            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-//        }
-        respuesta.put(KEY_MENSAJE, "Datos guardados");
+        Map<String, Object> respuesta = new  HashMap<>();
+        respuesta.put(KEY_MENSAJE, "Endpoint no funcional");
         return respuesta;
     }
 
@@ -1326,25 +1245,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     @Override
     public Map<String, Object> finalizar() {
         Map<String, Object> respuesta = new HashMap<>();
-//        try {
-//            respuesta = new HashMap<>(guardarCentrosCostoDB());
-//            guardarEstatusRedisADB();
-//            //borrar cache
-//            String email = TenantContext.getCurrentUser();
-//            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
-//            redisTemplate.delete(USER_CACHE_PREFIX + email + KEY_LISTA_FACTURAS + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
-//            if (keys != null && !keys.isEmpty()) {
-//                redisTemplate.delete(keys);
-//            }
-//            if (!respuesta.containsKey(KEY_MENSAJE)) {
-//                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-//            }
-            respuesta.put(KEY_MENSAJE, "Datos guardados");
-//            return respuesta;
-//        } catch (Exception e) {
-//            logger.log(Level.SEVERE, "Error al guardar", e);
-//            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-//        }
+        respuesta.put(KEY_MENSAJE, "Endpoint no funcional");
         return respuesta;
     }
 

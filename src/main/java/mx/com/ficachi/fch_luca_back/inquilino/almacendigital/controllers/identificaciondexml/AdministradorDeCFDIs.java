@@ -343,7 +343,7 @@ public class AdministradorDeCFDIs {
      * Se encarga de verificar que se pueda ejecutar el bot correctamente.
      */
     @GetMapping("/validar-bot")
-    public ResponseEntity<?> validarBot(@RequestParam boolean isZIP){
+    public ResponseEntity<Map<String, Object>> validarBot(@RequestParam boolean isZIP){
         Map<String, Object> respuesta = conexionSATServ.validacionesBot(isZIP);
         if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.ok(respuesta);
@@ -472,9 +472,8 @@ public class AdministradorDeCFDIs {
      * Obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
      */
     @GetMapping("/obtener-resultado")
-    public ResponseEntity<?> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
+    public ResponseEntity<Object> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
         try{
-
             return ResponseEntity.ok(conexionSATServ.existeResultado(resultsByEndProcess));
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
@@ -755,7 +754,7 @@ public class AdministradorDeCFDIs {
         String nombreZip = getNombreZip(solicitud);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombreZip + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION,   ATTACHMENT + nombreZip + "\"")
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(zip);
     }
@@ -927,11 +926,14 @@ public class AdministradorDeCFDIs {
         LocalDate fechaFin = LocalDate.of(year, month, diaFin);
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("es", "MX"));
+        String inicio = fechaInicio.format(formatter).toUpperCase().replace(".","");
+        String fin = fechaFin.format(formatter).toUpperCase().replace(".","");
+
 
         return solicitud.getRfc().toUpperCase() + "_"
-                + fechaInicio.format(formatter).toUpperCase()
+                + inicio
                 + "_"
-                + fechaFin.format(formatter).toUpperCase()
+                + fin
                 + ".zip";
     }
 

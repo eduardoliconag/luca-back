@@ -121,6 +121,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
     public static final String MENSAJE_ERROR_CAMPO_VACIO = "El %s no puede ser nulo o vacio";
+    public static final String MENSAJE_ERROR_SESION_EXPIRADA = "Sesión expirada. Reautenticarse.";
 
     public static final String MENSAJE_ERROR_NAVEGACION = "Error en navegación";
 

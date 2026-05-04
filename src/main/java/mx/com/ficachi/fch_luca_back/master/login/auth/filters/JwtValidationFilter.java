@@ -18,13 +18,16 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
 public class JwtValidationFilter extends BasicAuthenticationFilter {
+
+    private static final String URI_INACTIVIDAD = "/inactividad";
+    private static final String URI_SESION_ACTIVA = "/sesion-activa";
+
 
     private final SessionService sessionServ;
 
@@ -44,11 +47,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                                     HttpServletResponse response,
                                     FilterChain chain) throws IOException, ServletException {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
-//
-//        if (header == null || header.isBlank()) { //SI EL HEADER NO ES DE AUTORIZACION CONTINUA CON SU EJECUCION
-//            chain.doFilter(request, response);
-//            return;
-//        }
 
         String reqUri = request.getRequestURI();
 
@@ -69,7 +67,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             correo = obtenerCorreoSinUUID(claims);
         } catch (Exception e) {
             SessionService.eliminarCookies(response);
-            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+            mensajeDeError(response, 1, MENSAJE_ERROR_SESION_EXPIRADA, 401, false);
             return;
         }
 
@@ -84,7 +82,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
             sessionServ.logoutPorSesion(correo, sessionId, false);
             sessionServ.eliminarCacheRedis(correo);
             SessionService.eliminarCookies(response);
-            mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+            mensajeDeError(response, 1, MENSAJE_ERROR_SESION_EXPIRADA, 401, false);
             return;
         }
 
@@ -109,7 +107,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                     tempIgualRedis =  tempToken.equals(tempTokenRedis);
                     if (sesionActivaEnRedis(request, response, chain, sesionActiva, tempIgualRedis, correo, claims)) return;
                 } catch (JwtException e){
-                    mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+                    mensajeDeError(response, 1, MENSAJE_ERROR_SESION_EXPIRADA, 401, false);
 
                     if (correo != null && sessionId != null) {
                         sessionServ.logoutPorSesion(correo, sessionId, true);
@@ -121,7 +119,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 }
 
             } else {
-                mensajeDeError(response, 1, "Sesión expirada. Reautenticarse.", 401, false);
+                mensajeDeError(response, 1, MENSAJE_ERROR_SESION_EXPIRADA, 401, false);
 
                 if (correo != null && sessionId != null) {
                     sessionServ.logoutPorSesion(correo, sessionId, true);
@@ -142,19 +140,14 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
     }
 
-    private static boolean isUriPublica(String reqUri) {
-        return reqUri.contains("/fch-luca/s-validation/forgot-password")
-                || reqUri.contains("/fch-luca/s-validation/validation-code");
-    }
-
     private static boolean endpointsSinToken(String uri) {
         return uri.contains("/fch-luca/s-validation/forgot-password")
                 || uri.contains("/fch-luca/s-validation/validation-code")
                 || uri.contains("/ws")
                 || uri.contains("/forgot-password")
                 || uri.contains("/validation-code")
-                || uri.contains("/inactividad")
-                || uri.contains("/sesion-activa")
+                || uri.contains(URI_INACTIVIDAD)
+                || uri.contains(URI_SESION_ACTIVA)
                 || uri.contains("/cerrarSesion")
                 || uri.contains("/reconexion")
                 || uri.contains("/obtenerNombre")
@@ -174,14 +167,10 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         }
 
         if (reqUri.contains("/fch-luca/s-validation/") && !reqUri.contains("/obtenerNombre") // HASTA ESTE PUNTO NO HAY UN TOKEN BEARER
-                || reqUri.contains("/inactividad")|| reqUri.contains("/sesion-activa")) { // Si la solicitud es de recuperación y paso los filtros.
+                || reqUri.contains(URI_INACTIVIDAD)|| reqUri.contains(URI_SESION_ACTIVA)) { // Si la solicitud es de recuperación y paso los filtros.
             sinBearer(request, response, chain); // CONTROLA LA RECUPERACION DE CONTRASEÑA
             return true;
         }
-//        if (reqUri.contains("reconexion")) { //SI EL REQUEST VINO DE UNA RECONEXION TRATA DE RECONECTAR T0D0
-//            reconexionMain(request, response, chain, header);
-//            return true;
-//        }
         return false;
     }
 
@@ -212,29 +201,12 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
             }
 
-           renovarCookiesSiPresentes(request, response);
             autenticarUsuario(correo);
             TenantContext.setCurrentUserByCorreo(correo);
             chain.doFilter(request, response);
             return true;
         }
         return false;
-    }
-
-    /**
-     * Reenvía las cookies MAIN, FUSION, UUID y TEMP_TOKEN con el mismo valor y TTL, para que el navegador
-     * renueve su fecha de expiración (sliding). Así, mientras el usuario haga requests, las cookies no mueren
-     * y no se depende de un contador en el front para llamar reconexión.
-     */
-    private void renovarCookiesSiPresentes(HttpServletRequest request, HttpServletResponse response) {
-//        String uuid = SessionService.getCookieValue(request, CADENA_UUID);
-//        String temp = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
-//        if (uuid != null && !uuid.isBlank()) {
-//            SessionService.setCookie(response, CADENA_UUID, uuid, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-//        }
-//        if (temp != null && !temp.isBlank()) {
-//            SessionService.setCookie(response, TOKEN_TEMPORAL, temp, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION);
-//        }
     }
 
     // DEVUELVE EL CORREO DE CREDENCIALES EN CLAIMS
@@ -339,7 +311,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
     private void sinBearer(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
         String endP = request.getRequestURI();
         if((endP.contains("/forgot-password") || endP.contains("/validation-code")) // CONTINUA SI ESTÁ RECUPERANDO CONTRASEÑA, ENVIANDO EL CODIGO DE RECUPERACION,
-                || endP.contains("/inactividad") || endP.contains("/sesion-activa")){ // HAY INACTIVIDAD O SE LLAMA A SESION ACTIVA
+                || endP.contains(URI_INACTIVIDAD) || endP.contains(URI_SESION_ACTIVA)){ // HAY INACTIVIDAD O SE LLAMA A SESION ACTIVA
             chain.doFilter(request, response);
             return;
         } else if(endP.contains("/reset-password")){ // PARA RESETAR LA CONTRASEÑA

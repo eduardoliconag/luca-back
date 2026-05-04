@@ -19,8 +19,8 @@ public class Authentication extends RequestBase {
      * @param url
      * @param SOAPAction
      */
-    public Authentication(String url, String SOAPAction) {
-        super(url, SOAPAction);
+    public Authentication(String url, String soapAction) {
+        super(url, soapAction);
     }
 
     @Override
