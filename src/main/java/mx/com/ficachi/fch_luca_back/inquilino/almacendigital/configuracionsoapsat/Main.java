@@ -1,5 +1,8 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat;
 
+import org.xml.sax.SAXException;
+
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.*;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -12,22 +15,22 @@ public class Main {
 
     private Main() {}
 
-    final static String URL_AUTENTICA = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
-    final static String URL_AUTENTICAACTION = "http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica";
+    static final String URL_AUTENTICA = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/Autenticacion/Autenticacion.svc";
+    static final String URL_AUTENTICAACTION = "http://DescargaMasivaTerceros.gob.mx/IAutenticacion/Autentica";
 
-    final static String URL_SOLICITUD = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
-    final static String URL_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/ISolicitaDescargaService/SolicitaDescarga";
+    static final String URL_SOLICITUD = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/SolicitaDescargaService.svc";
+    static final String URL_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/ISolicitaDescargaService/SolicitaDescarga";
 
-    final static String URL_VERIFICAR_SOLICITUD = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
-    final static String URL_VERIFICAR_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga";
+    static final String URL_VERIFICAR_SOLICITUD = "https://cfdidescargamasivasolicitud.clouda.sat.gob.mx/VerificaSolicitudDescargaService.svc";
+    static final String URL_VERIFICAR_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/IVerificaSolicitudDescargaService/VerificaSolicitudDescarga";
 
-    final static String URL_DESCARGAR_SOLICITUD = "https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
-    final static String URL_DESCARGAR_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/IDescargaMasivaTercerosService/Descargar";
+    static final String URL_DESCARGAR_SOLICITUD = "https://cfdidescargamasiva.clouda.sat.gob.mx/DescargaMasivaService.svc";
+    static final String URL_DESCARGAR_SOLICITUD_ACTION = "http://DescargaMasivaTerceros.sat.gob.mx/IDescargaMasivaTercerosService/Descargar";
 
-    final static char[] pwdPFX = "12345678a".toCharArray(); // PFX's password
-    final static String RFC = "LOVJ000827HG3";
-    final static String DATESTART = "2024-02-24"; // yyyy-MM-dd
-    final static String DATEEND = "2025-02-24"; // yyyy-MM-dd
+    static final char[] pwdPFX = "12345678a".toCharArray(); // PFX's password
+    static final String RFC = "LOVJ000827HG3";
+    static final String DATESTART = "2024-02-24"; // yyyy-MM-dd
+    static final String DATEEND = "2025-02-24"; // yyyy-MM-dd
 
     static X509Certificate certificate = null;
     static PrivateKey privateKey = null;
@@ -90,7 +93,7 @@ public class Main {
             NoSuchAlgorithmException,
             SignatureException,
             InvalidKeyException,
-            CertificateEncodingException {
+            CertificateEncodingException, ParserConfigurationException, SAXException {
         Authentication authentication = new Authentication(URL_AUTENTICA, URL_AUTENTICAACTION);
         authentication.generate(certificate, privateKey);
 
@@ -113,7 +116,7 @@ public class Main {
             NoSuchAlgorithmException,
             InvalidKeyException,
             SignatureException,
-            IOException {
+            IOException, ParserConfigurationException, SAXException {
         Request request = new Request(URL_SOLICITUD, URL_SOLICITUD_ACTION);
         request.setTypeRequest("CFDI");
 
@@ -141,7 +144,7 @@ public class Main {
             NoSuchAlgorithmException,
             InvalidKeyException,
             SignatureException,
-            IOException {
+            IOException, ParserConfigurationException, SAXException {
         VerifyRequest verifyRequest = new VerifyRequest(URL_VERIFICAR_SOLICITUD, URL_VERIFICAR_SOLICITUD_ACTION);
         verifyRequest.generate(certificate, privateKey, idRequest, RFC);
 
@@ -165,7 +168,7 @@ public class Main {
             CertificateEncodingException,
             NoSuchAlgorithmException,
             InvalidKeyException,
-            SignatureException {
+            SignatureException, ParserConfigurationException, SAXException {
         Download download = new Download(URL_DESCARGAR_SOLICITUD, URL_DESCARGAR_SOLICITUD_ACTION);
         download.generate(certificate, privateKey, RFC, idPackage);
 

@@ -242,7 +242,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
             try {
                 procesarUnicoCambioCuenta(cambio, idUsuario, datosPadre);
             } catch (IllegalArgumentException e) {
-                respuesta.put("Error_" + cambio.getId_detalle(), e.getMessage());
+                respuesta.put("Error_" + cambio.getIdDetalle(), e.getMessage());
                 if (e.getMessage().startsWith("Error de integridad")) {
                     respuesta.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
                     respuesta.put(KEY_MENSAJE, e.getMessage());
@@ -253,8 +253,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     }
 
     private void procesarUnicoCambioCuenta(GuardadoRegistroPagoDTO.CambioCuentaDTO cambio, Long idUsuario, List<Long> datosPadre) {
-        Long idDatoPadre = cambio.getId_dato_cfdi_xml_padre();
-        Long idDetalle = cambio.getId_detalle();
+        Long idDatoPadre = cambio.getIdDatoCfdiXmlPadre();
+        Long idDetalle = cambio.getIdDetalle();
 
         if (!datosCFDIXMLRepository.existsById(idDatoPadre) || !detallesXMLRepository.existsById(idDetalle)) {
             throw new IllegalArgumentException("Error de integridad: No existe el CFDI Padre (" + idDatoPadre + ") o el Detalle (" + idDetalle + ")");
@@ -280,8 +280,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         registroPago.setIdDatoCfdiXmlInferior(null);
         registroPago.setIdUsuarioGeneral(idUsuario);
-        registroPago.setIdFormaPago(cambio.getId_forma_pago());
-        registroPago.setIdCuentaBancaria(cambio.getId_cuenta_bancaria());
+        registroPago.setIdFormaPago(cambio.getIdFormaPago());
+        registroPago.setIdCuentaBancaria(cambio.getIdCuentaBancaria());
         registroPago.setAdvertencia(cambio.getAdvertencia());
         registroPago.setTipoRegistroPago("XML");
         registroPagoRepository.save(registroPago);
@@ -305,12 +305,12 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         for (GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbono : altaAbonos) {
             try {
 
-                Long idDatoPadre = altaAbono.getId_dato_cfdi_xml_padre();
-                Long idCuentaBancaria = altaAbono.getId_cuenta_bancaria();
-                Timestamp fechaPago = Timestamp.valueOf(altaAbono.getFecha_pago());
-                BigDecimal montoPago = altaAbono.getMonto_pago();
+                Long idDatoPadre = altaAbono.getIdDatoCfdiXmlPadre();
+                Long idCuentaBancaria = altaAbono.getIdCuentaBancaria();
+                Timestamp fechaPago = Timestamp.valueOf(altaAbono.getFechaPago());
+                BigDecimal montoPago = altaAbono.getMontoPago();
                 Integer advertencia = altaAbono.getAdvertencia();
-                Long idRegistroPago = altaAbono.getId_registro_pago();
+                Long idRegistroPago = altaAbono.getIdRegistroPago();
 
                 RegistroPago registroPago;
                 if (idRegistroPago == null) {
@@ -357,8 +357,8 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                                               Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
         for (GuardadoRegistroPagoDTO.CambioEstatusDTO cambio : cambiosEstatus) {
-            Long idDatoPadre = cambio.getId_dato_cfdi_xml_padre();
-            Long idDetalle = cambio.getId_detalle();
+            Long idDatoPadre = cambio.getIdDatoCfdiXmlPadre();
+            Long idDetalle = cambio.getIdDetalle();
             Integer nuevoEstatus = cambio.getEstatus();
 
             try {
@@ -410,14 +410,14 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Map<String, Object> respuesta = new HashMap<>();
 
         for (GuardadoRegistroPagoDTO.VinculacionDTO vinculacion : vinculaciones) {
-            Long idAbonoOriginal = vinculacion.getId_registro_pago();
-            Long idDatoPadre = vinculacion.getId_dato_cfdi_xml_padre();
+            Long idAbonoOriginal = vinculacion.getIdRegistroPago();
+            Long idDatoPadre = vinculacion.getIdDatoCfdiXmlPadre();
 
             try {
                 validarDatosEntrada(vinculacion);
 
                 List<InfoPagoDTO> infosParaGuardar = new ArrayList<>();
-                for (Long idAsociado : vinculacion.getCfdis_para_vincular()) {
+                for (Long idAsociado : vinculacion.getCfdisParaVincular()) {
                     InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idAsociado);
                     if (info == null) {
                         throw new IllegalStateException("Datos no encontrados para Padre: " + idDatoPadre + " y Detalle: " + idAsociado);
@@ -430,7 +430,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                     nuevoRegistro.setIdUsuarioGeneral(idUsuario);
                     nuevoRegistro.setIdDatoCfdiXml(idDatoPadre);
                     nuevoRegistro.setIdDetalleXml(info.getIdDetalleXml());
-                    nuevoRegistro.setIdCuentaBancaria(vinculacion.getId_cuenta_bancaria());
+                    nuevoRegistro.setIdCuentaBancaria(vinculacion.getIdCuentaBancaria());
                     nuevoRegistro.setIdFormaPago(info.getFormaPago());
                     nuevoRegistro.setMontoPago(info.getMonto());
                     nuevoRegistro.setFechaPago(info.getFechaPagoFull());
@@ -492,7 +492,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * @param vinculacion json de vinculacion
      */
     private void validarDatosEntrada(GuardadoRegistroPagoDTO.VinculacionDTO vinculacion) {
-        if (vinculacion.getCfdis_para_vincular() == null || vinculacion.getCfdis_para_vincular().isEmpty()) {
+        if (vinculacion.getCfdisParaVincular() == null || vinculacion.getCfdisParaVincular().isEmpty()) {
             throw new IllegalArgumentException("No hay lista de CFDIs/Detalles para vincular.");
         }
     }

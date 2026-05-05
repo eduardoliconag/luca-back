@@ -15,61 +15,91 @@ import java.util.List;
 @ToString
 public class GuardadoRegistroPagoDTO {
 
-    @JsonProperty("cambioCuenta")
     private List<CambioCuentaDTO> cambioCuenta;
-
-    @JsonProperty("altaAbono")
     private List<AltaAbonoDTO> altaAbono;
-
-    @JsonProperty("vinculacion")
     private List<VinculacionDTO> vinculacion;
-
-    @JsonProperty("cambioEstatus")
     private List<CambioEstatusDTO> cambioEstatus;
 
-    @Setter
     @Getter
+    @Setter
+    @NoArgsConstructor
     @AllArgsConstructor
     @ToString
     public static class CambioCuentaDTO {
-        private Long id_dato_cfdi_xml_padre;
-        private Long id_detalle;
-        private Long id_cuenta_bancaria;
-        private String id_forma_pago;
+
+        @JsonProperty("id_dato_cfdi_xml_padre")
+        private Long idDatoCfdiXmlPadre;
+
+        @JsonProperty("id_detalle")
+        private Long idDetalle;
+
+        @JsonProperty("id_cuenta_bancaria")
+        private Long idCuentaBancaria;
+
+        @JsonProperty("id_forma_pago")
+        private String idFormaPago;
+
         private Integer advertencia;
     }
 
-    @Setter
     @Getter
+    @Setter
+    @NoArgsConstructor
     @ToString
     public static class AltaAbonoDTO {
-        private Long id_dato_cfdi_xml_padre;
-        private Long id_cuenta_bancaria;
-        private BigDecimal monto_pago;
+
+        @JsonProperty("id_dato_cfdi_xml_padre")
+        private Long idDatoCfdiXmlPadre;
+
+        @JsonProperty("id_cuenta_bancaria")
+        private Long idCuentaBancaria;
+
+        @JsonProperty("monto_pago")
+        private BigDecimal montoPago;
+
         private Integer advertencia;
+
+        @JsonProperty("fecha_pago")
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-        private LocalDateTime fecha_pago;
-        private Long id_registro_pago;
+        private LocalDateTime fechaPago;
+
+        @JsonProperty("id_registro_pago")
+        private Long idRegistroPago;
     }
 
-    @Setter
     @Getter
+    @Setter
+    @NoArgsConstructor
     @ToString
     public static class VinculacionDTO {
-        private Long id_dato_cfdi_xml_padre;  // El padre
-        private Long id_registro_pago;  // El abono
-        private List<Long> cfdis_para_vincular;  // Lista de idsDetalles
-        private Long id_cuenta_bancaria;
+
+        @JsonProperty("id_dato_cfdi_xml_padre")
+        private Long idDatoCfdiXmlPadre;
+
+        @JsonProperty("id_registro_pago")
+        private Long idRegistroPago;
+
+        @JsonProperty("cfdis_para_vincular")
+        private List<Long> cfdisParaVincular;
+
+        @JsonProperty("id_cuenta_bancaria")
+        private Long idCuentaBancaria;
+
         private Integer advertencia;
     }
 
-    @Setter
     @Getter
+    @Setter
+    @NoArgsConstructor
     @ToString
     public static class CambioEstatusDTO {
-        private Long id_detalle;
-        private Long id_dato_cfdi_xml_padre;
+
+        @JsonProperty("id_detalle")
+        private Long idDetalle;
+
+        @JsonProperty("id_dato_cfdi_xml_padre")
+        private Long idDatoCfdiXmlPadre;
+
         private Integer estatus;
     }
 }
-

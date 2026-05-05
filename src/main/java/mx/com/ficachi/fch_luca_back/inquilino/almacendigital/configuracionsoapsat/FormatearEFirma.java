@@ -3,8 +3,8 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoaps
 import java.io.ByteArrayInputStream;
 import java.security.*;
 import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 
 public class FormatearEFirma {
@@ -14,7 +14,7 @@ public class FormatearEFirma {
     /**
      * Carga el certificado .cer y lo convierte a Base64.
      */
-    public static String loadCertificateBase64(byte[] certBytes) throws Exception {
+    public static String loadCertificateBase64(byte[] certBytes) throws CertificateException {
         CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
         Certificate cert = certFactory.generateCertificate(new ByteArrayInputStream(certBytes));
         return Base64.getEncoder().encodeToString(cert.getEncoded());

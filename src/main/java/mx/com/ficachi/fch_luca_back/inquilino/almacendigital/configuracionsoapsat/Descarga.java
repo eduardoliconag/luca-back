@@ -13,6 +13,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
+import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.Map;
@@ -32,7 +33,7 @@ public class Descarga {
      */
     public Map<String, Object> generarSolicitudDescarga(X509Certificate certificate, PrivateKey privateKey, String rfcSolicitante,
                                                         String idPackage, String token)
-            throws Exception {
+            throws NoSuchAlgorithmException, InvalidKeyException, SignatureException, CertificateEncodingException, IOException, ParserConfigurationException {
 
         String canonicalTimestamp = "<des:PeticionDescargaMasivaTercerosEntrada xmlns:des=\"http://DescargaMasivaTerceros.sat.gob.mx\">" +
                 "<des:peticionDescarga IdPaquete=\"" + idPackage + "\" RfcSolicitante=\"" + rfcSolicitante + "></des:peticionDescarga>" +

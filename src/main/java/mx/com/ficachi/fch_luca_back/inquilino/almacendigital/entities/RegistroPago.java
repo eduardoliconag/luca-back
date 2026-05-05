@@ -53,7 +53,7 @@ public class RegistroPago {
     @NotNull
     @Column(name=REGISTROPAGO_MONTOPAGO)
     @JsonProperty(REGISTROPAGO_MONTOPAGO)
-    private BigDecimal MontoPago;
+    private BigDecimal montoPago;
 
     @Column(name=REGISTROPAGO_FECHAPAGO)
     @JsonProperty(REGISTROPAGO_FECHAPAGO)
@@ -92,7 +92,7 @@ public class RegistroPago {
         sb.append("\"idDatoCfdiXmlInferior\": ").append(idDatoCfdiXmlInferior).append(", ");
         sb.append("\"idFormaPago\": ").append(idFormaPago).append(", ");
         sb.append("\"idCuentaBancaria\": ").append(idCuentaBancaria).append(", ");
-        sb.append("\"MontoPago\": ").append(MontoPago).append(", ");
+        sb.append("\"MontoPago\": ").append(montoPago).append(", ");
         sb.append("\"fechaPago\": \"").append(fechaPago).append("\", "); // Entre comillas por ser fecha
         sb.append("\"tipoRegistroPago\": \"").append(tipoRegistroPago).append("\", ");
         sb.append("\"estatusSat\": \"").append(estatusSat).append("\", ");

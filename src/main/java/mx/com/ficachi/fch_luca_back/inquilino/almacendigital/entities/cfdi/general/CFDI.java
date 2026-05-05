@@ -155,15 +155,17 @@ public class CFDI {
 
     private void appendCfdiRelacionados(StringBuilder resultado) {
         if (cfdiRelacionados != null) {
+            String relacionStr = """
+                  {
+                    Tipo Relación = '%s',
+                    UUID = '%s'
+                  },
+                """;
+
             resultado.append("\n  RELACIONES [\n");
             cfdiRelacionados.forEach(relacion -> {
                 String uuidRel = (relacion.getRelacionado() != null) ? relacion.getRelacionado().getUuid() : "N/A";
-                resultado.append(String.format("""
-                                      {
-                                        Tipo Relación = '%s',
-                                        UUID = '%s'
-                                      },
-                                    """, relacion.getTipoRelacion(), uuidRel));
+                resultado.append(String.format(relacionStr, relacion.getTipoRelacion(), uuidRel));
             });
             resultado.append("  ]");
         }
@@ -234,17 +236,33 @@ public class CFDI {
             }
 
             // 2. LISTA DE PAGOS
-            if(complemento.getPagos().getPago() != null) {
+            if (complemento.getPagos().getPago() != null) {
+
+                String pagoStr = """
+                          PAGO {
+                            Fecha = '%s',
+                            FormaPago = '%s',
+                            MonedaP = '%s',
+                            Monto = '%s',
+                            TipoCambioP = '%s',
+                            DOCTOS RELACIONADOS [
+                        """;
+
+                String doctoRelStr = """
+                          {
+                            UUID = '%s',
+                            MonedaDR = '%s',
+                            EquivalenciaDR = '%s',
+                            NumParcialidad = '%s',
+                            SaldoAnt = '%s',
+                            Pagado = '%s',
+                            SaldoInsoluto = '%s',
+                            ObjetoImpDR = '%s'
+                          },
+                        """;
+
                 complemento.getPagos().getPago().forEach(pago -> {
-                    resultado.append(String.format("""
-                                      PAGO {
-                                        Fecha = '%s',
-                                        FormaPago = '%s',
-                                        MonedaP = '%s',
-                                        Monto = '%s',
-                                        TipoCambioP = '%s',
-                                        DOCTOS RELACIONADOS [
-                                    """,
+                    resultado.append(String.format(pagoStr,
                             pago.getFechaPago(), pago.getFormaDePagoP(),
                             pago.getMonedaP(), pago.getMonto(), pago.getTipoCambioP()
                     ));
@@ -252,18 +270,7 @@ public class CFDI {
                     // 3. DOCUMENTOS RELACIONADOS (Dentro de cada Pago)
                     if (pago.getDoctoRelacionado() != null) {
                         pago.getDoctoRelacionado().forEach(relacion ->
-                                resultado.append(String.format("""
-                                              {
-                                                UUID = '%s',
-                                                MonedaDR = '%s',
-                                                EquivalenciaDR = '%s',
-                                                NumParcialidad = '%s',
-                                                SaldoAnt = '%s',
-                                                Pagado = '%s',
-                                                SaldoInsoluto = '%s',
-                                                ObjetoImpDR = '%s'
-                                              },
-                                            """,
+                                resultado.append(String.format(doctoRelStr,
                                         relacion.getIdDocumento(), relacion.getMonedaDR(),
                                         relacion.getEquivalenciaDR(), relacion.getNoParcialidad(),
                                         relacion.getSaldoAnterior(), relacion.getPago(),
@@ -283,9 +290,15 @@ public class CFDI {
             ImpuestosLocales impLoc = complemento.getImpuestosLocales();
             resultado.append("\n  IMPUESTOS LOCALES {\n");
             if (impLoc.getTotaldeRetenciones() != null)
-                resultado.append(String.format("    TotalRetenidos = '%s',\n", impLoc.getTotaldeRetenciones()));
+                resultado.append("    TotalRetenidos = '")
+                        .append(impLoc.getTotaldeRetenciones())
+                        .append("',")
+                        .append(System.lineSeparator());
             if (impLoc.getTotaldeTraslados() != null)
-                resultado.append(String.format("    TotalTrasladados = '%s',\n", impLoc.getTotaldeTraslados()));
+                resultado.append("    TotalTrasladados = '")
+                        .append(impLoc.getTotaldeTraslados())
+                        .append("',")
+                        .append(System.lineSeparator());
             resultado.append("  }");
         }
     }
@@ -295,9 +308,15 @@ public class CFDI {
             resultado.append("\n  IMPUESTOS GLOBALES {\n");
 
             if (impuestos.getTotalImpuestosRetenidos() != null)
-                resultado.append(String.format("    TotalRetenidos = '%s',\n", impuestos.getTotalImpuestosRetenidos()));
+                resultado.append("    TotalRetenidos = '")
+                        .append(impuestos.getTotalImpuestosRetenidos())
+                        .append("',")
+                        .append(System.lineSeparator());
             if (impuestos.getTotalImpuestosTrasladados() != null)
-                resultado.append(String.format("    TotalTrasladados = '%s',\n", impuestos.getTotalImpuestosTrasladados()));
+                resultado.append("    TotalTrasladados = '")
+                        .append(impuestos.getTotalImpuestosTrasladados())
+                        .append("',")
+                        .append(System.lineSeparator());
 
             retenciones(resultado, impuestos.getRetencion(), false);
             trasladados(resultado, impuestos.getTrasladado(), false);
@@ -310,17 +329,17 @@ public class CFDI {
     private void retenciones(StringBuilder resultado, Retencion reten, boolean isConceptLevel) {
         if (reten != null) {
             String indent = isConceptLevel ? "          " : "    "; // Más sangría si es concepto
-            if(reten.getIsr() != null) resultado.append(indent + String.format("Ret_ISR = '%s',\n", reten.getIsr()));
-            if(reten.getIva() != null) resultado.append(indent + String.format("Ret_IVA = '%s',\n", reten.getIva()));
-            if(reten.getIeps() != null) resultado.append(indent + String.format("Ret_IEPS = '%s',\n", reten.getIeps()));
+            if(reten.getIsr() != null) resultado.append(indent).append(String.format("Ret_ISR = '%s',%n", reten.getIsr()));
+            if(reten.getIva() != null) resultado.append(indent).append(String.format("Ret_IVA = '%s',%n", reten.getIva()));
+            if(reten.getIeps() != null) resultado.append(indent).append(String.format("Ret_IEPS = '%s',%n", reten.getIeps()));
         }
     }
 
     private void trasladados(StringBuilder resultado, Traslado trasl, boolean isConceptLevel) {
         if (trasl != null) {
             String indent = isConceptLevel ? "          " : "    ";
-            if(trasl.getIva() != null) resultado.append(indent + String.format("Tras_IVA = '%s',\n", trasl.getIva()));
-            if(trasl.getIeps() != null) resultado.append(indent + String.format("Tras_IEPS = '%s',\n", trasl.getIeps()));
+            if(trasl.getIva() != null) resultado.append(indent).append(String.format("Tras_IVA = '%s',%n", trasl.getIva()));
+            if(trasl.getIeps() != null) resultado.append(indent).append(String.format("Tras_IEPS = '%s',%n", trasl.getIeps()));
         }
     }
 }

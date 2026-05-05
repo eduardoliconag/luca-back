@@ -257,6 +257,7 @@ public class AdministradorDeAlmacenDigital {
                  case 2 -> accion = CADENA_DESCARTAR;
                  case 3 -> accion = CADENA_VERIFICAR;
                  case 4 -> accion = CADENA_DESCARTARYCANCELAR;
+                 default -> accion = "";
              }
              boolean permisoAcceso = consultaDePermisos.permisoAccesoConsultaAlmacenDigital(CADENA_ALMACENDIGITAL, CADENA_IDENTIFICACIONXML, accion);
              if(!permisoAcceso){
