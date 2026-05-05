@@ -15,6 +15,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.Cata
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
@@ -414,13 +415,15 @@ public class AdministradorDeAlmacenDigital {
     }
 
     /**
-     * Metodo que devuelve la lista de verificados y de registros totales tanto en DB como en Redis
-     * @return conteo
+     * Metodo que devuelve indicadores generales para la lista de xml
+     *  Por ejemplo si en ese periodo existen incidencias
+     * @return Map de resultados
      */
-    @GetMapping("/estadisticas-lista")
-    public ResponseEntity<Map<String, Object>> obtenerEstadisticas() {
+    @PostMapping("/indicadores-lista")
+    public ResponseEntity<Map<String, Object>> obtenerEstadisticas(@RequestParam(required = false) String periodo,
+                                                                   @RequestParam(required = false) String ejercicio) {
 
-        ResponseEntity<Map<String, Object>> resp = peticionHTTP.ejecutarPeticionHttp(detallesXMLService::obtenerEstadisticasCache);
+        ResponseEntity<Map<String, Object>> resp = peticionHTTP.ejecutarPeticionHttp(() -> detallesXMLService.obtenerEstadisticas(periodo, ejercicio));
         if (resp.getStatusCode() == HttpStatus.OK) {
             Map<String, Object> body = resp.getBody();
             if (body != null && body.containsKey(KEY_RESULTADO)) {

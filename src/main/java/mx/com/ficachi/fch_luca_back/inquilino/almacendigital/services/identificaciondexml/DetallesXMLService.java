@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.VerificacionMasivaRequestDTO;
+import org.json.JSONObject;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +43,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> getDetalleFacturaPaginadoV2(List<Long> idFacturas);
 
-    Map<String, Object> obtenerEstadisticasCache();
+    Map<String, Object> obtenerEstadisticas(String periodo, String ejercicio);
 
     Map<String, Object> verificarFacturasMasivamente(VerificacionMasivaRequestDTO payload, HttpServletRequest request);
 
