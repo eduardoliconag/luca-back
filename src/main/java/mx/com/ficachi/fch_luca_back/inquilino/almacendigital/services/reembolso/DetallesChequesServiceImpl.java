@@ -23,6 +23,7 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.MENSAJE_CONEXCEPCION;
 
@@ -73,9 +74,13 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
                 detallesChequesRepository.save(nuevoDetalle);
             }
 
-            Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
-            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
-            chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
+            Optional<Cheques> cheque = chequesRepository.findByIdCheque(idCheque);
+
+            if(cheque.isPresent()){
+                BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+                chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.get().getImporte()) == 0 ? 1 : 2);
+
+            }
             return new RespuestaAPI<>(null, null);
 
         } catch (Exception e) {
@@ -98,9 +103,12 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
         nuevoDetalle.setIdAbono(idAbono);
         detallesChequesRepository.save(nuevoDetalle);
 
-        Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
-        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
-        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
+        Optional<Cheques> cheque = chequesRepository.findByIdCheque(idCheque);
+
+        if(cheque.isPresent()) {
+            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+            chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.get().getImporte()) == 0 ? 1 : 2);
+        }
     }
 
     @Override
@@ -110,17 +118,12 @@ public class DetallesChequesServiceImpl implements DetallesChequesService{
         detalle.setIdAbono(abono.getIdAbono());
         detallesChequesRepository.save(detalle);
 
-        Cheques cheque = chequesRepository.findByIdCheque(idCheque).get();
-        BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
-        chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.getImporte()) == 0 ? 1 : 2);
-    }
+        Optional<Cheques> cheque = chequesRepository.findByIdCheque(idCheque);
 
-    public DetallesChequeVinculado obtenerDetallesChequeVinculado(FiltroDetallesChequesDTO filtro){
-        if(filtro == null){
-            return new DetallesChequeVinculado();
+        if(cheque.isPresent()){
+            BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
+            chequesRepository.actualizarEstatusCheque(idCheque, sumaMontoCfdiXml.compareTo(cheque.get().getImporte()) == 0 ? 1 : 2);
         }
-        DetallesChequeVinculado detalle = new DetallesChequeVinculado();
-        return detalle;
     }
 
     @Override

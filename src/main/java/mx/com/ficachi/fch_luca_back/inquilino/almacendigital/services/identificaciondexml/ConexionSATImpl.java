@@ -40,7 +40,6 @@ public class ConexionSATImpl implements ConexionSAT{
     private static final int LIMITE_BOTS = 5;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
-    private String lastIdBot = "";
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
     private static final Map<String, String> ERRORES;
@@ -348,7 +347,6 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
         String idBot = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
-        lastIdBot = idBot;
 
         Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_PORCENTAJE);

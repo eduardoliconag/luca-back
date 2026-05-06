@@ -1304,7 +1304,6 @@ public class GenerarArchivoPDF {
         }
         this.ejercicio = ejercicio;
         this.periodo = periodo;
-        this.incidencias = incidencias;
         if (archivosUnicos.size() == 1) this.nombreArchivo = archivosUnicos.iterator().next();
 
         return Collections.emptyMap();

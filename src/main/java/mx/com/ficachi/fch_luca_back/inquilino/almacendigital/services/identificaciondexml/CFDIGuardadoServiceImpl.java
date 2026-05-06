@@ -46,7 +46,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final DatosPagoRepository datosPagoRepository;
     private final DateServer dateServer;
 
-    Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
+    Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
 
 
     public CFDIGuardadoServiceImpl(SessionService sessionServ, CatalogoCFDIRepository catalogoCFDIRepo,
@@ -107,7 +107,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 }
 
             } catch (Exception e) {
-                    logger.log(Level.SEVERE, "Error al guardar " + uuidOriginal + ": " + e.getMessage());
+                    logger.log(Level.SEVERE, () -> "Error al guardar " + uuidOriginal + ": " + e.getMessage());
                     archivosInvalidos.add(String.format("Error al guardar %s: %s",
                                           procesado.getNombreOriginal(), e.getMessage()));
             }

@@ -49,6 +49,8 @@ public class CFDIServiceImpl implements CFDIService{
     private final DatosCFDIXMLRepository datosCFDIRepository;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
+
+    @SuppressWarnings("java:S1068")
     private final SessionNotifier sessionNotifier;
 
     Logger logger = Logger.getLogger(CFDIServiceImpl.class.getName());
