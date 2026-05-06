@@ -53,6 +53,9 @@ public class AdministradorDeCFDIs {
     public static final String CONTENT_TYPE = "contentType";
     public static final String ATTACHMENT = "attachment; filename=\"";
 
+    public static final String REPORTEXML = "ReporteXML_";
+    public static final String NO_INCIDENCIAS_MSG = "No se encontraron incidencias";
+
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
                                 ArchivosDetallesXML archivosDetallesXML,
@@ -519,7 +522,7 @@ public class AdministradorDeCFDIs {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(false, null, null, null);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + ".pdf";
+                    String fileName = REPORTEXML + TenantContext.getCurrentRfc() + ".pdf";
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
@@ -557,7 +560,7 @@ public class AdministradorDeCFDIs {
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
 
                     HttpHeaders headers = new HttpHeaders();
-                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + EXTENSION_TXT;
+                    String fileName = REPORTEXML + TenantContext.getCurrentRfc() + EXTENSION_TXT;
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
 
                     return ResponseEntity.ok()
@@ -575,29 +578,12 @@ public class AdministradorDeCFDIs {
         }
     }
 
-    /**
-     * Metodo que genera el nombre del archivo de reporte de incidencias.
-     * @param incidenciasData es el mapa que contiene los datos de las incidencias
-     * @param filename es el nombre del archivo del cual se generará el reporte
-     * @param x es la extension del archivo del cual se generara el reporte
-     * @return retorna un String con el nombre que tendra el reporte
-     */
-    private static String generarNombreArchivos(Map<String, Object> incidenciasData, String filename, String x) {
-        Set<String> archivosUnicos = (Set<String>) incidenciasData.get("archivo");
-        if (archivosUnicos != null && archivosUnicos.size() == 1) {
-            String singleFileName = archivosUnicos.iterator().next();
-            String serieFolio = singleFileName.replace(".xml", "");
-            filename = "ReporteXML_" + serieFolio + x;
-        }
-        return filename;
-    }
-
     @GetMapping("/consultar-incidencias-xml")
     public ResponseEntity<Object> obtenerIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio){
         try{
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, 0);
             if(incidenciasData == null)
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, NO_INCIDENCIAS_MSG));
             List<String> listaIncidencias = generarArchivoPDF.formatearIncicencias((List<Map<String, Object>>) incidenciasData.get("Incidencia"));
             incidenciasData.clear();
             incidenciasData.put("listaIncidencias", listaIncidencias);
@@ -625,7 +611,7 @@ public class AdministradorDeCFDIs {
         try {
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, tipoReporte);
             if(incidenciasData == null)
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, NO_INCIDENCIAS_MSG));
             String serieFolio = datosCFDIXMLRepo.obtenerSerieFolio(idDetalleXML);
 
             switch (tipoReporte) {
@@ -700,7 +686,7 @@ public class AdministradorDeCFDIs {
 
             if (incidenciasData == null) {
                 return ResponseEntity.badRequest().body(
-                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se encontraron incidencias")
+                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, NO_INCIDENCIAS_MSG)
                 );
             }
 
@@ -709,7 +695,7 @@ public class AdministradorDeCFDIs {
 
             if ("Vacio".equals(valArchivos) || "Vacio".equals(valIncidencias)) {
                 return ResponseEntity.badRequest().body(
-                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se encontraron incidencias")
+                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, NO_INCIDENCIAS_MSG)
                 );
             }
 

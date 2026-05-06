@@ -182,11 +182,7 @@ public class Main {
      * @return
      */
     public static String decodeValue(String value) {
-        try {
-            return URLDecoder.decode(value, StandardCharsets.UTF_8.toString());
-        } catch (UnsupportedEncodingException ex) {
-            throw new RuntimeException(ex.getCause());
-        }
+        return URLDecoder.decode(value, StandardCharsets.UTF_8);
     }
 
     public static void setCertificate(X509Certificate certificate) {

@@ -35,7 +35,7 @@ public class ExportacionDetallesXML {
     private String serieFolio;
 
     @Column(name = "UUID")
-    private String UUID;
+    private String uuid;
 
     @Column(name = "emisor_RFC")
     private String emisorRFC;

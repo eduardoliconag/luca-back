@@ -719,14 +719,13 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
 
     @Transactional(readOnly = true)
     @Query(value = """
-    SELECT EXISTS (
-        SELECT 1
+        SELECT COUNT(1)
         FROM datos_cfdi_xml dcx
         WHERE YEAR(dcx.fecha_emision) = :ejercicio
-          AND MONTH(dcx.fecha_emision) = :periodo
-    )
-    """, nativeQuery = true)
-    boolean existenAdvertenciasEnPeriodo(
+           AND MONTH(dcx.fecha_emision) = :periodo
+           AND dcx.advertencia = 1
+        """, nativeQuery = true)
+    Long contadorAdvertenciasEnPeriodo(
             @Param("periodo") Integer periodo,
             @Param("ejercicio") Integer ejercicio
     );

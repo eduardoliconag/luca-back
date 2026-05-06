@@ -1042,7 +1042,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             Integer periodo = Integer.valueOf(periodoStr);
             Integer ejercicio = Integer.valueOf(ejercicioStr);
 
-            boolean tieneAdvertencia = datosCFDIXMLRepository.existenAdvertenciasEnPeriodo(periodo, ejercicio);
+            boolean tieneAdvertencia = datosCFDIXMLRepository.contadorAdvertenciasEnPeriodo(periodo, ejercicio) > 0;
 
             respuesta.put("existenIncidencias", tieneAdvertencia);
 

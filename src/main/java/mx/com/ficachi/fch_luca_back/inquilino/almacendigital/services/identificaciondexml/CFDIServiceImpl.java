@@ -122,7 +122,7 @@ public class CFDIServiceImpl implements CFDIService{
             }
         });
 
-        logger.log(Level.INFO, "Key del proceso de subida: ".concat(keyProceso));
+        logger.log(Level.INFO, () -> "Key del proceso de subida: " + keyProceso);
         ConexionSATImpl.setHilo(keyProceso, hilo);
     }
 
@@ -144,7 +144,7 @@ public class CFDIServiceImpl implements CFDIService{
         Set<String> uuidsProcesados = new HashSet<>();
 
         for (int i = 0; i < total; i++) {
-            if (deteccionDeInterrupcionDeHilo(key, botId)) return;
+            if (deteccionDeInterrupcionDeHilo()) return;
 
             File file = archivosTemporales.get(i);
             int firstAt = file.getName().indexOf(CARACTER_ARROBA);
@@ -154,7 +154,7 @@ public class CFDIServiceImpl implements CFDIService{
             procesado.setNombreOriginal(nombreOriginal);
             filtroDeListados(archivosProcesados, procesado, archivosValidos, archivosInvalidos, uuidsProcesados);
 
-            if (deteccionDeInterrupcionDeHilo(key, botId)) return;
+            if (deteccionDeInterrupcionDeHilo()) return;
 
             cfdiGuardadoServ.guardarCFDIsProcesados(procesado, archivosValidos,
                     botId, idUsuario, archivosTemporales.size(), archivosInvalidos, esSubida);
@@ -165,7 +165,7 @@ public class CFDIServiceImpl implements CFDIService{
             logger.log(Level.INFO, "Porcentaje: {0}", porcentaje);
             sessionServ.registerSubidaBot(porcentaje, i + 1, total, botId);
 
-            cargarResultadoFinal(body, procesado, archivosValidos, archivosInvalidos, botId, year, month);
+            cargarResultadoFinal(body, archivosValidos, archivosInvalidos, botId, year, month);
             ConexionSATImpl.setResultado(key, body);
             try {
                 Thread.sleep(100);
@@ -186,7 +186,7 @@ public class CFDIServiceImpl implements CFDIService{
      * @param year Año seleccionado por el solicitante.
      * @param month Mes seleccionado por el solicitante.
      */
-    private void cargarResultadoFinal(Map<String, Object> body, CFDIProcesado procesado, List<String> archivosValidos,
+    private void cargarResultadoFinal(Map<String, Object> body, List<String> archivosValidos,
                                       List<String> archivosInvalidos, String botId,
                                       String year, String month) {
 
@@ -279,14 +279,9 @@ public class CFDIServiceImpl implements CFDIService{
     /**
      * Se encarga de estar al tanto de si el hilo ha recibido una interrupción para fabricar y guardar el registro del
      *  error.
-     * @param key Identificador del hilo.
-     * @param botId Identificador del bot.
      */
-    private boolean deteccionDeInterrupcionDeHilo(String key, String botId) {
-        if (Thread.currentThread().isInterrupted()) {
-            return true;
-        }
-        return false;
+    private boolean deteccionDeInterrupcionDeHilo() {
+        return Thread.currentThread().isInterrupted();
     }
 
     /**
@@ -388,14 +383,11 @@ public class CFDIServiceImpl implements CFDIService{
         mapeoDeXML.registerModule(new JavaTimeModule());
         String nameNegrita = String.format(CONCATENAMIENTO_NEGRITAHTML, name);
         String rfc = solicitud.getRfc();
-        String month = solicitud.getMonth();
-        String year = solicitud.getYear();
         CFDIProcesado procesado = new CFDIProcesado();
 
         try {
             CFDI cfdi = mapeoDeXML.readValue(fileRead, CFDI.class);
 
-            String fecha =ajustarFechaPorZonaHoraria(cfdi, TenantContext.getCurrentUser());
             String tipoComprobante = cfdi.getTipoDeComprobante();
             String uuidOriginal = cfdi.getComplemento().getTimbreFiscalDigital().getUuid();
             boolean esValido = true;
@@ -421,19 +413,6 @@ public class CFDIServiceImpl implements CFDIService{
                         MENSAJE_ERROR_CONCATENADO_CFDI_VERSION));
                 esValido = false;
             }
-// TODO: DESCOMENTAR PARA PODER SUBIR POR MES
-//            //No coincide con el periodo solicitado
-//            if(!fecha.substring(0, 4).equals(year)){
-//                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-//                        MENSAJE_ERROR_CONCATENADO_CFDI_EJERCICIO));
-//                esValido = false;
-//            }
-//            //No coincide con el periodo solicitado
-//            if(!Objects.equals(Integer.valueOf(fecha.substring(5, 7)), Integer.valueOf(month))){
-//                procesado.setMensajeError(List.of(String.format(MENSAJE_ERROR_CONCATENADO_ARCHIVO, nameNegrita) +
-//                        MENSAJE_ERROR_CONCATENADO_CFDI_PERIODO ));
-//                esValido = false;
-//            }
 
             if(!esValido) return procesado;
             List<String> erroresProcesado = new ArrayList<>();

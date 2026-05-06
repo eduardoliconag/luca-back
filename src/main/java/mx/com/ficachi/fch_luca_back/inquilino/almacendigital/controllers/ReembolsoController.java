@@ -260,7 +260,7 @@ public class ReembolsoController {
     public ResponseEntity<?> obtenerAbonosVinculados(@RequestBody Map<String, Object> filtro){
         try{
             String emisor = (String) filtro.get("emisor");
-            Long idCheque = (Long) ((Integer) filtro.get("idCheque")).longValue();
+            Long idCheque = ((Integer) filtro.get("idCheque")).longValue();
             Integer page = (Integer) filtro.get("page");
             return ResponseEntity.ok(abonosService.getAbonosVinculados(emisor, idCheque, page));
         }catch (Exception e){

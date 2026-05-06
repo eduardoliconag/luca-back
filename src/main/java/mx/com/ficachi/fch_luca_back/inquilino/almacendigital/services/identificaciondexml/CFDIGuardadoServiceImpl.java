@@ -35,6 +35,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
+    @SuppressWarnings("java:S1068")
     private final SessionService sessionServ;
     private final CatalogoCFDIRepository catalogoCFDIRepo;
     private final JerarquiaCFDIRepository jerarquiaCFDIRepo;
@@ -68,7 +69,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     /**
      * Se encarga de hacer por completo lo que respecta a la subida de los CFDIs y su información a la BD pero con la
      *  adición de la implementación del rollback donde si hay un error se cancela en su totalidad la subida.
-     * @param archivosProcesados Listado de archivos que se subirán a la BD.
      * @param archivosValidos Registro de archivos que son válidos.
      * @param botId Identificador del bot.
      * @param idUsuario Identificador del usuario del solicitante.

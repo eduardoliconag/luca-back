@@ -342,13 +342,6 @@ public class AdministradorDeAlmacenDigital {
             @RequestParam("idDatoXML") Long idDatoXML,
             @RequestParam(name = "pagina", required = false) Integer pagina,
             @RequestParam("producto") String filtroProducto) {
-//        try{
-//            Map<String, Object> detallesProductos = detallesXMLService.getFacturaConProductoPaginado(idDatoXML, pagina, filtroProducto);
-//            return ResponseEntity.ok(detallesProductos);
-//        }catch (Exception e){
-//            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-//                    KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_ERROR, e.getMessage()));
-//        }
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.getFacturaConProductoPaginado(idDatoXML, pagina, filtroProducto));
         if (respuestaDelHelper.getStatusCode() == HttpStatus.OK) {
@@ -382,7 +375,7 @@ public class AdministradorDeAlmacenDigital {
             @RequestParam Long idFactura,
             @RequestParam boolean derecha,
             @RequestParam boolean izquierda,
-            @RequestParam(required = false) boolean reembolso) {
+            @RequestParam(required = false, defaultValue = "false") boolean reembolso) {
 
         ResponseEntity<Map<String, Object>> respuestaDelHelper = peticionHTTP.ejecutarPeticionHttp(() ->
                 detallesXMLService.getDetalleFacturaPaginado(idFactura, izquierda, derecha, reembolso));
@@ -420,7 +413,7 @@ public class AdministradorDeAlmacenDigital {
      *  Por ejemplo si en ese periodo existen incidencias
      * @return Map de resultados
      */
-    @PostMapping("/indicadores-lista")
+    @GetMapping("/indicadores-lista")
     public ResponseEntity<Map<String, Object>> obtenerEstadisticas(@RequestParam(required = false) String periodo,
                                                                    @RequestParam(required = false) String ejercicio) {
 

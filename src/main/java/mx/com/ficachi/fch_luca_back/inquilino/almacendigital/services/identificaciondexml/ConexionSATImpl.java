@@ -402,7 +402,6 @@ public class ConexionSATImpl implements ConexionSAT{
                 }
             }
 
-            Map<String, Object> info = sessionServ.getInfoBot(rfc);
             return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, String.format(error));
         }
 
@@ -604,7 +603,6 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Lectura de salida y errores del proceso
             leerSalidaProceso(reader, solicitud, botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
-//            leerErroresProceso(botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
 
             // Esperar a que el proceso termine y obtener el código de salida
             int exitCode = process.waitFor();
@@ -710,36 +708,6 @@ public class ConexionSATImpl implements ConexionSAT{
         } else {
             return jsnObj.getInt(CADENA_TOTALPAG) + 1;
         }
-    }
-
-    /**
-     * Verificamos si los días de inicio y fin cubren el mes completo del año seleccionado.
-     * @param selectedYear Año recibido con formato de 4 digitos.
-     * @param selectedMonth Mes recibido en 1 o 2 digitos.
-     * @param diaInicio Dia inicial recibido en formato de 1 o 2 digitos.
-     * @param diaFin Dia final recibido en formato de 1 o 2 digitos.
-     */
-    private static boolean verificarRango(String selectedYear, String selectedMonth, String diaInicio, String diaFin) {
-        // Normalizar la entrada de mes y días para tener 2 dígitos
-        selectedMonth = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(selectedMonth));
-        diaInicio = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(diaInicio));
-        diaFin = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(diaFin));
-
-        // Crear las fechas de inicio y fin con el año y mes seleccionados
-        String fechaInicioStr = selectedYear + CARACTER_GUION + selectedMonth + CARACTER_GUION + diaInicio;
-        String fechaFinStr = selectedYear + CARACTER_GUION + selectedMonth + CARACTER_GUION + diaFin;
-
-        // Parsear las fechas a objetos LocalDate
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_ISO8601);
-        LocalDate fechaInicio = LocalDate.parse(fechaInicioStr, formatter);
-        LocalDate fechaFin = LocalDate.parse(fechaFinStr, formatter);
-
-        // Obtener el primer y último día del mes
-        LocalDate primerDiaMes = LocalDate.of(Integer.parseInt(selectedYear), Integer.parseInt(selectedMonth), 1);
-        LocalDate ultimoDiaMes = primerDiaMes.withDayOfMonth(primerDiaMes.lengthOfMonth());
-
-        // Verificar si el rango de fechas abarca el mes completo.
-        return fechaInicio.isEqual(primerDiaMes) && fechaFin.isEqual(ultimoDiaMes);
     }
 
     /**
@@ -873,7 +841,7 @@ public class ConexionSATImpl implements ConexionSAT{
 
         } catch (IOException e) {
             logger.log(Level.SEVERE, "No fue posible generar el ZIP de CFDIS", e);
-            throw new RuntimeException("No fue posible generar el ZIP", e);
+            throw new IllegalStateException("No fue posible generar el ZIP", e);
         }
     }
 }

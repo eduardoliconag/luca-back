@@ -108,7 +108,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 soapMessage.saveChanges();
                 // soapMessage.writeTo(System.out); Imprime la solicitud SOAP para revisarla.
             } catch (SOAPException | NoSuchAlgorithmException | InvalidKeyException | SignatureException e) {
-                throw new RuntimeException("Error al agregar WS-Security al SOAP Header", e);
+                throw new IllegalStateException("Error al agregar WS-Security al SOAP Header", e);
             }
         }
         return true;
@@ -156,6 +156,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     }
 
     @Override
+    @SuppressWarnings("java:S1186")
     public void close(MessageContext context) {
     }
 
@@ -166,7 +167,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     public Set<QName> getHeaders() {
         QName securityHeader = new QName("http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd",
                 "Security");
-        HashSet<QName> headers = new HashSet<QName>();
+        HashSet<QName> headers = new HashSet<>();
         headers.add(securityHeader);
         return headers;
     }
