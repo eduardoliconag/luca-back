@@ -78,12 +78,180 @@ public class AdministradorDeRegistroPago {
      * @return mapa multiestado que devuelve el estado de cada accion
      */
     @PostMapping("/guardar-cambios")
-    public ResponseEntity<?> guardarCambios(@RequestBody GuardadoRegistroPagoDTO guardadoRegistroPagoDTO, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> guardarCambios(@RequestBody GuardadoRegistroPagoDTO guardadoRegistroPagoDTO, HttpServletRequest request) {
         logger.log(Level.INFO, "/guardar-cambios");
         if (guardadoRegistroPagoDTO == null)
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
             Map<String, Object> respuesta = registroPagoService.guardarCambios(guardadoRegistroPagoDTO);
+            respuesta = registroPagoService.calcularSaldo(respuesta);
+
+            int contadorErrores = 0;
+            boolean existeError = false;
+            for (Object valor : respuesta.values()) {
+                if (valor instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> detalle = (Map<String, Object>) valor;
+                    Integer estatus = (Integer) detalle.get("estatus");
+                    if (estatus != null && estatus != 0) {
+                        existeError = true;
+                        contadorErrores++;
+                    }
+                }
+            }
+            if (contadorErrores == 4){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            if (existeError) {
+                return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+            } else {
+                return ResponseEntity.ok().body(respuesta);
+            }
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
+
+    /**
+     * Vinculacion de cfdis
+     * Vincula un XML con un abono y elimina el abono existente
+     * @param vinculacionDTO Mapeado de los datos a vincular
+     * @return mapa multiestado que devuelve el estado de cada accion
+     */
+    @PostMapping("/vincular-xml")
+    public ResponseEntity<Map<String, Object>> vincular(@RequestBody GuardadoRegistroPagoDTO.VinculacionDTO vinculacionDTO, HttpServletRequest request) {
+        logger.log(Level.INFO, "/vincular-xml");
+
+        if (vinculacionDTO == null)
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
+
+        try {
+            Map<String, Object> respuesta = registroPagoService.vincularXML(vinculacionDTO);
+            respuesta = registroPagoService.calcularSaldo(respuesta);
+
+            int contadorErrores = 0;
+            boolean existeError = false;
+            for (Object valor : respuesta.values()) {
+                if (valor instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> detalle = (Map<String, Object>) valor;
+                    Integer estatus = (Integer) detalle.get("estatus");
+                    if (estatus != null && estatus != 0) {
+                        existeError = true;
+                        contadorErrores++;
+                    }
+                }
+            }
+            if (contadorErrores == 4){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            if (existeError) {
+                return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+            } else {
+                return ResponseEntity.ok().body(respuesta);
+            }
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
+
+    /**
+     * Vinculacion de cfdis
+     * Vincula un XML con un abono y elimina el abono existente
+     * @param altaAbonoDTO Mapeado especial para el guardado del sub-modulo
+     * @return mapa multiestado que devuelve el estado de cada accion
+     */
+    @PostMapping("/guardar-abono")
+    public ResponseEntity<Map<String, Object>> guardarAbono(@RequestBody GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbonoDTO, HttpServletRequest request) {
+        logger.log(Level.INFO, "/guardar-cambios");
+        if (altaAbonoDTO == null)
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
+        try {
+            Map<String, Object> respuesta = registroPagoService.altaAbono(altaAbonoDTO);
+            respuesta = registroPagoService.calcularSaldo(respuesta);
+
+            int contadorErrores = 0;
+            boolean existeError = false;
+            for (Object valor : respuesta.values()) {
+                if (valor instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> detalle = (Map<String, Object>) valor;
+                    Integer estatus = (Integer) detalle.get("estatus");
+                    if (estatus != null && estatus != 0) {
+                        existeError = true;
+                        contadorErrores++;
+                    }
+                }
+            }
+            if (contadorErrores == 4){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            if (existeError) {
+                return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+            } else {
+                return ResponseEntity.ok().body(respuesta);
+            }
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
+
+    /**
+     * Guarda la relacion entre XML y la cuenta bancaria
+     * @param cambioCuentaDTO Mapeado de los datos para el cambio de cuenta
+     * @return mapa multiestado que devuelve el estado de cada accion
+     */
+    @PostMapping("/guardar-cuenta-bancaria")
+    public ResponseEntity<Map<String, Object>> cambiarCuentaBancaria(@RequestBody GuardadoRegistroPagoDTO.CambioCuentaDTO cambioCuentaDTO, HttpServletRequest request) {
+        logger.log(Level.INFO, "/guardar-cambios");
+        if (cambioCuentaDTO == null)
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
+        try {
+            Map<String, Object> respuesta = registroPagoService.guardarCuentaBancaria(cambioCuentaDTO);
+            respuesta = registroPagoService.calcularSaldo(respuesta);
+
+            int contadorErrores = 0;
+            boolean existeError = false;
+            for (Object valor : respuesta.values()) {
+                if (valor instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> detalle = (Map<String, Object>) valor;
+                    Integer estatus = (Integer) detalle.get("estatus");
+                    if (estatus != null && estatus != 0) {
+                        existeError = true;
+                        contadorErrores++;
+                    }
+                }
+            }
+            if (contadorErrores == 4){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            if (existeError) {
+                return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+            } else {
+                return ResponseEntity.ok().body(respuesta);
+            }
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
+
+    /**
+     * Guarda la relacion entre XML y la cuenta bancaria
+     * @param cambioEstatusDTO Mapeado de los datos para el cambio de cuenta
+     * @return mapa multiestado que devuelve el estado de cada accion
+     */
+    @PostMapping("/cambiar-estatus")
+    public ResponseEntity<Map<String, Object>> cambiarEstatus(@RequestBody GuardadoRegistroPagoDTO.CambioEstatusDTO cambioEstatusDTO, HttpServletRequest request) {
+        logger.log(Level.INFO, "/guardar-cambios");
+        if (cambioEstatusDTO == null)
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
+        try {
+            Map<String, Object> respuesta = registroPagoService.cambiarEstatusXML(cambioEstatusDTO);
             respuesta = registroPagoService.calcularSaldo(respuesta);
 
             int contadorErrores = 0;

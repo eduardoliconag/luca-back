@@ -17,6 +17,14 @@ public interface RegistroPagoService {
 
     Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO);
 
+    Map<String, Object> vincularXML(GuardadoRegistroPagoDTO.VinculacionDTO  vinculacionDTO);
+
+    Map<String, Object> altaAbono(GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbonoDTO);
+
+    Map<String, Object> guardarCuentaBancaria(GuardadoRegistroPagoDTO.CambioCuentaDTO cambioCuentaDTO);
+
+    Map<String, Object> cambiarEstatusXML(GuardadoRegistroPagoDTO.CambioEstatusDTO cambioEstatusDTO);
+
     Map<String, Object> calcularSaldo(Map<String, Object> respuesta);
 
     Map<String, Object> eliminarAbono (Long idRegistroPago);

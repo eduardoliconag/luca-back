@@ -213,13 +213,66 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     @Transactional
     @Override
     public Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO) {
+//        Map<String, Object> respuesta = new HashMap<>();
+//        List<Long> datosPadre = new ArrayList<>();
+//        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+//        respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario, datosPadre));
+//        respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario, datosPadre));
+//        respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(guardadoRegistroPagoDTO.getCambioCuenta(), idUsuario, datosPadre));
+//        respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario, datosPadre));
+//        respuesta.put("Saldo Guardado: ", datosPadre);
+//        String respuetaString = respuesta.toString();
+//        logger.log(Level.INFO, respuetaString);
+//        return respuesta;
+        return Map.of("mensaje", "No está realizando cambios por separacion de endpoints");
+    }
+
+    @Transactional
+    @Override
+    public Map<String, Object> vincularXML(GuardadoRegistroPagoDTO.VinculacionDTO vinculacionDTO) {
         Map<String, Object> respuesta = new HashMap<>();
         List<Long> datosPadre = new ArrayList<>();
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
-        respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario, datosPadre));
-        respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario, datosPadre));
-        respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(guardadoRegistroPagoDTO.getCambioCuenta(), idUsuario, datosPadre));
-        respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario, datosPadre));
+        respuesta.put("Vinculacion: ", vincularCFDIs(vinculacionDTO, idUsuario, datosPadre));
+        respuesta.put("Saldo Guardado: ", datosPadre);
+        String respuetaString = respuesta.toString();
+        logger.log(Level.INFO, respuetaString);
+        return respuesta;
+    }
+
+    @Transactional
+    @Override
+    public Map<String, Object> altaAbono(GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbonoDTO) {
+        Map<String, Object> respuesta = new HashMap<>();
+        List<Long> datosPadre = new ArrayList<>();
+        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+        respuesta.put("Altas de abonos: ", darAltaAbono(altaAbonoDTO, idUsuario, datosPadre));
+        respuesta.put("Saldo Guardado: ", datosPadre);
+        String respuetaString = respuesta.toString();
+        logger.log(Level.INFO, respuetaString);
+        return respuesta;
+    }
+
+    @Transactional
+    @Override
+    public Map<String, Object> guardarCuentaBancaria(GuardadoRegistroPagoDTO.CambioCuentaDTO cambioCuentaDTO) {
+        Map<String, Object> respuesta = new HashMap<>();
+        List<Long> datosPadre = new ArrayList<>();
+        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+        respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(cambioCuentaDTO, idUsuario, datosPadre));
+        respuesta.put("Saldo Guardado: ", datosPadre);
+        String respuetaString = respuesta.toString();
+        logger.log(Level.INFO, respuetaString);
+        return respuesta;
+    }
+
+    @Transactional
+    @Override
+    public Map<String, Object> cambiarEstatusXML(GuardadoRegistroPagoDTO.CambioEstatusDTO cambioEstatusDTO) {
+        Map<String, Object> respuesta = new HashMap<>();
+        List<Long> datosPadre = new ArrayList<>();
+        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+        respuesta.put("Cambio de estatus: ", cambiarStatus(cambioEstatusDTO, idUsuario, datosPadre));
         respuesta.put("Saldo Guardado: ", datosPadre);
         String respuetaString = respuesta.toString();
         logger.log(Level.INFO, respuetaString);
@@ -230,23 +283,21 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * Se realiza el cambio de cuentas, se mapea el json, se verifica que los datos a mover si existen
      * Actualiza o crea el Registro de pago para que tenga asignada la cuenta bancaria que el usuario le dio
      *
-     * @param cambioCuentas DTO especial que contiene la informacion necesaria para guardar la cuenta
+     * @param cambio DTO especial que contiene la informacion necesaria para guardar la cuenta
      * @param idUsuario     usuario que realizo la accion
      * @return mapa de estado
      */
-    private Map<String, Object> guardarCambiosCuentas(List<GuardadoRegistroPagoDTO.CambioCuentaDTO> cambioCuentas,
+    private Map<String, Object> guardarCambiosCuentas(GuardadoRegistroPagoDTO.CambioCuentaDTO cambio,
                                                       Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        for (GuardadoRegistroPagoDTO.CambioCuentaDTO cambio : cambioCuentas) {
-            try {
-                procesarUnicoCambioCuenta(cambio, idUsuario, datosPadre);
-            } catch (IllegalArgumentException e) {
-                respuesta.put("Error_" + cambio.getIdDetalle(), e.getMessage());
-                if (e.getMessage().startsWith("Error de integridad")) {
-                    respuesta.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-                    respuesta.put(KEY_MENSAJE, e.getMessage());
-                }
+        try {
+            procesarUnicoCambioCuenta(cambio, idUsuario, datosPadre);
+        } catch (IllegalArgumentException e) {
+            respuesta.put("Error_" + cambio.getIdDetalle(), e.getMessage());
+            if (e.getMessage().startsWith("Error de integridad")) {
+                respuesta.put(KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
+                respuesta.put(KEY_MENSAJE, e.getMessage());
             }
         }
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
@@ -295,51 +346,49 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * Se mapean los datos del JSON
      * Se decide si es actualizacion o crea el abono
      *
-     * @param altaAbonos objeto con los datos necesarios para los abonos
+     * @param altaAbono objeto con los datos necesarios para el abono
      * @param idUsuario  usuario que crea el registro
      * @return mapa de estado
      */
-    private Map<String, Object> darAltaAbono(List<GuardadoRegistroPagoDTO.AltaAbonoDTO> altaAbonos,
+    private Map<String, Object> darAltaAbono(GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbono,
                                              Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
-        for (GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbono : altaAbonos) {
-            try {
+        try {
 
-                Long idDatoPadre = altaAbono.getIdDatoCfdiXmlPadre();
-                Long idCuentaBancaria = altaAbono.getIdCuentaBancaria();
-                Timestamp fechaPago = Timestamp.valueOf(altaAbono.getFechaPago());
-                BigDecimal montoPago = altaAbono.getMontoPago();
-                Integer advertencia = altaAbono.getAdvertencia();
-                Long idRegistroPago = altaAbono.getIdRegistroPago();
+            Long idDatoPadre = altaAbono.getIdDatoCfdiXmlPadre();
+            Long idCuentaBancaria = altaAbono.getIdCuentaBancaria();
+            Timestamp fechaPago = Timestamp.valueOf(altaAbono.getFechaPago());
+            BigDecimal montoPago = altaAbono.getMontoPago();
+            Integer advertencia = altaAbono.getAdvertencia();
+            Long idRegistroPago = altaAbono.getIdRegistroPago();
 
-                RegistroPago registroPago;
-                if (idRegistroPago == null) {
-                    registroPago = new RegistroPago();
-                    registroPago.setIdUsuarioGeneral(idUsuario);
-                    registroPago.setIdDatoCfdiXml(idDatoPadre);
-                    registroPago.setIdCuentaBancaria(idCuentaBancaria);
-                    registroPago.setFechaPago(fechaPago);
-                    registroPago.setMontoPago(montoPago);
-                    registroPago.setAdvertencia(advertencia);
-                    registroPago.setTipoRegistroPago("Abono");
-                    registroPago.setEstatus(1);
-                    registroPago.setEstatusSat(1);
-                } else {
-                    registroPago = registroPagoRepository.findRegistroPagoByIdRegistroPago(idRegistroPago)
-                            .orElseThrow(() -> new EntityNotFoundException("Abono " + idRegistroPago + "no encontrado en la DB"));
-                    registroPago.setIdCuentaBancaria(idCuentaBancaria);
-                    registroPago.setFechaPago(fechaPago);
-                    registroPago.setMontoPago(montoPago);
-                }
-
-                registroPagoRepository.save(registroPago);
-                if (!datosPadre.contains(idDatoPadre)) {
-                    datosPadre.add(idDatoPadre);
-                }
-            } catch (Exception e) {
-                respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
-                respuesta.put(KEY_MENSAJE, e.getMessage());
+            RegistroPago registroPago;
+            if (idRegistroPago == null) {
+                registroPago = new RegistroPago();
+                registroPago.setIdUsuarioGeneral(idUsuario);
+                registroPago.setIdDatoCfdiXml(idDatoPadre);
+                registroPago.setIdCuentaBancaria(idCuentaBancaria);
+                registroPago.setFechaPago(fechaPago);
+                registroPago.setMontoPago(montoPago);
+                registroPago.setAdvertencia(advertencia);
+                registroPago.setTipoRegistroPago("Abono");
+                registroPago.setEstatus(1);
+                registroPago.setEstatusSat(1);
+            } else {
+                registroPago = registroPagoRepository.findRegistroPagoByIdRegistroPago(idRegistroPago)
+                        .orElseThrow(() -> new EntityNotFoundException("Abono " + idRegistroPago + "no encontrado en la DB"));
+                registroPago.setIdCuentaBancaria(idCuentaBancaria);
+                registroPago.setFechaPago(fechaPago);
+                registroPago.setMontoPago(montoPago);
             }
+
+            registroPagoRepository.save(registroPago);
+            if (!datosPadre.contains(idDatoPadre)) {
+                datosPadre.add(idDatoPadre);
+            }
+        } catch (Exception e) {
+            respuesta.put(KEY_ESTATUS, CODIGO_MULTIESTADO);
+            respuesta.put(KEY_MENSAJE, e.getMessage());
         }
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
     }
@@ -349,111 +398,106 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
      * Se mapea el json
      * Se crea o actualiza el registro de pago
      *
-     * @param cambiosEstatus objeto con los datos necesarios para el cambio de cuenta
+     * @param cambio objeto con los datos necesarios para el cambio de cuenta
      * @param idUsuario      usuario que crea el registro
      * @return mapa de estado
      */
-    private Map<String, Object> cambiarStatus(List<GuardadoRegistroPagoDTO.CambioEstatusDTO> cambiosEstatus,
+    private Map<String, Object> cambiarStatus(GuardadoRegistroPagoDTO.CambioEstatusDTO cambio,
                                               Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
-        for (GuardadoRegistroPagoDTO.CambioEstatusDTO cambio : cambiosEstatus) {
-            Long idDatoPadre = cambio.getIdDatoCfdiXmlPadre();
-            Long idDetalle = cambio.getIdDetalle();
-            Integer nuevoEstatus = cambio.getEstatus();
+        Long idDatoPadre = cambio.getIdDatoCfdiXmlPadre();
+        Long idDetalle = cambio.getIdDetalle();
+        Integer nuevoEstatus = cambio.getEstatus();
 
-            try {
-                RegistroPago registroPago = registroPagoRepository.findByIdDatoCfdiXmlAndIdDetalleXml(idDatoPadre, idDetalle)
-                        .orElse(new RegistroPago());
+        try {
+            RegistroPago registroPago = registroPagoRepository.findByIdDatoCfdiXmlAndIdDetalleXml(idDatoPadre, idDetalle)
+                    .orElse(new RegistroPago());
 
-                if (registroPago.getIdRegistroPago() == null) {
-                    InfoPagoDTO infoPago = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
+            if (registroPago.getIdRegistroPago() == null) {
+                InfoPagoDTO infoPago = registroPagoRepository.obtenerInfoPago(idDatoPadre, idDetalle);
 
-                    if (infoPago == null) {
-                        respuesta.put(KEY_RESULTADO + idDetalle, "Error: No se encontro informacion base (CFDI/Pago) para el padre " + idDatoPadre);
-                        continue;
-                    }
-
-                    registroPago.setIdDatoCfdiXml(idDatoPadre);
-                    registroPago.setIdDetalleXml(idDetalle);
-                    registroPago.setIdUsuarioGeneral(idUsuario);
-                    registroPago.setMontoPago(infoPago.getMonto());
-                    registroPago.setIdFormaPago(infoPago.getFormaPago());
-                    registroPago.setIdCuentaBancaria(infoPago.getCuentaBancariaId());
-                    registroPago.setFechaPago(infoPago.getFechaPagoFull());
-                    registroPago.setTipoRegistroPago("XML");
-                    registroPago.setEstatusSat(infoPago.getEstatusSat());
-                    registroPago.setAdvertencia(infoPago.getAdvertencia());
-
+                if (infoPago == null) {
+                    respuesta.put(KEY_RESULTADO + idDetalle, "Error: No se encontro informacion base (CFDI/Pago) para el padre " + idDatoPadre);
+                    return respuesta;
                 }
 
-                registroPago.setEstatus(nuevoEstatus);
+                registroPago.setIdDatoCfdiXml(idDatoPadre);
+                registroPago.setIdDetalleXml(idDetalle);
+                registroPago.setIdUsuarioGeneral(idUsuario);
+                registroPago.setMontoPago(infoPago.getMonto());
+                registroPago.setIdFormaPago(infoPago.getFormaPago());
+                registroPago.setIdCuentaBancaria(infoPago.getCuentaBancariaId());
+                registroPago.setFechaPago(infoPago.getFechaPagoFull());
+                registroPago.setTipoRegistroPago("XML");
+                registroPago.setEstatusSat(infoPago.getEstatusSat());
+                registroPago.setAdvertencia(infoPago.getAdvertencia());
 
-                registroPagoRepository.save(registroPago);
-                if (!datosPadre.contains(idDatoPadre)) {
-                    datosPadre.add(idDatoPadre);
-                }
-            } catch (Exception e) {
-                respuesta.put("Error_Detalle_" + idDetalle, "Fallo al procesar: " + e.getMessage());
             }
+
+            registroPago.setEstatus(nuevoEstatus);
+
+            registroPagoRepository.save(registroPago);
+            if (!datosPadre.contains(idDatoPadre)) {
+                datosPadre.add(idDatoPadre);
+            }
+        } catch (Exception e) {
+            respuesta.put("Error_Detalle_" + idDetalle, "Fallo al procesar: " + e.getMessage());
         }
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
     }
 
     /**
      * Metodo encargado de vincular cfdis con algun abono
-     * @param vinculaciones json con la informacion necesaria para saber que cfdis se van a mapear
+     * @param vinculacion json con la informacion necesaria para saber que cfdis se van a mapear
      * @param idUsuario usuario que realizo el registro
      * @return mapa de estado
      */
-    protected Map<String, Object> vincularCFDIs(List<GuardadoRegistroPagoDTO.VinculacionDTO> vinculaciones,
+    protected Map<String, Object> vincularCFDIs(GuardadoRegistroPagoDTO.VinculacionDTO vinculacion,
                                                 Long idUsuario, List<Long> datosPadre) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        for (GuardadoRegistroPagoDTO.VinculacionDTO vinculacion : vinculaciones) {
-            Long idAbonoOriginal = vinculacion.getIdRegistroPago();
-            Long idDatoPadre = vinculacion.getIdDatoCfdiXmlPadre();
+        Long idAbonoOriginal = vinculacion.getIdRegistroPago();
+        Long idDatoPadre = vinculacion.getIdDatoCfdiXmlPadre();
 
-            try {
-                validarDatosEntrada(vinculacion);
+        try {
+            validarDatosEntrada(vinculacion);
 
-                List<InfoPagoDTO> infosParaGuardar = new ArrayList<>();
-                for (Long idAsociado : vinculacion.getCfdisParaVincular()) {
-                    InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idAsociado);
-                    if (info == null) {
-                        throw new IllegalStateException("Datos no encontrados para Padre: " + idDatoPadre + " y Detalle: " + idAsociado);
-                    }
-                    infosParaGuardar.add(info);
+            List<InfoPagoDTO> infosParaGuardar = new ArrayList<>();
+            for (Long idAsociado : vinculacion.getCfdisParaVincular()) {
+                InfoPagoDTO info = registroPagoRepository.obtenerInfoPago(idDatoPadre, idAsociado);
+                if (info == null) {
+                    throw new IllegalStateException("Datos no encontrados para Padre: " + idDatoPadre + " y Detalle: " + idAsociado);
                 }
-
-                for (InfoPagoDTO info : infosParaGuardar) {
-                    RegistroPago nuevoRegistro = new RegistroPago();
-                    nuevoRegistro.setIdUsuarioGeneral(idUsuario);
-                    nuevoRegistro.setIdDatoCfdiXml(idDatoPadre);
-                    nuevoRegistro.setIdDetalleXml(info.getIdDetalleXml());
-                    nuevoRegistro.setIdCuentaBancaria(vinculacion.getIdCuentaBancaria());
-                    nuevoRegistro.setIdFormaPago(info.getFormaPago());
-                    nuevoRegistro.setMontoPago(info.getMonto());
-                    nuevoRegistro.setFechaPago(info.getFechaPagoFull());
-                    nuevoRegistro.setTipoRegistroPago("XML");
-                    nuevoRegistro.setEstatus(1);
-                    nuevoRegistro.setEstatusSat(info.getEstatusSat());
-                    nuevoRegistro.setAdvertencia(vinculacion.getAdvertencia());
-                    nuevoRegistro.setIdDatoCfdiXmlInferior(null);
-
-                    registroPagoRepository.save(nuevoRegistro);
-                }
-
-                eliminarAbonoPrevioSiExiste(idAbonoOriginal);
-                if (!datosPadre.contains(idDatoPadre)) {
-                    datosPadre.add(idDatoPadre);
-                }
-
-            } catch (Exception e) {
-                String llaveError = "Error_Vinculacion_Abono_" + (idAbonoOriginal != null ? idAbonoOriginal : "NULL");
-                respuesta.put(llaveError, e.getMessage());
+                infosParaGuardar.add(info);
             }
-        }
 
+            for (InfoPagoDTO info : infosParaGuardar) {
+                RegistroPago nuevoRegistro = new RegistroPago();
+                nuevoRegistro.setIdUsuarioGeneral(idUsuario);
+                nuevoRegistro.setIdDatoCfdiXml(idDatoPadre);
+                nuevoRegistro.setIdDetalleXml(info.getIdDetalleXml());
+                nuevoRegistro.setIdCuentaBancaria(vinculacion.getIdCuentaBancaria());
+                nuevoRegistro.setIdFormaPago(info.getFormaPago());
+                nuevoRegistro.setMontoPago(info.getMonto());
+                nuevoRegistro.setFechaPago(info.getFechaPagoFull());
+                nuevoRegistro.setTipoRegistroPago("XML");
+                nuevoRegistro.setEstatus(1);
+                nuevoRegistro.setEstatusSat(info.getEstatusSat());
+                nuevoRegistro.setAdvertencia(vinculacion.getAdvertencia());
+                nuevoRegistro.setIdDatoCfdiXmlInferior(null);
+
+                registroPagoRepository.save(nuevoRegistro);
+            }
+
+            eliminarAbonoPrevioSiExiste(idAbonoOriginal);
+            if (!datosPadre.contains(idDatoPadre)) {
+                datosPadre.add(idDatoPadre);
+            }
+
+        } catch (Exception e) {
+            String llaveError = "Error_Vinculacion_Abono_" + (idAbonoOriginal != null ? idAbonoOriginal : "NULL");
+            respuesta.put(llaveError, e.getMessage());
+        }
         return respuesta.isEmpty() ? MAP_EXITO : respuesta;
     }
 
