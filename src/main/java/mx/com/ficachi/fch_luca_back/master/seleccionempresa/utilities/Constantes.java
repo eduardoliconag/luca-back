@@ -34,6 +34,7 @@ public final class Constantes {
 
     // Llaves usadas en las respuestas de las APIs.
     public static final String KEY_ERROR = "error";
+    public static final String KEY_DETALLE_ERROR = "detalle_error";
     public static final String KEY_ERROR_JWT = "errorjwt";
     public static final String KEY_ESTATUS = "estatus";
     public static final String KEY_INVALIDO = "invalidos";

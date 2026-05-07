@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacion
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSAT;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSATImpl;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -386,7 +387,8 @@ public class AdministradorDeCFDIs {
             return ResponseEntity.ok(respuesta);
         } catch (Exception e) {
             logger.log(Level.SEVERE, String.format("Error al cargar datos al bot: %s", e.getMessage()), e);
-            respuesta.put(KEY_ERROR, e.getMessage());
+            respuesta.put(KEY_ERROR, ConexionSATImpl.getMessageError(e.getMessage()));
+            respuesta.put(KEY_DETALLE_ERROR, e.getMessage());
             respuesta.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }

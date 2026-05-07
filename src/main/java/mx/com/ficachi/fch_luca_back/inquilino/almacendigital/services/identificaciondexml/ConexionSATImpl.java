@@ -42,7 +42,7 @@ public class ConexionSATImpl implements ConexionSAT{
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
-    private static final Map<String, String> ERRORES;
+    public static final Map<String, String> ERRORES;
 
     static {
         Map<String, String> temp = new HashMap<>();
@@ -212,7 +212,7 @@ public class ConexionSATImpl implements ConexionSAT{
             int firstAt = mensajeCifrado.indexOf(CARACTER_ARROBA);
             idBotMensaje = mensajeCifrado.substring(0, firstAt);
             mensaje = mensajeCifrado.substring(firstAt + 1);
-            getMessageError(mensaje);
+            mensaje = getMessageError(mensaje);
         }
 
         if (sessionServ.isBotLoggedIn(rfc)) { // Hay un bot activo
@@ -520,7 +520,7 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /* Obtiene el mensaje de error del MAP */
-    private String getMessageError(String error) {
+    public static String getMessageError(String error) {
         if(ERRORES.containsValue(error)){
             return error;
         }
