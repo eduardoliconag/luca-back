@@ -165,7 +165,7 @@ public class AdministradorDeRegistroPago {
      */
     @PostMapping("/guardar-abono")
     public ResponseEntity<Map<String, Object>> guardarAbono(@RequestBody GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbonoDTO, HttpServletRequest request) {
-        logger.log(Level.INFO, "/guardar-cambios");
+        logger.log(Level.INFO, "/guardar-abono");
         if (altaAbonoDTO == null)
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
@@ -206,7 +206,7 @@ public class AdministradorDeRegistroPago {
      */
     @PostMapping("/guardar-cuenta-bancaria")
     public ResponseEntity<Map<String, Object>> cambiarCuentaBancaria(@RequestBody GuardadoRegistroPagoDTO.CambioCuentaDTO cambioCuentaDTO, HttpServletRequest request) {
-        logger.log(Level.INFO, "/guardar-cambios");
+        logger.log(Level.INFO, "/guardar-cuenta-bancaria");
         if (cambioCuentaDTO == null)
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
@@ -247,7 +247,7 @@ public class AdministradorDeRegistroPago {
      */
     @PostMapping("/cambiar-estatus")
     public ResponseEntity<Map<String, Object>> cambiarEstatus(@RequestBody GuardadoRegistroPagoDTO.CambioEstatusDTO cambioEstatusDTO, HttpServletRequest request) {
-        logger.log(Level.INFO, "/guardar-cambios");
+        logger.log(Level.INFO, "/cambiar-estatus");
         if (cambioEstatusDTO == null)
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
