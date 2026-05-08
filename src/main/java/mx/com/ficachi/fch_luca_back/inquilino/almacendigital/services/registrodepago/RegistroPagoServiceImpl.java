@@ -257,6 +257,23 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
     @Transactional
     @Override
+    public Map<String, Object> limpiarCuentasBancarias(List<GuardadoRegistroPagoDTO.CambioCuentaDTO> cambiosCuentaDTO) {
+        Map<String, Object> respuesta = new HashMap<>();
+        List<Long> datosPadre = new ArrayList<>();
+        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+
+        List<Map<String, Object>> respuestaCambios = new ArrayList<>();
+        cambiosCuentaDTO.forEach(cambioCuentaDTO -> respuestaCambios.add(guardarCambiosCuentas(cambioCuentaDTO, idUsuario, datosPadre)));
+
+        respuesta.put("Cambios en cuentas bancarias: ", respuestaCambios);
+        respuesta.put("Saldo Guardado: ", datosPadre);
+        String respuetaString = respuesta.toString();
+        logger.log(Level.INFO, respuetaString);
+        return respuesta;
+    }
+
+    @Transactional
+    @Override
     public Map<String, Object> cambiarEstatusXML(GuardadoRegistroPagoDTO.CambioEstatusDTO cambioEstatusDTO) {
         Map<String, Object> respuesta = new HashMap<>();
         List<Long> datosPadre = new ArrayList<>();

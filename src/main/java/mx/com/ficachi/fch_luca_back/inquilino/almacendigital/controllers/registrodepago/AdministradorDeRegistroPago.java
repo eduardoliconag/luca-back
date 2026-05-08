@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -211,6 +212,47 @@ public class AdministradorDeRegistroPago {
             return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
         try {
             Map<String, Object> respuesta = registroPagoService.guardarCuentaBancaria(cambioCuentaDTO);
+            respuesta = registroPagoService.calcularSaldo(respuesta);
+
+            int contadorErrores = 0;
+            boolean existeError = false;
+            for (Object valor : respuesta.values()) {
+                if (valor instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> detalle = (Map<String, Object>) valor;
+                    Integer estatus = (Integer) detalle.get("estatus");
+                    if (estatus != null && estatus != 0) {
+                        existeError = true;
+                        contadorErrores++;
+                    }
+                }
+            }
+            if (contadorErrores == 4){
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+            }
+            if (existeError) {
+                return ResponseEntity.status(HttpStatus.MULTI_STATUS).body(respuesta);
+            } else {
+                return ResponseEntity.ok().body(respuesta);
+            }
+
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(KEY_ERROR, e.getMessage()));
+        }
+    }
+
+    /**
+     * Elimina la relacion entre XML y la cuenta bancaria
+     * @param cambioCuentaDTO Mapeado de los datos para limpiar la cuenta
+     * @return mapa multiestado que devuelve el estado de cada accion
+     */
+    @PostMapping("/limpiar-cuentas-bancarias")
+    public ResponseEntity<Map<String, Object>> cambiarCuentaBancaria(@RequestBody List<GuardadoRegistroPagoDTO.CambioCuentaDTO> cambioCuentaDTO, HttpServletRequest request) {
+        logger.log(Level.INFO, "/guardar-cuenta-bancaria");
+        if (cambioCuentaDTO == null)
+            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(MAP_ERROR_VACIO);
+        try {
+            Map<String, Object> respuesta = registroPagoService.limpiarCuentasBancarias(cambioCuentaDTO);
             respuesta = registroPagoService.calcularSaldo(respuesta);
 
             int contadorErrores = 0;

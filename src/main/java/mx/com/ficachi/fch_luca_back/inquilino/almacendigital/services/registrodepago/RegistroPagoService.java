@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
 
+import java.util.List;
 import java.util.Map;
 
 public interface RegistroPagoService {
@@ -21,6 +22,8 @@ public interface RegistroPagoService {
     Map<String, Object> altaAbono(GuardadoRegistroPagoDTO.AltaAbonoDTO altaAbonoDTO);
 
     Map<String, Object> guardarCuentaBancaria(GuardadoRegistroPagoDTO.CambioCuentaDTO cambioCuentaDTO);
+
+    Map<String, Object> limpiarCuentasBancarias(List<GuardadoRegistroPagoDTO.CambioCuentaDTO> guardadoRegistroPagoDTO);
 
     Map<String, Object> cambiarEstatusXML(GuardadoRegistroPagoDTO.CambioEstatusDTO cambioEstatusDTO);
 
