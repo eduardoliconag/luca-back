@@ -1338,10 +1338,10 @@ public class GenerarArchivoPDF {
         Set<String> archivosUnicos = new HashSet<>();
         File archivo;
 
-        Integer ejercicio = Integer.valueOf(ejercicioStr.trim());
-        Integer periodo = Integer.valueOf(periodoStr.trim());
+        Integer eje = Integer.valueOf(ejercicioStr.trim());
+        Integer per = Integer.valueOf(periodoStr.trim());
 
-        List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertenciaPeriodoEjercicio(periodo, ejercicio);
+        List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertenciaPeriodoEjercicio(per, eje);
 
         for (Integer id : idIncidencias) {
             String nombreArchivoXML = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);

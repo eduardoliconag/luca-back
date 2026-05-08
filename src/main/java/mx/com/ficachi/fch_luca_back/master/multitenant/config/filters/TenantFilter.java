@@ -6,7 +6,6 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
-import mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.stereotype.Component;
@@ -72,6 +71,7 @@ public class TenantFilter extends OncePerRequestFilter {
     private boolean endpointPublico(String uri){
         return uri.contains("/ws")
                 || uri.contains("/forgot-password")
+                || uri.contains("/reset-password")
                 || uri.contains("/validation-code")
                 || uri.contains("/inactividad")
                 || uri.contains("/sesion-activa");

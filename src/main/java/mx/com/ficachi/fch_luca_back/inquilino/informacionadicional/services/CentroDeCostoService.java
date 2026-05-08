@@ -1,7 +1,5 @@
 package mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services;
 
-import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.entities.CentroDeCosto;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 

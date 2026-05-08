@@ -48,32 +48,17 @@ public class ControlDeTokens {
     public ResponseEntity<Map<String, Object> > aplicarReconexion(HttpServletRequest request, HttpServletResponse response) {
         try {
 
-            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Cabecera que contiene el Token Bearer.
-            String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, ""); // Token recortado proveniente del Token Bearer recibido.
-            int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
-            int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
             String uuid = getCookieValue(request, CADENA_UUID);
-            String tmp = token.substring(secondAt + 1); // Recortamos el token recibido para extraer el tTken Main usando la unicación del segundo @.
-            String mn = getCookieValue(request, TOKEN_TEMPORAL);
-            String ip = request.getHeader("X-Forwarded-For"); // Si usas proxy, nginx, etc.
-            if (ip == null || ip.isBlank()) {
-                ip = request.getRemoteAddr(); // IP directa si no hay proxy
-            }
 
             String correo = TenantContext.getCurrentUser();
             Map<String, Object> body = new HashMap<>();
 
-            if(sessionServ.getSessionTTL(correo + uuid, false) > 0){
+            if (sessionServ.getSessionTTL(correo + uuid, false) > 0) {
                 body.put(KEY_TOKENTEMPORAL, sessionServ.getTempToken(correo + uuid));
                 return ResponseEntity.ok(body);
             }
 
             return ResponseEntity.status(401).body(body);
-
-
-
-//            return ResponseEntity.ok(body);
-
         } catch (JSONException e) {
             logger.log(Level.SEVERE, LOGGER_ERROR_SNFORMATOJSON, e.getMessage());
             return ResponseEntity.badRequest()

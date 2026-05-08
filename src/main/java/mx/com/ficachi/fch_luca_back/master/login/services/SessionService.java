@@ -725,36 +725,6 @@ public class SessionService {
         redisTemplate.delete(key);
     }
 
-    /**
-     * Encargado de crear los tokens válidos y regitrarlos en el sistema y Redis.
-     * @param correo Correo del usuario que quiere generar Tokens.
-     * @param body Mapeo de valores que se le regresaran.
-     * @param tmp Token temporal actual.
-     */
-    private void crearTokens(String correo, Map<String, Object> body, String tmp, boolean reconexion) {
-        Long ttlTemp = getSessionTTL(correo, false);
-        Long ttlZona = getZonaHorariaTTL(correo.split(":")[0]);
-        Long ttlPermisos = getPermisosTTL(correo.split(":")[0]);
-        String newTokenTmp = "";
-
-        if(ttlZona < TIME_FOR_NEW_ZH && ttlZona != -2) {
-                registerZonaHoraria(correo, getZonaHorariaRedis(TenantContext.getCurrentUser()));
-            }
-
-        if(ttlPermisos < TIME_FOR_NEW_PERMISOS) { // Validamos con el tiempo de vida del token Permisos actual si es necesario actualizarlo.
-            registerPermisos(correo, getPermisosRedis(TenantContext.getCurrentUser()));
-        }
-
-        if(reconexion && ttlTemp < TIME_FOR_NEW_TMPTKN) { // Validamos con el tiempo de vida del token Temporal actual si es necesario actualizarlo.
-            // PENDIENTE
-        } else { // Devolvemos el mismo token que recibimos.
-            newTokenTmp = tmp;
-        }
-        body.put(KEY_TOKENTEMPORAL, newTokenTmp);
-
-        renewSessionsListTtl(correo);
-    }
-
     public void actualizarUltimaConexion(String correo){
         String fechaFormateada = LocalDateTime.now(ZoneId.of(FECHA_ZONA_MEXICO))
                 .format(DateTimeFormatter.ofPattern(FECHA_SMALLDATETIME, Locale.US));
@@ -843,18 +813,6 @@ public class SessionService {
         }
         return null;
     }
-
-//    public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
-//        value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8); // <-- codificamos aquí
-//        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(name, value);
-//        int intMaxAge = maxAge.intValue();
-//        cookie.setHttpOnly(true);
-//        cookie.setSecure(false); // true solo si estás en HTTPS
-//        cookie.setPath("/");
-//        cookie.setMaxAge(intMaxAge);
-//        cookie.setAttribute("SameSite", "Lax"); // <-- luego lo cambiamos a "Strict"
-//        response.addCookie(cookie);
-//    }
 
     public static void setCookie(HttpServletResponse response, String name, String value, Long maxAge) {
         value = URLEncoder.encode(value.trim(), StandardCharsets.UTF_8);

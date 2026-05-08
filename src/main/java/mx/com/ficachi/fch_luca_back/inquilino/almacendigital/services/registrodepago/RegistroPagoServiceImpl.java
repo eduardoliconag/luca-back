@@ -213,17 +213,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
     @Transactional
     @Override
     public Map<String, Object> guardarCambios(GuardadoRegistroPagoDTO guardadoRegistroPagoDTO) {
-//        Map<String, Object> respuesta = new HashMap<>();
-//        List<Long> datosPadre = new ArrayList<>();
-//        Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
-//        respuesta.put("Vinculacion: ", vincularCFDIs(guardadoRegistroPagoDTO.getVinculacion(), idUsuario, datosPadre));
-//        respuesta.put("Altas de abonos: ", darAltaAbono(guardadoRegistroPagoDTO.getAltaAbono(), idUsuario, datosPadre));
-//        respuesta.put("Cambios en cuentas bancarias: ", guardarCambiosCuentas(guardadoRegistroPagoDTO.getCambioCuenta(), idUsuario, datosPadre));
-//        respuesta.put("Cambio de estatus: ", cambiarStatus(guardadoRegistroPagoDTO.getCambioEstatus(), idUsuario, datosPadre));
-//        respuesta.put("Saldo Guardado: ", datosPadre);
-//        String respuetaString = respuesta.toString();
-//        logger.log(Level.INFO, respuetaString);
-//        return respuesta;
         return Map.of("mensaje", "No está realizando cambios por separacion de endpoints");
     }
 

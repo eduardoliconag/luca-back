@@ -703,7 +703,7 @@ public final class Constantes {
     // Cadena de caracterés.
     public static final String CONJUNTO_ABECEDARIOINTERNACIONAL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     public static final String CONJUNTO_ABECEDARIOESPANOL = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
-    public static final String[] CONJUNTO_ARTICULOS = {"del","de","la","las","lo","los","el","al",
+    static final String[] CONJUNTO_ARTICULOS = {"del","de","la","las","lo","los","el","al",
             "y","en","para","como","con","por","tu"};
     public static final String CONJUNTO_CARACTERESESPECIALES10 = "#?!@$%^&*-";
     public static final String CONJUNTO_DIGITOS = "0123456789";

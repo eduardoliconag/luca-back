@@ -6,7 +6,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
 
-import java.util.List;
 import java.util.Map;
 
 public interface RegistroPagoService {

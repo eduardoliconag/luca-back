@@ -867,30 +867,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     /**
-     * Orquestador principal: Toma la lista de la BD, la fusiona con Redis
-     * y la filtra para devolver la "copia fiel" que verá el front-end.
-     */
-    private List<IdentificacionXMLConsulta> fusionarConRedis(List<IdentificacionXMLConsulta> listOriginalDB, FiltroIdentificacionXML filtrosDTO,
-                                                             DateFilterIdentificacionXML dateFilter, Integer estatus) {
-
-        Map<Long, Integer> mapaEstatusTemporales = cargarMapaEstatusTemporales();
-
-        if (mapaEstatusTemporales.isEmpty()) {
-            return new ArrayList<>(listOriginalDB);
-        }
-
-        Set<Long> idsYaProcesados = new HashSet<>();
-
-        enriquecerLista(listOriginalDB, mapaEstatusTemporales, idsYaProcesados);
-        adherirFilasFaltantes(listOriginalDB, mapaEstatusTemporales, idsYaProcesados, filtrosDTO, dateFilter);
-
-        listOriginalDB = filtrarListaFinal(listOriginalDB, estatus);
-
-        return listOriginalDB;
-
-    }
-
-    /**
      * 1. Carga TODOS los estatus temporales de Redis en un mapa.
      */
     private Map<Long, Integer> cargarMapaEstatusTemporales() {
@@ -1051,28 +1027,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error al consultar indicadores", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
-    }
-
-
-    /**
-     *  Trae la lista de redis
-     * @return lista de redis
-     */
-    private List<IdentificacionXMLConsulta> obtenerListaDesdeCache() {
-        try {
-            String cacheKey = getCacheNavegacionKey();
-            String json = (String) redisTemplate.opsForValue().get(cacheKey);
-
-            if (json == null || json.isBlank()) return Collections.emptyList();
-
-            List<IdentificacionXMLConsulta> listaRedis = objectMapper.readValue(json, new TypeReference<>(){});
-
-            return listaRedis != null ? listaRedis : Collections.emptyList();
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error crítico al leer/deserializar de Redis:", e);
-            return Collections.emptyList();
         }
     }
 

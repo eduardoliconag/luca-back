@@ -145,6 +145,7 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 || uri.contains("/fch-luca/s-validation/validation-code")
                 || uri.contains("/ws")
                 || uri.contains("/forgot-password")
+                || uri.contains("/reset-password")
                 || uri.contains("/validation-code")
                 || uri.contains(URI_INACTIVIDAD)
                 || uri.contains(URI_SESION_ACTIVA)
@@ -221,60 +222,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         return correo;
     }
 
-    /**
-     * Funcionará solo si el token de autenticacion es main y no un temporal, nos permite recuperar nuevos token main y
-     *  temporal después de validar varios datos.
-     */
-    private void reconexionMain(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String header) throws IOException, ServletException {
-        if (request == null) {
-            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
-            return;
-        }
-        String token = header.replace(TokenJwtConfig.PREFIX_TOKEN, "").trim(); // TRAE EL TOKEN BEARER
-
-        if(token.isEmpty()){ //SI NO HAY BEARER
-            mensajeDeError(response, 1, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
-            return;
-        }
-
-        int firstAt = token.indexOf("@"); // Ubicación del primer @ en el token recibido.
-        int secondAt = token.indexOf("@", firstAt + 1); // Ubicación del segundo @ en el token recibido.
-
-
-        if (firstAt == -1 || secondAt == -1) { // Si el token recibido no tiene 2 @.
-            mensajeDeError(response, 2, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
-            return;
-        }
-
-        String usuario = token.substring(0, secondAt); // Recortamos el token recibido para extraer el usuario usando la ubicación del segundo @.
-        String sessionId = SessionService.getCookieValue(request, CADENA_UUID); //DEVUELVE EL UUID DE LA SESSION
-        String cookieTemp = SessionService.getCookieValue(request, TOKEN_TEMPORAL);
-
-        // VALIDA SI HAY TOKEN MAIN CON TIEMPO              Y   SI TIENE UN TOKEN TEMPORAL SIN TIEMPO
-//        if (!esValidoTokenTemporalV2(usuario + sessionId)) { // Si el usuario tiene un Token Temporal activo en Redis.
-            sessionServ.deleteKey(usuario, false); // BORRA EL TOKEN TEMPORAL
-            String tokenTemporalRedis = sessionServ.getTempToken(usuario + sessionId); // GENERA UN NUEVO TOKEN TEMPORAL
-            if (tokenTemporalRedis != null) { // SI SE GENERA ESE TOKEN TEMPORAL
-                SessionService.setCookie(response, TOKEN_TEMPORAL, tokenTemporalRedis, TokenJwtConfig.TEMPORAL_TOKEN_EXPIRATION); // SETEA EL NUEVO TOKEN COMO COOKIE
-            }
-            mensajeDeError(response, 3, tokenTemporalRedis, 200, true);
-            return;
-//        }
-//        mensajeDeError(response, 4, MENSAJE_ERROR_TOKENAUTENTICACION, 401, false);
-    }
-
-    /**
-     * Verifica si hay un token temporal activo para el usuario recibido.
-     * @param correo Dirección de correo del solicitante.
-     */
-    private boolean esValidoTokenTemporal(String correo){
-        return sessionServ.isUserLoggedIn(correo, false);
-    }
-    private boolean esValidoTokenTemporalV2(String correo){
-        return sessionServ.getSessionTTL(correo, false) != 2;
-    }
-
-
     private static String obtenerIpActual(HttpServletRequest request) {
         String ipActual = request.getHeader("X-Forwarded-For");
         if (ipActual == null || ipActual.isBlank()) {
@@ -338,14 +285,6 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(correo, null, Collections.emptyList());
         SecurityContextHolder.getContext().setAuthentication(auth);
-    }
-
-    private static String obtenerIpPrivada(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            return xff.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 
 
