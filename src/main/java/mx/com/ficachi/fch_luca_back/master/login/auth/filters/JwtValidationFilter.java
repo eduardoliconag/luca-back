@@ -152,8 +152,8 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 || uri.contains("/cerrarSesion")
                 || uri.contains("/reconexion")
                 || uri.contains("/obtenerNombre")
-                || uri.startsWith("/v3/api-docs")
-                || uri.startsWith("/swagger-ui")
+                || uri.contains("/v3/api-docs")
+                || uri.contains("/swagger-ui")
                 || uri.contains("/swagger");
     }
 

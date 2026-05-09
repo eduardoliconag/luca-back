@@ -1,6 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.identificaciondexml;
 
 import com.itextpdf.text.DocumentException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
@@ -14,8 +18,6 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.utilities.PeticionH
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoFormaPagoService;
 import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.services.CatalogoUsosCFDIService;
 import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
-import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
@@ -70,8 +72,24 @@ public class AdministradorDeAlmacenDigital {
      * @param filtros Es un map con los filtros para la busqueda
      * @return retorna la lista paginada de los detalles de los xml
      */
+    @Operation(
+            summary = "Devuelve la lista de XML de Identificacion de XML",
+            description = "Recibe un JSON serializado dentro de un String con filtros como ejercicio, periodo, estatus y page",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    description = "JSON con filtros de consulta",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(
+                                    type = "string",
+                                    example = "{\"ejercicio\":\"2024\",\"periodo\":\"01\",\"estatus\":5,\"page\":0}"
+                            )
+                    )
+            )
+    )
     @PutMapping("/obtener-lista-xml")
-    public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
+    public ResponseEntity<?> obtenerXmls(@Parameter(description = "Filtros") @RequestBody String filtros,
+                                         HttpServletRequest request) {
 
         try {
             Paginacion<IdentificacionXMLConsulta> consultaCheques = detallesXMLService.obtenerDetallesXMLPaginado(filtros, request);
@@ -227,8 +245,6 @@ public class AdministradorDeAlmacenDigital {
 
      /**
      * Metodo para cambiar entre estatus en redis
-     * @ param idXMLCambiarEstatus el ID de FACTURAS que se va a cambiar
-       @ param estatus
         * 0=Cancelado
         * 1=Vigente
         * 2=Descartado

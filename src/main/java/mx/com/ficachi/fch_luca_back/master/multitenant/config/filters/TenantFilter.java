@@ -74,7 +74,11 @@ public class TenantFilter extends OncePerRequestFilter {
                 || uri.contains("/reset-password")
                 || uri.contains("/validation-code")
                 || uri.contains("/inactividad")
-                || uri.contains("/sesion-activa");
+                || uri.contains("/sesion-activa")
+                || uri.contains("/swagger-ui")
+                || uri.contains("/v3/api-docs")
+                || uri.contains("/swagger-resources")
+                || uri.contains("/webjars");
     }
 
     /**
