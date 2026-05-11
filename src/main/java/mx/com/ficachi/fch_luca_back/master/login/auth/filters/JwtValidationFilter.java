@@ -27,15 +27,19 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
 
     private static final String URI_INACTIVIDAD = "/inactividad";
     private static final String URI_SESION_ACTIVA = "/sesion-activa";
+    public static final String SWAGGER_REFERER_FRAGMENT = "/swagger-ui/";
 
 
     private final SessionService sessionServ;
+    private final boolean swaggerEnabled;
 
     Logger loggerJWT = Logger.getLogger(JwtValidationFilter.class.getName());
 
-    public JwtValidationFilter(AuthenticationManager authenticationManager, SessionService sessionServ) {
+    public JwtValidationFilter(AuthenticationManager authenticationManager, SessionService sessionServ,
+                               boolean swaggerEnabled) {
         super(authenticationManager);
         this.sessionServ = sessionServ;
+        this.swaggerEnabled = swaggerEnabled;
     }
 
     /**
@@ -49,6 +53,11 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
         String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); //BUSCA LA AUTORIZACION DEL JWT
 
         String reqUri = request.getRequestURI();
+
+        if (isSwaggerUiRequest(request, reqUri)) {
+            chain.doFilter(request, response);
+            return;
+        }
 
         if (endpointsSinToken(reqUri)) {
             chain.doFilter(request, response);
@@ -155,6 +164,20 @@ public class JwtValidationFilter extends BasicAuthenticationFilter {
                 || uri.contains("/v3/api-docs")
                 || uri.contains("/swagger-ui")
                 || uri.contains("/swagger");
+    }
+
+    private boolean isSwaggerUiRequest(HttpServletRequest request, String reqUri) {
+        if (!swaggerEnabled || reqUri == null) {
+            return false;
+        }
+
+        String referer = request.getHeader("Referer");
+        if (referer == null || referer.isBlank()) {
+            return false;
+        }
+
+        String normalizedReferer = referer.toLowerCase();
+        return normalizedReferer.contains(SWAGGER_REFERER_FRAGMENT);
     }
 
     /*

@@ -77,7 +77,6 @@ public class AdministradorDeAlmacenDigital {
             description = "Recibe un JSON serializado dentro de un String con filtros como ejercicio, periodo, estatus y page",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     required = true,
-                    description = "JSON con filtros de consulta",
                     content = @Content(
                             mediaType = "application/json",
                             schema = @Schema(

@@ -23,6 +23,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 
@@ -41,6 +42,9 @@ public class SpringSecurityConfig {
      */
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
+
+    @Value("${app.swagger.enabled:false}")
+    private boolean swaggerEnabled;
 
     /**
      * Encriptación de una contraseña.
@@ -103,7 +107,7 @@ public class SpringSecurityConfig {
                 .anyRequest().authenticated()
                 .and()
                 .addFilter(jwtAuthenticationFilter(authenticationManager)) // Usar el Bean de JwtAuthenticationFilter
-                .addFilter(new JwtValidationFilter(authenticationManager, sessionService())) // Filtro de autenticación JWT
+                .addFilter(new JwtValidationFilter(authenticationManager, sessionService(), swaggerEnabled)) // Filtro de autenticación JWT
                 .csrf().disable() // Deshabilitar CSRF
                 .sessionManagement()
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Estado sin sesión

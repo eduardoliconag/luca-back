@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter.SWAGGER_REFERER_FRAGMENT;
 import static mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext.getCurrentUser;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 import static org.springframework.web.util.WebUtils.getCookie;
@@ -28,6 +30,9 @@ public class TenantFilter extends OncePerRequestFilter {
 
     static Logger log = Logger.getLogger(TenantFilter.class.getName());
 
+    @Value("${app.swagger.enabled:false}")
+    private boolean swaggerEnabled;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws  java.io.IOException {
@@ -35,6 +40,10 @@ public class TenantFilter extends OncePerRequestFilter {
             String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autenticación de la solicitud.
 
             String uri = request.getRequestURI();
+            if (isSwaggerPublicEndpoint(request)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
             if(uri.contains("/reset-password")) {
                 String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
                 TenantContext.setCurrentUser(tokenRecuperacion);
@@ -79,6 +88,22 @@ public class TenantFilter extends OncePerRequestFilter {
                 || uri.contains("/v3/api-docs")
                 || uri.contains("/swagger-resources")
                 || uri.contains("/webjars");
+    }
+
+    private boolean isSwaggerPublicEndpoint(HttpServletRequest request) {
+        String reqUri = request.getRequestURI();
+
+        if (!swaggerEnabled || reqUri == null) {
+            return false;
+        }
+
+        String referer = request.getHeader("Referer");
+        if (referer == null || referer.isBlank()) {
+            return false;
+        }
+
+        String normalizedReferer = referer.toLowerCase();
+        return normalizedReferer.contains(SWAGGER_REFERER_FRAGMENT);
     }
 
     /**
