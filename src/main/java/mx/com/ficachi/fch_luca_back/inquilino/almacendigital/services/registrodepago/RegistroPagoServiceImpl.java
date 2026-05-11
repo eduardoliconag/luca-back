@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -160,9 +161,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
 
         Map<String, Object> huerfanoOriginal = new HashMap<>(padreFicticio);
 
-        String uuidFicticio;
-        int num = java.util.concurrent.ThreadLocalRandom.current().nextInt(10000, 100000); // 5 dígitos
-        uuidFicticio = "empty" + num;
+        String uuidFicticio = "padre_" + huerfanoOriginal.get("UUID");
 
         padreFicticio.put("idDatoCfdiXml", null);
         padreFicticio.put("UUID", uuidFicticio);
