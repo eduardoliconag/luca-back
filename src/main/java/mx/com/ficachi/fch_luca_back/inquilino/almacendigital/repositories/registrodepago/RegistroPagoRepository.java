@@ -225,6 +225,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 )
                 AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
                 AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
+                LIMIT :limit OFFSET :offset
         ) combinado
         ORDER BY combinado.origen_orden ASC, combinado.fecha_orden DESC
         """, nativeQuery = true)
