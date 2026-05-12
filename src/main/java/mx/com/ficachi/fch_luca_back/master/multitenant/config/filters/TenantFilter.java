@@ -5,10 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -17,7 +15,6 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static mx.com.ficachi.fch_luca_back.master.login.auth.filters.JwtValidationFilter.SWAGGER_REFERER_FRAGMENT;
 import static mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext.getCurrentUser;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 import static org.springframework.web.util.WebUtils.getCookie;
@@ -30,27 +27,17 @@ public class TenantFilter extends OncePerRequestFilter {
 
     static Logger log = Logger.getLogger(TenantFilter.class.getName());
 
-    @Value("${app.swagger.enabled:false}")
-    private boolean swaggerEnabled;
-
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain filterChain) throws  java.io.IOException {
+                                    FilterChain filterChain) throws IOException {
         try {
-            String header = request.getHeader(TokenJwtConfig.HEADER_AUTHORIZATION); // Obtenemos la cabecera que almacena el token de autenticación de la solicitud.
-
             String uri = request.getRequestURI();
-            if (isSwaggerPublicEndpoint(request)) {
-                filterChain.doFilter(request, response);
-                return;
-            }
-            if(uri.contains("/reset-password")) {
+            if (uri.contains("/reset-password")) {
                 String tokenRecuperacion = SessionService.getCookieValue(request, TOKEN_RECUPERACION);
                 TenantContext.setCurrentUser(tokenRecuperacion);
                 filterChain.doFilter(request, response);
                 return;
             }
-            // Endpoints públicos sin autenticación
             if (endpointPublico(uri)) {
                 filterChain.doFilter(request, response);
                 return;
@@ -90,30 +77,14 @@ public class TenantFilter extends OncePerRequestFilter {
                 || uri.contains("/webjars");
     }
 
-    private boolean isSwaggerPublicEndpoint(HttpServletRequest request) {
-        String reqUri = request.getRequestURI();
-
-        if (!swaggerEnabled || reqUri == null) {
-            return false;
-        }
-
-        String referer = request.getHeader("Referer");
-        if (referer == null || referer.isBlank()) {
-            return false;
-        }
-
-        String normalizedReferer = referer.toLowerCase();
-        return normalizedReferer.contains(SWAGGER_REFERER_FRAGMENT);
-    }
-
     /**
-     * Se encarga de avisarle a TenatContext cual es el Tenant que está usando la solicitud actual.
+     * Se encarga de avisarle a TenantContext cual es el Tenant que está usando la solicitud actual.
      */
     private static void asignarTenantDelUsuarioActual(String uri) {
         Map<String, String> conexiones = TenantContext.getListaDeConexiones();
         String usuario = getCurrentUser();
 
-        if(conexiones == null || usuario == null) {
+        if (conexiones == null || usuario == null) {
             log.log(Level.INFO, TENANTCONTEXT_DEFAULT);
             TenantContext.setCurrentInteraction(true);
             TenantContext.setCurrentTenant(TENANTCONTEXT_GENERALDB);
@@ -131,11 +102,10 @@ public class TenantFilter extends OncePerRequestFilter {
 
         log.log(Level.INFO, TENANTCONTEXT_LISTADO);
         TenantContext.setCurrentTenant(tenant);
-
     }
 
     /**
-     * Se encarga de avisarle a TenantContext cuál es el correo de quien envío la solicitud.
+     * Se encarga de avisarle a TenantContext cuál es el correo de quien envió la solicitud.
      * @param url Dirección del End-Point al que se dirige la solicitud.
      * @param token Cadena que contiene un token especial para cuando la solicitud es de reconexión.
      */

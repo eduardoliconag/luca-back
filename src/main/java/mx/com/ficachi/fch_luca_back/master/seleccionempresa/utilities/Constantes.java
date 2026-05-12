@@ -67,6 +67,7 @@ public final class Constantes {
     //Etiquetas para los Headers.
     public static final String HEADER_ATTACHMENT_FILENAME = "attachment; filename=\"";
     public static final String HEADER_ATTACHMENT = "attachment";
+    public static final String SWAGGER_REFERER_FRAGMENT = "/swagger-ui/";
 
     // Mensajes de loggers.
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en {}";

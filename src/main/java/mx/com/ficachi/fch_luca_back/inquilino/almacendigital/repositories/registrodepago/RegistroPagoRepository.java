@@ -341,7 +341,8 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     @Query(value = """
 
             SELECT DISTINCT
-                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y'),
+                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision,
+                    dcx.fecha_emision AS fecha_emision_full,
                     dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
                     dx.id_detalle_xml AS idDetalleXml,
                     dcx.id_catalogo_cfdi AS UUID,
@@ -402,7 +403,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 OR CONCAT(dcx.razon_social, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
                 OR CONCAT(dcx.nombre_completo, ' - ', dcx.RFC_emisor) LIKE CONCAT('%', :emisor, '%')
             )
-            ORDER BY dcx.fecha_emision DESC;
+            ORDER BY fecha_emision_full DESC;
 """, nativeQuery = true)
     List<Map<String, Object>> obtenerHijosXML(
             @Param("uuidsPadres") List<String> uuidsPadres,
