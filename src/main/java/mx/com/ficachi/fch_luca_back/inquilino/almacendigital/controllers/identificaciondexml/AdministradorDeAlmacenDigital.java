@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.cfdi.general.CFDI;
@@ -72,6 +73,7 @@ public class AdministradorDeAlmacenDigital {
      * @param filtros Es un map con los filtros para la busqueda
      * @return retorna la lista paginada de los detalles de los xml
      */
+    @Tag(name = "obtener-lista-xml")
     @Operation(
             summary = "Devuelve la lista de XML de Identificacion de XML",
             description = "Recibe un JSON serializado dentro de un String con filtros como ejercicio, periodo, estatus y page",

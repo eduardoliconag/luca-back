@@ -89,7 +89,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
                         uso, metodo, forma, emisor, pageable.getPageSize(), (int) pageable.getOffset()
                 )
         );
-
         List<Map<String, Object>> listaTodosLosHijos = new ArrayList<>();
         if (!listaCombinada.isEmpty()) {
             List<String> listaUuidsPadres = listaCombinada.stream()
