@@ -98,7 +98,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 NULL AS uuidPadre,
                 NULL AS fecha_pago,
                 NULL AS fecha_pago_full,
-                NULL AS fecha_emision_formateada,
                 lista.fecha_emision,
                 lista.emisor_nombre,
                 lista.emisor_rfc,
@@ -185,7 +184,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 cat_padre.id_catalogo_cfdi AS uuidPadre,
                 DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, NULL), '%d-%m-%Y') AS fecha_pago,
                 IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
-                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_formateada,
                 DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision,
                 CASE
                     WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
@@ -357,7 +355,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
             
                     IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
                     COALESCE(rp.estatus, dcx.estatus) AS estatus,
-                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_formateada,
                     IF (dcx.tipo_comprobante = "P", DATE_FORMAT(dp.fecha_pago, '%d-%m-%Y'), DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')) AS fecha_pago,
                     IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
                     IF (j.id_catalogo_cfdi_superior IS NOT NULL, "VINCULADO", "PENDIENTE") AS estatus_vinculacion,
@@ -426,10 +423,9 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 rp.id_forma_pago AS forma_pago,
                 padre.id_moneda AS moneda,
                 rp.estatus AS estatus,
-                    DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_emision_formateada,
                 DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_pago,
                 rp.fecha_pago AS fecha_pago_full,
-                rp.fecha_pago AS fecha_emision,
+                DATE_FORMAT(rp.fecha_pago, '%d-%m-%Y') AS fecha_emision,
                 'ABONO' AS estatus_vinculacion,
         
                 CASE
