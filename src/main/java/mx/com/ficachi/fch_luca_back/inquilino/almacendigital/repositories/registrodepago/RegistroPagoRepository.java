@@ -186,7 +186,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 DATE_FORMAT(IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, NULL), '%d-%m-%Y') AS fecha_pago,
                 IF(dcx.tipo_comprobante = 'P', dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
                 DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision_formateada,
-                dcx.fecha_emision AS fecha_emision,
+                DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y') AS fecha_emision,
                 CASE
                     WHEN dcx.nombre_completo IS NOT NULL AND dcx.nombre_completo <> '' THEN dcx.nombre_completo
                     ELSE dcx.razon_social
@@ -343,7 +343,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
     @Query(value = """
 
             SELECT DISTINCT
-                    dcx.fecha_emision,
+                    DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y'),
                     dcx.id_dato_cfdi_xml AS idDatoCfdiXml,
                     dx.id_detalle_xml AS idDetalleXml,
                     dcx.id_catalogo_cfdi AS UUID,
