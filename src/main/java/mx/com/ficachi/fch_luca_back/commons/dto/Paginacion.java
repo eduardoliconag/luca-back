@@ -35,6 +35,17 @@ public class Paginacion<T> {
         return p;
     }
 
+    public static <T> Paginacion<T> paginacionPrevia(int pagina, int size, Long totalItems, int totalPages, boolean hasMore, List<T> content) {
+        Paginacion<T> p = new Paginacion<>();
+        p.setPage(pagina);
+        p.setPageSize(size);
+        p.setTotalItems(totalItems);
+        p.setTotalPages(totalPages);
+        p.setHasMore(hasMore);
+        p.setContent(content != null ? content : Collections.emptyList());
+        return p;
+    }
+
     public static <T> Paginacion<T> paginacionVacia() {
         Paginacion<T> p = new Paginacion<>();
         p.setPage(0);

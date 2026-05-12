@@ -171,7 +171,6 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                         AND dcx.id_forma_pago = '01'
                     )
                 ORDER BY dcx.fecha_emision DESC
-                LIMIT :limit OFFSET :offset
             ) lista
 
             UNION ALL
@@ -225,9 +224,9 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                 )
                 AND (:uso IS NULL OR dcx.id_catalogo_uso_cfdi = :uso)
                 AND (:metodo IS NULL OR dcx.metodo_pago = :metodo)
-                LIMIT :limit OFFSET :offset
         ) combinado
         ORDER BY combinado.origen_orden ASC, combinado.fecha_orden DESC
+        LIMIT :limit OFFSET :offset
         """, nativeQuery = true)
     List<Map<String, Object>> obtenerListaXMLConHuerfanos(
             @Param("uso") String uso,
