@@ -355,7 +355,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     END AS forma_pago,
             
                     IF (dcx.tipo_comprobante = "P", dp.id_moneda, dcx.id_moneda) AS moneda,
-                    COALESCE(rp.estatus, dcx.estatus) AS estatus,
+                    dcx.estatus AS estatus,
                     IF (dcx.tipo_comprobante = "P", DATE_FORMAT(dp.fecha_pago, '%d-%m-%Y'), DATE_FORMAT(dcx.fecha_emision, '%d-%m-%Y')) AS fecha_pago,
                     IF (dcx.tipo_comprobante = "P", dp.fecha_pago, dcx.fecha_emision) AS fecha_pago_full,
                     IF (j.id_catalogo_cfdi_superior IS NOT NULL, "VINCULADO", "PENDIENTE") AS estatus_vinculacion,
