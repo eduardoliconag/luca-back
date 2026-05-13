@@ -259,9 +259,12 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         Map<String, Object> respuesta = new HashMap<>();
         List<Long> datosPadre = new ArrayList<>();
         Long idUsuario = registroPagoRepository.obtenerIdByEmail(TenantContext.getCurrentUser());
+        cambiosCuentaDTO.forEach(cambios -> cambios.setIdCuentaBancaria(null));
 
         List<Map<String, Object>> respuestaCambios = new ArrayList<>();
         cambiosCuentaDTO.forEach(cambioCuentaDTO -> respuestaCambios.add(guardarCambiosCuentas(cambioCuentaDTO, idUsuario, datosPadre)));
+
+
 
         respuesta.put("Cambios en cuentas bancarias: ", respuestaCambios);
         respuesta.put("Saldo Guardado: ", datosPadre);
@@ -339,6 +342,7 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         registroPago.setIdCuentaBancaria(cambio.getIdCuentaBancaria());
         registroPago.setAdvertencia(cambio.getAdvertencia());
         registroPago.setTipoRegistroPago("XML");
+        registroPago.setEstatus(cambio.getIdCuentaBancaria() == null ? 0 : 1);
         registroPagoRepository.save(registroPago);
         if (!datosPadre.contains(idDatoPadre)) {
             datosPadre.add(idDatoPadre);

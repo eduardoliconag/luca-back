@@ -89,7 +89,7 @@ public class AdministradorDeAlmacenDigital {
             )
     )
     @PutMapping("/obtener-lista-xml")
-    public ResponseEntity<?> obtenerXmls(@Parameter(description = "Filtros") @RequestBody String filtros,
+    public ResponseEntity<?> obtenerXmls( @RequestBody String filtros,
                                          HttpServletRequest request) {
 
         try {
@@ -108,6 +108,14 @@ public class AdministradorDeAlmacenDigital {
      * @param idDetalleXML el ID del xml del que se desea obtener sus datos
      * @return retorna los datos del xml en un map
      */
+    @Tag(name = "obtener-datos-xml")
+    @Operation(
+            summary = "Devuelve datos del XML ",
+            description = "Recibe un id_dato_cfdi_xml para poder consultar su informacion ",
+            parameters = {
+                @Parameter(name = "idDetalleXML", description = "id_dato_cfdi_xml", example = "0"),
+            }
+    )
     @GetMapping("/obtener-datos-xml")
     public ResponseEntity<Map<String, Object>> obtenerDatosXml(@RequestParam Long idDetalleXML) {
         try {
@@ -126,6 +134,15 @@ public class AdministradorDeAlmacenDigital {
      * @param pagina pagina la que el usuario consulta
      * @return retorna la lista paginada de los usos de CFDI
      */
+    @Tag(name = "filtro-usos-cfdi")
+    @Operation(
+            summary = "Devuelve la lista del catalogo USOS de CFDI",
+            description = "Recibe el filtro y pagina",
+            parameters = {
+                    @Parameter(name = "filtro", example = "G01"),
+                    @Parameter(name = "pagina", example = "0")
+            }
+    )
     @GetMapping("/filtro-usos-cfdi")
     public ResponseEntity<?> obtenerFiltrosUsosCFDI(@RequestParam(required = false) String filtro,
                                                     @RequestParam(defaultValue = "0") int pagina) {
@@ -139,6 +156,15 @@ public class AdministradorDeAlmacenDigital {
      * @param pagina pagina la que el usuario consulta
      * @return retorna la lista paginada de las formas de pago
      */
+    @Tag(name = "obtener-formas-pago")
+    @Operation(
+            summary = "Devuelve la lista del catalogo FORMA DE PAGO de CFDI",
+            description = "Recibe el filtro y pagina",
+            parameters = {
+                    @Parameter( name = "filtro", example = "01"),
+                    @Parameter(name = "pagina", example = "0")
+            }
+    )
     @GetMapping("/obtener-formas-pago")
     public ResponseEntity<?> obtenerFormasPago(@RequestParam(required = false) String filtro,
                                                @RequestParam(defaultValue = "0") int pagina) {
@@ -152,6 +178,15 @@ public class AdministradorDeAlmacenDigital {
      * @param filtro       filtro por nombre de los productos o servicios
      * @return retorna el map de los detalles del xml junto con los detalles de sus productos
      */
+    @Tag(name = "mostrar-productos-xml")
+    @Operation(
+            summary = "Devuelve la información de los productos del XML",
+            description = "Recibe el filtro y pagina",
+            parameters = {
+                    @Parameter(name = "idDetalleXML", description = "id_dato_cfdi_xml", example = "0"),
+                    @Parameter(name = "filtro", example = "")
+            }
+    )
     @GetMapping("/mostrar-productos-xml")
     public ResponseEntity<?> mostrarProductosXML(@RequestParam int idDetalleXML, @RequestParam(required = false) String filtro) {
         return ResponseEntity.ok().body(detallesXMLService.mostrarDetallesXML(idDetalleXML, filtro));
@@ -165,6 +200,15 @@ public class AdministradorDeAlmacenDigital {
      * @param ejercicio ese el año del cual se desea obtener los detalles, Este debe obtener en un formato de 4 dígitos
      * @return retorna el archivo excel con los detalles de los xml
      */
+    @Tag(name = "exportar-detalles-xml")
+    @Operation(
+            summary = "Devuelve el archivo de los datos de los XML",
+            description = "Recibe el periodo y ejercicio",
+            parameters = {
+                    @Parameter(name = "periodo", description = "mes", example = "01"),
+                    @Parameter(name = "ejercicio", description = "año", example = "2026")
+            }
+    )
     @GetMapping("/exportar-detalles-xml")
     public ResponseEntity<?> exportarDetallesXML(@RequestParam String periodo,
                                                  @RequestParam String ejercicio) {
@@ -201,6 +245,14 @@ public class AdministradorDeAlmacenDigital {
      * @return retorna un archivo PDF con la representación del CFDI con el formato de Ficachi y un estatus 200 o un mensaje de error en caso de que algo llegue a fallar
      * @throws IOException tira una IOException en caso de que algo relacionado con la lectura del CFDI salga mal
      */
+    @Tag(name = "consultar-representacion")
+    @Operation(
+            summary = "Devuelve el pdf con la información de la representación del XML",
+            description = "Recibe el id_dato_cfdi_xml",
+            parameters = {
+                    @Parameter(name = "idDatoCFDIXML", description = "id_dato_cfdi_xml", example = "0"),
+            }
+    )
     @GetMapping("/consultar-representacion")
     public ResponseEntity<?> consultarRepresentacionCDFI(@RequestParam int idDatoCFDIXML) throws IOException {
         try {
@@ -224,6 +276,7 @@ public class AdministradorDeAlmacenDigital {
      *
      * @return Retorna un ResponseEntity con el archivo descargado o el mensaje de error en caso de que algo salga mal
      */
+    @Tag(name = "descargar-xml")
     @GetMapping("/descargar-xml")
     public ResponseEntity<?> descargarXML(@RequestParam Integer idDetalleXML) {
         String rute = detallesXMLService.descargarXML(idDetalleXML);
@@ -253,6 +306,24 @@ public class AdministradorDeAlmacenDigital {
         * 4=Descartado y Cancelado
      * @return CODIGOS DE ESTATUS
      */
+     @Tag(name = "cambiar-estatus-xml")
+     @Operation(
+             summary = "Devuelve el archivo de los datos de los XML",
+             description = "Recibe el periodo y ejercicio",
+             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                     required = true,
+                     description = "JSON con estos campos:" +
+                                    "\\n- idXMLCambiarEstatus - id_dato_cfdi_xml " +
+                                    "\\n- estatus ",
+                     content = @Content(
+                             mediaType = "application/json",
+                             schema = @Schema(
+                                     type = "string",
+                                     example = "{\"idXMLCambiarEstatus\":\"0\",\"estatus\":3}"
+                             )
+                     )
+             )
+     )
      @PostMapping("/cambiar-estatus-xml")
      public ResponseEntity<?> cambiarEstatusXML(@RequestBody Map<String, Object> json,
                                                 HttpServletRequest request) {
@@ -297,6 +368,10 @@ public class AdministradorDeAlmacenDigital {
      * @param payload lista de ids de facturas
      * @return mapa de estados
      */
+    @Tag(name = "verificar-masivo")
+    @Operation(
+            summary = "Verifica los XML y devuelve la respuesta a la verificación"
+    )
     @PostMapping("/verificar-masivo")
     public ResponseEntity<Map<String, Object>> verificarFacturasMasivamente(
             @RequestBody VerificacionMasivaRequestDTO payload,
@@ -320,6 +395,14 @@ public class AdministradorDeAlmacenDigital {
      * Recibe la lista de ids y el id del CC
      * @return mapas de estado
      */
+    @Tag(name = "asignar-centro-costos")
+    @Operation(
+            summary = "Devuelve el resultado de asignar los centros de costos",
+            description = "Explicación: " +
+                            "esdato determina si el idDetalle es id_dato_cfdi_xml (true), " +
+                            "asignarTodos define si todos los productos pertenecerán al centro seleccionado, " +
+                            "si no tiene ninguno, toma idDetalle como id_detalle_xml en detalles_xml"
+    )
     @PatchMapping("/asignar-centro-costos")
     public ResponseEntity<?> asignarCentroCostos(@RequestBody CentroCostoDTO asignacion) {
 
@@ -339,9 +422,15 @@ public class AdministradorDeAlmacenDigital {
         );
     }
 
-
-
-
+    @Tag(name = "checar-centro-costos")
+    @Operation(
+            summary = "Valida si es posible relacionar el xml con el centro de costo",
+            description = "id: id_detalle_xml " +
+                    "",
+            parameters = {
+                    @Parameter(name = "idDetalleXML", description = "id_dato_cfdi_xml", example = "0"),
+            }
+    )
     @GetMapping("/checar-centro-costos")
     public ResponseEntity<?> checarCentroCostos(@RequestParam Long id, @RequestParam Boolean esFactura,@RequestParam Long idCentroCosto) {
         return peticionHTTP.ejecutarPeticionHttp(() -> detallesXMLService.verificarExistenciaCentroCostos(id, esFactura, idCentroCosto));
@@ -354,6 +443,7 @@ public class AdministradorDeAlmacenDigital {
      * @param filtroProducto para permitir buscar productos especificos
      * @return Datos del producto
      */
+    @Tag(name = "detalle-producto")
     @GetMapping("/detalle-producto")
     public ResponseEntity<?> obtenerDetalleProducto(
             @RequestParam("idDatoXML") Long idDatoXML,
@@ -387,6 +477,7 @@ public class AdministradorDeAlmacenDigital {
      * @param izquierda si se quiere ver la faactura siguiente
      * @return dats de la factura y producto principal
      */
+    @Tag(name = "detalle-factura")
     @GetMapping("/detalle-factura")
     public ResponseEntity<?> obtenerDetalleFactura(
             @RequestParam Long idFactura,
@@ -413,6 +504,7 @@ public class AdministradorDeAlmacenDigital {
         }
     }
 
+    @Tag(name = "detalle-facturaV2")
     @GetMapping("/detalle-facturaV2")
     public ResponseEntity<Object> obtenerDetalleFacturaV2(@RequestBody List<Long> idFacturas) {
         try{
@@ -430,6 +522,7 @@ public class AdministradorDeAlmacenDigital {
      *  Por ejemplo si en ese periodo existen incidencias
      * @return Map de resultados
      */
+    @Tag(name = "indicadores-lista")
     @GetMapping("/indicadores-lista")
     public ResponseEntity<Map<String, Object>> obtenerEstadisticas(@RequestParam(required = false) String periodo,
                                                                    @RequestParam(required = false) String ejercicio) {
@@ -451,6 +544,7 @@ public class AdministradorDeAlmacenDigital {
      * Method que guarda los estatus almacenados en redis en la base de datos, asi como los centros de costo y los guarda
      * @return Map de estatus
      */
+    @Tag(name = "guardado-automatico")
     @PostMapping("/guardado-automatico")
     public ResponseEntity<?> guardadoAutomatico() {
         return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::guardadoAutomatico);
@@ -460,6 +554,7 @@ public class AdministradorDeAlmacenDigital {
      * Method que guarda  el cache de redis, lo elimina y guarda los centros de costo en la DB
      * @return Map de estatus
      */
+    @Tag(name = "finalizar-modulo")
     @PostMapping("/finalizar-modulo")
     public ResponseEntity<?> finalizarModulo() {
         return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::finalizar);
@@ -469,6 +564,7 @@ public class AdministradorDeAlmacenDigital {
      * Borra lo almacenado en redis
      * @return Map de estatus
      */
+    @Tag(name = "descartar-cambios")
     @GetMapping("/descartar-cambios")
     public ResponseEntity<?> descartar() {
         return peticionHTTP.ejecutarPeticionHttp(detallesXMLService::descartarCambios);
