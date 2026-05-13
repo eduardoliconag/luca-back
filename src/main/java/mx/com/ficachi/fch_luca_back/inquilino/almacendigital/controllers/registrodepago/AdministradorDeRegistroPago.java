@@ -1,6 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.controllers.registrodepago;
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.GuardadoRegistroPagoDTO;
@@ -39,6 +43,20 @@ public class AdministradorDeRegistroPago {
      * @return retorna la lista
      */
     @Tag(name = "obtener-pagos")
+    @Operation(
+            summary = "Devuelve la lista principal de Registro de Pago",
+            description = "Recibe un JSON serializado dentro de un String con filtros como ejercicio, periodo, estatus y page",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(
+                                    type = "string",
+                                    example = "{\"emisor\":null,\"uso\":null,\"forma\":null,\"page\":0}"
+                            )
+                    )
+            )
+    )
     @PutMapping("/obtener-pagos")
     public ResponseEntity<?> obtenerXmls(@RequestBody String filtros, HttpServletRequest request) {
         logger.log(Level.INFO, "/obtener-pagos");
@@ -60,6 +78,13 @@ public class AdministradorDeRegistroPago {
      * @return cuentas bancarias
      */
     @Tag(name = "obtener-cuentas-bancarias")
+    @Operation(
+            summary = "Devuelve la lista de Cuentas Bancarias ",
+            description = "Consulta que no tiene ",
+            parameters = {
+                    @Parameter(name = "page", description = "Página de resultados", example = "0")
+            }
+    )
     @GetMapping("/obtener-cuentas-bancarias")
     public ResponseEntity<?> obtenerCuentasBancarias(@RequestParam("page") Integer page) {
         logger.log(Level.INFO, "/obtener-cuentas-bancarias");
@@ -82,6 +107,7 @@ public class AdministradorDeRegistroPago {
      * @return mapa multiestado que devuelve el estado de cada accion
      */
     @Tag(name = "guardar-cambios")
+
     @PostMapping("/guardar-cambios")
     public ResponseEntity<Map<String, Object>> guardarCambios(@RequestBody GuardadoRegistroPagoDTO guardadoRegistroPagoDTO, HttpServletRequest request) {
         logger.log(Level.INFO, "/guardar-cambios");

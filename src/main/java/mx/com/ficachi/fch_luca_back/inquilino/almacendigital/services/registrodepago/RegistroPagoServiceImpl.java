@@ -342,7 +342,6 @@ public class RegistroPagoServiceImpl implements RegistroPagoService {
         registroPago.setIdCuentaBancaria(cambio.getIdCuentaBancaria());
         registroPago.setAdvertencia(cambio.getAdvertencia());
         registroPago.setTipoRegistroPago("XML");
-        registroPago.setEstatus(cambio.getIdCuentaBancaria() == null ? 0 : 1);
         registroPagoRepository.save(registroPago);
         if (!datosPadre.contains(idDatoPadre)) {
             datosPadre.add(idDatoPadre);
