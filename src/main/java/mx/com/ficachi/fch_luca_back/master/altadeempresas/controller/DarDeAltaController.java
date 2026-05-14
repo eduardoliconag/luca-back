@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import mx.com.ficachi.fch_luca_back.commons.security.dto.PermisosDTO;
 import mx.com.ficachi.fch_luca_back.master.altadeempresas.entities.*;
 import mx.com.ficachi.fch_luca_back.commons.security.permisos.ConsultaDePermisos;
@@ -99,6 +100,7 @@ public class DarDeAltaController {
      * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
      * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
+    @Tag(name = "dar-de-alta-moral")
     @PostMapping("/dar-de-alta-moral")
     public ResponseEntity<?> darDeAltaMoral(@RequestBody String request) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
@@ -163,6 +165,7 @@ public class DarDeAltaController {
      * Estado; Guardado con éxito, Error al guardar los datos(Algun dato no es correcto),
      * Error inesperado al guardar los datos(Ocurrio una excepcion).
      */
+    @Tag(name = "dar-de-alta-fisica")
     @PostMapping("/dar-de-alta-fisica")
     public ResponseEntity<?> darDeAltaFisica(@RequestBody String request) {
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_CONSULTA);
@@ -213,6 +216,7 @@ public class DarDeAltaController {
      * @param elementos Define la cantidad de elementos que contiene cada pagina.
      * @return retorna una lista de grupos
      */
+    @Tag(name = "obtener-grupos")
     @GetMapping ("/obtener-grupos")
     public ResponseEntity <?> obtenerGrupos(@RequestParam String busqueda,
                                             @RequestParam int estatus,
@@ -247,6 +251,7 @@ public class DarDeAltaController {
      * @return retorna un int con el estado de la comparación, siendo 0 que paso correctamente, 1 que la cadena es nula,
      * 2 que no coincide con el patron
      */
+    @Tag(name = "comprobar-rfc")
     @GetMapping("/comprobar-rfc")
     public ResponseEntity<?> comprobarRfc(@RequestParam String rfc){
         int res = personaService.comprobarRfc(rfc.toUpperCase());
@@ -260,6 +265,7 @@ public class DarDeAltaController {
      * @param tipo el tipo puede ser "moral" o puede ser "fisica" según que tipo de persona se trate de buscar
      * @return retorna los que hagan match con la entrada de no encontrarlo retorna una cadena vacía
      */
+    @Tag(name = "buscar-regimen-fiscal")
     @GetMapping ("/buscar-regimen-fiscal")
     public ResponseEntity<?> buscarRegimenFiscal (@RequestParam String nombreRegimenFiscal,
                                                            @RequestParam String tipo,
@@ -278,6 +284,7 @@ public class DarDeAltaController {
      * @return retorna una respuesta de tipo entero, siendo 0 que fue un éxito, 1 si esta vacio, 2 si no coincide con
      * el patron
      */
+    @Tag(name = "comprobar-nombre")
     @GetMapping ("/comprobar-nombre")
     public ResponseEntity<?> comprobarNombre(@RequestParam String nombre){
 
@@ -292,6 +299,7 @@ public class DarDeAltaController {
      * @return regresa un numero con el valor del estado de la comparación, siendo 0 que paso con éxito,1 que el valor
      * es nulo, 2 que no coincide con el patron
      */
+    @Tag(name = "comprobar-cadenas-datosgenerales")
     @GetMapping ("/comprobar-cadenas-datosgenerales")
     public int comprobarNombres (String cadena){
         return ComDatosGen.comprobarCadenas(cadena);
@@ -305,6 +313,7 @@ public class DarDeAltaController {
      * la fecha de uso es nulo, y 3 que la fecha de inicio operación es posterior fecha de inicio de uso de la
      * aplicación y 0 que paso correctamente
      */
+    @Tag(name = "comprobar-fechas")
     @GetMapping("/comprobar-fechas")
     public ResponseEntity<?> comprobarFechas(
             @RequestParam("fechaOperacion") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaOperacion,
@@ -326,6 +335,7 @@ public class DarDeAltaController {
     /**
      * Obtiene todos los usuarios relacionados a una empresa y permite filtrarlos.
      */
+    @Tag(name = "obtener-usuarios")
     @GetMapping("/obtener-usuarios")
     public ResponseEntity<?> obtenerUsuarios(@RequestParam String nombre, @RequestParam String correo,
                                              @RequestParam int pagina, @RequestParam int elementos,
@@ -348,6 +358,7 @@ public class DarDeAltaController {
      * 2 si el grupo no coincide con el patron
      * 1 si el nombre esta vacio o tiene solo espacios en blanco
      */
+    @Tag(name = "guardar-grupo")
     @PostMapping ("/guardar-grupo")
     ResponseEntity <?> guardarGrupo(@RequestBody String request){
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_GRUPOS, CADENA_CREAR);
@@ -378,6 +389,7 @@ public class DarDeAltaController {
      * @param tipo es el tipod de usuario; cliente, colaborador y fabrica.
      * @return retorne una plantilla de los permisos dependiendo de la plantilla
      */
+    @Tag(name = "obtener-permisos")
     @GetMapping("/obtener-permisos")
     public ResponseEntity <?> guardarPermisos (@RequestParam String tipo) throws JsonProcessingException {
         PermisosJson permisosJson = new PermisosJson();
@@ -400,6 +412,7 @@ public class DarDeAltaController {
      *   de uso y un numero cuando se trate de un caso diferente
      * @return retorna el estado de guardado del usuario mostran
      */
+    @Tag(name = "guardar-usuario")
     @PostMapping("/guardar-usuario")
     public ResponseEntity<?> guardarUsuario(@RequestBody NewUserDTO datos) throws JsonProcessingException {
 
@@ -473,6 +486,7 @@ public class DarDeAltaController {
      * @param nombre El nombre por el cual se desea buscar.
      * @return Devuelve una lista paginada de usuarios.
      */
+    @Tag(name ="obtener-clientes")
     @GetMapping ("/obtener-clientes")
     public ResponseEntity<?> obtenerClientes (@RequestParam String nombre, @RequestParam int pagina){
         return ResponseEntity.ok().body(clienteService.buscarClientePorNombre(nombre,pagina));
@@ -484,6 +498,7 @@ public class DarDeAltaController {
      * @return Si es correcto retorna el nombre del cliente, su id, su correo y encargado, así mantiene los nombres con
      * el formato correcto.
      */
+    @Tag(name = "alta-cliente")
     @PostMapping ("/alta-cliente")
     public ResponseEntity<?> darDeAltaCliente (@RequestBody String request){
         JSONObject jsonObject = new JSONObject(request);
@@ -503,6 +518,7 @@ public class DarDeAltaController {
      * @param claveRegimen clave por el cual se busca el regimen
      * @return retorna una lista de regimenes que hagan match con la busqueda de la clave del regimen
      */
+    @Tag(name = "obtener-regimen-societario")
     @GetMapping ("/obtener-regimen-societario")
     public ResponseEntity<?> obtenerRegimenSocietario(@RequestParam String claveRegimen, int pagina){
         try {
@@ -516,6 +532,7 @@ public class DarDeAltaController {
      * Obtiene los campos de una empresa
      * @return retorna los campos relacionados con la tabla empresa
      */
+    @Tag(name = "obtener-empresa")
     @GetMapping ("/obtener-empresa")
     public ResponseEntity<?> obtenerEmpresa(@RequestParam Long idEmpresa){
         Map<String,Object> body = new HashMap<>();
@@ -539,6 +556,7 @@ public class DarDeAltaController {
      * @param request recibe la información de la empresa a actualizar
      * @return retorna una respuesta respecto al estado de la actualización
      */
+    @Tag(name = "actualizar-empresa")
     @PutMapping ("/actualizar-empresa")
     public ResponseEntity<?> actualizarEmpresa(@RequestBody String request){
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_EMPRESAS, CADENA_EDITAR);
