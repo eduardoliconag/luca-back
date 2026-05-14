@@ -134,7 +134,7 @@ public interface RegistroPagoRepository extends JpaRepository<RegistroPago, Long
                     dcx.fecha_emision AS fecha_orden
                 FROM datos_cfdi_xml dcx
                 JOIN fch_luca_general.catalogo_uso_cfdi cuc ON cuc.id_catalogo_uso_cfdi = dcx.id_catalogo_uso_cfdi
-                LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml_inferior
+                LEFT JOIN registro_pago rp ON dcx.id_dato_cfdi_xml = rp.id_dato_cfdi_xml
                 WHERE
                     dcx.estatus = 3
                     AND dcx.tipo_comprobante = 'I'
