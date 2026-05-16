@@ -578,6 +578,7 @@ public class DarDeAltaController {
     /**
      * Encargado de obtener una lista de usuarios para rellenar una lista desplegable.
      */
+    @Tag(name = "obtener-usuario")
     @GetMapping ("/obtener-usuario")
     public ResponseEntity<?> obtenerUsuario(
             @RequestParam String filtro, @RequestParam int pagina){
@@ -589,6 +590,7 @@ public class DarDeAltaController {
      * @param nombre Cadena que se usa como filtro.
      * @return retorna una lista de paises.
      */
+    @Tag(name = "obtener-paises")
     @GetMapping ("/obtener-paises")
     public ResponseEntity <?> obtenerListaPaises(@RequestParam String nombre,
                                             @RequestParam int pagina) {
@@ -600,6 +602,7 @@ public class DarDeAltaController {
      * @param nombre Cadena que se usa como filtro.
      * @return retorna una lista de estados.
      */
+    @Tag(name = "obtener-estados")
     @GetMapping ("/obtener-estados")
     public ResponseEntity <?> obtenerListaEstados(@RequestParam String nombre,
                                                  @RequestParam int pagina) {
@@ -612,6 +615,7 @@ public class DarDeAltaController {
      * @param nombre Cadena que se usa como filtro.
      * @return retorna una lista de estados.
      */
+    @Tag(name = "obtener-municipios")
     @GetMapping ("/obtener-municipios")
     public ResponseEntity <?> obtenerListaMunicipios(@RequestParam Integer id,
                                                      @RequestParam String nombre,
@@ -626,6 +630,7 @@ public class DarDeAltaController {
      * @param nombre Cadena que se usa como filtro.
      * @return retorna una lista de ciudades.
      */
+    @Tag(name = "obtener-ciudades")
     @GetMapping ("/obtener-ciudades")
     public ResponseEntity <?> obtenerListaCiudades(@RequestParam (required = false) Integer idEst,
                                                      @RequestParam (required = false) Integer idMun,
@@ -642,6 +647,7 @@ public class DarDeAltaController {
      * @param nombre Cadena que se usa como filtro.
      * @return retorna una lista de acentamientos.
      */
+    @Tag(name = "obtener-acentamientos")
     @GetMapping ("/obtener-acentamientos")
     public ResponseEntity <?> obtenerListaAcentamientos(@RequestParam Integer idEst,
                                                    @RequestParam Integer idMun,
@@ -655,6 +661,7 @@ public class DarDeAltaController {
      * En caso de existir devuelve información del grupo.
      * @param idGrupo Identificador del grupo a obtener.
      */
+    @Tag(name = "obtener-grupo")
     @GetMapping ("/obtener-grupo")
     public ResponseEntity<?> obtenerGrupo(@RequestParam Long idGrupo){
         Map<String,Object> body = grupoService.obtenerGrupo(idGrupo);
@@ -669,6 +676,7 @@ public class DarDeAltaController {
      * Permite editar el nombre de un grupo existente.
      * @param request Contiene los datos necesarios para realizar la edición.
      */
+    @Tag(name = "editar-grupo")
     @PatchMapping("/editar-grupo")
     @Operation(
             summary = "editar nombre de grupo",
@@ -701,6 +709,7 @@ public class DarDeAltaController {
      * Permite actualizar el estatus de un grupo ya sea a 1 o 0 según corresponda.
      * @param request Contiene los datos necesarios para realizar la edición.
      */
+    @Tag(name = "actualizar-estatus-grupo")
     @PutMapping ("/actualizar-estatus-grupo")
     public ResponseEntity<?> actualizarEstatusGrupo(@RequestBody String request){
         boolean permisoAcceso = consultaDePermisos.permisoAccesoConsulta(CADENA_CONFIGURACION, CADENA_GRUPOS, CADENA_ELIMINAR);
@@ -725,6 +734,7 @@ public class DarDeAltaController {
      * @param elementos Define la cantidad de elementos que contiene cada página.
      * @param pagina Ubicación del solicitante en la paginación.
      */
+    @Tag(name = "obtener-zonas-horarias")
     @GetMapping ("/obtener-zonas-horarias")
     public ResponseEntity <?> obtenerGrupos(@RequestParam String filtro,
                                             @RequestParam int pagina,

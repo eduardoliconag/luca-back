@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
-import java.util.Map;
 import java.util.TreeMap;
 
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;

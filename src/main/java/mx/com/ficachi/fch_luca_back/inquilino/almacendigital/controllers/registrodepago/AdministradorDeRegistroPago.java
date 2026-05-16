@@ -29,6 +29,8 @@ public class AdministradorDeRegistroPago {
     private final RegistroPagoService registroPagoService;
     private final PeticionHTTP peticionHTTP;
 
+    private static final String ESTATUS = "estatus";
+
     Logger logger = Logger.getLogger(AdministradorDeRegistroPago.class.getName());
 
     public AdministradorDeRegistroPago(RegistroPagoService registroPagoService,
@@ -123,7 +125,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-                    Integer estatus = (Integer) detalle.get("estatus");
+                    Integer estatus = (Integer) detalle.get(ESTATUS);
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;
@@ -168,7 +170,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-                    Integer estatus = (Integer) detalle.get("estatus");
+                    Integer estatus = (Integer) detalle.get(ESTATUS);
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;
@@ -211,7 +213,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-                    Integer estatus = (Integer) detalle.get("estatus");
+                    Integer estatus = (Integer) detalle.get(ESTATUS);
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;
@@ -253,7 +255,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-                    Integer estatus = (Integer) detalle.get("estatus");
+                    Integer estatus = (Integer) detalle.get(ESTATUS);
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;
@@ -295,7 +297,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-                    Integer estatus = (Integer) detalle.get("estatus");
+                    Integer estatus = (Integer) detalle.get(ESTATUS);
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;
@@ -337,7 +339,7 @@ public class AdministradorDeRegistroPago {
                 if (valor instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> detalle = (Map<String, Object>) valor;
-                    Integer estatus = (Integer) detalle.get("estatus");
+                    Integer estatus = (Integer) detalle.get(ESTATUS);
                     if (estatus != null && estatus != 0) {
                         existeError = true;
                         contadorErrores++;

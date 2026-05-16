@@ -1,6 +1,7 @@
 package mx.com.ficachi.fch_luca_back.master.login.controllers;
 
 import io.jsonwebtoken.Claims;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mx.com.ficachi.fch_luca_back.master.login.auth.TokenJwtConfig;
@@ -44,6 +45,7 @@ public class ControlDeTokens {
      *  una falla en su internet.
      * @param request Cadena que contiene los tokens a validar.
      */
+    @Tag(name = "reconexion")
     @PostMapping("/reconexion")
     public ResponseEntity<Map<String, Object> > aplicarReconexion(HttpServletRequest request, HttpServletResponse response) {
         try {
