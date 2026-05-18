@@ -222,26 +222,26 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             @Param("idsDetalleXML") List<Long> idsDetalleXML);
 
     @Query(value = """
-        SELECT
-    dx.id_detalle_xml AS idDetalleXML,
-    dx.producto AS producto,
-    dx.id_clave_producto_servicio AS claveDescripcion,
-    dx.cantidad AS cantidad,
-    dx.precio_unitario AS precioU,
-    dx.descuento AS descuento,
-    dx.total AS totalProd,
-    dcx.id_moneda as id_moneda,
-    SUM(dx.impuesto_trasladado_iva + dx.impuesto_trasladado_ieps) AS trasladado,
-    SUM(dx.impuesto_retenido_iva + dx.impuesto_retenido_isr + dx.impuesto_retenido_ieps) AS retenido,
-    dx.descuento,
-    dx.subtotal,
-    dx.total,
-    cc.nombre AS nombre,
-	cc.id_centro_de_costo AS id
+    SELECT
+        dx.id_detalle_xml AS idDetalleXML,
+        dx.producto AS producto,
+        dx.id_clave_producto_servicio AS claveDescripcion,
+        dx.cantidad AS cantidad,
+        dx.precio_unitario AS precioU,
+        dx.descuento AS descuento,
+        dx.total AS totalProd,
+        dcx.id_moneda as id_moneda,
+        SUM(dx.impuesto_trasladado_iva + dx.impuesto_trasladado_ieps) AS trasladado,
+        SUM(dx.impuesto_retenido_iva + dx.impuesto_retenido_isr + dx.impuesto_retenido_ieps) AS retenido,
+        dx.descuento,
+        dx.subtotal,
+        dx.total,
+        cc.nombre AS nombre,
+        cc.id_centro_de_costo AS id
     FROM datos_cfdi_xml dcx
-	LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-	LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
-            WHERE dcx.id_dato_cfdi_xml = :idDato
+    LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+    LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
+    WHERE dcx.id_dato_cfdi_xml = :idDato
         AND (:producto IS NULL OR dx.producto LIKE CONCAT('%', :producto, '%'))
         group by dx.id_detalle_xml, dcx.id_moneda
     """,
@@ -259,26 +259,26 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
             Pageable pageable);
 
     @Query(value = """
-            SELECT
-                    SUM(dx.impuesto_trasladado_iva+dx.impuesto_trasladado_ieps) AS trasladado,
-                    SUM(dx.impuesto_retenido_iva+dx.impuesto_retenido_isr+dx.impuesto_retenido_ieps) AS retenido,
-                    dx.descuento,
-                    dx.subtotal,
-                    dx.total,
-                    dcx.id_moneda
-                FROM datos_cfdi_xml dcx
-        		LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-                WHERE id_detalle_xml = :idDetalleXML
+        SELECT
+            SUM(dx.impuesto_trasladado_iva+dx.impuesto_trasladado_ieps) AS trasladado,
+            SUM(dx.impuesto_retenido_iva+dx.impuesto_retenido_isr+dx.impuesto_retenido_ieps) AS retenido,
+            dx.descuento,
+            dx.subtotal,
+            dx.total,
+            dcx.id_moneda
+        FROM datos_cfdi_xml dcx
+        LEFT JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+        WHERE id_detalle_xml = :idDetalleXML
         """, nativeQuery = true)
     Map<String, Object> findProductoTotalDetalleById(@Param("idDetalleXML") Long idDetalleXML);
 
     @Query(value = """
-            SELECT
-        		cc.nombre AS nombre,
-                cc.id_centro_de_costo AS id
-            FROM detalles_xml dx
-            LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
-            WHERE dx.id_detalle_xml = :idDetalleXML
+        SELECT
+            cc.nombre AS nombre,
+            cc.id_centro_de_costo AS id
+        FROM detalles_xml dx
+        LEFT JOIN centros_de_costos cc ON dx.id_centro_de_costo = cc.id_centro_de_costo
+        WHERE dx.id_detalle_xml = :idDetalleXML
         """, nativeQuery = true)
     Map<String, Object> findProductoCentroCostoDetalleById(@Param("idDetalleXML") Long idDetalleXML);
 
@@ -301,21 +301,21 @@ public interface DetallesXMLRepository extends JpaRepository<DetallesXML, Long> 
     Long findCentrosCostobyDetalle(@Param("idDetalle") Long idDetalle);
 
     @Query(value = """
-        SELECT id_detalle_xml AS idDetalle,
-        	id_dato_cfdi_xml AS idDato,
-        	id_centro_de_costo AS idCentroCosto
-        FROM detalles_xml
-        WHERE id_dato_cfdi_xml IN :idDato
-        """, nativeQuery = true)
+       SELECT id_detalle_xml AS idDetalle,
+           id_dato_cfdi_xml AS idDato,
+           id_centro_de_costo AS idCentroCosto
+       FROM detalles_xml
+       WHERE id_dato_cfdi_xml IN :idDato
+       """, nativeQuery = true)
     List<DetallesXMLServiceImpl.ProductoProyeccion> findDatosCentroCosto(@Param("idDato") List<Long> idDato);
 
     @Query(value = """
-        SELECT id_detalle_xml AS idDetalle,
-        	id_dato_cfdi_xml AS idDato,
-        	id_centro_de_costo AS idCentroCosto
-        FROM detalles_xml
-        WHERE id_dato_cfdi_xml = :idDato
-        """, nativeQuery = true)
+       SELECT id_detalle_xml AS idDetalle,
+           id_dato_cfdi_xml AS idDato,
+           id_centro_de_costo AS idCentroCosto
+       FROM detalles_xml
+       WHERE id_dato_cfdi_xml = :idDato
+       """, nativeQuery = true)
     List<DetallesXMLServiceImpl.ProductoProyeccion> findDatosCentroCostoParaDetalleFactura(@Param("idDato") Long idDato);
 
     @Query(value = """

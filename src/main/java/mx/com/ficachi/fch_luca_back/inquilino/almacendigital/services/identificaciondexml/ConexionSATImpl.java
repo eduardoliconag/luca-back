@@ -14,8 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import java.util.concurrent.*;
@@ -25,7 +23,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Constantes.*;
-import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Fechas.obtenerNombreMes;
 
 @Service
 public class ConexionSATImpl implements ConexionSAT{
@@ -34,7 +31,6 @@ public class ConexionSATImpl implements ConexionSAT{
     private final EmpresaRepository empresaRepo;
     private final CFDIService cfdiServ;
 
-
     private static final Map<String, Process> procesosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Future<?>> hilosActivos = new ConcurrentHashMap<>();
     private static final Map<String, Map<String,Object>> resultadosHilos = new ConcurrentHashMap<>();
@@ -42,10 +38,9 @@ public class ConexionSATImpl implements ConexionSAT{
     private static final int LIMITE_BOTS = 5;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
-    private String lastIdBot = "";
 
     Logger logger = Logger.getLogger(ConexionSATImpl.class.getName());
-    private static final Map<String, String> ERRORES;
+    public static final Map<String, String> ERRORES;
 
     static {
         Map<String, String> temp = new HashMap<>();
@@ -215,7 +210,7 @@ public class ConexionSATImpl implements ConexionSAT{
             int firstAt = mensajeCifrado.indexOf(CARACTER_ARROBA);
             idBotMensaje = mensajeCifrado.substring(0, firstAt);
             mensaje = mensajeCifrado.substring(firstAt + 1);
-            getMessageError(mensaje);
+            mensaje = getMessageError(mensaje);
         }
 
         if (sessionServ.isBotLoggedIn(rfc)) { // Hay un bot activo
@@ -350,7 +345,6 @@ public class ConexionSATImpl implements ConexionSAT{
         }
 
         String idBot = sessionServ.getInfoBot(rfc).get(CADENA_IDBOT).toString();
-        lastIdBot = idBot;
 
         Integer avance = isDescarga ? (Integer) sessionServ.getAvanceDescargaBot(idBot).get(CADENA_PORCENTAJE) :
                 (Integer) sessionServ.getAvanceSubidaBot(idBot).get(CADENA_PORCENTAJE);
@@ -374,8 +368,6 @@ public class ConexionSATImpl implements ConexionSAT{
     @Override
     public Map<String, Object> validacionesBot(boolean isZIP) {
         String rfc = TenantContext.getCurrentRfc();
-        String user = TenantContext.getCurrentUser();
-        String key = String.format(CONCATENACIONCONARROBA_2_VALORES, rfc, user);
         logger.log(Level.INFO, String.format("Errores de proceso: %s", procesosErrores));
 
         if(rfc.equals(CADENA_GENERAL)){ // Cuando la BD en uso es 'BD_GENERAL'
@@ -406,7 +398,6 @@ public class ConexionSATImpl implements ConexionSAT{
                 }
             }
 
-            Map<String, Object> info = sessionServ.getInfoBot(rfc);
             return Map.of(KEY_ESTATUS, CODIGO_MULTIESTADO, KEY_ERROR, String.format(error));
         }
 
@@ -506,8 +497,6 @@ public class ConexionSATImpl implements ConexionSAT{
             } catch (IOException e) {
                 // Manejo de error en el proceso de entrada/salida
                 procesosActivos.remove(keyProceso);
-//                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-//                        botId, MENSAJE_ERROR_BOT));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_IOBOT, botId, e.getMessage()), e);
 
             } catch (InterruptedException e) {
@@ -521,8 +510,6 @@ public class ConexionSATImpl implements ConexionSAT{
             } catch (Exception e) {
                 // Manejo de excepciones
                 procesosActivos.remove(keyProceso);
-//                procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-//                        botId, MENSAJE_ERROR_BOT));
                 logger.log(Level.SEVERE, String.format(LOGGER_ERROR_NOCONTROLADOBOT, botId, e.getMessage()), e);
             } finally {
                 TenantContext.clear();
@@ -531,7 +518,7 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /* Obtiene el mensaje de error del MAP */
-    private String getMessageError(String error) {
+    public static String getMessageError(String error) {
         if(ERRORES.containsValue(error)){
             return error;
         }
@@ -553,32 +540,6 @@ public class ConexionSATImpl implements ConexionSAT{
             return error;
 
         return ERRORES.get(error);
-    }
-
-    private String resolverMensajeError(String error) {
-        if (error == null || error.isBlank()) {
-            return ERRORES.get("E-In");
-        }
-
-        String errorNormalizado = error.trim();
-
-        if (errorNormalizado.startsWith("{")) {
-            try {
-                JSONObject json = new JSONObject(errorNormalizado);
-                String codigoError = json.optString("error", "").trim();
-                if (!codigoError.isEmpty()) {
-                    return getMessageError(codigoError);
-                }
-            } catch (Exception e) {
-                logger.log(Level.WARNING, "No se pudo interpretar el error del bot como JSON: {0}", errorNormalizado);
-            }
-        }
-
-        if (ERRORES.containsKey(errorNormalizado)) {
-            return ERRORES.get(errorNormalizado);
-        }
-
-        return errorNormalizado;
     }
 
     /**
@@ -638,7 +599,6 @@ public class ConexionSATImpl implements ConexionSAT{
 
             // Lectura de salida y errores del proceso
             leerSalidaProceso(reader, solicitud, botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
-            leerErroresProceso(errorReader, botId, key, keyProceso, Integer.parseInt(solicitud.getDiaFin()));
 
             // Esperar a que el proceso termine y obtener el código de salida
             int exitCode = process.waitFor();
@@ -709,8 +669,8 @@ public class ConexionSATImpl implements ConexionSAT{
                 porcentaje = (int) Math.round((nDia * 100.0) / totalElementos);
 
                 String error = "";
-                if(jsnObj.has("error") && !jsnObj.getString("error").isEmpty()) {
-                    error = jsnObj.getString("error");
+                if(jsnObj.has(CADENA_ERROR) && !jsnObj.getString(CADENA_ERROR).isEmpty()) {
+                    error = jsnObj.getString(CADENA_ERROR);
                 }
 
                 // Registrar el progreso del bot en términos de porcentaje y ubicación
@@ -735,43 +695,6 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /**
-     * En caso de que exista una respuesta de un warning o error, lo manejamos aqui.
-     * Solo nos interesa la primera línea del error, que es donde devuelve la causa del error específico.
-     */
-    private void leerErroresProceso(BufferedReader errorReader, String botId, String key, String keyProceso,
-                                    int diaFin) throws IOException, InterruptedException {
-        //cambio para poder leer los errores del archivo js para leerlos con el reader
-//        StringBuilder errorBuilder = new StringBuilder();
-//        String line;
-//        while ((line = errorReader.readLine()) != null) {
-//            logger.severe(line);
-//
-//            if (line.startsWith("$")
-//                    || line.contains("$$$")
-//                    || line.toLowerCase().contains("execution context was destroyed")
-//                    || line.toLowerCase().contains("protocol error")
-//                    || line.toLowerCase().contains("protocoltimeout")
-//                        ) {
-//
-//                errorBuilder = new StringBuilder(line);
-//                break;
-//            }else if(line.startsWith("Debugger listening")){
-//                break;
-//            }
-//            else {
-//                errorBuilder = new StringBuilder(line);
-//            }
-//        }
-//        if (!errorBuilder.isEmpty()) {
-//            String error = resolverMensajeError(errorBuilder.toString());
-//            procesosErrores.put(key, String.format(CONCATENACIONCONARROBA_2_VALORES,
-//                    botId, error));
-//            sessionServ.registerDescargaBot(-1, 0, 0, diaFin, botId, error);
-//            procesosActivos.remove(keyProceso);
-//        }
-    }
-
-    /**
      * Dependiendo de si el bot esta trabajando con la consulta por dia o por pagina determinaremos la cantidad
      *  de respuestas que esperamos obtener del bot para determinar el porcentaje de cada una.
      */
@@ -784,36 +707,6 @@ public class ConexionSATImpl implements ConexionSAT{
     }
 
     /**
-     * Verificamos si los días de inicio y fin cubren el mes completo del año seleccionado.
-     * @param selectedYear Año recibido con formato de 4 digitos.
-     * @param selectedMonth Mes recibido en 1 o 2 digitos.
-     * @param diaInicio Dia inicial recibido en formato de 1 o 2 digitos.
-     * @param diaFin Dia final recibido en formato de 1 o 2 digitos.
-     */
-    private static boolean verificarRango(String selectedYear, String selectedMonth, String diaInicio, String diaFin) {
-        // Normalizar la entrada de mes y días para tener 2 dígitos
-        selectedMonth = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(selectedMonth));
-        diaInicio = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(diaInicio));
-        diaFin = String.format(TEXTO_DOBLECIFRA, Integer.parseInt(diaFin));
-
-        // Crear las fechas de inicio y fin con el año y mes seleccionados
-        String fechaInicioStr = selectedYear + CARACTER_GUION + selectedMonth + CARACTER_GUION + diaInicio;
-        String fechaFinStr = selectedYear + CARACTER_GUION + selectedMonth + CARACTER_GUION + diaFin;
-
-        // Parsear las fechas a objetos LocalDate
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FECHA_ISO8601);
-        LocalDate fechaInicio = LocalDate.parse(fechaInicioStr, formatter);
-        LocalDate fechaFin = LocalDate.parse(fechaFinStr, formatter);
-
-        // Obtener el primer y último día del mes
-        LocalDate primerDiaMes = LocalDate.of(Integer.parseInt(selectedYear), Integer.parseInt(selectedMonth), 1);
-        LocalDate ultimoDiaMes = primerDiaMes.withDayOfMonth(primerDiaMes.lengthOfMonth());
-
-        // Verificar si el rango de fechas abarca el mes completo.
-        return fechaInicio.isEqual(primerDiaMes) && fechaFin.isEqual(ultimoDiaMes);
-    }
-
-    /**
      * Encargado de detener al bot (en caso de existir) perteneciente a la empresa seleccionada.
      */
     @Override
@@ -821,27 +714,15 @@ public class ConexionSATImpl implements ConexionSAT{
 
         String rfc = TenantContext.getCurrentRfc();
         Map<String, Object> botInfo = sessionServ.getInfoBot(rfc);
-//        if(botInfo.isEmpty()){
-//            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
-//                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS);
-//        }
-//
+
         String id = botInfo.get(CADENA_IDBOT).toString();
         String correoActual = TenantContext.getCurrentUser();
         String keyProceso = String.format(CONCATENACIONCONARROBA_2_VALORES, id, correoActual);
-//        if(!procesosActivos.containsKey(keyProceso)){
-//            logger.log(Level.INFO, LOGGER_ERROR_DETENERBOTNOPROPIO,
-//                    new Object[]{correoActual, id});
-//            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_DETENERBOTNOPROPIETARIO,
-//                    KEY_ESTATUS, CODIGO_VACIO);
-//        }
 
         Process proceso = procesosActivos.remove(keyProceso);
 
         String botId = String.valueOf(botInfo.get("idBot"));
         sessionServ.eliminarRegistrosBot(rfc, botId);
-
-//        Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
 
         procesosErrores.remove(keyProceso);
         if(proceso != null) {
@@ -859,33 +740,6 @@ public class ConexionSATImpl implements ConexionSAT{
         return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
                         KEY_ESTATUS, CODIGO_EXITO);
 
-//        if (proceso != null) {
-//            try {
-//                Integer descargados = (Integer) sessionServ.getAvanceDescargaBot(id).get(CADENA_DESCARGADOS);
-//                sessionServ.eliminarBotDescarga(rfc, null);
-//                procesosErrores.remove(keyProceso);
-//                proceso.destroy();
-//                if (!proceso.waitFor(3, TimeUnit.SECONDS)) { // Esperar hasta 3 segundos
-//                    proceso.destroyForcibly(); // Forzar si no se detuvo
-//                    proceso.waitFor(3, TimeUnit.SECONDS);
-//                }
-//
-//                sessionServ.registerSubidaBot(1, 0, descargados, botId);
-//                iniciarSubidaBot(rfc, String.valueOf(botInfo.get("month")),
-//                        String.valueOf(botInfo.get("year")), botId);
-//
-//                return Map.of(KEY_MENSAJE, "El bot (" + id + ") ha sido detenido correctamente.",
-//                        KEY_ESTATUS, CODIGO_EXITO);
-//            } catch (InterruptedException e) {
-//                Thread.currentThread().interrupt(); // Restablecer la interrupción
-//                logger.log(Level.SEVERE, String.format("No se pudo detener el bot %s: %s", id, e.getMessage()));
-//                return Map.of(KEY_MENSAJE, "Error al detener el bot: " + e.getMessage(),
-//                        KEY_ESTATUS, CODIGO_ERRORINESPERADO);
-//            }
-//        } else {
-//            return Map.of(KEY_MENSAJE, MENSAJE_ERROR_EXISTENCIABOT,
-//                    KEY_ESTATUS, CODIGO_SNCOINCIDENCIAS);
-//        }
     }
 
     /**
@@ -968,122 +822,6 @@ public class ConexionSATImpl implements ConexionSAT{
         resultadosHilos.remove(key);
     }
 
-
-
-
-
-    //    /**
-//     * Obtenemos el token del SAT por medio de nuestras credenciales
-//     * @param certificado Certificado ya desencriptado,
-//     * @param llave Llave desencriptada.
-//     */
-//    @Override
-//    public String obtenerToken(String certificado, PrivateKey llave) {
-//        Autenticacion service = new Autenticacion();
-//        IAutenticacion port = service.getBasicHttpBindingIAutenticacion();
-//        BindingProvider bindingProvider = (BindingProvider) port;
-//        List<Handler> handlerChain = new ArrayList<>();
-//        handlerChain.add(new WSSecurityHandler(certificado, llave));
-//        bindingProvider.getBinding().setHandlerChain(handlerChain);
-//
-//        // Llamar al WS del SAT
-//        return "WRAP access_token=\"" + port.autentica() + "\"";
-//    }
-
-//    /**
-//     * Obtenemos el identificador de la solicitud que se realiza para luego proceder a su consulta y/o descarga.
-//     * @param certificado Certificado del solicitante.
-//     * @param llave Llave Privada del solicitante.
-//     * @param inicio Fecha desde la que se consultaran los CFDIs.
-//     * @param fin Fecha hasta la que se consultaran los CFDIs.
-//     * @param token Token generado.
-//     * @param rfc RFC del solicitante.
-//     * @return Identificador de la solicitud.
-//     */
-//    @Override
-//    public Map<String, Object> hacerSolicitud(X509Certificate certificado, PrivateKey llave, LocalDate inicio,
-//                                              LocalDate fin, String token, String rfc)
-//            throws Exception {
-//        // Crear la instancia del servicio y el puerto
-//        SolicitaDescargaService service = new SolicitaDescargaService();
-//        ISolicitaDescargaService port = service.getBasicHttpBindingISolicitaDescargaService();
-//
-//        BindingProvider bindingProvider = (BindingProvider) port;
-//
-//        // Crear mapa para headers HTTP personalizados
-//        Map<String, List<String>> httpHeaders = new HashMap<>();
-//        httpHeaders.put("Authorization", Collections.singletonList(token));  // Agregar el token
-//        httpHeaders.put("User-Agent", Collections.singletonList("MiClienteSOAP/1.0"));  // Cambiar el User-Agent
-//        httpHeaders.put("Host", Collections.singletonList("cfdidescargamasivasolicitud.clouda.sat.gob.mx"));
-//        httpHeaders.put("Connection", Collections.singletonList("keep-alive"));
-//        httpHeaders.put("Accept-Encoding", Collections.singletonList("gzip, deflate"));
-//
-//        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
-//
-//        // Crear la solicitud
-//        SolicitudDescargaMasivaTercero solicitud = new SolicitudDescargaMasivaTercero();
-//
-//        Solicitud.armarSolicitud(certificado, llave, inicio, fin, rfc, solicitud);
-//
-//        // Llamar al servicio web y obtener la respuesta
-//        RespuestaSolicitudDescMasTercero response = port.solicitaDescarga(solicitud);
-//
-//        // Procesar la respuesta
-//        return Map.of(
-//                "Estatus", response.getCodEstatus(),
-//                "Mensaje", response.getMensaje(),
-//                "IdSolicitud", response.getIdSolicitud() == null ? "null" : response.getIdSolicitud()
-//        );
-//    }
-
-//    /**
-//     * Se encarga de mandar la solicitud de verificación al SAT.
-//     * @param certificado Certificado del solicitante.
-//     * @param llave Llave Privada del solicitante.
-//     * @param idSolicitud Identificadir de la solicitud a verificar.
-//     * @param token Token generado.
-//     * @param rfc RFC del solicitante.
-//     */
-//    @Override
-//    public Map<String, Object> hacerVerificacion(X509Certificate certificado, PrivateKey llave, String idSolicitud,
-//                                                 String token, String rfc) throws Exception {
-//        VerificaSolicitudDescargaService service = new VerificaSolicitudDescargaService();
-//        IVerificaSolicitudDescargaService port = service.getBasicHttpBindingIVerificaSolicitudDescargaService();
-//
-//        BindingProvider bindingProvider = (BindingProvider) port;
-//        Map<String, List<String>> httpHeaders = new HashMap<>();
-//        httpHeaders.put("Authorization", Collections.singletonList(token));
-//        bindingProvider.getRequestContext().put(MessageContext.HTTP_REQUEST_HEADERS, httpHeaders);
-//        VerificaSolicitudDescargaMasivaTercero verificacion = new VerificaSolicitudDescargaMasivaTercero();
-//
-//        Verificacion.armarVerificacion(certificado, llave, idSolicitud, rfc, verificacion);
-//
-//        RespuestaVerificaSolicitudDescMasTercero response = port.verificaSolicitudDescarga(verificacion);
-//        return Map.of(
-//                "Estatus", response.getCodEstatus() == null ? "null" : response.getCodEstatus(),
-//                "Estado", response.getEstadoSolicitud(),
-//                "CodigoEstado", response.getCodigoEstadoSolicitud() == null ? "null" : response.getCodigoEstadoSolicitud(),
-//                "NumCFDIs", response.getNumeroCFDIs(),
-//                "Mensaje", response.getMensaje() == null ? "null" : response.getMensaje(),
-//                "IdsPaquetes", response.getIdsPaquetes()
-//        );
-//    }
-
-//    /**
-//     * Se encarga de descargar los CFDIs por medio de una solicitud SOAP de descarga hacía el SAT.
-//     * @param certificado Certificado del solicitante.
-//     * @param llave Llave Privada del solicitante.
-//     * @param idPaquete Identificador del paquete a descargar.
-//     * @param token Token generado.
-//     * @param rfc RFC del solicitante.
-//     */
-//   @Override
-//    public Map<String, Object> hacerDescarga(X509Certificate certificado, PrivateKey llave, String idPaquete, String token, String rfc) throws Exception {
-//        Descarga descarga = new Descarga();
-//
-//        return descarga.generarSolicitudDescarga(certificado, llave, rfc, idPaquete, token);
-//    }
-
     public byte[] downloadCFDIS(List<File> cfdis) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
              ZipOutputStream zos = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
@@ -1097,9 +835,9 @@ public class ConexionSATImpl implements ConexionSAT{
             zos.finish();
             return baos.toByteArray();
 
-        } catch (Exception e) {
+        } catch (IOException e) {
             logger.log(Level.SEVERE, "No fue posible generar el ZIP de CFDIS", e);
-            throw new RuntimeException("No fue posible generar el ZIP", e);
+            throw new IllegalStateException("No fue posible generar el ZIP", e);
         }
     }
 }

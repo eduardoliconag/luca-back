@@ -394,9 +394,15 @@ public class EmpresaServiceImpl implements EmpresaService{
             if (fisica != null){
                 body = new JSONObject(comprobarEmpresaFisica(persona, fisica, cliente, grupo, domicilio, empresa));
             } else {
-                body = new JSONObject(comprobarEmpresaMoral(persona, moral, cliente, grupo, domicilio, empresa,
-                        moralService.buscarPersonaMoral(moral.getIdMoral()).get().getRazonSocial().toLowerCase().
-                                equals(moral.getRazonSocial().toLowerCase().trim())));
+                Optional<Moral> personaMoral = moralService.buscarPersonaMoral(moral.getIdMoral());
+
+                if(personaMoral.isPresent()){
+                    body = new JSONObject(comprobarEmpresaMoral(persona, moral, cliente, grupo, domicilio, empresa,
+                            personaMoral.get().getRazonSocial().toLowerCase().
+                                    equals(moral.getRazonSocial().toLowerCase().trim())));
+                }
+
+
             }
             if(verificarCorrecto(body)) {
                 // Actualizar entidades usando métodos separados para claridad

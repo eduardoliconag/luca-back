@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.reembolso
 import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Abonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.AnexosGenerales;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.Cheques;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.AltaAbonos;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projections.AbonosProjection;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.repositories.reembolso.AbonosRepository;

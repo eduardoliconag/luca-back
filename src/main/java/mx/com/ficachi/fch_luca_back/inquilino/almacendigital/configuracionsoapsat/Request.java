@@ -1,7 +1,10 @@
 package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.configuracionsoapsat;
 
 import org.w3c.dom.Document;
+import org.xml.sax.SAXException;
 
+import javax.xml.parsers.ParserConfigurationException;
+import java.io.IOException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
@@ -18,10 +21,10 @@ public class Request extends RequestBase {
      * Constructor of Request class
      *
      * @param url
-     * @param SOAPAction
+     * @param soapAction
      */
-    public Request(String url, String SOAPAction) {
-        super(url, SOAPAction);
+    public Request(String url, String soapAction) {
+        super(url, soapAction);
     }
 
     public void setTypeRequest(String typeRequest) {
@@ -29,7 +32,7 @@ public class Request extends RequestBase {
     }
 
     @Override
-    protected String getResult(String xmlResponse) {
+    protected String getResult(String xmlResponse) throws ParserConfigurationException, IOException, SAXException {
         Document doc = convertStringToXMLDocument(xmlResponse);
 
         //Verify XML document is build correctly

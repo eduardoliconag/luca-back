@@ -462,8 +462,8 @@ public class ArchivosDetallesXML {
             }
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al generar reporte: " + e.getMessage(), e);
-            return null;
+            logger.log(Level.SEVERE, () -> "Error al generar reporte: " + e.getMessage());
+            return Collections.emptyMap();
         }
     }
 
@@ -937,7 +937,6 @@ public class ArchivosDetallesXML {
      */
     public CFDI obtenerDatosCDFDI(int idDatoCFDIXML) throws IOException {
         XmlMapper mapeoDeXML = new XmlMapper();
-        //int idDatoCFDIXML = detallesXMLRepository.cosnultarIdDatoCFDI(idDetalleXML);
 
         String idCatalogoCFDI = datosCFDIXMLRepository.obtenerIdCatalogoCFDI(idDatoCFDIXML);
         idCatalogoCFDI = idCatalogoCFDI + ".xml";

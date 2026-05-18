@@ -7,6 +7,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacion
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.generacionarchivos.GenerarArchivoPDF;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.CFDIService;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSAT;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identificaciondexml.ConexionSATImpl;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.repositories.EmpresaRepository;
 import mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.ComDatosGen;
@@ -53,6 +54,9 @@ public class AdministradorDeCFDIs {
     public static final String CONTENT_TYPE = "contentType";
     public static final String ATTACHMENT = "attachment; filename=\"";
 
+    public static final String REPORTEXML = "ReporteXML_";
+    public static final String NO_INCIDENCIAS_MSG = "No se encontraron incidencias";
+
     public AdministradorDeCFDIs(CFDIService cfdiServ, ConexionSAT conexionSATServ,
                                 EmpresaRepository empresaRepo, GenerarArchivoPDF generarArchivoPDF,
                                 ArchivosDetallesXML archivosDetallesXML,
@@ -69,7 +73,7 @@ public class AdministradorDeCFDIs {
      * Endpoint para validar un certificado (.cer) antes de subirlo.
      */
     @PostMapping("/validar-certificado")
-    public ResponseEntity<?> validarCertificado(@RequestParam("certificado") MultipartFile certificado) {
+    public ResponseEntity<Object> validarCertificado(@RequestParam("certificado") MultipartFile certificado) {
         try {
             if (certificado == null || !StringUtils.hasText(certificado.getOriginalFilename())){
                 return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
@@ -96,7 +100,7 @@ public class AdministradorDeCFDIs {
      * Endpoint para validar una llave (.key) antes de subirlo.
      */
     @PostMapping("/validar-key")
-    public ResponseEntity<?> validarLlave(@RequestParam("llave") MultipartFile llave) {
+    public ResponseEntity<Object> validarLlave(@RequestParam("llave") MultipartFile llave) {
         try {
             if (llave == null || !StringUtils.hasText(llave.getOriginalFilename())){
                 return ResponseEntity.badRequest().body(Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE,
@@ -123,7 +127,7 @@ public class AdministradorDeCFDIs {
      * Verificamos que existan las credenciales del SAT del usuario actual (.cer y .key).
      */
     @GetMapping("/validar-credenciales")
-    public ResponseEntity<?> existenCredencialesSAT(@RequestParam(value = "idEmpresa", required = false) Integer idEmpresa,
+    public ResponseEntity<Object> existenCredencialesSAT(@RequestParam(value = "idEmpresa", required = false) Integer idEmpresa,
                                                     @RequestParam(value = "rfcEmpresa", required = false) String rfcEmpresa) {
         Map<String,Object> body = new HashMap<>();
         try {
@@ -142,7 +146,7 @@ public class AdministradorDeCFDIs {
      * Endpoint para subir credenciales del SAT (.key y .cer).
      */
     @PostMapping("/subir-credenciales")
-    public ResponseEntity<?> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales,
+    public ResponseEntity<Object> ingresarCredencialesSAT(@RequestParam("credenciales") MultipartFile[] credenciales,
                                                      @RequestParam(value = "idEmpresa", required = false) Integer idEmpresa,
                                                      @RequestParam(value = "rfcEmpresa", required = false) String rfcEmpresa) {
         try {
@@ -206,7 +210,7 @@ public class AdministradorDeCFDIs {
      * @param files Archivos a subir.
      */
     @PostMapping("/subir-cfdi")
-    public ResponseEntity<?> subirCFDI(@RequestParam("files") MultipartFile[] files,
+    public ResponseEntity<Object> subirCFDI(@RequestParam("files") MultipartFile[] files,
                                        @RequestParam(CADENA_MONTH) String month, @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> respuesta = new HashMap<>();
         // Realizar validación del bot antes de continuar
@@ -247,7 +251,7 @@ public class AdministradorDeCFDIs {
      * @param zipFile Archivo de tipo ZIP.
      */
     @PostMapping("/subir-cfdi-zip")
-    public ResponseEntity<?> subirCFDIDesdeZip(@RequestParam("file") MultipartFile zipFile,
+    public ResponseEntity<Object> subirCFDIDesdeZip(@RequestParam("file") MultipartFile zipFile,
                                                @RequestParam(CADENA_MONTH) String month,
                                                @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> body = new HashMap<>();
@@ -343,7 +347,7 @@ public class AdministradorDeCFDIs {
      * Se encarga de verificar que se pueda ejecutar el bot correctamente.
      */
     @GetMapping("/validar-bot")
-    public ResponseEntity<?> validarBot(@RequestParam boolean isZIP){
+    public ResponseEntity<Map<String, Object>> validarBot(@RequestParam boolean isZIP){
         Map<String, Object> respuesta = conexionSATServ.validacionesBot(isZIP);
         if(respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)) {
             return ResponseEntity.ok(respuesta);
@@ -357,7 +361,7 @@ public class AdministradorDeCFDIs {
      * @param solicitud Parámetros recibidos.
      */
     @PostMapping("/usar-bot")
-    public ResponseEntity<?> activarBot(@RequestBody SolicitudCrearBotDTO solicitud) {
+    public ResponseEntity<Object> activarBot(@RequestBody SolicitudCrearBotDTO solicitud) {
         Map<String, Object> respuesta = new HashMap<>();
         solicitud.setRfc(TenantContext.getCurrentRfc());
 
@@ -383,7 +387,8 @@ public class AdministradorDeCFDIs {
             return ResponseEntity.ok(respuesta);
         } catch (Exception e) {
             logger.log(Level.SEVERE, String.format("Error al cargar datos al bot: %s", e.getMessage()), e);
-            respuesta.put(KEY_ERROR, e.getMessage());
+            respuesta.put(KEY_ERROR, ConexionSATImpl.getMessageError(e.getMessage()));
+            respuesta.put(KEY_DETALLE_ERROR, e.getMessage());
             respuesta.put(KEY_ESTATUS, CODIGO_ERRORINESPERADO);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
@@ -394,7 +399,7 @@ public class AdministradorDeCFDIs {
      * no es necesario indicarles el bot, ya que en automático el sistema ya sabe cuál bot debe detener.
      */
     @PostMapping("/detener-bot")
-    public ResponseEntity<?> detenerBot() {
+    public ResponseEntity<Object> detenerBot() {
         Map<String, Object> respuesta = conexionSATServ.detenerBot();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
@@ -409,7 +414,7 @@ public class AdministradorDeCFDIs {
      * es necesario indicarles el bot, ya que en automático el sistema ya sabe cuál bot debe detener.
      */
     @PostMapping("/detener-subida")
-    public ResponseEntity<?> detenerSubida() {
+    public ResponseEntity<Object> detenerSubida() {
         Map<String, Object> respuesta = conexionSATServ.detenerHiloPorId();
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
@@ -429,7 +434,7 @@ public class AdministradorDeCFDIs {
      *         - 500 si no hay mensaje ni bot en esas fechas.
      */
     @GetMapping("/obtener-mensaje")
-    public ResponseEntity<?> revisarMensajeErrorBot(@RequestParam(CADENA_MONTH) String month,
+    public ResponseEntity<Object> revisarMensajeErrorBot(@RequestParam(CADENA_MONTH) String month,
                                                     @RequestParam(CADENA_YEAR) String year) {
         Map<String, Object> respuesta = conexionSATServ.existeMensajeErrorBot(month, year);
 
@@ -446,7 +451,7 @@ public class AdministradorDeCFDIs {
      * Nos permite consultar el porcentaje de avance que lleva el proceso de subida del bot creado.
      */
     @GetMapping("/seguimiento-subida")
-    public ResponseEntity<?> revisarProcesoSubida() {
+    public ResponseEntity<Object> revisarProcesoSubida() {
         Map<String, Object> respuesta = conexionSATServ.seguirProceso(false);
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
@@ -459,7 +464,7 @@ public class AdministradorDeCFDIs {
      * Nos permite consulta el porcentaje de avance que lleva el proceso de descarga del bot creado.
      */
     @GetMapping("/seguimiento-descarga")
-    public ResponseEntity<?> revisarProcesoDescarga() {
+    public ResponseEntity<Object> revisarProcesoDescarga() {
         Map<String, Object> respuesta = conexionSATServ.seguirProceso(true);
 
         if(!respuesta.get(KEY_ESTATUS).equals(CODIGO_EXITO)){
@@ -472,9 +477,8 @@ public class AdministradorDeCFDIs {
      * Obtiene en caso de existir el resultado que se guarda cuando se termina el proceso de subida.
      */
     @GetMapping("/obtener-resultado")
-    public ResponseEntity<?> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
+    public ResponseEntity<Object> revisarResultado(@RequestParam("resultsByEndProcess") boolean resultsByEndProcess) {
         try{
-
             return ResponseEntity.ok(conexionSATServ.existeResultado(resultsByEndProcess));
         }catch(Exception e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
@@ -486,7 +490,7 @@ public class AdministradorDeCFDIs {
      * @return retorna un estatus de exito o un estatus de error en caso de que algo falle.
      */
     @DeleteMapping("/borrar-resultado")
-    public ResponseEntity<?> borrarResultado() {
+    public ResponseEntity<Object> borrarResultado() {
         try{
             return ResponseEntity.ok(conexionSATServ.eliminarResultados());
         }catch(Exception e){
@@ -507,7 +511,7 @@ public class AdministradorDeCFDIs {
      * @return retorna el reporte en un archivo PDF, Excel o TXT según el tipo de reporte seleccionado
      */
     @GetMapping("/descargar-incidencias")
-    public ResponseEntity<?> descargarIncidencias(@RequestParam Integer tipoReporte) {
+    public ResponseEntity<Object> descargarIncidencias(@RequestParam Integer tipoReporte) {
         try {
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidencias(false);
             if(incidenciasData == null) {
@@ -520,7 +524,7 @@ public class AdministradorDeCFDIs {
                     byte[] pdfBytes = generarArchivoPDF.generarIncidenciasPDF(false, null, null, null);
                     HttpHeaders headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_PDF);
-                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + ".pdf";
+                    String fileName = REPORTEXML + TenantContext.getCurrentRfc() + ".pdf";
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
                     headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
@@ -558,7 +562,7 @@ public class AdministradorDeCFDIs {
                     if (bytesRead != txtByteArray.length) throw new IOException(MENSAJE_ERROR_LEER_INPUT_STREAM);
 
                     HttpHeaders headers = new HttpHeaders();
-                    String fileName = "ReporteXML_" + TenantContext.getCurrentRfc() + EXTENSION_TXT;
+                    String fileName = REPORTEXML + TenantContext.getCurrentRfc() + EXTENSION_TXT;
                     headers.setContentDispositionFormData(HEADER_ATTACHMENT, fileName);
 
                     return ResponseEntity.ok()
@@ -576,29 +580,12 @@ public class AdministradorDeCFDIs {
         }
     }
 
-    /**
-     * Metodo que genera el nombre del archivo de reporte de incidencias.
-     * @param incidenciasData es el mapa que contiene los datos de las incidencias
-     * @param filename es el nombre del archivo del cual se generará el reporte
-     * @param x es la extension del archivo del cual se generara el reporte
-     * @return retorna un String con el nombre que tendra el reporte
-     */
-    private static String generarNombreArchivos(Map<String, Object> incidenciasData, String filename, String x) {
-        Set<String> archivosUnicos = (Set<String>) incidenciasData.get("archivo");
-        if (archivosUnicos != null && archivosUnicos.size() == 1) {
-            String singleFileName = archivosUnicos.iterator().next();
-            String serieFolio = singleFileName.replace(".xml", "");
-            filename = "ReporteXML_" + serieFolio + x;
-        }
-        return filename;
-    }
-
     @GetMapping("/consultar-incidencias-xml")
-    public ResponseEntity<?> obtenerIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio){
+    public ResponseEntity<Object> obtenerIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio){
         try{
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, 0);
             if(incidenciasData == null)
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, NO_INCIDENCIAS_MSG));
             List<String> listaIncidencias = generarArchivoPDF.formatearIncicencias((List<Map<String, Object>>) incidenciasData.get("Incidencia"));
             incidenciasData.clear();
             incidenciasData.put("listaIncidencias", listaIncidencias);
@@ -622,11 +609,11 @@ public class AdministradorDeCFDIs {
      * @return retorna el reporte en un archivo PDF, Excel o TXT según el tipo de reporte seleccionado
      */
     @GetMapping("/descargar-incidencias_archivos_guardados")
-    public ResponseEntity<?> descargarIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) {
+    public ResponseEntity<Object> descargarIncidencias(@RequestParam(required = false) Integer idDetalleXML, String periodo, String ejercicio, int tipoReporte) {
         try {
             Map<String, Object> incidenciasData = generarArchivoPDF.obtenerIncidenciasArchivosGuardados(idDetalleXML, periodo, ejercicio, tipoReporte);
             if(incidenciasData == null)
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, "No se encontraron incidencias"));
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(KEY_ESTATUS, NO_INCIDENCIAS_MSG));
             String serieFolio = datosCFDIXMLRepo.obtenerSerieFolio(idDetalleXML);
 
             switch (tipoReporte) {
@@ -692,7 +679,7 @@ public class AdministradorDeCFDIs {
      * @return xlsx o zip
      */
     @GetMapping("/exportar-incidencias-todos-xml")
-    public ResponseEntity<?> exportarIncidenciasTodosXml(
+    public ResponseEntity<Object> exportarIncidenciasTodosXml(
             @RequestParam("periodo") String periodo,
             @RequestParam("ejercicio") String ejercicio) {
         try {
@@ -701,7 +688,7 @@ public class AdministradorDeCFDIs {
 
             if (incidenciasData == null) {
                 return ResponseEntity.badRequest().body(
-                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se encontraron incidencias")
+                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, NO_INCIDENCIAS_MSG)
                 );
             }
 
@@ -710,7 +697,7 @@ public class AdministradorDeCFDIs {
 
             if ("Vacio".equals(valArchivos) || "Vacio".equals(valIncidencias)) {
                 return ResponseEntity.badRequest().body(
-                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se encontraron incidencias")
+                        Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, NO_INCIDENCIAS_MSG)
                 );
             }
 
@@ -755,166 +742,10 @@ public class AdministradorDeCFDIs {
         String nombreZip = getNombreZip(solicitud);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombreZip + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION,   ATTACHMENT + nombreZip + "\"")
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(zip);
     }
-
-
-
-    /**
-     * Aqui se hace uso de los servicios web del SAT por medio de solicitudes SOAP, es completamente funcional
-     *  sin embargo, solo es la estructura base, así que le hace falta darle un formato más modular para que se adapte al
-     *  sistema, del mismo modo solicita muchos parametros ya que esta desarrollado para hacer pruebas, actualmente hay
-     *  partes comentadas para evitar hacer solicitudes y solo deje la autenticación, verificación y descarga.
-     *  NOTA: Recomiendo que antes de mover algo te informes sobre este manejo de solicitudes ya que si se hace un uso
-     *  incorrecto podría causar penitencias por parte del SAT, así que se debe interactuar con precaución.
-     * @param certificado Archivo .pfx que es la combinación de los archivos .cer y .key.
-     * @param password Contraseña asignada al .pfx para decifrarlo.
-     * @param rfc RFC del interesado.
-     * @param inicio Fecha desde la que se consultaran los CFDIs.
-     * @param fin Fechas final la cual limitara la consulta de los CFDIs.
-     * @param idSolicitud Identificador de una solicitud hecha anteriormente, para saltarnos ese paso y testear la
-     *                    verificación.
-     * @param idPaquete Identificador de un paquete proveniente de una verificación ya hecha, para testear la descarga.
-     * @param tokenAux Token de autenticación previamente solicitado para reutilizarlo y no estar generando uno sin
-     *                 necesidad.
-     */
-//    @PostMapping("/cliente-soap-sat")
-//    public ResponseEntity<?> conexionSAT(@RequestParam("certificado") MultipartFile certificado,
-//                                         @RequestParam("password") String password, @RequestParam("rfc") String rfc,
-//                                         @RequestParam("inicio") String inicio, @RequestParam("fin") String fin,
-//                                         @RequestParam("idSolicitud") String idSolicitud, @RequestParam("idPaquete") String idPaquete,
-//                                         @RequestParam("tokenAux") String tokenAux) {
-//        Map<String, Object> body = new HashMap<>();
-//        try {
-////            JSONObject json = new JSONObject(datos);
-////
-////            String password = json.getString("psw");
-////            String rfc = json.getString("rfc");
-////            LocalDate inicio = LocalDate.parse(json.getString("inicio"));
-////            LocalDate fin = LocalDate.parse(json.getString("fin"));
-//
-//            borrarActivarDebuggers();
-//
-////            borrarSinStubs(certificado);
-//
-//            // Cargar el archivo PFX en el KeyStore
-//            KeyStore keyStore = KeyStore.getInstance("PKCS12");
-//            String alias = obtenerAliasDelPFX(certificado, password, keyStore);
-//
-//            // Extraer clave privada y certificado
-//            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, password.toCharArray());
-//            X509Certificate certificate = (X509Certificate) keyStore.getCertificate(alias);
-//            String certBase64 = Base64.getEncoder().encodeToString(certificate.getEncoded());
-//
-//            String token = conexionSATServ.obtenerToken(certBase64, privateKey);
-//            body.put("Token: ", token);
-//
-////            Map<String, Object> respuestaSolicitud = conexionSATServ.hacerSolicitud(certificate, privateKey, LocalDate.parse(inicio),
-////                    LocalDate.parse(fin), token, rfc);
-////
-////            body.put("Solicitud.Estatus: ", respuestaSolicitud.get("Estatus"));
-////            body.put("Solicitus.ID: ", respuestaSolicitud.get("IdSolicitud"));
-////            body.put("Solicitud.Mensaje: ", respuestaSolicitud.get("Mensaje"));
-////
-////            if(!respuestaSolicitud.get("IdSolicitud").equals("null")) {
-//                Map<String, Object> respuestaVerificacion = conexionSATServ.hacerVerificacion(certificate, privateKey,
-//                        idSolicitud, token, rfc);
-//
-//                body.put("Verificacion.Estatus: ", respuestaVerificacion.get("Estatus"));
-//                body.put("Verificacion.EstadoSolicitud: ", respuestaVerificacion.get("Estado"));
-//                body.put("Verificacion.CodigoEstadoSolicitud: ", respuestaVerificacion.get("CodigoEstado"));
-//                body.put("Verificacion.NumeroDeCFDIs: ", respuestaVerificacion.get("NumCFDIs"));
-//                body.put("Verificacion.Mensaje: ", respuestaVerificacion.get("Mensaje"));
-//                body.put("Verificacion.IdsPaquetes: ", respuestaVerificacion.get("IdsPaquetes"));
-//
-//                List<String> idsPaquetes = (List<String>) respuestaVerificacion.get("IdsPaquetes");
-//
-//            if(idsPaquetes.size() > 0) {
-//                Map<String, Object> respuestaDescarga = conexionSATServ.hacerDescarga(certificate, privateKey,
-//                        idsPaquetes.get(0), token, rfc);
-//
-//                body.put("Descarga.Estatus: ", respuestaDescarga.get("Estatus"));
-//                body.put("Descarga.CodigoEstado: ", respuestaDescarga.get("CodigoEstado"));
-//                body.put("Descarga.Mensaje: ", respuestaDescarga.get("Mensaje"));
-//            }
-//            }
-//
-//            return ResponseEntity.ok(body);
-//
-//        } catch (Exception e) {
-//            logger.log(Level.SEVERE, "Error en autenticación SAT: " + e.getMessage(), e);
-//            body.put("Error en autenticación SAT: ", e.getMessage());
-//            return ResponseEntity.status(500).body(body);
-//        }
-//    }
-
-//    /**
-//     * Se encarga de descifrar el archivo PFX para obtener el Alias.
-//     * @param certificado Archivo pfx.
-//     * @param password Contraseña para poder manipular el archivo.
-//     * @param keyStore Objeto para desencriptar el archivo.
-//     */
-//    private static String obtenerAliasDelPFX(MultipartFile certificado, String password, KeyStore keyStore) throws IOException, NoSuchAlgorithmException, CertificateException, KeyStoreException {
-//        try (InputStream pfxInputStream = certificado.getInputStream()) {
-//            keyStore.load(pfxInputStream, password.toCharArray());
-//        }
-//
-//        // Obtener alias correcto del certificado
-//        String alias = null;
-//        for (Enumeration<String> e = keyStore.aliases(); e.hasMoreElements(); ) {
-//            String currentAlias = e.nextElement();
-//            if (keyStore.isKeyEntry(currentAlias)) {  // Solo entradas con clave privada
-//                alias = currentAlias;
-//                break;
-//            }
-//        }
-//        if (alias == null) {
-//            throw new RuntimeException("No se encontró un alias válido en el archivo PFX.");
-//        }
-//        return alias;
-//    }
-
-//    /**
-//     * Hacemos uso de un proyecto de git adaptado aqui para probar las Apis y saber que funcionen como se espera,
-//     *  lo ideal sería cuando la implementación propia este finalizada se elimine.
-//     * @param certificado Archivo .pfx.
-//     */
-//    private static void borrarSinStubs(MultipartFile certificado) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException, UnrecoverableKeyException, SignatureException, InvalidKeyException {
-//        String token;
-//        Main mn = new Main();
-//        mn.setCertificate(mn.getCertificate(certificado.getInputStream()));
-//        mn.setPrivateKey(mn.getPrivateKey(certificado.getInputStream()));
-//
-//        // Get Token
-//        token = "WRAP access_token=\"" + mn.decodeValue(mn.getToken()) + "\"";
-//        System.out.println("Token: " + token);
-//        String id = mn.getRequest(token);
-//        System.out.println("ID: " + id);
-//        String idP = mn.getVerifyRequest(token, id);
-//        System.out.println("ID Pack: " + idP);
-//        System.out.println("Descarga: " + mn.getDownload(token, idP));
-//    }
-
-//    /**
-//     * Nos ayuda a visualizar las solicitudes y despuestas SOAP, para darles seguimiento, sin embargo cuando ya este
-//     *  finalizada la implementación podría borrarse.
-//     */
-//    private static void borrarActivarDebuggers() {
-//        // Activar logs para depuración
-//        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dumpThreshold", "9999999");
-//        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.dump", "true");
-//        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.dump", "true");
-//        System.setProperty("com.sun.xml.ws.transport.http.HttpAdapter.dump", "true");
-//        System.setProperty("com.sun.xml.internal.ws.transport.http.HttpAdapter.dump", "true");
-//        System.setProperty("com.sun.xml.ws.handler.dump", "true");
-//        System.setProperty("com.sun.xml.internal.ws.handler.dump", "true");
-//        System.setProperty("java.util.logging.ConsoleHandler.level", "ALL");
-//        System.setProperty("com.sun.xml.ws.transport.http.client.HttpTransportPipe.level", "ALL");
-//        System.setProperty("com.sun.xml.internal.ws.transport.http.client.HttpTransportPipe.level", "ALL");
-//
-//    }
 
     /* Obtiene el nombre para el ZIP de los XML */
     private String getNombreZip(SolicitudCrearBotDTO solicitud) {
@@ -927,11 +758,14 @@ public class AdministradorDeCFDIs {
         LocalDate fechaFin = LocalDate.of(year, month, diaFin);
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy", new Locale("es", "MX"));
+        String inicio = fechaInicio.format(formatter).toUpperCase().replace(".","");
+        String fin = fechaFin.format(formatter).toUpperCase().replace(".","");
+
 
         return solicitud.getRfc().toUpperCase() + "_"
-                + fechaInicio.format(formatter).toUpperCase()
+                + inicio
                 + "_"
-                + fechaFin.format(formatter).toUpperCase()
+                + fin
                 + ".zip";
     }
 

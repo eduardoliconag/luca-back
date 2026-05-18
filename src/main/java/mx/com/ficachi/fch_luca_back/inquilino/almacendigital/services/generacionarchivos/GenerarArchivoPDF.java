@@ -1304,7 +1304,6 @@ public class GenerarArchivoPDF {
         }
         this.ejercicio = ejercicio;
         this.periodo = periodo;
-        this.incidencias = incidencias;
         if (archivosUnicos.size() == 1) this.nombreArchivo = archivosUnicos.iterator().next();
 
         return Collections.emptyMap();
@@ -1328,18 +1327,21 @@ public class GenerarArchivoPDF {
 
     /**
      * Obtiene las incidencias de unicamente la fecha  seleccionada
-     * @param periodo mes
-     * @param ejercicio año
+     * @param periodoStr mes
+     * @param ejercicioStr año
      * @return lista de incidencias
      */
-    public Map<String, Object> obtenerIncidenciasEjercicioPeriodo(String periodo, String ejercicio) throws IOException {
+    public Map<String, Object> obtenerIncidenciasEjercicioPeriodo(String periodoStr, String ejercicioStr) throws IOException {
         List<File> listaArchivosIncidencias = new ArrayList<>();
         List<String> nombreArchivos = new ArrayList<>();
         List<String> listaDeIncidencias = new ArrayList<>();
         Set<String> archivosUnicos = new HashSet<>();
         File archivo;
-        String fecha = ejercicio.trim() + "-"+ periodo.trim() + "%";
-        List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertenciaPeriodoEjercicio(fecha);
+
+        Integer eje = Integer.valueOf(ejercicioStr.trim());
+        Integer per = Integer.valueOf(periodoStr.trim());
+
+        List<Integer> idIncidencias = datosCFDIRepository.obtenerCFDIsConAdvertenciaPeriodoEjercicio(per, eje);
 
         for (Integer id : idIncidencias) {
             String nombreArchivoXML = archivoRepository.obtenerRutaArchivoPorDatoCFDIXML(id);
@@ -1354,7 +1356,7 @@ public class GenerarArchivoPDF {
             nombre = nombre.replace(".xml", "");
             String[] nombrePartes = nombre.split("/");
             File file = listaArchivosIncidencias.get(i);
-            SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(periodo, ejercicio, TenantContext.getCurrentRfc());
+            SolicitudCrearBotDTO solicitud = new SolicitudCrearBotDTO(periodoStr, ejercicioStr, TenantContext.getCurrentRfc());
             CFDIProcesado procesado = cfdiServ.subirCFDI(convertirFileAInputStream(file), null, nombrePartes[10].replace(".xml", ""), solicitud, true);
             if (!procesado.getMensajeError().isEmpty()){
                 listaDeIncidencias.addAll(procesado.getMensajeError());

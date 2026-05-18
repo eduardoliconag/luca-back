@@ -3,11 +3,9 @@ package mx.com.ficachi.fch_luca_back.master.login.auth;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
-import io.jsonwebtoken.io.Decoders;
 import javax.crypto.SecretKey;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.util.Date;
 
 /**
@@ -19,8 +17,6 @@ public class TokenJwtConfig {
     /**
      * Encriptación que se usara para los tokens.
      */
-    //private static final Key SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
-
     private static SecretKey getSigningKey() {
         String secret = "JWTSECRETFCHLUCA19032026SEGURAKEY32";
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
@@ -57,21 +53,7 @@ public class TokenJwtConfig {
                 .setSubject(email)
                 .claim("ip", ip)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 15) * 1000)))
-                .signWith(getSigningKey())
-                .compact();
-    }
-
-    /**
-     * Generar un token denominado main el cual caduca cada hora con 1 minuto.
-     * @param email Correo de usuario.
-     */
-    public static String generateMainToken(String email) {
-
-        return Jwts.builder()
-                .setSubject(email)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 60) * 1000)))
+                .expiration(new Date(System.currentTimeMillis() + ((TEMPORAL_TOKEN_EXPIRATION + 15) * 1000)))
                 .signWith(getSigningKey())
                 .compact();
     }

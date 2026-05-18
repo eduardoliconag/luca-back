@@ -160,6 +160,16 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             """, nativeQuery = true)
     void cambiarEstatus(@Param("id") long id, @Param("estatus") int estatus);
 
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE datos_cfdi_xml
+            SET estatus = :estatus
+            WHERE id_dato_cfdi_xml = :idDatoXml
+            """, nativeQuery = true)
+    int modificarEstatusPorIdDato(@Param("idDatoXml") Long idDatoXml,
+                                   @Param("estatus") Integer estatus);
+
     @Transactional(readOnly = true)
     @Query(value = """
             select estatus from datos_cfdi_xml dcx
@@ -204,15 +214,18 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
            """, nativeQuery = true)
     List<Integer> obtenerCFDIsConAdvertencia(@Param("id") Integer id);
 
-    @Transactional (readOnly = true)
+    @Transactional(readOnly = true)
     @Query(value = """
-        SELECT dcx.id_dato_cfdi_xml
-           FROM datos_cfdi_xml dcx
-           JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
-           WHERE advertencia = 1
-                      and (dcx.fecha_emision LIKE (:fecha))
-           """, nativeQuery = true)
-    List<Integer> obtenerCFDIsConAdvertenciaPeriodoEjercicio(@Param("fecha") String fecha);
+    SELECT dcx.id_dato_cfdi_xml
+    FROM datos_cfdi_xml dcx
+    JOIN detalles_xml dx ON dx.id_dato_cfdi_xml = dcx.id_dato_cfdi_xml
+    WHERE dcx.advertencia = 1
+      AND MONTH(dcx.fecha_emision) = :periodo
+      AND YEAR(dcx.fecha_emision) = :ejercicio
+    """, nativeQuery = true)
+    List<Integer> obtenerCFDIsConAdvertenciaPeriodoEjercicio(
+            @Param("periodo") Integer periodo,
+            @Param("ejercicio") Integer ejercicio);
 
     @Transactional(readOnly = true)
     @Query(value = """
@@ -251,6 +264,17 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             """, nativeQuery = true)
     List<Long> obtenerIdsXMLVigentes(@Param("fechaInicio") LocalDateTime fechaInicio,
                                      @Param("fechaFin") LocalDateTime fechaFin);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+            SELECT dcx.id_dato_cfdi_xml
+            FROM datos_cfdi_xml dcx
+            WHERE dcx.fecha_emision >= :emisionInicio
+              AND dcx.fecha_emision < :emisionFin
+            ORDER BY dcx.fecha_emision ASC, dcx.id_dato_cfdi_xml ASC
+            """, nativeQuery = true)
+    List<Long> obtenerIdsXMLPorFechaEmision(@Param("emisionInicio") LocalDateTime emisionInicio,
+                                            @Param("emisionFin") LocalDateTime emisionFin);
 
     @Query(value = """
             SELECT id_detalle_xml FROM detalles_xml where id_dato_cfdi_xml = :id
@@ -350,13 +374,14 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             AND (
                 (:filtrarNulos = FALSE AND (:estatus IS NULL OR dcx.estatus = :estatus))
                 OR (:filtrarNulos = TRUE AND dcx.estatus IS NULL)
+                OR (:estatus IN (0,2) AND dcx.estatus = 4)
             )
             AND dcx.estatus != 3
             ORDER BY dcx.fecha_emision ASC , dcx.id_dato_cfdi_xml ASC
         """,
             nativeQuery = true
     )
-    List<Map<String, Object>> obtenerFacturasSinPaginacion(
+    Page<Map<String, Object>> obtenerFacturasSinPaginacion(
             @Param("emisionInicio") LocalDateTime emisionInicio,
             @Param("emisionFin") LocalDateTime emisionFin,
             @Param("timbradoInicio") LocalDateTime timbradoInicio,
@@ -369,7 +394,8 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
             @Param("formaPago") Integer formaPago,
             @Param("producto") String producto,
             @Param("estatus") Integer estatus,
-            @Param("filtrarNulos") boolean filtrarNulos
+            @Param("filtrarNulos") boolean filtrarNulos,
+            Pageable pageable
     );
 
     @Transactional(readOnly = true)
@@ -579,7 +605,7 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     @Query(value = """
             UPDATE datos_cfdi_xml
             SET estatus = :estatus
-            WHERE id_dato_cfdi_xml IN :listaIds;
+            WHERE id_dato_cfdi_xml IN :listaIds AND estatus = 1;
         """, nativeQuery = true)
     void modificarVariosEstatus(@Param("listaIds") List<Long> listaIds,
                                 @Param("estatus") Integer estatus);
@@ -693,4 +719,18 @@ public interface DatosCFDIXMLRepository extends JpaRepository<DatosCFDIXML, Long
     SELECT concat_ws("-",dcx.serie, dcx.folio) FROM datos_cfdi_xml AS dcx where dcx.id_dato_cfdi_xml = :id
     """,nativeQuery = true)
     String obtenerSerieFolio(@Param("id") Integer idDetalleXML);
+
+    @Transactional(readOnly = true)
+    @Query(value = """
+        SELECT COUNT(1)
+        FROM datos_cfdi_xml dcx
+        WHERE YEAR(dcx.fecha_emision) = :ejercicio
+           AND MONTH(dcx.fecha_emision) = :periodo
+           AND dcx.advertencia = 1
+        """, nativeQuery = true)
+    Long contadorAdvertenciasEnPeriodo(
+            @Param("periodo") Integer periodo,
+            @Param("ejercicio") Integer ejercicio
+    );
+
 }

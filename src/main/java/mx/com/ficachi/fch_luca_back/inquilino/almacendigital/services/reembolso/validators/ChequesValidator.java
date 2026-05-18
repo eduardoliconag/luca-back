@@ -74,14 +74,10 @@ public class ChequesValidator{
         BigDecimal sumaMontoCfdiXml = chequesRepository.getSumaMontoCfdiXmlByIdCheque(idCheque);
         
         BigDecimal sumaTotalXML = idXMLs.stream()
-            .map(idDatoXML -> datosCFDIXMLRepository.obtenerTotalDatos(idDatoXML))
+            .map(datosCFDIXMLRepository::obtenerTotalDatos)
             .filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, (a, b) -> a.add(b)).add(sumaMontoCfdiXml);
+            .reduce(BigDecimal.ZERO, BigDecimal::add).add(sumaMontoCfdiXml);
 
-        if(cheque.get().getEstatus() == 1 || sumaTotalXML.compareTo(cheque.get().getImporte()) > 0){
-            return false;
-        }
-
-        return true;
+        return cheque.isEmpty() || (cheque.get().getEstatus() != 1 && sumaTotalXML.compareTo(cheque.get().getImporte()) <= 0);
     }
 }

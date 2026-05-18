@@ -2,7 +2,9 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.services.identific
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.IdentificacionXMLConsulta;
+import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.VerificacionMasivaRequestDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +15,8 @@ import java.util.Map;
 @Service
 public interface DetallesXMLService {
     Page<IdentificacionXMLConsulta> obtenerDetallesXML(String filtros, HttpServletRequest request) throws JsonProcessingException;
+
+    Paginacion<IdentificacionXMLConsulta>  obtenerDetallesXMLPaginado(String filtros, HttpServletRequest request) throws JsonProcessingException;
 
     List<Map<String, Object>> preprocesamientoCFDI(String filtro);
 
@@ -26,7 +30,7 @@ public interface DetallesXMLService {
 
     Map<String, Object> obtenerDatosXML(Long idDetalleXML);
 
-    Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer estatusXML, String periodo, String ejercicio,  HttpServletRequest request);
+    Map<String, Object> cambiarStatusXML(Long idXMLCambiarEstatus, Integer estatusXML, String periodo, String ejercicio,  HttpServletRequest request);
 
     Map<String, Object> asignarCentroCostos(Long idDetalleXML, Long idCentroCostos, boolean asignarTodos, boolean esDato, boolean confirmar);
 
@@ -38,9 +42,9 @@ public interface DetallesXMLService {
 
     Map<String, Object> getDetalleFacturaPaginadoV2(List<Long> idFacturas);
 
-    Map<String, Object> obtenerEstadisticasCache();
+    Map<String, Object> obtenerEstadisticas(String periodo, String ejercicio);
 
-    Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request);
+    Map<String, Object> verificarFacturasMasivamente(VerificacionMasivaRequestDTO payload, HttpServletRequest request);
 
     Map<String, Object> guardadoAutomatico();
 

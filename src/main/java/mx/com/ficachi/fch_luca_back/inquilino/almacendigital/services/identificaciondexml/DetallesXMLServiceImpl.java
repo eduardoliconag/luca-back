@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import mx.com.ficachi.fch_luca_back.commons.dto.Paginacion;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.*;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.DateFilterIdentificacionXML;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.filter.FiltroIdentificacionXML;
@@ -20,10 +21,7 @@ import mx.com.ficachi.fch_luca_back.inquilino.informacionadicional.repositories.
 import mx.com.ficachi.fch_luca_back.master.login.services.SessionService;
 import mx.com.ficachi.fch_luca_back.master.multitenant.models.entities.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +33,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -102,26 +99,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         int page = filtrosDTO.getPage() != null ? filtrosDTO.getPage() : 0;
         Pageable pageable = PageRequest.of(page, 30);
 
-        /* Lista de estatus:
-        0 = cancelado
-        3 = verificados
-        5 = Todos los estatus */
-        Integer estatus = filtrosDTO.getEstatus();
-        estatus = estatus == 5 ? null : estatus;
-        DateFilterIdentificacionXML dateFilter = armarDateFilter(filtrosDTO);
-
         String cacheKey = getCacheNavegacionKey();
         List<IdentificacionXMLConsulta> listaCompletaRedis;
 
         if (page == 0) {
             logger.log(Level.INFO, "Página 0 detectada. Regenerando caché de navegación: {0}", cacheKey);
-            listaCompletaRedis = calcularListaCompletaRedis(filtrosDTO, dateFilter,  estatus);
 
-            String json = objectMapper.writeValueAsString(listaCompletaRedis);
+            String json = objectMapper.writeValueAsString(new ArrayList<IdentificacionXMLConsulta>());
             String email = TenantContext.getCurrentUser();
             String uuid = SessionService.getCookieValue(request, CADENA_UUID);
             String tknTemporal = "user_session:" + email + uuid + ":temporal";
-            Long ttlTknTemp = Objects.requireNonNull(redisTemplate.getExpire(tknTemporal, TimeUnit.SECONDS));
+            long ttlTknTemp = Objects.requireNonNull(redisTemplate.getExpire(tknTemporal, TimeUnit.SECONDS));
             if (ttlTknTemp > 0) {
                 redisTemplate.expire(tknTemporal, ttlTknTemp, TimeUnit.SECONDS);
 
@@ -129,7 +117,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 redisTemplate.expire(permisosKey, ttlTknTemp, TimeUnit.SECONDS);
                 redisTemplate.opsForValue().set(cacheKey, json, ttlTknTemp, TimeUnit.SECONDS);
             }
-            logger.log(Level.INFO, "Caché guardado. {0} IDs en total.", listaCompletaRedis.size());
         } else {
 
             String json = (String) redisTemplate.opsForValue().get(cacheKey);
@@ -143,9 +130,26 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
         boolean hayCambiosCC = cacheTemporalRedis.existenCambiosCentroCostos();
         if (hayCambiosCC) {
-            cambiarCentrosCostos(listaCompletaRedis);
+            cambiarCentrosCostos(new ArrayList<>());
         }
-        return paginarListaEnMemoria(listaCompletaRedis, pageable);
+        return paginarListaEnMemoria(new ArrayList<>(), pageable);
+    }
+
+    @Override
+    public Paginacion<IdentificacionXMLConsulta> obtenerDetallesXMLPaginado(String filtros, HttpServletRequest request) throws JsonProcessingException {
+
+        FiltroIdentificacionXML filtrosDTO = objectMapper.readValue(filtros, FiltroIdentificacionXML.class);
+        int page = filtrosDTO.getPage() != null ? filtrosDTO.getPage() : 0;
+
+        /* Lista de estatus:
+        0 = cancelado
+        3 = verificados
+        5 = Todos los estatus */
+        Integer estatus = filtrosDTO.getEstatus();
+        estatus = estatus == 5 ? null : estatus;
+        DateFilterIdentificacionXML dateFilter = armarDateFilter(filtrosDTO);
+
+        return Paginacion.paginacion(listaPaginadaXML(filtrosDTO, dateFilter,  estatus, page));
     }
 
     private DateFilterIdentificacionXML armarDateFilter(FiltroIdentificacionXML filtrosDTO) {
@@ -528,11 +532,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
     }
 
     /**
-     * Metodo que añade los id de las facturas a redis, para que si el
-     * usuario cambia el estatus, muestre los xml de la DB y los que
-     * que estan en redis durante esa sesion.
+     * ESTE METODO SE ENCARGA DE CAMBIAR EL ESTATUS DEL XML
      * @param idXMLCambiarEstatus
-     *         * -1=Verificar t o d o s
      *         * 0=Cancelado
      *         * 1=Vigente
      *         * 2=Descartado
@@ -542,63 +543,38 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      *
      */
     @Override
-    public Map<String, Object> cambiarStatusRedis(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
+    public Map<String, Object> cambiarStatusXML(Long idXMLCambiarEstatus, Integer nuevoEstatus, String periodo, String ejercicio, HttpServletRequest request) {
 
         try {
-            if (idXMLCambiarEstatus == null) {
-                return cambiarEstatusTodos(nuevoEstatus, periodo + "-" + ejercicio, request);
-            }
-            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus, request);
+            procesarCambioDeEstatusPorFactura(idXMLCambiarEstatus, nuevoEstatus);
 
-            logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
+            logger.log(Level.INFO, "Estatus guardado en DB. XML {0} actualizado a estatus {1}",
+                    new Object[]{idXMLCambiarEstatus, nuevoEstatus});
             return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error en cambio de estatus masivo.", e);
+            logger.log(Level.SEVERE, "Error en cambio de estatus.", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
 
         }
     }
-    private void procesarCambioDeEstatusPorFactura(Long idFactura, Integer nuevoEstatus, HttpServletRequest request) {
 
-        Integer estatusAnterior = obtenerEstatusAnterior(idFactura); // 0, 1, 2, 3, 4 o null
-
-        if (estatusAnterior != null) {
-            cacheTemporalRedis.moverEstatus(idFactura, estatusAnterior, nuevoEstatus, request);
-        } else {
-            cacheTemporalRedis.moverEstatus(idFactura, null, nuevoEstatus, request);
-        }
-    }
-    private Integer obtenerEstatusAnterior(Long idFactura) {
-        int[] estatusConocidos = {0, 1, 2, 3, 4};
-
-        for (int estatus : estatusConocidos) {
-            if (cacheTemporalRedis.contieneIdEnEstatus(idFactura, estatus)) {
-                return estatus;
-            }
-        }
-        return null;
-    }
     /**
-     * Metodo auxiliar que verifica todos los xml en la db y en redis con estatus 1
-     * @return estatus
+     * ESTE METODO REALIZA LA ACTUALIZACION DEL ESTATUS DEL XML
+     * EN LA BASE DE DATOS
+     *
+     * @param idFactura
+     * @param nuevoEstatus
      */
-    private Map<String, Object> cambiarEstatusTodos(Integer nuevoEstatus, String periodo, HttpServletRequest request) {
-        try {
-            LocalDateTime fechaIncio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo);
-            LocalDateTime fechaFin = DateFormatUtils.stringALocalDateTimeMMYYYY(periodo).plusMonths(1);
-            List<Long> ids = datosCFDIXMLRepository.obtenerIdsXMLVigentes(fechaIncio, fechaFin);
-
-            ids.forEach(id -> {
-                Integer estatusActual = obtenerEstatusAnterior(id);
-                cacheTemporalRedis.moverEstatus(id, estatusActual, nuevoEstatus, request);
-            });
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, e.getMessage());
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE,  e.getMessage());
+    private void procesarCambioDeEstatusPorFactura(Long idFactura, Integer nuevoEstatus) {
+        if (idFactura == null || nuevoEstatus == null) {
+            throw new IllegalArgumentException("Debe indicar la factura y el nuevo estatus.");
         }
-        logger.log(Level.INFO, "Estados de xml temporales: {0}", cacheTemporalRedis.obtenerTodosLosEstatus());
-        return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Todas las facturas han cambiado a estatus " +  nuevoEstatus);
+
+        int actualizados = datosCFDIXMLRepository.modificarEstatusPorIdDato(idFactura, nuevoEstatus);
+        if (actualizados == 0) {
+            throw new IllegalArgumentException("No se encontro la factura con id " + idFactura);
+        }
     }
 
     /**
@@ -631,17 +607,10 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 idsAfectados.add(idDetalleXML);
             }
 
-            List<CentroCostoDTO> listaCambios = new ArrayList<>();
-
             Long valorCentroCosto = (idCentroCostos != null && idCentroCostos > 0) ? idCentroCostos : null;
 
             for (Long idDetalle : idsAfectados) {
-                listaCambios.add(new CentroCostoDTO(idDetalle, valorCentroCosto));
-            }
-
-            if (!listaCambios.isEmpty()) {
-                cacheTemporalRedis.guardarCentrosCosto(listaCambios);
-                logger.log(Level.INFO, "Se adhirieron {0} cambios de CC en Redis", listaCambios.size());
+                detallesXMLRepository.actualizarCentroDeCostoDeUnId(idDetalle, valorCentroCosto);
             }
 
         } catch (Exception e) {
@@ -657,19 +626,12 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         try {
             if (esFactura == null || id == null || id == 0) {return Map.of(KEY_ESTATUS, CODIGO_SNFORMATO, KEY_MENSAJE, "Algún campo está vacío");}
 
-            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
-
             if (esFactura) {
                 List<ProductoProyeccion> productos = detallesXMLRepository.findDatosCentroCostoParaDetalleFactura(id);
                 for (ProductoProyeccion prod : productos) {
-                    Long idDetalle = prod.getIdDetalle();
                     Long ccActualEnDB = prod.getIdCentroCosto();
                     Long ccEfectivo;
-                    if (cambiosRedis != null && cambiosRedis.containsKey(idDetalle)) {
-                        ccEfectivo = cambiosRedis.get(idDetalle);
-                    } else {
-                        ccEfectivo = ccActualEnDB;
-                    }
+                    ccEfectivo = ccActualEnDB;
                     if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
                         return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
                                 "La factura tiene al menos un producto con un centro de costo distinto asignado (posiblemente en cambios pendientes).");
@@ -679,9 +641,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             }
             else {
                 Long ccEfectivo = detallesXMLRepository.findCentrosCostobyDetalle(id);
-                if (cambiosRedis != null && cambiosRedis.containsKey(id)) {
-                    ccEfectivo = cambiosRedis.get(id);
-                }
                 if (ccEfectivo != null && !ccEfectivo.equals(idCentroCostoNuevo)) {
                     return Map.of(KEY_ESTATUS, CODIGO_EXISTENTE, KEY_MENSAJE,
                             "El producto tiene un centro de costo distinto ya asignado.");
@@ -791,29 +750,8 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         }
 
         try{
-            List<Long> listaFacturasMaestra = obtenerListaDeFacturasDesdeCache();
-            logger.log(Level.INFO, "LISTA PROCESADA: {0}", listaFacturasMaestra);
-
-            int indexActual = listaFacturasMaestra.indexOf(idFacturaActual);
-            if (indexActual == -1 && !reembolso) {
-                return Map.of(KEY_ESTATUS, CODIGO_SNCOINCIDENCIASREDIS, KEY_MENSAJE, "Esta factura ya no coincide con tus filtros.");
-            }
-
             Long idFacturaAMostrar = idFacturaActual;
 
-            if (izquierda) {
-                if (indexActual > 0) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(indexActual - 1);
-                }else if (indexActual == 0) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(listaFacturasMaestra.size() - 1);
-                }
-            } else if (derecha){
-                if (indexActual < (listaFacturasMaestra.size() - 1)) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(indexActual + 1);
-                }else if (indexActual == (listaFacturasMaestra.size() - 1)) {
-                    idFacturaAMostrar = listaFacturasMaestra.get(0);
-                }
-            }
             FacturasDTO facturaDto = datosCFDIXMLRepository.findFacturaProjectionbyId(idFacturaAMostrar).toDto();
             CentroDeCostosDTO cc = facturaDto.getCentroDeCostos();
             List<Long> ccDetalles = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idFacturaAMostrar);
@@ -825,25 +763,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
                 cc.setNombre(centroDeCostoRepository.getNameByID(ccDetalles.get(0)));
             }
 
-            if (!cacheTemporalRedis.existenCambiosCentroCostos()){
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
-
-            }
-
-            String nombreCentroCosto = "";
-
-            Long idCentroCosto = obtenerCentroCostoResumido(idFacturaAMostrar);
-            if (idCentroCosto == null){
-                nombreCentroCosto = null;
-            }else if (idCentroCosto == -1L){
-                idCentroCosto = null;
-                nombreCentroCosto = CADENA_VARIOS;
-            }else if (idCentroCosto > 0) {
-                nombreCentroCosto = detallesXMLRepository.findNombreCentroCosto(idCentroCosto);
-            }
-            cc = facturaDto.getCentroDeCostos();
-            cc.setNombre(nombreCentroCosto);
-            cc.setId(idCentroCosto);
             facturaDto.setCentroDeCostos(cc);
 
             return Map.of(KEY_ESTATUS, CODIGO_EXITO,  KEY_RESULTADO, facturaDto);
@@ -898,8 +817,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
     public Long obtenerCentroCostoResumido(Long idFactura) {
         try {
-            Map<Long, Long> cambiosRedis = cacheTemporalRedis.obtenerMapCentrosCostosRedis();
-
             List<ProductoProyeccion> productos = detallesXMLRepository.findDatosCentroCostoParaDetalleFactura(idFactura);
 
             if (productos.isEmpty()) return null;
@@ -908,18 +825,7 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             final Long ID_VARIOS = -1L;
 
             for (ProductoProyeccion prod : productos) {
-                Long idDetalle = prod.getIdDetalle();
-                Long ccFinal;
-                if (cambiosRedis.containsKey(idDetalle)) {
-                    ccFinal = cambiosRedis.get(idDetalle);
-                } else {
-                    ccFinal = prod.getIdCentroCosto();
-                }
-                if (ccFinal != null) {
-                    ccsEncontrados.add(ccFinal);
-                } else {
-                    ccsEncontrados.add(0L);
-                }
+                ccsEncontrados.add(0L);
             }
             if (ccsEncontrados.size() > 1) {
                 return ID_VARIOS;
@@ -931,37 +837,6 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
             return null;
         }
     }
-
-
-    /**
-     *  Trae los ids de las facturas mostradas en orden
-     * @return lista de ids
-     */
-    private List<Long> obtenerListaDeFacturasDesdeCache() {
-        try {
-            List<IdentificacionXMLConsulta> listaCopiadaDeRedis = obtenerListaDesdeCache();
-
-            if (listaCopiadaDeRedis.isEmpty()) {
-                return Collections.emptyList();
-            }
-            Set<Long> idsDeFacturaUnicos = new LinkedHashSet<>();
-
-            for (IdentificacionXMLConsulta fila : listaCopiadaDeRedis) {
-                Long idDato = fila.getIdDatoCfdiXml();
-
-                if (idDato != null) {
-                    idsDeFacturaUnicos.add(idDato);
-                }
-            }
-
-            return new ArrayList<>(idsDeFacturaUnicos);
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al deserializar caché para navegación", e);
-            return List.of();
-        }
-    }
-
 
     /**
      * Trae la llave para acceder a REDIS
@@ -978,47 +853,17 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
         return USER_CACHE_PREFIX + correo + KEY_LISTA_FACTURAS + rfcUsuario;
     }
 
-    private List<IdentificacionXMLConsulta> calcularListaCompletaRedis(FiltroIdentificacionXML filtrosDTO,
-                                                                       DateFilterIdentificacionXML dateFilter,
-                                                                       Integer estatus) {
+    private Page<IdentificacionXMLConsulta> listaPaginadaXML(FiltroIdentificacionXML filtrosDTO,
+                                                             DateFilterIdentificacionXML dateFilter,
+                                                             Integer estatus, int pagina) {
 
         Integer formaPago = filtrosDTO.getForma() != null ? Integer.parseInt(filtrosDTO.getForma()) : null;
 
-        List<Map<String, Object>> listaCompleta =
+        return convertirAListaModificable(
                 datosCFDIXMLRepository.obtenerFacturasSinPaginacion(dateFilter.getEmisionInicio(), dateFilter.getEmisionFin(),
-                                      dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
-                                      filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
-                                      formaPago, filtrosDTO.getNombre(), estatus, false);
-
-        List<IdentificacionXMLConsulta> listaLimpia = convertirAListaModificable(listaCompleta);
-
-
-        return fusionarConRedis(listaLimpia,  filtrosDTO, dateFilter, estatus);
-    }
-
-
-    /**
-     * Orquestador principal: Toma la lista de la BD, la fusiona con Redis
-     * y la filtra para devolver la "copia fiel" que verá el front-end.
-     */
-    private List<IdentificacionXMLConsulta> fusionarConRedis(List<IdentificacionXMLConsulta> listOriginalDB, FiltroIdentificacionXML filtrosDTO,
-                                                             DateFilterIdentificacionXML dateFilter, Integer estatus) {
-
-        Map<Long, Integer> mapaEstatusTemporales = cargarMapaEstatusTemporales();
-
-        if (mapaEstatusTemporales.isEmpty()) {
-            return new ArrayList<>(listOriginalDB);
-        }
-
-        Set<Long> idsYaProcesados = new HashSet<>();
-
-        enriquecerLista(listOriginalDB, mapaEstatusTemporales, idsYaProcesados);
-        adherirFilasFaltantes(listOriginalDB, mapaEstatusTemporales, idsYaProcesados, filtrosDTO, dateFilter);
-
-        listOriginalDB = filtrarListaFinal(listOriginalDB, estatus);
-
-        return listOriginalDB;
-
+                        dateFilter.getTimbradoInicio(), dateFilter.getTimbradoFin(), filtrosDTO.getSerieFolio(),
+                        filtrosDTO.getEmisor(), filtrosDTO.getUso(), filtrosDTO.getTipo(), filtrosDTO.getMetodo(),
+                        formaPago, filtrosDTO.getNombre(), estatus, false, PageRequest.of(pagina, 30)));
     }
 
     /**
@@ -1137,24 +982,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @param listaDeSoloLectura La lista de la base de datos.
      * @return Una nueva lista (ArrayList) que SÍ se puede guardar en Redis.
      */
-    private List<IdentificacionXMLConsulta> convertirAListaModificable(List<Map<String, Object>> listaDeSoloLectura) {
+    private Page<IdentificacionXMLConsulta> convertirAListaModificable(Page<Map<String, Object>> listaDeSoloLectura) {
         if (listaDeSoloLectura == null) {
-            return new ArrayList<>();
+            return Page.empty();
         }
         List<IdentificacionXMLConsulta> resultado = new ArrayList<>();
-
-        for (Map<String, Object> map : listaDeSoloLectura) {
-            IdentificacionXMLConsulta consulta = objectMapper.convertValue(map, IdentificacionXMLConsulta.class);
+        listaDeSoloLectura.forEach(xml -> {
+            IdentificacionXMLConsulta consulta = objectMapper.convertValue(xml, IdentificacionXMLConsulta.class);
             Long idDato = consulta.getIdDatoCfdiXml();
             List<Long> cc = centroDeCostoRepository.obtenerCentroDeCostosDetalles(idDato);
-            if(cc.size() > 1){
+            if (cc.size() > 1) {
                 consulta.setCentroDeCosto(CADENA_VARIOS);
                 consulta.setIdCentroCosto(0L);
             }
             resultado.add(consulta);
-        }
-
-        return resultado;
+        });
+        return new PageImpl<>(resultado, listaDeSoloLectura.getPageable(), listaDeSoloLectura.getTotalElements());
     }
 
     /**
@@ -1162,58 +1005,28 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @return json
      */
     @Override
-    public Map<String, Object> obtenerEstadisticasCache() {
+    public Map<String, Object> obtenerEstadisticas(String periodoStr, String ejercicioStr) {
         try {
-            List<IdentificacionXMLConsulta> listaMaestraCompleta = obtenerListaDesdeCache();
 
+            Map<String, Object> respuesta = new HashMap<>();
 
-            if (listaMaestraCompleta.isEmpty()) {
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, Map.of("totalRegistros", 0, "totalVerificados", 0));
+            if (periodoStr == null || periodoStr.isBlank() ||
+                    ejercicioStr == null || ejercicioStr.isBlank()) {
+                return Map.<String, Object>of("existenIncidencias", false, "error", "periodo y/o ejercicio incorrectos ");
             }
 
-            int totalRegistros = listaMaestraCompleta.size();
+            Integer periodo = Integer.valueOf(periodoStr);
+            Integer ejercicio = Integer.valueOf(ejercicioStr);
 
-            AtomicBoolean tieneIncidencias = new AtomicBoolean(false);
-            long totalVerificados = listaMaestraCompleta.stream()
-                    .filter(fila -> {
-                        Integer estatus = fila.getEstatus();
-                        if (estatus == null) return false;
-                        Integer advertencia = fila.getAdvertencia();
-                        if (advertencia == 1) tieneIncidencias.set(true);
-                        return Integer.valueOf(3).equals(estatus);
-                    }).count();
+            boolean tieneAdvertencia = datosCFDIXMLRepository.contadorAdvertenciasEnPeriodo(periodo, ejercicio) > 0;
 
-            Map<String, Object> jsonStats = new HashMap<>();
-            jsonStats.put("tieneIncidencias", tieneIncidencias);
-            jsonStats.put("totalRegistros", totalRegistros);
-            jsonStats.put("totalVerificados", totalVerificados);
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, jsonStats);
+            respuesta.put("existenIncidencias", tieneAdvertencia);
+
+            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_RESULTADO, respuesta);
 
         } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al deserializar caché para navegación", e);
+            logger.log(Level.SEVERE, "Error al consultar indicadores", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
-    }
-
-
-    /**
-     *  Trae la lista de redis
-     * @return lista de redis
-     */
-    private List<IdentificacionXMLConsulta> obtenerListaDesdeCache() {
-        try {
-            String cacheKey = getCacheNavegacionKey();
-            String json = (String) redisTemplate.opsForValue().get(cacheKey);
-
-            if (json == null || json.isBlank()) return Collections.emptyList();
-
-            List<IdentificacionXMLConsulta> listaRedis = objectMapper.readValue(json, new TypeReference<>(){});
-
-            return listaRedis != null ? listaRedis : Collections.emptyList();
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error crítico al leer/deserializar de Redis:", e);
-            return Collections.emptyList();
         }
     }
 
@@ -1222,75 +1035,100 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
      * @return Mapa de estados
      */
     @Override
-    public Map<String, Object> verificarFacturasMasivamente(List<Long> idsFacturas, HttpServletRequest request) {
+    public Map<String, Object> verificarFacturasMasivamente(VerificacionMasivaRequestDTO payload, HttpServletRequest request) {
+        Map<String, Object> respuesta;
+        List<Long> idsFacturas = resolverIdsFacturas(payload);
+
         if (idsFacturas == null || idsFacturas.isEmpty()) {
             return Map.of(KEY_ESTATUS, CODIGO_VACIO, KEY_MENSAJE, "No se seleccionaron facturas para verificar.");
         }
+
         final Integer ESTATUS_VERIFICADO = 3;
         try {
-            for (Long idFactura : idsFacturas) {
-                procesarCambioDeEstatusPorFactura(idFactura, ESTATUS_VERIFICADO, request);
-            }
-            return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, "Facturas verificadas correctamente.");
+            respuesta = new HashMap<>(guardarCentrosCostoDB());
+            guardarEstatusFacturasDB(idsFacturas, ESTATUS_VERIFICADO);
+            respuesta.put(KEY_MENSAJE, "Datos guardados");
+            return respuesta;
+
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Error en verificación masiva", e);
             return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
         }
+
+    }
+
+    private List<Long> resolverIdsFacturas(VerificacionMasivaRequestDTO payload) {
+        if (payload == null || payload.getMode() == null) {
+            throw new IllegalArgumentException("Debe indicar el mode de la verificacion masiva.");
+        }
+
+        return switch (payload.getMode()) {
+            case ALL -> obtenerIdsPorPeriodoEjercicioEmision(payload);
+            case SELECTED_IDS -> {
+                List<Long> ids = normalizarIds(payload.getIds());
+                if (ids.isEmpty()) {
+                    throw new IllegalArgumentException("Debe enviar ids para el mode seleccionado.");
+                }
+                yield ids;
+            }
+            case INDETERMINATE -> {
+                Set<Long> idsExcluidos = new HashSet<>(normalizarIds(payload.getIds()));
+                yield obtenerIdsPorPeriodoEjercicioEmision(payload).stream()
+                        .filter(id -> !idsExcluidos.contains(id))
+                        .toList();
+            }
+        };
+    }
+
+    private List<Long> obtenerIdsPorPeriodoEjercicioEmision(VerificacionMasivaRequestDTO payload) {
+        if (payload.getPeriodo() == null || payload.getEjercicio() == null) {
+            throw new IllegalArgumentException("Debe enviar periodo y ejercicio para el mode seleccionado.");
+        }
+        if (payload.getPeriodo() < 1 || payload.getPeriodo() > 12) {
+            throw new IllegalArgumentException("El periodo debe estar entre 1 y 12.");
+        }
+
+        String periodoEjercicio = String.format("%02d-%04d", payload.getPeriodo(), payload.getEjercicio());
+        LocalDateTime emisionInicio = DateFormatUtils.stringALocalDateTimeMMYYYY(periodoEjercicio);
+        LocalDateTime emisionFin = emisionInicio.plusMonths(1);
+
+        return datosCFDIXMLRepository.obtenerIdsXMLPorFechaEmision(emisionInicio, emisionFin).stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    private List<Long> normalizarIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return ids.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
     /**
-     * Guarda lo de redis en la base de datos y borra el cache, menos la lista de facturas
+     * Guarda los cambios en la base de datos.
      * @return mapa de estados
      */
     @Override
     public Map<String, Object> guardadoAutomatico() {
-        Map<String, Object> respuesta = Map.of();
-        try {
-            respuesta = new HashMap<>(guardarCentrosCostoDB());
-            guardarEstatusRedisADB();
-            String email = TenantContext.getCurrentUser();
-            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-            }
-            if (!respuesta.containsKey(KEY_MENSAJE)) {
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-            }
-            respuesta.put(KEY_MENSAJE, "Datos guardados");
-            return respuesta;
-
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al guardar", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
+        Map<String, Object> respuesta = new  HashMap<>();
+        respuesta.put(KEY_MENSAJE, "Endpoint no funcional");
+        return respuesta;
     }
 
     /**
-     * Guarda lo de redis en la base de datos y borra el cache de redis
+     * Guarda los cambios en la base de datos y borra el cache.
      * @return mapa de estado
      */
     @Override
     public Map<String, Object> finalizar() {
-        Map<String, Object> respuesta;
-        try {
-            respuesta = new HashMap<>(guardarCentrosCostoDB());
-            guardarEstatusRedisADB();
-            //borrar cache
-            String email = TenantContext.getCurrentUser();
-            Set<String> keys = redisTemplate.keys(USER_CACHE_PREFIX + email + KEY_ESTATUS_TEMPORAL);
-            redisTemplate.delete(USER_CACHE_PREFIX + email + KEY_LISTA_FACTURAS + TenantContext.getCurrentTenant()); // aqui si se borra la lista de navegacion
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-            }
-            if (!respuesta.containsKey(KEY_MENSAJE)) {
-                return Map.of(KEY_ESTATUS, CODIGO_EXITO, KEY_MENSAJE, MENSAJE_EXITO);
-            }
-            respuesta.put(KEY_MENSAJE, "Datos guardados");
-            return respuesta;
-        } catch (Exception e) {
-            logger.log(Level.SEVERE, "Error al guardar", e);
-            return Map.of(KEY_ESTATUS, CODIGO_ERRORINESPERADO, KEY_MENSAJE, e.getMessage());
-        }
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put(KEY_MENSAJE, "Endpoint no funcional");
+        return respuesta;
     }
 
     /**
@@ -1316,17 +1154,22 @@ public class DetallesXMLServiceImpl implements DetallesXMLService {
 
 
     /**
-     * metodo helper
+     * Metodo helper
      */
-    private void guardarEstatusRedisADB(){
-        Map<Integer, List<Long>> mapaEstatus = new HashMap<>();
-        List<Integer> estatusPosibles = List.of(0, 1, 2, 3, 4);
-        for (Integer estatus : estatusPosibles) {
-            List<Long> idsEnEstatus = cacheTemporalRedis.obtenerIdsPorEstatus(estatus);
-            mapaEstatus.put(estatus, idsEnEstatus);
-            datosCFDIXMLRepository.modificarVariosEstatus(mapaEstatus.get(estatus), estatus);
+    private void guardarEstatusFacturasDB(List<Long> idsFacturas, Integer estatus){
+        if (estatus == null) {
+            throw new IllegalArgumentException("Debe indicar el estatus a guardar.");
         }
-        logger.log(Level.INFO, "Estatus guardados correctamente");
+
+        List<Long> idsNormalizados = normalizarIds(idsFacturas);
+        if (idsNormalizados.isEmpty()) {
+            logger.log(Level.INFO, "No hay estatus por guardar.");
+            return;
+        }
+
+        datosCFDIXMLRepository.modificarVariosEstatus(idsNormalizados, estatus);
+        logger.log(Level.INFO, "Estatus guardados correctamente. {0} XML actualizados a estatus {1}",
+                new Object[]{idsNormalizados.size(), estatus});
     }
 
     /**

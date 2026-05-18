@@ -3,7 +3,6 @@ package mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.projectio
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.CentroDeCostosDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.DetalleTotalDTO;
 import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.FacturasDTO;
-import mx.com.ficachi.fch_luca_back.inquilino.almacendigital.entities.dtos.ProductosDTO;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

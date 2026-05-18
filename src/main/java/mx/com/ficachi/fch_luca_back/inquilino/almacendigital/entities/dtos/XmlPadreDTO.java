@@ -19,13 +19,13 @@ import java.sql.Timestamp;
 
 public class XmlPadreDTO {
     private Long idDatoCfdiXml;
-    private String UUID;
-    private Timestamp fecha_emision;
-    private String emisor_RFC;
-    private String tipo_comprobante;
-    private String metodo_pago;
-    private String forma_pago;
+    private String uuid;
+    private Timestamp fechaEmision;
+    private String emisorRFC;
+    private String tipoComprobante;
+    private String metodoPago;
+    private String formaPago;
     private BigDecimal importe;
     private String moneda;
-    private Integer cantidad_jeraquia;
+    private Integer cantidadjeraquia;
 }

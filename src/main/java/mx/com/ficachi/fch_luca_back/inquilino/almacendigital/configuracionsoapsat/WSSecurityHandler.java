@@ -15,6 +15,8 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     private String certBase64;
     private PrivateKey privateKey;
 
+    private static final String ALGORITHM = "Algorithm";
+
     /** Asignación de los archivos para crear las solicitudes SOAP.
      * @param certBase64 Certificado con base 64.
      * @param privateKey Llave privada con formato Java Security.
@@ -31,7 +33,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     @Override
     public boolean handleMessage(SOAPMessageContext context) {
         Boolean isOutbound = (Boolean) context.get(MessageContext.MESSAGE_OUTBOUND_PROPERTY);
-        if (isOutbound) {
+        if (Boolean.TRUE.equals(isOutbound)) {
             try {
                 SOAPMessage soapMessage = context.getMessage();
                 SOAPEnvelope envelope = soapMessage.getSOAPPart().getEnvelope();
@@ -62,19 +64,19 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 SOAPElement signature = security.addChildElement("Signature", "", "http://www.w3.org/2000/09/xmldsig#");
                 SOAPElement sigInf = signature.addChildElement("SignedInfo");
                 SOAPElement canonMet = sigInf.addChildElement("CanonicalizationMethod");
-                canonMet.setAttribute("Algorithm", "http://www.w3.org/2001/10/xml-exc-c14n#");
+                canonMet.setAttribute(ALGORITHM, "http://www.w3.org/2001/10/xml-exc-c14n#");
                 canonMet.addTextNode("");
                 SOAPElement sigMet = sigInf.addChildElement("SignatureMethod");
-                sigMet.setAttribute("Algorithm", "http://www.w3.org/2000/09/xmldsig#rsa-sha1");
+                sigMet.setAttribute(ALGORITHM, "http://www.w3.org/2000/09/xmldsig#rsa-sha1");
                 sigMet.addTextNode("");
                 SOAPElement ref = sigInf.addChildElement("Reference");
                 ref.setAttribute("URI", "#_0");
                 SOAPElement trans = ref.addChildElement("Transforms");
                 SOAPElement tran = trans.addChildElement("Transform");
-                tran.setAttribute("Algorithm", "http://www.w3.org/2001/10/xml-exc-c14n#");
+                tran.setAttribute(ALGORITHM, "http://www.w3.org/2001/10/xml-exc-c14n#");
                 tran.addTextNode("");
                 SOAPElement ditMet = ref.addChildElement("DigestMethod");
-                ditMet.setAttribute("Algorithm", "http://www.w3.org/2000/09/xmldsig#sha1");
+                ditMet.setAttribute(ALGORITHM, "http://www.w3.org/2000/09/xmldsig#sha1");
                 ditMet.addTextNode("");
                 SOAPElement digVal = ref.addChildElement("DigestValue");
                 String digestBase64 = Base64.getEncoder().encodeToString(FormatearEFirma.sha1Digest(timeStampXML));
@@ -105,8 +107,8 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
                 // Guardar cambios
                 soapMessage.saveChanges();
                 // soapMessage.writeTo(System.out); Imprime la solicitud SOAP para revisarla.
-            } catch (Exception e) {
-                throw new RuntimeException("Error al agregar WS-Security al SOAP Header", e);
+            } catch (SOAPException | NoSuchAlgorithmException | InvalidKeyException | SignatureException e) {
+                throw new IllegalStateException("Error al agregar WS-Security al SOAP Header", e);
             }
         }
         return true;
@@ -154,6 +156,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     }
 
     @Override
+    @SuppressWarnings("java:S1186")
     public void close(MessageContext context) {
     }
 
@@ -164,7 +167,7 @@ public class WSSecurityHandler implements SOAPHandler<SOAPMessageContext> {
     public Set<QName> getHeaders() {
         QName securityHeader = new QName("http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd",
                 "Security");
-        HashSet<QName> headers = new HashSet<QName>();
+        HashSet<QName> headers = new HashSet<>();
         headers.add(securityHeader);
         return headers;
     }

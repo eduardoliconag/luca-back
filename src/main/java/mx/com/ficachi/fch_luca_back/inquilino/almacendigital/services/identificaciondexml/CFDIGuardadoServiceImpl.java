@@ -35,6 +35,7 @@ import static mx.com.ficachi.fch_luca_back.master.seleccionempresa.utilities.Con
 @Service
 public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
 
+    @SuppressWarnings("java:S1068")
     private final SessionService sessionServ;
     private final CatalogoCFDIRepository catalogoCFDIRepo;
     private final JerarquiaCFDIRepository jerarquiaCFDIRepo;
@@ -45,7 +46,7 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     private final DatosPagoRepository datosPagoRepository;
     private final DateServer dateServer;
 
-    Logger logger = Logger.getLogger(AdministradorDeCFDIs.class.getName());
+    Logger logger = Logger.getLogger(CFDIGuardadoServiceImpl.class.getName());
 
 
     public CFDIGuardadoServiceImpl(SessionService sessionServ, CatalogoCFDIRepository catalogoCFDIRepo,
@@ -68,7 +69,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
     /**
      * Se encarga de hacer por completo lo que respecta a la subida de los CFDIs y su información a la BD pero con la
      *  adición de la implementación del rollback donde si hay un error se cancela en su totalidad la subida.
-     * @param archivosProcesados Listado de archivos que se subirán a la BD.
      * @param archivosValidos Registro de archivos que son válidos.
      * @param botId Identificador del bot.
      * @param idUsuario Identificador del usuario del solicitante.
@@ -81,12 +81,6 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
         if (Thread.currentThread().isInterrupted()) {
             return;
         }
-
-//        if(archivosProcesados.isEmpty()) sessionServ.registerSubidaBot(100, totalAux, totalAux, botId);
-//        int total = archivosProcesados.size();
-
-//        for (CFDIProcesado procesado : archivosProcesados) {
-
 
             String uuidOriginal = procesado.getUuid();
 
@@ -113,16 +107,10 @@ public class CFDIGuardadoServiceImpl implements CFDIGuardadoService {
                 }
 
             } catch (Exception e) {
-                    logger.log(Level.SEVERE, "Error al guardar " + uuidOriginal + ": " + e.getMessage());
+                    logger.log(Level.SEVERE, () -> "Error al guardar " + uuidOriginal + ": " + e.getMessage());
                     archivosInvalidos.add(String.format("Error al guardar %s: %s",
                                           procesado.getNombreOriginal(), e.getMessage()));
-                }
-            finally {
-//                if (!Thread.currentThread().isInterrupted()) {
-//                    sessionServ.registerSubidaBot(99, total, totalAux, botId);
-//                }
             }
-//        }
     }
 
     /**

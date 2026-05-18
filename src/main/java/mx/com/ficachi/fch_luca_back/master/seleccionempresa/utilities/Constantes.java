@@ -34,6 +34,7 @@ public final class Constantes {
 
     // Llaves usadas en las respuestas de las APIs.
     public static final String KEY_ERROR = "error";
+    public static final String KEY_DETALLE_ERROR = "detalle_error";
     public static final String KEY_ERROR_JWT = "errorjwt";
     public static final String KEY_ESTATUS = "estatus";
     public static final String KEY_INVALIDO = "invalidos";
@@ -66,6 +67,7 @@ public final class Constantes {
     //Etiquetas para los Headers.
     public static final String HEADER_ATTACHMENT_FILENAME = "attachment; filename=\"";
     public static final String HEADER_ATTACHMENT = "attachment";
+    public static final String SWAGGER_REFERER_FRAGMENT = "/swagger-ui/";
 
     // Mensajes de loggers.
     public static final String LOGGER_EXPORTACIONCORRECTA = "Archivo exportado exitosamente en {}";
@@ -121,6 +123,7 @@ public final class Constantes {
     public static final String MENSAJE_ERROR_DUPLICACION_VERIFICIACIONMULTIPLE= "Se encontraron IDs duplicados entre 'verificacionMultiple' y 'cancelados': {}";
     public static final String MENSAJE_ERROR_RESPUESTAMALFORMADA = "Respuesta de servicio exitosa pero malformada.";
     public static final String MENSAJE_ERROR_CAMPO_VACIO = "El %s no puede ser nulo o vacio";
+    public static final String MENSAJE_ERROR_SESION_EXPIRADA = "Sesión expirada. Reautenticarse.";
 
     public static final String MENSAJE_ERROR_NAVEGACION = "Error en navegación";
 
@@ -701,7 +704,7 @@ public final class Constantes {
     // Cadena de caracterés.
     public static final String CONJUNTO_ABECEDARIOINTERNACIONAL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     public static final String CONJUNTO_ABECEDARIOESPANOL = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
-    public static final String[] CONJUNTO_ARTICULOS = {"del","de","la","las","lo","los","el","al",
+    static final String[] CONJUNTO_ARTICULOS = {"del","de","la","las","lo","los","el","al",
             "y","en","para","como","con","por","tu"};
     public static final String CONJUNTO_CARACTERESESPECIALES10 = "#?!@$%^&*-";
     public static final String CONJUNTO_DIGITOS = "0123456789";
